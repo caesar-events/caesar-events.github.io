@@ -179,6 +179,8 @@ Deno.serve(withCors(async (req: Request) => {
       remove: async (id) => { await db.from("events").delete().eq("id", id); },
       update: async (id, props) => { await db.from("events").update({ props }).eq("id", id); },
       count: async (q) => {
+        // only rows advise wrote, for every count, the whole-app one included: every advise row, a signed-up customer's too, carries a
+        // v: key (the signed-up store above counts the same way); a row without one could only be a forged post, which api refuses
         let x = db.from("events").select("id", { count: "exact", head: true }).in("name", q.names).like("source", "v:%").gte("at", q.since).lte("id", q.upTo);
         if (q.source) x = x.eq("source", q.source);
         if (q.session) x = x.eq("session", q.session);
@@ -207,7 +209,8 @@ Deno.serve(withCors(async (req: Request) => {
       'Answer with JSON only: {"kind": "", "guests": 0, "season": "", "time": "", "setting": "", "food": "", "seating": ""}',
       "The message: " + JSON.stringify(said),
     ].join("\n");
-    const got = await ask(key, FAST().slice(0, 2), [{ text: prompt }], 0, CHAT_MS);
+    const got = await ask(key, FAST().slice(0, 2), [{ text: prompt }], 0, CHAT_MS); // up to 2 models on this one slot (a second only when the first fails); at these prices fine
+
     if (!got) { await lim.settle(slot.id, { model: null, failed: true, read: 1 }); return json({ error: "provider failed" }, 502); }
     const g = Math.round(Number(got.o?.guests));
     await lim.settle(slot.id, { model: got.model, read: 1, ms: got.ms, ...got.t });

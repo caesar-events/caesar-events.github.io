@@ -1325,8 +1325,11 @@ for(const [t,w] of [['מסיבת רווקה לאחותי','bachelorette'],['מס
  // no "מכין לכם את המפרט…" while sign-up is still ahead
  {const h=run('?live=1&chat=script',()=>null);h.ctx.S.guests=30;h.ctx.S.guestsAsk=true;h.ctx.openChat();await idle(h);
   assert.match(h.els.view(),/class="lnk cskip"[^>]*>לדלג לרשימה כללית</,'the link under the first question');
+  assert.match(h.els.view(),/class="cai">מה שתכתבו נקרא גם על ידי שירות AI של Google\. <button[^>]*onclick="chatPrivacy\(\)">מה אנחנו שומרים ולמה</,'before the first read: the Google line with the privacy notice');
+  {let op=0;h.ctx.openPrivacy=()=>op++;vm.runInContext('chatPrivacy()',h.ctx);assert.equal(op,1,'the link opens the privacy notice')}
   await h.ctx.answer('חתונה');await idle(h);assert.equal(h.ctx.CH.qs[h.ctx.CH.a.length][2],'guests');
   assert.ok(!/cskip/.test(h.els.view()),'only under the first question');
+  assert.ok(!/class="cai"/.test(h.els.view()),'the Google line only where the chat starts');
   await h.ctx.answer('100');await idle(h);assert.equal(h.ctx.S.guests,100);
   assert.match(vm.runInContext('gStep(t=>t)',h.ctx),/id="cgn"[^>]*>100</,'the counter shows the 100 that was tapped');
   vm.runInContext('chatGStep(-10)',h.ctx);assert.match(vm.runInContext('gStep(t=>t)',h.ctx),/>90</,'and − still works from there');

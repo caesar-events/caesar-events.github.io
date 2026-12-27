@@ -96,10 +96,21 @@ await t('600 for all visitors together; signed-up customers\' calls are not anon
   assert.deepEqual((await read('יום הולדת', {}, '10.1.1.1')).body, { error: 'limit' });
 });
 await t('inside the whole app\'s daily total, and CHAT_PER_DAY=0 pauses it with no row', async () => {
-  for (let i = 0; i < ALL_PER_DAY; i++) db.tables.events.push({ id: ++db.serial.events, session: 's', user_id: 'u' + i, name: 'chat_turn', source: 'v:aaaa', at: new Date().toISOString(), props: {} });
+  // signed-up customers' rows as advise writes them: their user id, and a v: key from their own address (index.ts, limiter)
+  for (let i = 0; i < ALL_PER_DAY; i++) db.tables.events.push({ id: ++db.serial.events, session: 's' + i, user_id: 'u' + i, name: ['chat_turn', 'size', 'advise'][i % 3], source: 'v:' + String(i).padStart(16, '1'), at: new Date().toISOString(), props: {} });
   assert.deepEqual((await read('יום הולדת')).body, { error: 'limit' });
   reset(); ENV.CHAT_PER_DAY = '0';
   assert.deepEqual((await read('יום הולדת')).body, { error: 'paused' }); assert.equal(db.tables.events.length, 0, 'no row');
+});
+await t('the whole-app total counts signed-up customers\' rows too: 1,500 of theirs and a visitor gets 429; 1,400 and the read still fits', async () => {
+  const fill = (k: number) => { for (let i = 0; i < k; i++) db.tables.events.push({ id: ++db.serial.events, session: 's' + i, user_id: 'u' + i, name: 'advise', source: 'v:' + String(i).padStart(16, '2'), at: new Date().toISOString(), props: {} }); };
+  fill(ALL_PER_DAY); assert.deepEqual((await read('יום הולדת', {}, '10.9.9.9')).body, { error: 'limit' }, '1,500 signed-up calls: the visitor waits');
+  reset(); fill(1400); answers = [READ]; assert.equal((await read('יום הולדת', {}, '10.9.9.9')).status, 200, '1,400 + 1 is inside 1,500');
+  reset(); fill(ALL_PER_DAY - ANON_ALL); for (let i = 0; i < ANON_ALL; i++) db.tables.events.push({ id: ++db.serial.events, session: 'x' + i, user_id: null, name: 'chat_turn_anon', source: 'v:' + String(i).padStart(16, '3'), at: new Date().toISOString(), props: {} });
+  assert.deepEqual((await read('יום הולדת', {}, '10.9.9.8')).body, { error: 'limit' }, 'visitors stop at 600, so signed-up customers keep 900');
+  // a row a page could forge (no v: key) is not counted: api refuses such posts (SERVER_EVENTS), and neither store counts them
+  reset(); for (let i = 0; i < ALL_PER_DAY; i++) db.tables.events.push({ id: ++db.serial.events, session: 'f' + i, user_id: null, name: 'chat_turn_anon', source: 'page', at: new Date().toISOString(), props: {} });
+  answers = [READ]; assert.equal((await read('יום הולדת', {}, '10.9.9.7')).status, 200, 'forged rows don\'t use up the caps');
 });
 await t('the test copy writes its own names, so test runs never use the live caps', async () => {
   answers = [READ];
