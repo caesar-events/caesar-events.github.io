@@ -533,7 +533,7 @@ Deno.serve(withCors(async (req: Request) => {
       if (floor?.usable && floor.empty && clearSkipOn(undefined, NEXT)) {
         // no picture call was made: the row goes (giveBack would use up the customer's RETURNS_PER_DAY); if the delete fails, give it back
         const del = await db.from("visualizations").delete().eq("id", slot.id);
-        if (del?.error) { console.error("clear skipped: row delete failed", cleanErr(String(del.error.message || del.error))); await giveBack(slot.id, "clear-skipped", 0); }
+        if (del?.error) { console.error("clear skipped: row delete failed", cleanErr(del.error)); await giveBack(slot.id, "clear-skipped", 0); }
         console.log("clear skipped: the floor is already clear");
         return json({ id: job, cleared: false, empty: true, provider: provider.name, floor });
       }
