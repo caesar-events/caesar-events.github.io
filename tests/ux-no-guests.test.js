@@ -24,6 +24,7 @@ ok('the conversation opens by itself on its page, and only then', () => {
   };
   assert.equal(run({ scr: 'guests' }).opened, 1, 'on arrival');
   assert.equal(run({ scr: 'guests', advised: true }).opened, 0, 'not once the questions were answered');
+  assert.equal(run({ scr: 'guests', made: true }).opened, 0, 'not when coming back from a list already made, like the general list (walk 27.12 night)');
   assert.equal(run({ scr: 'scan', busy: true }).opened, 0, 'not on the way to the picture');
   assert.equal(run({ scr: 'guests' }, { open: true }).opened, 0, 'not twice');
   const k = run({ scr: 'guests' }, { skip: true }); assert.equal(k.opened, 0, 'not over a kept chat being opened'); assert.equal(k.r.QS_SKIP, false, 'and only once');
