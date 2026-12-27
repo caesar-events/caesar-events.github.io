@@ -1,0 +1,10 @@
+<!doctype html><meta charset="utf-8"><title>frames</title>
+<style>body{margin:0;display:flex;gap:16px;padding:8px;background:#ddd;font:12px sans-serif}div{display:flex;flex-direction:column;gap:4px}iframe{border:1px solid #888;background:#fff}</style>
+<!-- scratch branch only, never merged: the app at 390 wide, fixed address, nothing read from the link. Buttons open the sign-up and code screens for screenshots. -->
+<div>390×844<iframe id="b" src="index.html?lang=he" width="390" height="844"></iframe><button id="j">join</button><button id="c">code</button><button id="e">error</button><pre id="o"></pre></div>
+<script>
+function run(t){var d=document.getElementById('b').contentWindow.document,sc=d.createElement('script');sc.textContent="var O=parent.document.getElementById('o');try{"+t+";O.textContent='ran '+S.scr}catch(e){O.textContent='err '+e}";d.body.appendChild(sc)}
+document.getElementById('j').onclick=function(){run("S.verify=null;S.back='event';go('join')")};
+document.getElementById('c').onclick=function(){run("S.verify='dana@example.com';S.back='event';go('join')")};
+document.getElementById('e').onclick=function(){run("S.verify=null;S.back='event';go('join');$('em').value='dana@';joinErr('em','המייל לא נראה שלם. בדקו אותו ונסו שוב.')")};
+</script>
