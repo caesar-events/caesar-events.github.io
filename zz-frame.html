@@ -1,0 +1,7 @@
+<!doctype html><meta charset="utf-8"><title>frames</title>
+<style>body{margin:0;display:flex;gap:16px;padding:8px;background:#ddd;font:12px sans-serif}div{display:flex;flex-direction:column;gap:4px}iframe{border:1px solid #888;background:#fff}</style>
+<!-- scratch branch only, never merged: the app at 390 and 375 wide, fixed address, nothing read from the link.
+     The button fakes an older event picture in the 375 frame (picture made before a change), for screenshots. -->
+<div>390×844<iframe id="a" src="index.html?lang=he" width="390" height="844"></iframe></div>
+<div>375×667<iframe id="b" src="index.html?lang=he" width="375" height="667"></iframe>
+<button onclick="document.getElementById('b').contentWindow.eval(&quot;VZ.on=true;VZ.busy=false;VZ.err='';VZ.img='assets/venue.jpg';VZ.key='old';render()&quot;)">old picture</button></div>
