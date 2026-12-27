@@ -149,3 +149,60 @@
 .v2-rise{animation:v2-rise var(--v2-slow) var(--v2-ease) both}
 .v2-rise.d1{animation-delay:60ms}.v2-rise.d2{animation-delay:120ms}.v2-rise.d3{animation-delay:180ms}.v2-rise.d4{animation-delay:240ms}
 @media (prefers-reduced-motion:reduce){.v2-rise{animation:none}.v2 *{transition-duration:1ms!important}}
+
+/* ---------- the summary card: what we understood, every line a tap to change (chat's new flow) ---------- */
+.v2-card{margin:0;padding:var(--v2-2) 0;border-radius:var(--v2-r-l);background:var(--v2-surface);box-shadow:var(--v2-lift)}
+.v2-card > ul{margin:0;padding:0;list-style:none}
+.v2-card > ul > li + li{border-top:1px solid var(--v2-line)}
+.v2-edit{appearance:none;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:var(--v2-3);width:100%;min-height:62px;padding:10px var(--v2-5);border:0;background:none;color:var(--v2-ink);font:inherit;text-align:start;cursor:pointer;transition:background var(--v2-fast) var(--v2-ease)}
+.v2-edit:hover{background:var(--v2-sunk)}
+.v2-edit > span{display:grid;gap:2px}
+.v2-edit small{font-size:var(--v2-t-xs);color:var(--v2-ink-3);font-weight:500}
+.v2-edit b{font-size:var(--v2-t-body);font-weight:600;line-height:1.3}
+.v2-edit em{font-style:normal;color:var(--v2-ink-3);font-weight:400}
+.v2-edit i{font-style:normal;font-size:var(--v2-t-sm);color:var(--v2-gold-ink);font-weight:600}
+.v2-card .v2-more{padding:8px var(--v2-5) 12px}
+.v2-more input{width:100%;min-height:48px;border:0;border-radius:var(--v2-r-s);padding:0 14px;background:var(--v2-sunk);font:400 var(--v2-t-body) var(--v2-font);color:var(--v2-ink)}
+.v2-more input::placeholder{color:var(--v2-ink-3)}
+.v2-more input:focus{outline:none;box-shadow:inset 0 0 0 2px var(--v2-ink)}
+
+/* ---------- fields (sign-up): large, calm, one line of help ---------- */
+.v2-fields{display:grid;gap:var(--v2-4)}
+.v2-fld{display:grid;gap:6px}
+.v2-fld > span{font-size:var(--v2-t-sm);font-weight:600;color:var(--v2-ink-2)}
+.v2-fld input{min-height:56px;border:0;border-radius:var(--v2-r-m);padding:0 18px;background:var(--v2-surface);box-shadow:inset 0 0 0 1.5px var(--v2-line-2);font:500 18px var(--v2-font);color:var(--v2-ink);transition:box-shadow var(--v2-fast) var(--v2-ease)}
+.v2-fld input:focus{outline:none;box-shadow:inset 0 0 0 2px var(--v2-ink)}
+.v2-fld input[aria-invalid="true"]{box-shadow:inset 0 0 0 2px var(--v2-warn)}
+.v2-fld input[dir=ltr]{text-align:left}
+.v2-help{margin:0;display:flex;gap:10px;align-items:flex-start;color:var(--v2-ink-3);font-size:var(--v2-t-sm);line-height:1.45}
+.v2-help svg{flex:none;width:18px;height:18px;margin-top:2px;color:var(--v2-gold-ink)}
+.v2-err{margin:0;color:var(--v2-warn);font-size:var(--v2-t-sm);font-weight:500}
+/* the code: one field (one-time-code autofill, numeric keyboard, paste), wide spacing so it reads like boxes */
+.v2-otp{width:100%;min-height:72px;border:0;border-radius:var(--v2-r-m);background:var(--v2-surface);box-shadow:inset 0 0 0 1.5px var(--v2-line-2);
+  font:700 32px/1 var(--v2-font);letter-spacing:.5em;text-indent:.5em;text-align:center;font-variant-numeric:tabular-nums;color:var(--v2-ink)}
+.v2-otp:focus{outline:none;box-shadow:inset 0 0 0 2px var(--v2-ink)}
+
+/* ---------- words on a picture: the outdated picture, no picture this time ---------- */
+.v2-over{position:absolute;inset:0;z-index:2;display:grid;place-content:center;justify-items:center;gap:var(--v2-3);padding:var(--v2-5);text-align:center;color:#fff;
+  background:radial-gradient(60% 42% at 50% 50%,rgba(14,12,10,.55),rgba(14,12,10,0))}
+.v2-over p{margin:0;max-width:28ch;font-size:var(--v2-t-body);line-height:1.45;text-shadow:0 1px 3px rgba(0,0,0,.35)}
+.v2-over strong{font-size:var(--v2-t-h2);font-weight:700}
+.v2-over .v2-btn{box-shadow:0 10px 30px -10px rgba(0,0,0,.5)}
+.v2-over .v2-btn--quiet{color:#fff;box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.6)}
+.v2-over .v2-btn--quiet:hover{background:rgba(255,255,255,.12)}
+.v2-pic.v2-stale img{filter:grayscale(.5) brightness(.7)}
+.v2-pic.v2-failed img{filter:grayscale(.2) brightness(.6) blur(1px)}
+
+/* ---------- waiting for the picture: their photo with a light passing, steps that tick ---------- */
+@keyframes v2-shine{from{background-position:120% 0}to{background-position:-120% 0}}
+@keyframes v2-pulse{50%{transform:scale(1.35)}}
+.v2-pic.v2-waiting::after{content:"";position:absolute;inset:0;background:linear-gradient(100deg,transparent 30%,rgba(255,252,245,.55) 50%,transparent 70%);background-size:250% 100%;animation:v2-shine 2.6s linear infinite}
+.v2-pic.v2-waiting img{filter:saturate(.7) brightness(1.04)}
+.v2-steps{display:grid;gap:10px;margin:0;padding:0;list-style:none;color:var(--v2-ink-3);font-size:var(--v2-t-sm)}
+.v2-steps li{display:flex;gap:10px;align-items:center}
+.v2-steps li::before{content:"";width:8px;height:8px;border-radius:50%;box-shadow:inset 0 0 0 1.5px var(--v2-line-2);flex:none}
+.v2-steps li.v2-done{color:var(--v2-ink-2)}
+.v2-steps li.v2-done::before{background:var(--v2-gold);box-shadow:none}
+.v2-steps li.v2-now{color:var(--v2-ink);font-weight:600}
+.v2-steps li.v2-now::before{box-shadow:inset 0 0 0 2px var(--v2-gold);animation:v2-pulse 1.2s ease-in-out infinite}
+@media (prefers-reduced-motion:reduce){.v2-pic.v2-waiting::after,.v2-steps li.v2-now::before{animation:none}}
