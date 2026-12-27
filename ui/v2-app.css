@@ -1,22 +1,12 @@
-/* =====================================================================
-   Caesar Studio, direction 2 on the real screens (UI design, night 27-28.12.2026)
-   Loaded after ui.css and v2.css, before dark.css. It moves the app's existing
-   screens to the new look without changing what they do: the old tokens point at
-   the new ones, the shared components (buttons, chips, cards, the list, the sheet)
-   are restyled, and the computer gets its own layout instead of a phone in a frame.
-   dark.css still wins in dark mode (it comes later and swaps the same tokens).
-   Preview of the target: tools/preview/direction/index.html
-   ===================================================================== */
-
-/* ---------- 1. the old tokens, pointed at the new ones (light mode) ---------- */
+/* Direction 2 on the real screens (loaded after ui/v2.css). Why each rule looks this way: ui/v2-app-notes.md */
 :root{
-  --c-page:#FBF9F5;          /* = --v2-paper */
+  --c-page:#FBF9F5;
   --c-paper:#FFFFFF;
   --c-ink:#161513;
-  --c-mute:#55514B;          /* secondary text, 7.5:1 on the page */
+  --c-mute:#55514B;
   --c-line:#ECE7DF;
   --c-line-strong:#DCD5CA;
-  --c-gold-deep:#7A5B35;     /* gold words, 5.9:1 */
+  --c-gold-deep:#7A5B35;
   --c-gold-soft:#F3ECE1;
   --c-sand:#F2EEE7;
   --t-2xl:28px; --t-3xl:36px;
@@ -24,30 +14,21 @@
   --sh-gold:0 12px 26px -16px rgba(122,91,53,.6);
   --ring:0 0 0 3px #FBF9F5,0 0 0 5px #161513;
 }
-
-/* ---------- 2. base ---------- */
 body{background:var(--v2-paper)}
 .phone{background:var(--v2-paper)}
 .top .pill{background:transparent;box-shadow:inset 0 0 0 1px var(--v2-line-2);color:var(--v2-ink-3)}
 h2{letter-spacing:-.015em}
-
-/* ---------- 3. buttons: one shape, calmer shadow ---------- */
 .btn,.vb,.arb{border-radius:var(--v2-r-m);letter-spacing:-.005em}
 .btn{min-height:56px}
 .cta,.hero.dark .cta{min-height:56px;border-radius:var(--v2-r-m);box-shadow:var(--sh-gold)}
-
-/* ---------- 4. the opening ---------- */
 .hero.dark,.hero.dark.plain{background:var(--v2-paper)}
 .hero.dark h1,.hin h1{font-size:clamp(36px,10.5cqi,46px);line-height:var(--v2-lh-tight);letter-spacing:-.025em;text-wrap:balance}
 .hero.dark h1 em{color:var(--v2-gold-display)}
-/* the small line over the headline: plain words, no pill */
 .hin .hi{background:none;padding:0;margin:0 auto var(--v2-2);color:var(--v2-gold-ink);font-size:var(--v2-t-xs);letter-spacing:.02em}
-/* the three short lines read as one quiet sentence, not a numbered strip */
 .hero.dark.plain .say{display:block;margin:var(--v2-3) auto 0;padding:0;list-style:none;max-width:32ch;color:var(--v2-ink-2);font-size:16.5px;line-height:1.5;text-align:center}
 .hero.dark.plain .say li{display:inline;margin:0;padding:0}
 .hero.dark.plain .say li::before,.hero.dark.plain .say li::marker{content:none!important;display:none!important}
 .hero.dark.plain .say li:not(:last-child)::after{content:" "}
-/* the drawing: an empty garden in gold lines, where their place will be (no example picture, Noam 26.12) */
 .v2-scene{position:relative;flex:none;width:100%;height:clamp(130px,26cqh,250px);margin:var(--v2-2) 0 var(--v2-5);border-radius:var(--v2-r-l);overflow:hidden;
   background:url(../assets/v2-scene.svg) center/cover no-repeat,radial-gradient(90% 70% at 70% 8%,#FFFDF8 0%,#F6F0E6 45%,var(--v2-sunk) 100%)}
 .v2-scene::after{content:"";position:absolute;inset:-20% -60%;background:linear-gradient(105deg,transparent 40%,rgba(255,250,240,.7) 50%,transparent 60%);transform:translateX(60%);animation:v2-sweep 7s var(--v2-ease) 1.6s infinite;pointer-events:none}
@@ -55,23 +36,15 @@ h2{letter-spacing:-.015em}
 @media (prefers-reduced-motion:reduce){.v2-scene::after{display:none}}
 .hero.dark.plain .langs{color:var(--v2-ink-2)}
 .hero.dark.plain .langs [aria-pressed=true]{color:var(--v2-ink);font-weight:700;text-decoration:none}
-/* the order on a phone: logo, drawing, words, button, languages at the bottom (no empty band over the drawing) */
 .hero.dark.plain .hin .brand,.hero.dark.plain .hin:has(.langs) .brand{margin-bottom:var(--v2-2)}
 .hero.dark.plain .langs{margin-top:auto;padding-top:var(--v2-4)}
 .hero.dark.plain .cta{width:100%;max-width:440px;margin:var(--v2-5) auto var(--v2-2)}
-
-/* ---------- 5. the computer: its own layout, not a phone in a frame (Caesar's site, 1024px and up) ----------
-   The opening is two columns (the words, the drawing). From the photo on, forms keep one calm column, and the result
-   puts the picture large on the left with the list beside it; the chat opens as a panel on the right with their
-   place beside it. Phones, tablets and the demo link are untouched. */
 @media (min-width:1024px){
   .hosted body,.hosted .stage{background:var(--v2-paper)}
   .hosted .stage,.hosted .stage:has(>.phone:not(.home)){display:block;max-width:none;padding:0;height:100%}
   .hosted .pitch{display:none}
   .hosted .phone,.hosted .phone:not(.home){height:100%;max-width:none;margin:0;border-radius:0;box-shadow:none}
   .hosted .phone .top{padding-inline:var(--v2-gutter);min-height:72px}
-
-  /* the opening: words on the right, the drawing on the left, the languages at the bottom */
   .hosted .phone.home .top{display:none}
   .hosted .hero.dark.plain{min-height:100%}
   .hosted .hero.dark.plain .hin{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:auto 1fr auto auto auto auto auto 1fr auto;
@@ -85,18 +58,19 @@ h2{letter-spacing:-.015em}
   .hosted .hero.dark.plain .fine{grid-row:7;justify-content:flex-start;text-align:start}
   .hosted .hero.dark.plain .v2-scene{grid-column:2;grid-row:2 / 9;align-self:center;height:auto;aspect-ratio:4/5;max-height:min(76vh,700px);margin:0}
   .hosted .hero.dark.plain .langs{grid-row:9;grid-column:1 / -1;justify-self:center;margin:var(--v2-5) 0 0}
-
-  /* one calm column for forms, the result split in two, sheets as a centred window (as on Caesar's site from 1100px) */
   .hosted .phone:not(.home) .stepbar{width:min(560px,100% - 64px);margin-inline:auto;padding-inline:0}
   .hosted .phone:not(.home) .scr{--col:560px;padding-inline:max(32px,(100% - var(--col)) / 2)}
   .hosted .phone:not(.home) .scr:has(>.backb:not(.backb-keep)),.hosted .phone:not(.home) .scr:has(>.done){--col:640px}
   .hosted .phone:not(.home) .toast{inset-inline:max(32px,(100% - 560px) / 2)}
   .hosted .phone:not(.home) .sheet{justify-content:center;align-items:center;padding:24px}
   .hosted .phone:not(.home) .sheet>div{max-width:640px;border-radius:var(--v2-r-l)}
+  .hosted .phone:not(.home) .bar{margin-inline:-16px;padding-inline:16px}
+  .hosted .phone:not(.home) .sheet>div{opacity:0;visibility:hidden;transform:translateY(16px) scale(.98);transition:transform .28s var(--ease),opacity .2s,visibility 0s .28s}
+  .hosted .phone:not(.home) .sheet.open>div{opacity:1;visibility:visible;transform:none;transition:transform .32s var(--ease),opacity .2s}
+  .hosted .phone:not(.home) .tile{aspect-ratio:16/10}
+  .hosted .phone:not(.home) .scr:has(>.stick) .cartbar{margin-bottom:6px}
   .hosted .phone:not(.home) .rail{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));overflow:visible;scroll-snap-type:none;margin-inline:0;padding-inline:0}
   .hosted .phone:not(.home) .rail .it{flex:none;min-width:0}
-
-  /* the result: the picture large on the left, pinned; the list and the button on the right */
   .hosted .phone:not(.home) .scr:has(>.stick){--col:1320px;display:grid;grid-template-columns:minmax(380px,.85fr) minmax(0,1.25fr);column-gap:clamp(32px,4vw,64px);align-content:start}
   .hosted .phone:not(.home) .scr:has(>.stick)>*{grid-column:1;min-width:0}
   .hosted .phone:not(.home) .scr>.stick{grid-column:2;grid-row:1 / span 40;align-self:start;position:sticky;top:0;padding-top:8px}
@@ -106,10 +80,6 @@ h2{letter-spacing:-.015em}
   .hosted .phone:has(>.scr>.stick) .stepbar{width:min(1320px,100% - 64px)}
 }
 @media (min-width:1600px){.hosted .hero.dark.plain .hin{max-width:1440px}}
-
-/* ---------- 6. the chat: the studio speaks in plain large lines, the customer's answers are soft gold notes ----------
-   Fewer boxes: the studio's line has no bubble, only the answers they gave do. Ready answers are pills that wrap
-   to their words (not a grid of tall boxes), the field is one calm row with an ink send button. */
 .full .chead{border-bottom:1px solid var(--v2-line);padding-block:var(--v2-3)}
 .full .chead b,.full .chead strong{font-weight:700;letter-spacing:-.01em}
 .full .cx{box-shadow:none;background:var(--v2-sunk);color:var(--v2-ink)}
@@ -129,8 +99,6 @@ h2{letter-spacing:-.015em}
   .full .styc .chipb:not([aria-pressed=true]):hover{box-shadow:inset 0 0 0 1.5px var(--v2-ink)}
   .full .cx:hover{background:var(--v2-line-2)}
 }
-
-/* on a computer the chat is a panel on the right; the screen behind slides left and stays readable, not hidden under a grey cover */
 @media (min-width:1024px){
   .hosted .phone:not(.home) .sheet:has(>div.full){justify-content:flex-start;align-items:stretch;padding:0}
   .hosted .phone:not(.home) .sheet.open:has(>div.full){background:color-mix(in srgb,var(--v2-ink) 8%,transparent)}
@@ -141,9 +109,7 @@ h2{letter-spacing:-.015em}
   .hosted .phone:not(.home):has(.sheet.open>div.full) .scr{padding-inline-start:calc(var(--v2-panel) + max(48px,(100% - var(--v2-panel) - var(--col)) / 2));padding-inline-end:max(48px,(100% - var(--v2-panel) - var(--col)) / 2);transition:padding .32s var(--v2-ease)}
   .hosted .phone:not(.home):has(.sheet.open>div.full) .stepbar{width:auto;margin-inline-start:calc(var(--v2-panel) + max(48px,(100% - var(--v2-panel) - 560px) / 2));margin-inline-end:max(48px,(100% - var(--v2-panel) - 560px) / 2)}
 }
-@media (min-width:1024px) and (prefers-reduced-motion:reduce){.hosted .phone:not(.home) .scr{transition:none}}
-
-/* ---------- 7. forms: the photo, sign-up and the code, on the page itself (no card around the fields) ---------- */
+@media (min-width:1024px) and (prefers-reduced-motion:reduce){.hosted .phone:not(.home) .scr,.hosted .phone:not(.home) .sheet>div,.hosted .phone:not(.home) .sheet.open>div{transition:none;transform:none}}
 .phone:not(.home) .card.f{background:none;box-shadow:none;padding:0;border-radius:0}
 .f input,.f select,.f textarea{min-height:56px;border-radius:var(--v2-r-m);background:var(--v2-surface);font-size:var(--v2-t-body)}
 .f input:focus,.f select:focus,.f textarea:focus{border-color:var(--v2-ink);box-shadow:0 0 0 1px var(--v2-ink);background:var(--v2-surface)}
