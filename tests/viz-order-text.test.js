@@ -30,7 +30,7 @@ for (const [kind, text] of kinds) for (const table of tables) for (const layout 
     const p = V.plan({ ...o, lines }, { layout, cloth: COL[col], round, tableware: true, guests: g, imgOf: l => 'https://x/' + l.id + '.jpg', descOf: () => '' });
     const label = `${kind}${text ? '(' + text + ')' : ''} ${table} ${layout || 'rows'} ${g}g ${col} want=${want.length}`;
     const order = p.items.split('Order: ')[1] || '';
-    if (p.items.length > 700) note('items over 700', label);
+    if (p.items.length > 1600) note('items over 1600, the server cuts the rest (ITEMS_MAX)', label);
     const shown = [...p.refs, ...p.noPhoto];
     // every pictured line is in the request, or listed as left out with a reason
     const tableL = lines.find(l => /^per_table\./.test(l.rule || '')), chairL = lines.find(l => l.rule === 'spare_pct');

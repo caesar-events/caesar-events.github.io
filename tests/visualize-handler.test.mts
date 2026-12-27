@@ -807,7 +807,7 @@ await t('seat check: SEAT_CHECK=off switches off only live, SEAT_CHECK_NEXT=off 
     assert.equal(r.status, 200); assert.equal(r.body.tries, 2); assert.equal(r.body.image, PNG2);
     const pc = pictureCalls(); assert.match(JSON.stringify(pc[1].body), /guests were left without a seat/);
   });
-  await t('a missing table makes one more try; an extra table or a few extra chairs do not (28.12 night)', async () => {
+  await t('a missing table makes one more try; up to 4 tables an extra one does too, above 4 it does not (28.12 night)', async () => {
     reset(); let c = await customer();
     const two = { refs: [REF('שולחן', 2), REF('כיסא', 20)] };
     seenNext = [{ tables: 1, chairs: 10, same: true }, { tables: 2, chairs: 20, same: true }];
@@ -815,9 +815,14 @@ await t('seat check: SEAT_CHECK=off switches off only live, SEAT_CHECK_NEXT=off 
     assert.equal(r.body.tries, 2); assert.equal(r.body.image, PNG2);
     assert.match(JSON.stringify(pictureCalls()[1].body), /showed only about 1 dining tables and 10 chairs, although 2 tables and 20 chairs/);
     reset(); c = await customer();
-    seenNext = [{ tables: 2, chairs: 15, same: true }];
+    seenNext = [{ tables: 2, chairs: 15, same: true }, { tables: 1, chairs: 11, same: true }];
     r = await call(scene(c.ticket, one)); await settledQ();
-    assert.equal(r.body.tries, 1);
+    assert.equal(r.body.tries, 2); assert.equal(r.body.image, PNG2, 'the exact count wins');
+    assert.match(JSON.stringify(pictureCalls()[1].body), /showed 2 dining tables, but the order is exactly 1 dining table\. Draw exactly 1, not 2/);
+    reset(); c = await customer();
+    seenNext = [{ tables: 7, chairs: 60, same: true }];
+    r = await call(scene(c.ticket, { refs: [REF('שולחן', 6), REF('כיסא', 60)] })); await settledQ();
+    assert.equal(r.body.tries, 1, 'above 4 tables one more table is no second picture');
   });
   await t('within the slack (11 ordered, 10 seen) the first picture stands, with no second picture', async () => {
     reset(); const c = await customer();
@@ -930,4 +935,12 @@ await t('seat check: SEAT_CHECK=off switches off only live, SEAT_CHECK_NEXT=off 
     }
   });
 }
+await t('the whole order text reaches the model: 1,150 characters are not cut (night 28.12: 700 cut the side-by-side words)', async () => {
+  assert.equal(VZM.ITEMS_MAX, 1600);
+  reset(); const c = await customer();
+  const items = 'x'.repeat(1100) + ' the camera does not move.';
+  seenNext = [{ tables: 6, chairs: 48, same: true }];
+  await call(scene(c.ticket, { refs: [REF('שולחן', 6), REF('כיסא', 48)], items }));
+  assert.match(JSON.stringify(pictureCalls()[0].body), /x{1100} the camera does not move\./);
+});
 console.log('visualize-handler: ' + n + ' passed');

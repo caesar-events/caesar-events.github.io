@@ -155,7 +155,29 @@
   }
 
   const CLOTH_EN = { 'לבן': 'white', 'חול': 'sand beige', 'ירוק מרווה': 'sage green', 'כחול': 'blue', 'ורוד עתיק': 'dusty pink', 'שחור': 'black', white: 'white', sand: 'sand beige', sage: 'sage green', blue: 'blue', pink: 'dusty pink', black: 'black' };
-  const api = { plan, seatsAt, perTableText, around, whiteName, noPrice, MAX_REFS };
+
+  // The phone's short order text (index.html, VIZ_OLD path). Most important first, because a server may keep only the
+  // first 690-700 characters (live visualize v31 does): the counts, the layout sentence (one long table, or one group of
+  // separate tables) and the cloth always come first; the shape, the lounge corner and the rest after them (night 28.12).
+  // o: { guests, tables, chairs, table (product id), layout ('' | 'long'), cloth (colour words or ''), clothFloor,
+  //      sofa, arm, coffee (booleans), area ({ t, ch, k } or null) }
+  function shortText(o) {
+    const t = o.tables, ch = o.chairs, round = /round/.test(o.table || ''), long = o.layout === 'long';
+    const at = seatsAt(ch, t);
+    const seats = t ? perTableText(at) + '; ' + (long && !round ? 'all the chairs along the two long sides of the long table' : around(Math.max(...at), round, Math.min(...at))) : `at most ${ch} chairs`;
+    const area = o.area ? `This picture shows ONE well-set area of a bigger event of ${o.area.t} dining tables and ${o.area.ch} chairs: exactly ${o.area.k} of its tables, each with its chairs, in clear view; the rest is outside the picture, never squeeze more in. ` : '';
+    const counts = `${o.guests} guests. Exactly ${t} dining table${t > 1 ? 's' : ''} (count them: ${t}, never ${t - 1} and never ${t + 1}) and ${ch} chairs in total: ${seats}. `;
+    const layout = long
+      ? 'Arrangement chosen by the customer: join ALL the dining tables end to end into ONE long banquet table down the middle of the space (two parallel long tables only if one cannot fit), with the chairs along both long sides, starting a few metres in front of the camera. '
+      : `Set the dining tables as one group centred on the free floor, starting a few metres in front of the camera, never pushed to one side${t <= 3 && t > 1 ? ', side by side and each fully in view, none hidden behind another' : ''}. `;
+    const cloth = o.cloth ? `Every dining table wears a ${o.cloth} tablecloth${o.clothFloor ? ' to the floor' : ''}. ` : '';
+    const shape = `Each dining table has ${round ? 'a ROUND top, never oval or rectangular' : /oval/.test(o.table || '') ? 'an OVAL top with rounded ends, never round or rectangular' : 'a long RECTANGULAR top, never round or oval'}. `;
+    const lounge = o.sofa || o.arm ? `The lounge corner: the sofa${o.arm ? ' with its armchairs' : ''}${o.coffee ? ' around the coffee table' : ''} as one group beside the dining tables at the same distance from the camera as the nearest of them, at its real size (the sofa's seat as high as a dining chair's seat), its back to a wall, a hedge or the edge of the floor, its front facing the tables; never in front of them, never at the far back, never alone or sideways. ` : '';
+    const last = long ? 'The camera does not move. Do not draw more chairs than that. ' : 'The camera does not move. Do not draw more tables or chairs than that and do not make the tables longer than their product photo. ';
+    return area + counts + layout + cloth + shape + lounge + last;
+  }
+
+  const api = { plan, shortText, seatsAt, perTableText, around, whiteName, noPrice, MAX_REFS };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.CaesarViz = api;
 })(typeof window !== 'undefined' ? window : globalThis);
