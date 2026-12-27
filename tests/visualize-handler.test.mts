@@ -24,7 +24,9 @@ type Call = { url: string; init: any; body: any };
 let calls: Call[] = [];
 let engine: 'ok' | 'down' | 'blocked' | 'leaky' | 'text' | 'broken' = 'ok';
 let hold: Promise<void> | null = null;
+let failPictureAt = 0; // when set, that picture call (1 = the first) gets a 503 from the engine
 let seen: { tables: number; chairs: number; same?: boolean; lm?: string[] } = { tables: 0, chairs: 0 }; // what the fast count model "sees"; 0 tables = too few; same: whether the picture kept the photo's place
+let placeAns: any = { same: null }; // what the place-check function answers, or 'down'
 let floorAns: unknown = null; // what the floor check (floor.ts) answers, or 'down'
 (globalThis as any).fetch = async (url: string, init: any = {}) => {
   const u = String(url);
@@ -36,10 +38,11 @@ let floorAns: unknown = null; // what the floor check (floor.ts) answers, or 'do
   if (u.includes('gemini-2.5-flash:generateContent')) {
     if (seenNext.length) seen = seenNext.shift()!;
     const arr = Array.from({ length: seen.tables }, () => Math.round(seen.chairs / Math.max(1, seen.tables)));
-    return new Response(JSON.stringify({ candidates: [{ content: { parts: [{ text: JSON.stringify({ chairs_at_each_table: arr, ...(seen.same === undefined ? {} : { same_place: seen.same }), ...(seen.lm ? { landmarks: seen.lm.map((kept, i) => ({ what: 'landmark ' + i, kept })) } : {}) }) }] } }] }), { status: 200 });
+    return new Response(JSON.stringify({ candidates: [{ content: { parts: [{ text: JSON.stringify({ chairs_at_each_table: arr, ...((seen as any).big ? { too_big: (seen as any).big } : {}), ...(seen.same === undefined ? {} : { same_place: seen.same }), ...((seen as any).cloth ? { cloth: (seen as any).cloth } : {}), ...(seen.lm ? { landmarks: seen.lm.map((kept, i) => ({ what: 'landmark ' + i, kept })) } : {}) }) }] } }] }), { status: 200 });
   }
   if (u.startsWith('https://generativelanguage.googleapis.com/')) {
     if (hold) await hold; // a test can keep the engine "working" while a second request comes in
+    if (failPictureAt && pictureCalls().length === failPictureAt) return new Response('overloaded', { status: 503 });
     if (engine === 'down') return new Response('overloaded', { status: 503 });
     if (engine === 'leaky') return new Response('overloaded for key=AIzaSyFAKEFAKEFAKE1234 see https://quota.example.com/p?token=abc123 or owner@example.com', { status: 503 });
     if (engine === 'text' || engine === 'broken') { // a reply that is not a picture, or one whose picture data cannot be read
@@ -49,6 +52,10 @@ let floorAns: unknown = null; // what the floor check (floor.ts) answers, or 'do
     if (engine === 'blocked') return new Response(JSON.stringify({ promptFeedback: { blockReason: 'SAFETY' } }), { status: 200 });
     const data = pictureCalls().length > 1 ? PNG2 : PNG;
     return new Response(JSON.stringify({ candidates: [{ content: { parts: [{ inlineData: { mimeType: 'image/png', data } }] } }] }), { status: 200 });
+  }
+  if (u.includes('/functions/v1/place-check')) { // the place-check function (27.12 night)
+    if (placeAns === 'down') throw new Error('place-check unreachable');
+    return new Response(JSON.stringify(placeAns), { status: 200 });
   }
   if (new URL(u).hostname === 'caesarevents.com') {
     if (u.endsWith('.html')) return new Response('<html>not a picture</html>', { status: 200, headers: { 'content-type': 'text/html' } });
@@ -63,9 +70,9 @@ const siteCalls = () => calls.filter((c) => !c.url.startsWith('https://generativ
 db.serial.visualizations = 0; // visualizations.id is a growing number in the real table, and the limits count rows up to their own id
 function reset(env: Record<string, string> = {}) {
   resetDb({ profiles: [], visualizations: [] });
-  calls = []; engine = 'ok'; hold = null; seen = { tables: 0, chairs: 0 }; seenNext = []; floorAns = null;
+  calls = []; placeAns = { same: null }; engine = 'ok'; hold = null; failPictureAt = 0; seen = { tables: 0, chairs: 0 }; seenNext = []; floorAns = null;
   for (const k of Object.keys(ENV)) delete ENV[k];
-  Object.assign(ENV, { SUPABASE_URL: 'https://fake.supabase.co', SUPABASE_SERVICE_ROLE_KEY: KEY, GEMINI_API_KEY: 'g-test', FLOOR_CHECK: 'off', FLOOR_CHECK_NEXT: 'off' }, env);
+  Object.assign(ENV, { SUPABASE_URL: 'https://fake.supabase.co', SUPABASE_SERVICE_ROLE_KEY: KEY, GEMINI_API_KEY: 'g-test', FLOOR_CHECK: 'off', FLOOR_CHECK_NEXT: 'off', VIZ_STEPS: 'one', VIZ_STEPS_NEXT: 'one' }, env); // one step unless a test asks for two (two is the default live, 27.12)
 }
 reset();
 const VZM = await import('../supabase/functions/visualize/index.ts');
@@ -109,6 +116,14 @@ await t('bad json, a missing ticket, a forged ticket and an unverified customer 
   assert.equal((await call(scene(stranger))).status, 401);
   assert.equal(calls.length, 0, 'the engine was never called');
   assert.equal(rows().length, 0);
+});
+await t('a large event: the raised view is low and keeps the photo\'s landmarks (viz 27.12 night)', async () => {
+  reset(); const c = await customer();
+  const r = await call(scene(c.ticket, { refs: [REF('שולחן', 5), REF('כיסא', 48)] }));
+  assert.equal(r.status, 200);
+  const txt = pictureCalls()[0].body.contents[0].parts.filter((p: any) => p.text).map((p: any) => p.text).join('\n');
+  assert.match(txt, /This is a LARGE event/); assert.match(txt, /2 to 3 metres/); assert.doesNotMatch(txt, /3 to 5 metres|low drone/);
+  assert.match(txt, /Every landmark of the venue photo .* stays at its own place in the frame/);
 });
 await t('a request with no photo, or a photo that is not base64, is refused before the engine', async () => {
   const c = await customer();
@@ -257,6 +272,30 @@ await t('the second try after a low seat count needs its own slot; at the limit 
   assert.equal(pictureCalls().length, 1); assert.equal(rows('user:' + d.id).length, 15);
 });
 
+await t('too many chairs is a fault too: a second try, and the picture nearer the order is kept (Noam 26.12: 21 ordered, 26 drawn)', async () => {
+  const settled = () => new Promise((r) => setTimeout(r, 20));
+  const ordered = { refs: [REF('שולחן', 3), REF('כיסא', 21)] };
+  let c = await customer();
+  seenNext = [{ tables: 3, chairs: 27 }, { tables: 3, chairs: 21 }]; // the fake counts the same at each table: 9, 9, 9
+  let r = await call(scene(c.ticket, ordered)); await settled();
+  assert.equal(r.status, 200); assert.equal(r.body.tries, 2, 'a second picture is made');
+  const second = pictureCalls()[1]; assert.ok(second && JSON.stringify(second.body).includes('showed about 27 dining chairs, although exactly 21 were ordered'), 'the second try says so');
+  assert.ok(JSON.stringify(second.body).includes('Too many chairs is as wrong as too few'));
+  assert.equal(r.body.image, PNG2, 'the second picture, with the ordered 21, is kept');
+  reset(); c = await customer();
+  seenNext = [{ tables: 3, chairs: 27 }, { tables: 3, chairs: 30 }];
+  r = await call(scene(c.ticket, ordered)); await settled();
+  assert.equal(r.body.tries, 2); assert.equal(r.body.image, PNG, 'a second picture further from the order is dropped');
+  reset(); c = await customer();
+  seenNext = [{ tables: 3, chairs: 24 }];
+  r = await call(scene(c.ticket, ordered)); await settled();
+  assert.equal(r.body.tries, 1, 'a few chairs over (24 for 21) is within what the count can tell: no second picture');
+});
+await t('the place rule forbids a boundary the photo does not have (a bamboo fence appeared, 26.12)', async () => {
+  const c = await customer();
+  await call(scene(c.ticket, { refs: [REF('שולחן', 1), REF('כיסא', 4)] }));
+  assert.ok(JSON.stringify(pictureCalls()[0].body).includes('Never add a boundary that is not in the photo: no new fence, wall, screen, hedge'));
+});
 await t('after the seat check, the picture that shows more seats is the one returned and stored; a second one with far too many is not', async () => {
   const bytes = (b64: string) => Buffer.from(b64, 'base64');
   const settled = () => new Promise((r) => setTimeout(r, 20));
@@ -722,6 +761,14 @@ await t('"unsure" landmarks get the second try but never cost the customer the p
   r = await call(body); await settled();
   assert.equal(r.status, 422); assert.equal(r.body.back, false, 'past the day\'s returns the pictures count, so the phone must not say they don\'t');
 });
+await t('a raised view continues the ground the photo shows at its bottom edge (viz 26.12 recheck: a strip of lawn under paving)', async () => {
+  reset(); const c = await customer(), body = scene(c.ticket, { refs: [REF('שולחן', 12), REF('כיסא', 120)] });
+  seenNext = [{ tables: 12, chairs: 120, same: true, lm: ['yes', 'yes', 'yes', 'yes'] }];
+  await call(body);
+  const first = JSON.stringify(pictureCalls()[0].body);
+  assert.ok(/moderately RAISED view/.test(first), 'a large event is drawn from a raised view');
+  assert.ok(/below the bottom edge of the venue photo is the same ground the photo shows at that edge/.test(first), 'and the ground that comes into view is the same ground, continued');
+});
 await t('a normal venue is asked for its full order: the "only what fits" words are only in the try after another place (viz 25.12, paid run)', async () => {
   reset(); const c = await customer(), body = scene(c.ticket, { refs: [REF('שולחן', 6), REF('כיסא', 48)] });
   seenNext = [{ tables: 6, chairs: 48, same: true, lm: ['yes', 'yes', 'yes', 'yes'] }];
@@ -747,6 +794,167 @@ await t('a big event: its count is not trusted, so too few chairs pays for no se
   seenNext = [{ tables: 20, chairs: 90, same: true, lm: ['yes', 'yes', 'yes', 'yes'] }, { tables: 20, chairs: 160, same: true, lm: ['yes', 'yes', 'yes', 'yes'] }];
   await call(body3); await settled();
   assert.equal(pictureCalls().length, 2, 'up to the bound, too few chairs still gets its second try');
+});
+await t('real size: each photo line carries its size, and a piece drawn far too big gets a second try that keeps the better picture (viz 26.12 23:47)', async () => {
+  const settled = () => new Promise((r) => setTimeout(r, 20));
+  reset({ SIZE_CHECK: 'on' }); const c = await customer(), body = scene(c.ticket, { refs: [REF('שולחן', 3, { size: '2.4 × 1.2 m, 75 cm high' }), REF('כיסא', 21, { size: '<b>0.43</b> m' }), REF('ספה', 1, { size: 'about 2 × 0.9 m, 80 cm high' })] });
+  seenNext = [{ tables: 3, chairs: 21, same: true, lm: ['yes', 'yes', 'yes', 'yes'], big: 'the sofa' } as any, { tables: 3, chairs: 21, same: true, lm: ['yes', 'yes', 'yes', 'yes'] }];
+  await call(body); await settled();
+  const first = JSON.stringify(pictureCalls()[0].body);
+  assert.match(first, /PRODUCT 1: \\"שולחן\\" \(תיאור\)\. Real size: 2\.4 × 1\.2 m, 75 cm high\. Quantity/);
+  assert.match(first, /Real size: b 0\.43 b m\./, 'only digits, units and a few marks');
+  assert.match(first, /Rule 3b, real size/);
+  assert.match(first, /and not one more \(never more tables or chairs in the picture than ordered/);
+  assert.equal((first.match(/Do NOT stretch, squeeze/g) || []).length, 1, 'the forbidden list once, not twice');
+  assert.equal(pictureCalls().length, 2, 'a second try');
+  assert.match(JSON.stringify(pictureCalls()[1].body), /drew the sofa far bigger than its real size/);
+});
+await t('the short prompt: only with VIZ_PROMPT=short (VIZ_PROMPT_NEXT on the test copy), the order up front, a quarter of the long one', async () => {
+  for (const [env, next, short] of [[{}, false, false], [{ VIZ_PROMPT: 'short' }, false, true], [{ VIZ_PROMPT: 'short' }, true, false], [{ VIZ_PROMPT_NEXT: 'short' }, true, true]] as [Record<string, string>, boolean, boolean][]) {
+    reset(env); const c = await customer(), body = scene(c.ticket, { refs: [REF('שולחן', 3, { size: '2.4 × 1.2 m, 75 cm high' }), REF('כיסא', 21)], items: '30 guests. Exactly 3 dining tables and 21 dining chairs in total. Order: 3 × שולחן; 21 × כיסא' });
+    seenNext = [{ tables: 3, chairs: 21, same: true, lm: ['yes', 'yes', 'yes', 'yes'] }];
+    await call(body, { next });
+    const txt = pictureCalls()[0].body.contents[0].parts.filter((p: any) => p.text).map((p: any) => p.text).join('\n');
+    assert.equal(/^Task: EDIT the venue photo below, a customer's own photo/.test(txt), short, JSON.stringify(env) + ' ' + next);
+    if (short) {
+      assert.ok(txt.indexOf('THE ORDER: 30 guests. Exactly 3 dining tables') < 300, 'the order up front');
+      assert.match(txt, /4\. REAL SIZE/); assert.match(txt, /Real size: 2\.4 × 1\.2 m, 75 cm high/);
+      assert.ok(txt.length < 6000, `${txt.length} characters`);
+    }
+  }
+});
+await t('the place-check function: another place gets the second try, no answer is no verdict, and it is called with the service key (27.12 night)', async () => {
+  const settled = () => new Promise((r) => setTimeout(r, 20));
+  const body = (ticket: string) => scene(ticket, { refs: [REF('שולחן', 3), REF('כיסא', 21)] });
+  reset({ SEAT_CHECK: 'on' }); let c = await customer();
+  seenNext = [{ tables: 3, chairs: 21, same: true, lm: ['yes', 'yes', 'yes', 'yes'] }, { tables: 3, chairs: 21, same: true, lm: ['yes', 'yes', 'yes', 'yes'] }];
+  placeAns = { same: false, strict: 0.16, wide: 0.26, edges: 9 };
+  let r = await call(body(c.ticket)); await settled();
+  assert.equal(pictureCalls().length, 2, 'the model said same, the place check said another place: second try');
+  const pc = calls.filter((x) => x.url.includes('/functions/v1/place-check'));
+  assert.ok(pc.length >= 1); assert.equal(pc[0].url, 'https://fake.supabase.co/functions/v1/place-check');
+  assert.equal(pc[0].init.headers.Authorization, `Bearer ${KEY}`); assert.ok(pc[0].body.picture && pc[0].body.photo);
+  reset({ SEAT_CHECK: 'on' }); c = await customer();
+  seenNext = [{ tables: 3, chairs: 21, same: true, lm: ['yes', 'yes', 'yes', 'yes'] }]; placeAns = 'down';
+  r = await call(body(c.ticket)); await settled();
+  assert.equal(r.status, 200); assert.equal(pictureCalls().length, 1, 'no answer: no verdict, the picture is shown');
+  reset({ SEAT_CHECK: 'on', PLACE_CODE: 'off' }); c = await customer();
+  seenNext = [{ tables: 3, chairs: 21, same: true, lm: ['yes', 'yes', 'yes', 'yes'] }]; placeAns = { same: false, strict: 0.1, edges: 9 };
+  r = await call(body(c.ticket)); await settled();
+  assert.equal(calls.filter((x) => x.url.includes('place-check')).length, 0, 'PLACE_CODE=off: not called');
+});
+await t('the exact number of tables (TABLE_EXACT=on, off by default): one table off gets one second try, and the nearer count wins (27.12 night)', async () => {
+  const settled = () => new Promise((r) => setTimeout(r, 20));
+  const texts = (k: number) => pictureCalls()[k].body.contents[0].parts.filter((p: any) => p.text).map((p: any) => p.text).join('\n');
+  const body = (ticket: string) => scene(ticket, { refs: [REF('שולחן', 3), REF('כיסא', 21)] });
+  // off by default: 2 tables of 3 is kept as it is (the older checks catch only 2+ missing at 4+ tables)
+  reset({ SEAT_CHECK: 'on' }); let c = await customer(); seenNext = [{ tables: 2, chairs: 18, same: true, lm: ['yes', 'yes', 'yes', 'yes'] }];
+  await call(body(c.ticket)); await settled(); assert.equal(pictureCalls().length, 1);
+  // on: 2 of 3 gets a second try with its own correction; 3 of 3 wins
+  reset({ SEAT_CHECK: 'on', TABLE_EXACT: 'on' }); c = await customer();
+  seenNext = [{ tables: 2, chairs: 18, same: true, lm: ['yes', 'yes', 'yes', 'yes'] }, { tables: 3, chairs: 21, same: true, lm: ['yes', 'yes', 'yes', 'yes'] }];
+  let r = await call(body(c.ticket)); await settled();
+  assert.equal(pictureCalls().length, 2); assert.match(texts(1), /showed 2 dining tables, although exactly 3 were ordered/); assert.equal(r.body.tries, 2);
+  // on: 3 for 2 (one too many) also gets it
+  reset({ SEAT_CHECK: 'on', TABLE_EXACT: 'on' }); c = await customer();
+  seenNext = [{ tables: 3, chairs: 21, same: true, lm: ['yes', 'yes', 'yes', 'yes'] }, { tables: 3, chairs: 21, same: true, lm: ['yes', 'yes', 'yes', 'yes'] }];
+  r = await call(scene(c.ticket, { refs: [REF('שולחן', 2), REF('כיסא', 20)] })); await settled();
+  assert.equal(pictureCalls().length, 2, 'one too many tables gets the second try');
+  // on, but the test copy reads TABLE_EXACT_NEXT only
+  reset({ SEAT_CHECK_NEXT: 'on', TABLE_EXACT: 'on' }); c = await customer();
+  seenNext = [{ tables: 2, chairs: 18, same: true, lm: ['yes', 'yes', 'yes', 'yes'] }];
+  await call(body(c.ticket), { next: true }); await settled(); assert.equal(pictureCalls().length, 1, 'the test copy has its own switch');
+});
+await t('two steps (VIZ_STEPS=two): dining first, counted and redrawn when off, then the rest added as an update (viz 27.12)', async () => {
+  const settled = () => new Promise((r) => setTimeout(r, 20));
+  const body = (ticket: string) => scene(ticket, { refs: [REF('שולחן', 3), REF('כיסא', 21), REF('ספה', 1), REF('מאוורר', 4)] });
+  const texts = (k: number) => pictureCalls()[k].body.contents[0].parts.filter((p: any) => p.text).map((p: any) => p.text).join('\n');
+  // the count is right: two pictures
+  reset({ VIZ_STEPS: 'two' }); let c = await customer();
+  seenNext = [{ tables: 3, chairs: 21, same: true, lm: ['yes', 'yes', 'yes', 'yes'] }];
+  let r = await call(body(c.ticket)); await settled();
+  assert.equal(r.status, 200); assert.equal(pictureCalls().length, 2);
+  assert.match(texts(0), /STEP 1 OF 2: draw ONLY the dining tables/); assert.doesNotMatch(texts(0), /PRODUCT 3:/, 'step 1 shows the dining pieces only');
+  assert.match(texts(1), /PREVIOUS PICTURE \(edit this one\)/); assert.match(texts(1), /STEP 2 OF 2/); assert.match(texts(1), /PRODUCT 4:/, 'step 2 has the whole order'); assert.match(texts(1), /never zoom in, crop or move the view/);
+  assert.equal(r.body.tries, 2);
+  // step 1 off: drawn once more, then step 2 (three pictures)
+  reset({ VIZ_STEPS: 'two' }); c = await customer();
+  seenNext = [{ tables: 2, chairs: 20, same: true, lm: ['yes', 'yes', 'yes', 'yes'] }, { tables: 3, chairs: 21, same: true, lm: ['yes', 'yes', 'yes', 'yes'] }];
+  r = await call(body(c.ticket)); await settled();
+  assert.equal(pictureCalls().length, 3); assert.match(texts(1), /CORRECTION, read carefully: A first attempt at this very step drew 2 dining tables and 20 chairs/);
+  assert.equal(r.body.tries, 3);
+  // the right tables and chairs only roughly off (27 counted for 21): the fast check counts chairs only roughly, so no redraw (viz 27.12)
+  reset({ VIZ_STEPS: 'two' }); c = await customer();
+  seenNext = [{ tables: 3, chairs: 27, same: true, lm: ['yes', 'yes', 'yes', 'yes'] }];
+  r = await call(body(c.ticket)); await settled();
+  assert.equal(pictureCalls().length, 2, 'no step-1 redraw on a rough chair count');
+  // a big event (more than 8 tables) stays one step with the place check (coordinator, 27.12 night)
+  reset({ VIZ_STEPS: 'two' }); c = await customer();
+  seenNext = [{ tables: 12, chairs: 120, same: true, lm: ['yes', 'yes', 'yes', 'yes'] }];
+  r = await call(scene(c.ticket, { refs: [REF('שולחן', 12), REF('כיסא', 120), REF('ספה', 1), REF('מאוורר', 4)] })); await settled();
+  assert.doesNotMatch(texts(0), /STEP 1 OF 2/, 'one step at a big event');
+  // a white tablecloth ordered and a runner drawn: step 1 is drawn again, and the check is asked about the cloth
+  reset({ VIZ_STEPS: 'two' }); c = await customer();
+  seenNext = [{ tables: 3, chairs: 21, same: true, cloth: 'partial', lm: ['yes', 'yes', 'yes', 'yes'] } as any, { tables: 3, chairs: 21, same: true, cloth: 'full', lm: ['yes', 'yes', 'yes', 'yes'] } as any];
+  r = await call(scene(c.ticket, { refs: [REF('שולחן', 3, { desc: 'oval; every table with a white tablecloth' }), REF('כיסא', 21), REF('ספה', 1), REF('מאוורר', 4)] })); await settled();
+  assert.equal(pictureCalls().length, 3, 'a runner for a cloth is drawn again');
+  assert.match(texts(1), /FULL tablecloth covers the whole top/); assert.match(texts(1), /bare wood or a runner/);
+  // step 2 turns the full cloths into runners: step 2 is drawn once more from step 1's picture (27.12 night)
+  reset({ VIZ_STEPS: 'two' }); c = await customer();
+  seenNext = [{ tables: 3, chairs: 21, same: true, cloth: 'full', lm: ['yes', 'yes', 'yes', 'yes'] } as any, { tables: 3, chairs: 21, same: true, cloth: 'partial', lm: ['yes', 'yes', 'yes', 'yes'] } as any, { tables: 3, chairs: 21, same: true, cloth: 'full', lm: ['yes', 'yes', 'yes', 'yes'] } as any];
+  r = await call(scene(c.ticket, { refs: [REF('שולחן', 3, { desc: 'oval; every table with a white tablecloth' }), REF('כיסא', 21), REF('ספה', 1), REF('מאוורר', 4)] })); await settled();
+  assert.equal(r.status, 200); assert.equal(pictureCalls().length, 3, 'step 1, step 2, step 2 again');
+  assert.match(texts(2), /STEP 2 OF 2/); assert.match(texts(2), /changed the full tablecloths/);
+  // step 2 shows another place: step 1's picture, marked partial
+  reset({ VIZ_STEPS: 'two' }); c = await customer();
+  seenNext = [{ tables: 3, chairs: 21, same: true, lm: ['yes', 'yes', 'yes', 'yes'] }, { tables: 3, chairs: 21, same: false, lm: ['no', 'no', 'yes', 'yes'] }];
+  r = await call(body(c.ticket)); await settled();
+  assert.equal(r.status, 200); assert.equal(r.body.partial, true); assert.equal(r.body.few_seats, true);
+  // step 1 in another place: the redraw asks to keep the very same place (code review)
+  reset({ VIZ_STEPS: 'two' }); c = await customer();
+  seenNext = [{ tables: 3, chairs: 21, same: false, lm: ['no', 'no', 'yes', 'yes'] }, { tables: 3, chairs: 21, same: true, lm: ['yes', 'yes', 'yes', 'yes'] }];
+  r = await call(body(c.ticket)); await settled();
+  assert.equal(pictureCalls().length, 3); assert.match(texts(1), /Keep the VERY SAME place as the venue photo/);
+  // both step-1 pictures show another place: nothing is shown, the phone asks for another photo (place check, 27.12 night)
+  reset({ VIZ_STEPS: 'two' }); c = await customer();
+  seenNext = [{ tables: 3, chairs: 21, same: false, lm: ['no', 'no', 'yes', 'yes'] }, { tables: 3, chairs: 21, same: false, lm: ['no', 'no', 'yes', 'yes'] }];
+  r = await call(body(c.ticket)); await settled();
+  assert.equal(r.status, 422); assert.equal(r.body.error, 'place'); assert.equal(pictureCalls().length, 2, 'no step 2 on another place');
+  // off by default (one step, as live); VIZ_STEPS=two turns it on, and the test copy reads VIZ_STEPS_NEXT only
+  reset({ VIZ_STEPS: '', VIZ_STEPS_NEXT: '' }); c = await customer(); seenNext = [{ tables: 3, chairs: 21, same: true, lm: ['yes', 'yes', 'yes', 'yes'] }];
+  await call(body(c.ticket)); await settled(); assert.equal(pictureCalls().length, 1, 'one step by default');
+  reset({ VIZ_STEPS: 'two', VIZ_STEPS_NEXT: '' }); c = await customer(); seenNext = [{ tables: 3, chairs: 21, same: true, lm: ['yes', 'yes', 'yes', 'yes'] }];
+  await call(body(c.ticket), { next: true }); await settled(); assert.equal(pictureCalls().length, 1, 'the test copy needs VIZ_STEPS_NEXT');
+});
+await t('two steps, money and time (code, 27.12 night): the slot for step 2 first, no picture without a slot, the best picture so far, size check off by default', async () => {
+  const settled = () => new Promise((r) => setTimeout(r, 20));
+  const body = (ticket: string) => scene(ticket, { refs: [REF('שולחן', 3), REF('כיסא', 21), REF('ספה', 1), REF('מאוורר', 4)] });
+  const OK = { tables: 3, chairs: 21, same: true, lm: ['yes', 'yes', 'yes', 'yes'] };
+  const mine = (c: { id: string }) => db.tables.visualizations.filter((v) => v.who === 'user:' + c.id);
+  // one slot left: the usual one step, one picture, and no picture is made without a slot
+  reset({ VIZ_STEPS: 'two' }); let c = await customer(); fill('user:' + c.id, 14); seenNext = [OK];
+  let r = await call(body(c.ticket)); await settled();
+  assert.equal(r.status, 200); assert.equal(pictureCalls().length, 1, 'one step when only one slot is left');
+  assert.doesNotMatch(JSON.stringify(pictureCalls()[0].body), /STEP 1 OF 2/);
+  assert.equal(mine(c).length, 15, 'the 15 a day still hold');
+  // step 2 fails: the customer gets step 1's picture, marked partial; step 2's slot comes back (nothing billed on a 503)
+  reset({ VIZ_STEPS: 'two' }); c = await customer(); seenNext = [OK]; failPictureAt = 2;
+  r = await call(body(c.ticket)); await settled();
+  assert.equal(r.status, 200); assert.equal(r.body.partial, true); assert.equal(r.body.few_seats, true, 'the phone shows its line that the picture holds only part of the list'); assert.equal(r.body.image, PNG, 'step 1 picture kept');
+  assert.equal(mine(c).length, 1, 'only step 1 counts for the customer');
+  assert.equal(db.tables.visualizations.filter((v) => v.who === 'returned:user:' + c.id).length, 1, 'step 2 slot given back');
+  // step 1 fails: no picture, the main slot comes back, step 2's unused slot is deleted
+  reset({ VIZ_STEPS: 'two' }); c = await customer(); failPictureAt = 1;
+  r = await call(body(c.ticket)); await settled();
+  assert.equal(r.status, 502); assert.equal(pictureCalls().length, 1);
+  assert.equal(mine(c).length, 0); assert.equal(db.tables.visualizations.length, 1, 'one row: the main slot, given back; the unused one is gone');
+  // the size check: a piece called too big costs another picture only with SIZE_CHECK=on
+  reset(); c = await customer(); seenNext = [{ ...OK, big: 'sofa' } as any];
+  r = await call(scene(c.ticket, { refs: [REF('שולחן', 3), REF('כיסא', 21), REF('ספה', 1)] })); await settled();
+  assert.equal(pictureCalls().length, 1, 'no second try on "too big" unless SIZE_CHECK=on');
+  // the limits are exported so a reader can see the worst case stays under the platform's 150 s
+  const v = await import('../supabase/functions/visualize/index.ts' + '');
+  assert.ok(v.STEP2_START_BY_MS + v.IMAGE_CALL_MS + 14_000 < 150_000 && v.SECOND_TRY_BY_MS + v.IMAGE_CALL_MS + 14_000 < 150_000);
 });
 await t('seat check: SEAT_CHECK=off switches off only live, SEAT_CHECK_NEXT=off only the test copy; unset stays on for both', async () => {
   for (const [env, next, on] of [[{}, false, true], [{}, true, true], [{ SEAT_CHECK: 'off' }, false, false], [{ SEAT_CHECK: 'off' }, true, true], [{ SEAT_CHECK_NEXT: 'off' }, true, false], [{ SEAT_CHECK_NEXT: 'off' }, false, true]] as [Record<string, string>, boolean, boolean][]) {

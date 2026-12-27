@@ -17,6 +17,8 @@ const run = (guests, kind, extra) => {
   const p = V.plan({ ...o, lines }, { layout: (extra && extra.layout) || 'rows', cloth: 'white', round: false, tableware: tw, guests });
   const order = Object.fromEntries(p.items.split('Order: ')[1].split('; ').map((x) => x.match(/^(\d+) ?× ?(.+)$/)).filter(Boolean).filter((m) => !/table setting/.test(m[2])).map((m) => [m[2], +m[1]]));
   const spec = Object.fromEntries(o.lines.filter((l) => l.pictured && l.qty > 0).map((l) => [l.id, l.qty]));
+  // a long order shortens the names of pieces that have a photo line of their own (viz.js): read a shortened name as its id
+  for (const k of Object.keys(order)) if (!(k in spec)) { const id = Object.keys(spec).find((x) => x.startsWith(k.trim())); if (id && !(id in order)) { order[id] = order[k]; delete order[k]; } }
   return { o, p, order, spec, chair: o.lines.find((l) => l.rule === 'spare_pct') };
 };
 const lounge = (spec) => ['sofam', 'sofa', 'arm', 'coffee', 'pouf'].filter((id) => spec[id]);
@@ -24,7 +26,7 @@ const matches = (r, label) => {
   for (const [id, q] of Object.entries(r.order)) {
     assert.ok(id in r.spec, `${label}: the picture asks for ${id}, which the spec doesn't have`);
     if (r.chair && id === r.chair.id) { assert.strictEqual(q, r.o.seated, `${label}: chairs at the tables = seated guests`); assert.ok(q <= r.spec[id]); }
-    else assert.strictEqual(q, r.spec[id], `${label}: ${id} is ${q} in the picture and ${r.spec[id]} in the spec`);
+    else assert.strictEqual(q, /^(fan|heater|bin|umb)/.test(id) ? Math.min(r.spec[id], 4) : r.spec[id], `${label}: ${id} is ${q} in the picture and ${r.spec[id]} in the spec`); // small pieces: at most 4 drawn (viz 26.12 23:47)
   }
   for (const id of Object.keys(r.spec)) assert.ok(id in r.order, `${label}: ${id} is in the spec but not in the picture`);
   if (!lounge(r.spec).length) assert.ok(!/lounge|sofa|pouf|armchair|coffee table/i.test(r.p.items), `${label}: no lounge in the spec, none asked for: ${r.p.items}`);

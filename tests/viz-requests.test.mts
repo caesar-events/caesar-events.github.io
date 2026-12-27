@@ -31,7 +31,7 @@ let calls: { url: string; body: any }[] = [], seen = { tables: 0, chairs: 0 };
   if (new URL(u).hostname === 'caesarevents.com') return new Response(new Uint8Array(2000).fill(7), { status: 200, headers: { 'content-type': 'image/jpeg' } });
   throw new Error('unexpected fetch ' + u);
 };
-Object.assign(ENV, { SUPABASE_URL: 'https://fake.supabase.co', SUPABASE_SERVICE_ROLE_KEY: KEY, GEMINI_API_KEY: 'g-test', FLOOR_CHECK: 'off', FLOOR_CHECK_NEXT: 'off' });
+Object.assign(ENV, { SUPABASE_URL: 'https://fake.supabase.co', SUPABASE_SERVICE_ROLE_KEY: KEY, GEMINI_API_KEY: 'g-test', FLOOR_CHECK: 'off', FLOOR_CHECK_NEXT: 'off', VIZ_STEPS: 'one', VIZ_STEPS_NEXT: 'one' }); // the whole prompt in one picture: one step (two steps is the default live, 27.12)
 await import('../supabase/functions/visualize/index.ts');
 const PLACE = '/9j/' + 'A'.repeat(796);
 

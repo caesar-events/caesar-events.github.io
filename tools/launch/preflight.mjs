@@ -42,6 +42,11 @@ const FN_SECRETS = [
   { name: "CHAT_PER_DAY", need: "optional", why: "pause switch; unset is normal", bad: ["0"], ifCode: true },
   { name: "SEAT_CHECK", need: "optional", why: "seat check in the picture" },
   { name: "FLOOR_CHECK", need: "optional", why: "the photo check; the launch's photo-check step turns it on" },
+  { name: "VIZ_PROMPT", need: "optional", why: "the picture prompt; \"short\" picks the short one, unset keeps the long one" },
+  { name: "SIZE_CHECK", need: "optional", why: "\"on\": a piece drawn far too big gets one more paid picture; unset is off" },
+  { name: "VIZ_STEPS", need: "optional", why: "\"two\" turns on the two-step picture (dining first, then the rest; about twice the time and cost); unset is one step" },
+  { name: "PLACE_CODE", need: "optional", why: "\"off\" switches off the free place check in code (a picture of another place than the photo is redrawn once or not shown); unset is on" },
+  { name: "TABLE_EXACT", need: "optional", why: "\"on\": a one-step picture with the number of tables off (up to 8 tables) gets one more paid picture; unset is off" },
   { name: "GEMINI_IMAGE_SIZE", need: "optional", why: "picture size" },
   { name: "GEMINI_TEXT_MODEL", need: "optional", why: "chat model" },
 ];
