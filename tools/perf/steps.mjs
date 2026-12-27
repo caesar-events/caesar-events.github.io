@@ -64,7 +64,7 @@ await step("guests", () => page.getByRole("button", { name: /מקום לדוגמ
 // UX 27.12 night: the questions open without sign-up; sign-up comes once, after the last question, before the list
 const chat = page.getByRole("dialog", { name: "קיסר סטודיו" });
 await step("chat", () => page.getByRole("button", { name: "להמשיך לשאלות על האירוע" }).click(), chat.getByText("איזה אירוע אתם מתכננים?"));
-const bar = page.locator(".cartbar"), goOn = chat.getByRole("button", { name: "לראות את האירוע" }), joinH = page.getByRole("heading", { name: "רגע לפני התמונה" });
+const bar = page.locator(".cartbar"), goOn = chat.getByRole("button", { name: "לראות את האירוע" }), joinH = page.getByRole("heading", { name: "רגע לפני ההדמיה" });
 await cls();
 const t0 = Date.now(), b0 = bytes, f0 = files, i0 = img, j0 = js;
 for (const until = Date.now() + 120000; Date.now() < until;) {

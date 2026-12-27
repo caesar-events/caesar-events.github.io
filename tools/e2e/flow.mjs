@@ -135,7 +135,7 @@ async function toGuests(page, see, upload = false) {
 async function signUp(page, see) {
   await page.getByRole("button", { name: "להמשיך לשאלות על האירוע" }).click();
 }
-const joinOf = (page) => page.getByRole("heading", { name: "רגע לפני התמונה" });
+const joinOf = (page) => page.getByRole("heading", { name: "רגע לפני ההדמיה" });
 async function signUpLate(page, see) {
   await see("sign-up screen, after the questions", joinOf(page), 30000);
   await page.getByRole("textbox", { name: "מייל" }).fill("test@example.com");

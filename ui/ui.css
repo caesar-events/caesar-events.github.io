@@ -657,7 +657,7 @@ div.itm:active{opacity:1;transform:none}
 .rail .tx .pr,.duo .tx .pr{margin-top:auto;padding-top:4px}
 
 /* The line listing what is in the picture (after #229).
-   "מה בתמונה: N פריטים" under the picture: scale size and weight, the arrow
+   "מה בהדמיה: N פריטים" under the picture: scale size and weight, the arrow
    in gold so the line reads as a way forward, and the same press feedback
    as the other text links. */
 .vlist{font-size:var(--t-sm);font-weight:var(--w-med);color:var(--c-mute)}

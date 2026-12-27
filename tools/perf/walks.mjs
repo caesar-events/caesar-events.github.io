@@ -100,7 +100,7 @@ async function customer(browser, p) {
   // UX 27.12 night: the questions open without sign-up; sign-up comes once, after the last question, before the list
   const chat = page.getByRole("dialog", { name: "קיסר סטודיו" });
   const op = await step("chat opens", () => page.getByRole("button", { name: "להמשיך לשאלות על האירוע" }).click(), chat.getByText("איזה אירוע אתם מתכננים?"));
-  const bar = page.locator(".cartbar"), goOn = chat.getByRole("button", { name: "לראות את האירוע" }), joinH = page.getByRole("heading", { name: "רגע לפני התמונה" });
+  const bar = page.locator(".cartbar"), goOn = chat.getByRole("button", { name: "לראות את האירוע" }), joinH = page.getByRole("heading", { name: "רגע לפני ההדמיה" });
   const list = await step("chat answers → event list", async () => {
     for (const until = Date.now() + 150000; Date.now() < until;) {
       if (await goOn.isVisible() || await bar.first().isVisible() || await joinH.isVisible()) break;
