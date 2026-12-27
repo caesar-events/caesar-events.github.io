@@ -273,3 +273,12 @@ h3.cat:has(+.rail:not(.v2-open)) small,h3.cat:has(+.rail:not(.v2-open)) .rnav{di
 .v2-otp{width:100%;min-height:72px;border:0;border-radius:var(--v2-r-m);background:var(--v2-surface);box-shadow:inset 0 0 0 1.5px var(--v2-line-2);
   font:700 32px/1 var(--v2-font);letter-spacing:.5em;text-indent:.5em;text-align:center;font-variant-numeric:tabular-nums;color:var(--v2-ink)}
 .v2-otp:focus{outline:none;box-shadow:inset 0 0 0 2px var(--v2-ink)}
+/* the sign-up and code screens on a computer: the customer's photo large on the left, as in the conversation, the form in the right column */
+.v2-jpic{display:none}
+@media (min-width:1024px){
+  .hosted .phone:not(.home) .scr:has(>.v2-jpic){display:grid;grid-template-columns:minmax(380px,min(520px,40vw)) minmax(0,1fr);column-gap:clamp(32px,4vw,64px);align-items:start;padding-inline:clamp(32px,4vw,64px);--col:none}
+  .hosted .phone:not(.home) .scr>.v2-jpic{display:block;grid-column:2;grid-row:1 / span 9;position:sticky;top:0;height:calc(100cqh - 2 * var(--v2-4));margin:var(--v2-4) 0}
+  .hosted .phone:not(.home) .scr>.v2-jpic .shot{width:100%;height:100%;max-width:none;aspect-ratio:auto;border-radius:var(--v2-r-l);overflow:hidden;animation:none;box-shadow:none}
+  .hosted .phone:not(.home) .scr>.v2-jpic .shot img{width:100%;height:100%;object-fit:cover}
+  .hosted .phone:not(.home) .scr:has(>.v2-jpic)>:not(.v2-jpic){grid-column:1;min-width:0;max-width:520px}
+}
