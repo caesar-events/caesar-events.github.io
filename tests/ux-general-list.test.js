@@ -10,7 +10,7 @@ const fs = require('fs'), assert = require('assert/strict');
 const html = fs.readFileSync(__dirname + '/../index.html', 'utf8');
 const lang = fs.readFileSync(__dirname + '/../chat/lang.js', 'utf8');
 let n = 0; const ok = (name, f) => { f(); n++; console.log('ok', name); };
-const CARD = 'זו רשימה כללית לפי מספר האורחים. כמה שאלות קצרות יתאימו אותה לאירוע שלכם.', BTN = 'להתאים לאירוע שלכם';
+const CARD = 'זו רשימה כללית. כמה שאלות קצרות יתאימו אותה לאירוע שלכם.', BTN = 'להתאים לאירוע שלכם';
 
 ok('skipped() is about the questions only, so it holds on the live site too', () => {
   const m = html.match(/const skipped=\(\)=>([^;]*);/); assert.ok(m, 'skipped() not found');
