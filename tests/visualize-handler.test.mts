@@ -34,7 +34,7 @@ let floorAns: unknown = null; // what the floor check (floor.ts) answers, or 'do
     if (floorAns === 'down') return new Response('overloaded', { status: 503 });
     return new Response(JSON.stringify({ candidates: [{ content: { parts: [{ text: JSON.stringify(floorAns) }] } }] }), { status: 200 });
   }
-  if (u.includes('gemini-2.5-flash:generateContent') || u.includes('gemini-flash-latest:generateContent')) {
+  if (u.includes('gemini-2.5-flash:generateContent') || u.includes('gemini-flash-latest:generateContent') || u.includes('gemini-3.8-flash:generateContent')) {
     if (seenNext.length) seen = seenNext.shift()!;
     const arr = seen.at || Array.from({ length: seen.tables }, () => Math.round(seen.chairs / Math.max(1, seen.tables)));
     return new Response(JSON.stringify({ candidates: [{ content: { parts: [{ text: JSON.stringify({ chairs_at_each_table: arr, ...(seen.same === undefined ? {} : { same_place: seen.same }), ...(seen.q ? { glitches: 'bad', arrangement: 'ok', why: seen.q } : { glitches: 'ok', arrangement: 'ok', why: '' }), ...(seen.lm ? { landmarks: seen.lm.map((kept, i) => ({ what: 'landmark ' + i, kept })) } : {}) }) }] } }] }), { status: 200 });
@@ -57,7 +57,7 @@ let floorAns: unknown = null; // what the floor check (floor.ts) answers, or 'do
   }
   throw new Error('unexpected fetch ' + u);
 };
-const isCheck = (c: Call) => /gemini-(2\.5-flash|flash-latest):generateContent/.test(c.url) && !String(c.init.body).includes('rental event furniture'); // the count, place and quality check
+const isCheck = (c: Call) => /gemini-(2\.5-flash|flash-latest|3\.8-flash):generateContent/.test(c.url) && !String(c.init.body).includes('rental event furniture'); // the count, place and quality check
 const floorCalls = () => calls.filter((c) => c.url.includes('flash') && String(c.init.body).includes('rental event furniture'));
 const pictureCalls = () => calls.filter((c) => c.url.includes('generateContent') && !/flash(-lite|-latest)?:|flash-lite|flash-latest/.test(c.url));
 const siteCalls = () => calls.filter((c) => !c.url.startsWith('https://generativelanguage.googleapis.com/'));
@@ -785,7 +785,7 @@ await t('seat check: SEAT_CHECK=off switches off only live, SEAT_CHECK_NEXT=off 
     seenNext = [{ tables: 1, chairs: 10, same: true }];
     const r = await call(scene(c.ticket, one)); await settledQ();
     assert.equal(r.body.tries, 1); assert.equal(pictureCalls().length, 1);
-    const chk = calls.filter(isCheck); assert.equal(chk.length, 1); assert.ok(chk[0].url.includes('gemini-flash-latest'), 'the stronger check model');
+    const chk = calls.filter(isCheck); assert.equal(chk.length, 1); assert.ok(chk[0].url.includes('gemini-3.8-flash'), 'the stronger check model, pinned by name');
     assert.match(JSON.stringify(chk[0].body), /professional event planner/);
   });
   await t('the nearest table is held to the chairs per table: a right total with 6 at the nearest table makes one more try', async () => {

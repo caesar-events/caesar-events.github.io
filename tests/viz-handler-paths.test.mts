@@ -19,7 +19,7 @@ let engine: 'ok' | 'down' | 'blocked' = 'ok';
 (globalThis as any).fetch = async (url: string, init: any = {}) => {
   const u = String(url);
   calls.push({ url: u, body: init.body ? JSON.parse(init.body) : null });
-  if (/gemini-(2\.5-flash|flash-latest):generateContent/.test(u)) // the count model always "sees" too few: a second try would follow if it ran
+  if (/gemini-(2\.5-flash|flash-latest|3\.8-flash):generateContent/.test(u)) // the count model always "sees" too few: a second try would follow if it ran
     return new Response(JSON.stringify({ candidates: [{ content: { parts: [{ text: '{"chairs_at_each_table":[1]}' }] } }] }), { status: 200 });
   if (u.startsWith('https://generativelanguage.googleapis.com/')) {
     if (engine === 'down') return new Response('overloaded', { status: 503 });
@@ -28,8 +28,8 @@ let engine: 'ok' | 'down' | 'blocked' = 'ok';
   }
   throw new Error('unexpected fetch ' + u);
 };
-const pictureCalls = () => calls.filter((c) => c.url.startsWith('https://generativelanguage.googleapis.com/') && !/gemini-(2\.5-flash|flash-latest)/.test(c.url));
-const countCalls = () => calls.filter((c) => /gemini-(2\.5-flash|flash-latest)/.test(c.url));
+const pictureCalls = () => calls.filter((c) => c.url.startsWith('https://generativelanguage.googleapis.com/') && !/gemini-(2\.5-flash|flash-latest|3\.8-flash)/.test(c.url));
+const countCalls = () => calls.filter((c) => /gemini-(2\.5-flash|flash-latest|3\.8-flash)/.test(c.url));
 
 db.serial.visualizations = 0; // a growing number in the real table
 function reset() {

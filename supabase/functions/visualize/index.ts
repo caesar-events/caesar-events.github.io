@@ -180,9 +180,11 @@ export const SAME_ASK = " Then compare the SECOND image with the FIRST, which is
 // The quality gate (viz, night 28.12; tools/viz-gate): the same call also judges the picture the way an event planner would.
 // Only "glitches" and "arrangement" make a redraw: on the 31 pictures we had, "look" also called good pictures "pasted".
 export const QUALITY_ASK = " Finally judge the SECOND image strictly, as a professional event planner would before showing it to the customer. \"glitches\": \"bad\" when any piece of furniture is melted, merged into another, duplicated, warped, floating or half drawn, else \"ok\". \"arrangement\": \"bad\" when dining tables overlap or stand inside each other, when chairs stand away from every table or face away from it, or when furniture stands inside a wall, a hedge, a pool or the sea, else \"ok\". \"why\": one short sentence naming the worst problem, or \"\" when both are ok. Answer with ONE JSON object holding every field asked above plus \"glitches\", \"arrangement\" and \"why\".";
-// The count and place check's model (night 28.12): gemini-flash-latest saw the rebuilt lawn and the altered pergola in two old
-// pictures that gemini-2.5-flash called the same place (tools/viz-gate, 12 pictures). About the same price per check.
-export const SEAT_MODEL = "gemini-flash-latest";
+// The count, place and quality check's model, pinned by name (code, 28.12: an alias can change model, price and answers unseen).
+// gemini-3.8-flash is what gemini-flash-latest answered as on 28.12; on 12 old pictures it caught every rebuilt place we had
+// (a new building, an altered pergola) that gemini-2.5-flash called the same place (gemini-3.5-flash-lite missed one).
+// About $0.002 a check: two pictures at 1024 px and the questions, about 4,000 tokens in and 400 out (night-28-12/viz).
+export const SEAT_MODEL = "gemini-3.8-flash";
 // The answer: true only when the model says so AND at least 3 of its landmarks are a clear "yes" and none is "no"; false (another place) only on a
 // clear sign: same_place false, or a landmark that is "no"; anything else is "unsure". "unsure" earns the second try, but never refuses the customer a
 // picture that Google already billed (code review of #788). viz 25.12: a single yes/no let a picture of a new venue, with a pergola and a sculpture the

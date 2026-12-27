@@ -26,7 +26,7 @@ const PNG = Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a
 let calls: { url: string; body: any }[] = [], seen = { tables: 0, chairs: 0 };
 (globalThis as any).fetch = async (url: string, init: any = {}) => {
   const u = String(url); calls.push({ url: u, body: init.body ? JSON.parse(init.body) : null });
-  if (/gemini-(2\.5-flash|flash-latest):generateContent/.test(u)) return new Response(JSON.stringify({ candidates: [{ content: { parts: [{ text: JSON.stringify({ chairs_at_each_table: Array.from({ length: seen.tables }, () => Math.round(seen.chairs / Math.max(1, seen.tables))), same_place: true }) }] } }] }), { status: 200 });
+  if (/gemini-(2\.5-flash|flash-latest|3\.8-flash):generateContent/.test(u)) return new Response(JSON.stringify({ candidates: [{ content: { parts: [{ text: JSON.stringify({ chairs_at_each_table: Array.from({ length: seen.tables }, () => Math.round(seen.chairs / Math.max(1, seen.tables))), same_place: true }) }] } }] }), { status: 200 });
   if (u.startsWith('https://generativelanguage.googleapis.com/')) return new Response(JSON.stringify({ candidates: [{ content: { parts: [{ inlineData: { mimeType: 'image/png', data: PNG } }] } }] }), { status: 200 });
   if (new URL(u).hostname === 'caesarevents.com') return new Response(new Uint8Array(2000).fill(7), { status: 200, headers: { 'content-type': 'image/jpeg' } });
   throw new Error('unexpected fetch ' + u);
