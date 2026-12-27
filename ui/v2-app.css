@@ -106,3 +106,37 @@ h2{letter-spacing:-.015em}
   .hosted .phone:has(>.scr>.stick) .stepbar{width:min(1320px,100% - 64px)}
 }
 @media (min-width:1600px){.hosted .hero.dark.plain .hin{max-width:1440px}}
+
+/* ---------- 6. the chat: the studio speaks in plain large lines, the customer's answers are soft gold notes ----------
+   Fewer boxes: the studio's line has no bubble, only the answers they gave do. Ready answers are pills that wrap
+   to their words (not a grid of tall boxes), the field is one calm row with an ink send button. */
+.full .chead{border-bottom:1px solid var(--v2-line);padding-block:var(--v2-3)}
+.full .chead b,.full .chead strong{font-weight:700;letter-spacing:-.01em}
+.full .cx{box-shadow:none;background:var(--v2-sunk);color:var(--v2-ink)}
+.full .chat{gap:var(--v2-3)}
+.full .cb:not(.me):not(.wr):not(.dots){background:none;box-shadow:none;padding:0;max-width:34ch;font-size:var(--v2-t-chat);line-height:1.45;font-weight:500;letter-spacing:-.005em;color:var(--v2-ink);text-wrap:pretty}
+.full .cb.me,#sheetBody .full .cb.me{background:var(--v2-gold-wash);box-shadow:none;border-radius:var(--v2-r-m);border-end-end-radius:6px;padding:12px 16px;font-size:var(--v2-t-body)}
+.full .cb.wr{background:var(--v2-sunk);border-radius:var(--v2-r-m)}
+#chctl .styc[role=group]:not(.pics):not(.ideas):has(>.chipb:nth-child(4)){display:flex;flex-wrap:wrap;gap:var(--v2-2)}
+.full .styc .chipb{min-height:44px;padding:0 18px;border-radius:999px;background:var(--v2-surface);box-shadow:inset 0 0 0 1px var(--v2-line-2);color:var(--v2-ink);font-weight:600;font-size:var(--v2-t-sm)}
+.full .styc .chipb[aria-pressed=true]{background:var(--v2-ink);color:var(--v2-paper);box-shadow:none}
+.full .cin{gap:var(--v2-2);padding:6px;padding-inline-start:18px;border-radius:var(--v2-r-m);background:var(--v2-surface);box-shadow:inset 0 0 0 1px var(--v2-line-2)}
+.full .cin:focus-within{box-shadow:inset 0 0 0 2px var(--v2-ink)}
+.full .cin input,.full .cin input:focus{min-height:44px;border:0;background:none;box-shadow:none;padding:0}
+.full .cin .snd{width:44px;height:44px;border-radius:var(--v2-r-s);background:var(--v2-ink);color:var(--v2-paper)}
+@media (hover:hover){
+  .full .styc .chipb:not([aria-pressed=true]):hover{box-shadow:inset 0 0 0 1.5px var(--v2-ink)}
+  .full .cx:hover{background:var(--v2-line-2)}
+}
+
+/* on a computer the chat is a panel on the right; the screen behind slides left and stays readable, not hidden under a grey cover */
+@media (min-width:1024px){
+  .hosted .phone:not(.home) .sheet:has(>div.full){justify-content:flex-start;align-items:stretch;padding:0}
+  .hosted .phone:not(.home) .sheet.open:has(>div.full){background:color-mix(in srgb,var(--v2-ink) 8%,transparent)}
+  .hosted .phone:not(.home) .sheet>div.full{max-width:none;width:min(480px,40vw);height:100%;border-radius:0;box-shadow:-24px 0 64px rgba(22,21,19,.10);
+    padding-inline:var(--v2-5);transform:translateX(24px)}
+  .hosted .phone:not(.home) .sheet.open>div.full{transform:none}
+  .hosted .phone:not(.home):has(.sheet.open>div.full) .scr{padding-inline-start:calc(min(480px,40vw) + 48px);padding-inline-end:48px;transition:padding .32s var(--v2-ease)}
+  .hosted .phone:not(.home):has(.sheet.open>div.full) .stepbar{margin-inline-start:calc(min(480px,40vw) + 48px);margin-inline-end:48px;width:auto}
+}
+@media (min-width:1024px) and (prefers-reduced-motion:reduce){.hosted .phone:not(.home) .scr{transition:none}}
