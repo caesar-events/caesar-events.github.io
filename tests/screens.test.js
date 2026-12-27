@@ -264,6 +264,16 @@ t('no customer copy speaks to one person ("ראה אצלך", "צור הדמיה"
     assert.ok(r.ls.m.ks_ev && !r.ss.m.ks_ev, 'signed up: on the phone, and no copy left in the tab');
     r.api.dropEv(); assert.ok(!r.ls.m.ks_ev && !r.ss.m.ks_ev, 'forgotten from both');
   });
+  t('while the code is on its way, the event is also on the phone for one hour; the code makes it seven days, and going back to the details or the hour passing clears it', () => {
+    const S = ev(), r = mk(S, true, false); S.verify = 'a@b.co'; r.api.saveEv();
+    const h = JSON.parse(r.ls.m.ks_ev); assert.equal(h.h, 1, 'on the phone, marked for one hour'); assert.ok(r.ss.m.ks_ev && !JSON.parse(r.ss.m.ks_ev).h, 'and in the tab as before');
+    delete r.ss.m.ks_ev; // the in-app browser dropped the tab while the customer was in the mail app
+    assert.equal(r.api.loadEv(h.t + 50 * 6e4).guests, 40, 'back within the hour: the event is offered');
+    assert.equal(r.api.loadEv(h.t + 61 * 6e4), null); assert.ok(!r.ls.m.ks_ev, 'after the hour it is gone from the phone');
+    S.verify = 'a@b.co'; r.api.saveEv(); S.verify = null; r.api.saveEv(); assert.ok(!r.ls.m.ks_ev && r.ss.m.ks_ev, '"לתקן את המייל": back to the tab only');
+    S.verify = 'a@b.co'; r.api.saveEv(); r.me.on = true; S.verify = null; r.api.saveEv(); assert.ok(!JSON.parse(r.ls.m.ks_ev).h && !r.ss.m.ks_ev, 'code verified: the usual seven days');
+    S.verify = 'a@b.co'; r.me.on = false; r.api.saveEv(); r.api.dropEv(); assert.ok(!r.ls.m.ks_ev && !r.ss.m.ks_ev, '"לא אתם?" (dropEv) clears both');
+  });
   t('a signed-up returning customer gets one greeting line that also names the kept event, and "פרטיות" stays', () => {
     const fn = line(/const firstName=.*?;(?= \/\/)/), home = cut('home:()=>', ',\njoin:'), route = "const FROM={from:'',place:''};" + line(/const ROUTE=[^]*?\};/);
     const draw = (name, signed, back) => new Function('S', 'signedUp', 'BACK', 'SENT', 'evLine', 'esc', 'tu', fn + '\nreturn ({' + home + '}).home;')({ name }, () => signed, back, null, () => 'האירוע שלכם ל־40 אורחים שמור במכשיר הזה.', x => String(x), x => x)();
