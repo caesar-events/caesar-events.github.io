@@ -719,15 +719,15 @@ div.itm:active{opacity:1;transform:none}
 .scr.enter .tick::after{animation:ui-ring .7s .2s ease-out both}
 @keyframes ui-draw{from{stroke-dashoffset:36}}
 @keyframes ui-ring{from{opacity:.6;transform:scale(1)}to{opacity:0;transform:scale(1.55)}}
-.scr.enter .done>:not(.tick){animation:enter .36s cubic-bezier(.2,.8,.2,1) backwards;animation-delay:.3s}
+.scr.enter .done>:not(.tick,.dnmain,.dnside),.scr.enter .done>:is(.dnmain,.dnside)>*{animation:enter .36s cubic-bezier(.2,.8,.2,1) backwards;animation-delay:.3s}
 .scr.enter .done>h2:not(.tick){animation-delay:.18s}
 .scr.enter .done>.sub:not(.tick){animation-delay:.22s}
-.scr.enter .done>.next li{animation:enter .32s cubic-bezier(.2,.8,.2,1) backwards}
-.scr.enter .done>.next li:nth-child(1){animation-delay:.34s}
-.scr.enter .done>.next li:nth-child(2){animation-delay:.4s}
-.scr.enter .done>.next li:nth-child(3){animation-delay:.46s}
-.scr.enter .done>.next li:nth-child(4){animation-delay:.52s}
-.scr.enter .done>.next{animation:none}
+.scr.enter .done .next li{animation:enter .32s cubic-bezier(.2,.8,.2,1) backwards}
+.scr.enter .done .next li:nth-child(1){animation-delay:.34s}
+.scr.enter .done .next li:nth-child(2){animation-delay:.4s}
+.scr.enter .done .next li:nth-child(3){animation-delay:.46s}
+.scr.enter .done .next li:nth-child(4){animation-delay:.52s}
+.scr.enter .done .next{animation:none}
 
 /* the send knob while the spec is on its way (aria-busy, UX #307): its arrow gives way to the same spinner the buttons use */
 .knob[aria-busy="true"]{cursor:default}
@@ -740,7 +740,7 @@ div.itm:active{opacity:1;transform:none}
   .vwait i::before{animation:none;display:none}
   .knob[aria-busy="true"]::after{animation:none}
   .stepbar i.on,.stepbar i.on::after{transition:none} /* the .on rules are more specific than .stepbar i::after above */
-  .scr.enter .tick path,.scr.enter .tick::after,.scr.enter .done>*,.scr.enter .done>.next li{animation:none}
+  .scr.enter .tick path,.scr.enter .tick::after,.scr.enter .done>*,.scr.enter .done>*>*,.scr.enter .done .next li{animation:none}
 }
 
 /* ===== Computer, on Caesar's site (1100px and up) =====
@@ -789,6 +789,38 @@ div.itm:active{opacity:1;transform:none}
 @media (min-width:1100px){
   .hosted .phone:has(>.scr>.backb:not(.backb-keep)) .stepbar,.hosted .phone:has(>.scr>.done) .stepbar{width:min(640px,100% - 64px)}
   .hosted .phone:has(>.scr>.stick) .stepbar{width:min(1056px,100% - 64px)}
+}
+/* ===== The order screen on a computer (night 28.12, spec) =====
+   A phone reads it as one column, as before (the two wrappers take no box). From 1100px on Caesar's site: the picture and
+   the list on the start side, the place, the date and the send bar in a panel beside it that stays in view while the list
+   scrolls. The panel scrolls inside itself only when the window is too short for it. */
+.ckmain,.ckside,.dnmain,.dnside{display:contents}
+.ckpic{display:none}
+@media (min-width:1100px){
+  .hosted .phone:not(.home) .scr:has(>.ckside):has(>.backb:not(.backb-keep)){--col:1120px;display:grid;grid-template-columns:minmax(0,1.3fr) minmax(360px,1fr);column-gap:48px;align-content:start}
+  .hosted .phone:not(.home) .scr:has(>.ckside)>*{grid-column:1 / -1;min-width:0}
+  .hosted .phone:not(.home) .scr>.ckmain{display:block;grid-column:1}
+  .hosted .phone:not(.home) .scr>.ckside{display:block;grid-column:2;position:sticky;top:8px;align-self:start;max-height:calc(100cqh - 16px);overflow-y:auto;scrollbar-width:thin;
+    background:var(--c-paper);border-radius:var(--r-xl);box-shadow:var(--sh-card);padding:6px 24px 0;margin-top:4px}
+  .hosted .phone:not(.home) .ckside .bar{margin:18px -24px 0;padding:14px 24px 18px;bottom:0;border-radius:0 0 var(--r-xl) var(--r-xl)}
+  .hosted .phone:not(.home) .ckside .bar .swipe{max-width:none}
+  .hosted .phone:not(.home) .ckside .f,.hosted .phone:not(.home) .ckside .inc{background:none;box-shadow:none;padding-inline:0}
+  .hosted .phone:not(.home) .ckside{scrollbar-color:var(--c-line) transparent}
+  .hosted .phone:not(.home) .ckpic .shot{width:min(100%,52cqh,520px);margin:0 auto}
+  .hosted .phone:not(.home) .ckpic{display:block;position:relative;margin:4px 0 18px}
+  .hosted .phone:not(.home) .ckpic>img{display:block;width:100%;max-height:min(46cqh,460px);object-fit:cover;border-radius:var(--r-lg)}
+  .hosted .phone:not(.home) .ckpic figcaption{position:absolute;inset-block-start:12px;inset-inline-start:12px;font-size:var(--t-xs);font-weight:var(--w-bold);
+    color:var(--c-ink);background:rgba(255,255,255,.86);border-radius:var(--r-pill);padding:3px 10px}
+  .hosted .phone:has(>.scr>.ckside):has(>.scr>.backb:not(.backb-keep)) .stepbar{width:min(1120px,100% - 64px)}
+  /* the sent screen: what happens next on the start side, the spec that was sent in a panel on the end side */
+  .hosted .phone:not(.home) .scr:has(>.done .dnside .rows){--col:1120px}
+  .hosted .phone:not(.home) .done:has(.dnside .rows){display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:48px;align-items:start}
+  .hosted .phone:not(.home) .done:has(.dnside .rows)>*{grid-column:1 / -1}
+  .hosted .phone:not(.home) .done:has(.dnside .rows)>.dnmain{display:block;grid-column:1;min-width:0}
+  .hosted .phone:not(.home) .done:has(.dnside .rows)>.dnside{display:block;grid-column:2;min-width:0;position:sticky;top:8px;background:var(--c-paper);border-radius:var(--r-xl);box-shadow:var(--sh-card);padding:6px 24px 22px;text-align:start}
+  .hosted .phone:not(.home) .dnside .rows{box-shadow:none;background:none}
+  .hosted .phone:not(.home) .dnside>.btn{max-width:none}
+  .hosted .phone:has(>.scr>.done .dnside .rows) .stepbar{width:min(1120px,100% - 64px)}
 }
 /* design 13.12: a checkout field that failed (the message under it, #cerr) shows it in the error colour, not only the focus ring.
    The message empties as soon as the customer types, so the colour goes with it. */
@@ -967,7 +999,7 @@ div.itm:active{opacity:1;transform:none}
    with the logo on top they keep the words centred, and on a short phone the page scrolls to it instead of covering the button */
 .hero.dark.plain .hin{padding-bottom:calc(22px + env(safe-area-inset-bottom,0px))}
 /* tablet and computer: the sent screen's "new event" button keeps the send button's width (440px, centred), not the whole column (design 24.12) */
-@media (min-width:640px){.done>.btn{display:block;max-width:440px;margin-inline:auto}}
+@media (min-width:640px){.done>.btn,.done>.dnside>.btn{display:block;max-width:440px;margin-inline:auto}}
 /* the "open in Safari or Chrome" line under "download the list", inside an app's own browser: a soft gold note that reads from the start, like the one on the downloaded page (design 25.12) */
 .cap.dlnote{margin:8px 0 4px;padding:12px 14px;border-radius:var(--r-md);background:var(--c-gold-soft);color:var(--c-ink);font-size:var(--t-sm);text-align:start}
 /* the undo notice (UX 25.12): the text at the start, "להחזיר" as a clear pill at the end with a full tap area, in a gold that reads on the notice in light and dark (gold-soft is a dark brown in dark mode) */
@@ -985,7 +1017,7 @@ div.itm:active{opacity:1;transform:none}
 .vcmp button[aria-pressed="true"]{color:#1F1F1F}
 /* The floating items bar: why it looks this way is in ui/ui-notes.md */
 @media (max-width:639px){.scr:has(>.cartbar)::after{content:"";position:sticky;bottom:-22px;z-index:5;display:block;height:92px;margin:-92px -22px -22px;pointer-events:none;background:linear-gradient(to bottom,transparent,var(--c-page) 72%)}}
-.done>.recap{margin-bottom:24px} /* the done screen shows its steps once, in the list under the summary; the top bar already says step 5 of 5 (UX iPhone walk 25.12) */
+.done .recap{margin-bottom:24px} /* the done screen shows its steps once, in the list under the summary; the top bar already says step 5 of 5 (UX iPhone walk 25.12) */
 @media (max-width:639px){.hero.dark.plain .hin:has(.langs) .brand{margin-bottom:clamp(28px,16cqh,150px)}} /* 26.12: the example picture came off at Noam's word, so the block sits a little lower and the gap above the languages is smaller; the main button stays in the upper half */ /* home on a phone: the headline sits under the logo and the free space goes above the languages, so the main button is higher (UX iPhone walk 25.12) */
 .hin h1 em{display:block} /* the gold half of the home headline always starts its own line, so a short first line in Arabic doesn't pull its first word up (iPhone sweep 25.12) */
 .next bdi[dir=ltr]{white-space:nowrap} /* the phone number on the done screen never breaks at its dash (Arabic, iPhone sweep 25.12) */
