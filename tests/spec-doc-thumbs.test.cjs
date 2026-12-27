@@ -19,7 +19,7 @@ global.location = { href: 'https://caesar-events.github.io/index.html?x=1' };
 doc = S.documentHTML({ guests: 60, lines });
 assert.ok(doc.includes('src="https://caesar-events.github.io/assets/products/t/f-oak-sun.webp"'), 'the small copy, absolute');
 assert.strictEqual(S.thumbSrc('assets/products/site/1609.jpg'), 'https://caesar-events.github.io/assets/products/site/1609.jpg');
-for (const bad of ['javascript:alert(1)', 'http://caesarevents.com/a.jpg', 'https://x.com/a".jpg', 'https://x.com/a b.jpg', 'assets/../admin.html', 'data:image/png;base64,AAAA', ''])
+for (const bad of ['https://example.com/a.jpg', 'https://caesarevents.com.evil.io/a.jpg', 'javascript:alert(1)', 'http://caesarevents.com/a.jpg', 'https://caesarevents.com/a".jpg', 'https://caesarevents.com/a b.jpg', 'assets/../admin.html', 'data:image/png;base64,AAAA', ''])
   assert.strictEqual(S.thumbSrc(bad), '', 'refused: ' + bad);
 // a list with no pictures at all reads exactly as before
 const bare = S.documentHTML({ guests: 60, lines: lines.map(({ img, ...l }) => l) });
