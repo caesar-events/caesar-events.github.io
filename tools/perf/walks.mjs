@@ -101,7 +101,7 @@ async function customer(browser, p) {
   await page.getByRole("textbox", { name: "מייל" }).fill("test@example.com");
   await page.getByRole("textbox", { name: "טלפון" }).fill("050-0000000");
   const chat = page.getByRole("dialog", { name: "קיסר סטודיו" });
-  const op = await step("chat opens", () => page.getByRole("button", { name: "להמשיך", exact: true }).click(), chat.getByText("איזה אירוע אתם מתכננים?"));
+  const op = await step("chat opens", () => page.getByRole("button", { name: "להמשיך", exact: true }).click(), chat.getByText("ספרו לי על האירוע שלכם"));
   const bar = page.locator(".cartbar"), goOn = chat.getByRole("button", { name: "לראות את האירוע" });
   const list = await step("chat answers → event list", async () => {
     for (const until = Date.now() + 150000; Date.now() < until;) {
