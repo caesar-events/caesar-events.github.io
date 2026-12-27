@@ -640,15 +640,16 @@ Deno.serve(withCors(async (req: Request) => {
       // a count is only trusted up to SEAT_COUNT_MAX: above it the fast model can't count one picture, so too few never pays for a second try (code, round 4)
       const countable = tables <= SEAT_COUNT_MAX.tables && chairs <= SEAT_COUNT_MAX.chairs;
       const fewTables = countable && !!seen && !joined && tables >= 4 && seen.tables <= tables - 2 && seen.tables < tables * 0.8;
-      const fewChairs = countable && !!seen && seen.chairs < chairs * 0.7;
+      // the checker is trusted for tables and the nearest table only (coordinator, 28.12): a total of chairs over a big picture is not
+      const fewChairs = countable && !!seen && tables <= 4 && seen.chairs < chairs * 0.7;
       // a small order is held to its numbers both ways (night 28.12): the tables exact, the chairs within 2 or 15%, whichever is more
       const small = countable && !joined && tables <= 4 && chairs <= 40, slack = Math.max(2, Math.round(chairs * 0.15));
       const offSmall = small && !!seen && (seen.tables !== tables || Math.abs(seen.chairs - chairs) > slack);
       const weak = !!seen && !!seen.bad; // the quality gate: glitches or a bad arrangement
       // the nearest tables, counted against the order's chairs per table (night 28.12): a total over a whole picture can look right
       // while every table has too few (6 drawn at tables ordered with 10); the two or three nearest tables are the ones counted best
-      const per = Math.floor(chairs / Math.max(1, tables)), near = (seen?.at || []).slice(0, Math.min(3, tables));
-      const fewNear = !!seen && !joined && tables >= 2 && per >= 4 && near.length >= 2 && near.reduce((a, x) => a + x, 0) / near.length < per * 0.75;
+      const per = Math.floor(chairs / Math.max(1, tables)), near = (seen?.at || []).slice(0, 1);
+      const fewNear = !!seen && !joined && tables >= 2 && per >= 4 && near.length === 1 && near[0] < per * 0.75; // the nearest table, counted best; a chair or two less is no redraw
       // viz 25.12: a picture of another, bigger place than the photo is the worst answer, worse than too few tables. It gets one
       // more try that keeps the real place, and if that also changes the place no picture is shown: the phone asks for another photo.
       const moved = !!seen && seen.same === false, unsure = !!seen && seen.same === "unsure";
@@ -658,7 +659,7 @@ Deno.serve(withCors(async (req: Request) => {
         else if (fewTables || fewChairs || fewNear || (offSmall && (seen.tables < tables || seen.chairs < chairs - slack))) input.fix += " Add them only on real free floor of the very same place: never enlarge, widen or rebuild the place to fit more, and if the real floor is full, fewer is correct.";
         else if (offSmall) input.fix = `a first attempt at this very picture showed about ${seen.tables} dining tables and ${seen.chairs} chairs, but the order is exactly ${tables} dining table${tables > 1 ? "s" : ""} and ${chairs} chairs. Draw exactly ${tables} and exactly ${chairs}, no extra table and no extra chair anywhere in the picture, each chair at its table as the order says.`;
         else input.fix = `a first attempt at this very picture was not good enough to show the customer: ${(seen.bad || "").replace(/[.\s]+$/, "")}. Draw it again with every piece whole and real, standing on the floor, tables apart with walking space between them and every chair at its table, facing it.`;
-        if (fewNear && !(moved || unsure)) input.fix += ` The nearest tables had only about ${Math.round(near.reduce((a, x) => a + x, 0) / near.length)} chairs each: every table needs its ${per} chairs.`;
+        if (fewNear && !(moved || unsure)) input.fix += ` The nearest table had only ${near[0]} chairs: every table needs its ${per} chairs.`;
         if (weak && (fewTables || fewChairs || offSmall || fewNear) && !(moved || unsure)) input.fix += ` Also avoid this: ${(seen.bad || "").replace(/[.\s]+$/, "")}.`;
         // the second try needs a slot of its own; without one the first picture is kept
         const slot2 = await claim("styled");

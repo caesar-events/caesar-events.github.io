@@ -788,12 +788,12 @@ await t('seat check: SEAT_CHECK=off switches off only live, SEAT_CHECK_NEXT=off 
     const chk = calls.filter(isCheck); assert.equal(chk.length, 1); assert.ok(chk[0].url.includes('gemini-flash-latest'), 'the stronger check model');
     assert.match(JSON.stringify(chk[0].body), /professional event planner/);
   });
-  await t('the nearest tables are held to the chairs per table: a right total with 6 at each near table makes one more try', async () => {
+  await t('the nearest table is held to the chairs per table: a right total with 6 at the nearest table makes one more try', async () => {
     reset(); const c = await customer();
     const big = { refs: [REF('שולחן', 6), REF('כיסא', 60)] };
-    seenNext = [{ tables: 6, chairs: 60, same: true, at: [6, 6, 6, 14, 14, 14] }, { tables: 6, chairs: 60, same: true, at: [10, 10, 10, 10, 10, 10] }];
+    seenNext = [{ tables: 6, chairs: 60, same: true, at: [6, 14, 14, 6, 10, 10] }, { tables: 6, chairs: 60, same: true, at: [10, 10, 10, 10, 10, 10] }];
     const r = await call(scene(c.ticket, big)); await settledQ();
-    assert.equal(r.body.tries, 2); assert.match(JSON.stringify(pictureCalls()[1].body), /The nearest tables had only about 6 chairs each: every table needs its 10 chairs/);
+    assert.equal(r.body.tries, 2); assert.match(JSON.stringify(pictureCalls()[1].body), /The nearest table had only 6 chairs: every table needs its 10 chairs/);
   });
   await t('the quality gate: a melted or floating piece makes one more try; a second picture with its own problem loses to a clean one', async () => {
     reset(); let c = await customer();
