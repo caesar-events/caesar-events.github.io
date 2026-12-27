@@ -236,6 +236,6 @@ h3.cat:has(+.rail:not(.v2-open)) small,h3.cat:has(+.rail:not(.v2-open)) .rnav{di
 .csr+.csr{border-top:1px solid var(--v2-line)}
 .csr small{font-size:var(--v2-t-sm);font-weight:600;color:var(--v2-gold-ink);text-decoration:underline;text-decoration-color:var(--v2-line-2);text-underline-offset:4px}
 .csr:hover small{text-decoration-color:currentColor}
-.csx{padding:var(--v2-2) 0;border-top:1px solid var(--v2-line);color:var(--v2-ink-3);font-size:var(--v2-t-sm)}
+.csum .csx{margin:0;padding:var(--v2-2) 0;border-top:1px solid var(--v2-line);color:var(--v2-ink-3);font-size:var(--v2-t-sm)}
 .sheet.kb .csum{flex:0 1 auto;min-height:88px;overflow-y:auto}
 @media (max-height:560px){.csum{flex:0 1 auto;min-height:88px;overflow-y:auto}}
