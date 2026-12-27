@@ -23,8 +23,8 @@ let script: Answer[] = []; // the engine's answers, in order; 'ok' once the scri
 let calls: { url: string; model: string; body: any }[] = [];
 (globalThis as any).fetch = async (url: string, init: any = {}) => {
   const u = String(url);
-  if (u.includes('gemini-2.5-flash:generateContent')) // the seat count: never asked here (orders too small), but harmless
-    return new Response(JSON.stringify({ candidates: [{ content: { parts: [{ text: '{"chairs_at_each_table":[]}' }] } }] }), { status: 200 });
+  if (/gemini-(2\.5-flash|flash-latest|3\.8-flash):generateContent/.test(u)) // the seat count: 1 table with its 4 chairs, as ordered (single tables are counted since 28.12)
+    return new Response(JSON.stringify({ candidates: [{ content: { parts: [{ text: '{"chairs_at_each_table":[4]}' }] } }] }), { status: 200 });
   if (!u.startsWith('https://generativelanguage.googleapis.com/')) throw new Error('unexpected fetch ' + u);
   calls.push({ url: u, model: u.split('/models/')[1].split(':')[0], body: JSON.parse(init.body) });
   const a = script.shift() || 'ok';
