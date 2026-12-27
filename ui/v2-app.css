@@ -120,3 +120,21 @@ h2{letter-spacing:-.015em}
 .tile.upb svg{stroke:var(--v2-gold-ink)}
 .ptip{background:none;box-shadow:none;border:0;padding-inline:0}
 @media (hover:hover){.tile.upb:hover{background:var(--v2-gold-wash)}}
+/* ---------- 8. result: what is chosen reads as a short quiet list; the others open on "להחליף"; the spec button ends the column ---------- */
+h3.cat{display:flex;align-items:baseline;gap:var(--v2-2)}
+h3.cat .v2-chg{margin-inline-start:auto;font-size:var(--v2-t-sm);font-weight:600;color:var(--v2-gold-ink);min-height:44px;padding-inline:4px}
+.rail:not(.v2-open){display:block;overflow:visible;margin-inline:0;padding-inline:0}
+.rail:not(.v2-open)>.it:not(.on){display:none}
+.rail:not(.v2-open)>.it.on{flex-direction:row;align-items:center;gap:var(--v2-3);padding:10px 12px;border:0;border-radius:var(--v2-r-m);background:var(--v2-surface);box-shadow:inset 0 0 0 1px var(--v2-line)}
+.rail:not(.v2-open)>.it.on .itm{display:flex;flex-direction:row;align-items:center;gap:var(--v2-3);text-align:start}
+.rail:not(.v2-open)>.it.on .itm img{width:64px;height:64px;flex:none;object-fit:contain}
+.rail:not(.v2-open)>.it.on .pk{display:none}
+h3.cat:has(+.rail:not(.v2-open)) small,h3.cat:has(+.rail:not(.v2-open)) .rnav{display:none}
+.list .it{border-bottom-color:var(--v2-line)}
+.lgh{font-weight:700}
+.lgmore{color:var(--v2-gold-ink);font-weight:600}
+.cartbar{position:static;margin-block:var(--v2-6) var(--v2-4);background:var(--v2-gold);color:var(--v2-on-gold);box-shadow:none;border-radius:var(--v2-r-m);animation:none}
+.cartbar .n{background:var(--v2-on-gold);color:var(--v2-gold)}
+.cartbar b{color:var(--v2-on-gold)}
+@media (hover:hover){.cartbar:hover{background:var(--v2-gold-press)}}
+@media (max-width:639px){.scr:has(>.cartbar)::after{display:none}}
