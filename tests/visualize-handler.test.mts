@@ -26,6 +26,7 @@ let engine: 'ok' | 'down' | 'blocked' | 'leaky' | 'text' | 'broken' = 'ok';
 let hold: Promise<void> | null = null;
 let failPictureAt = 0; // when set, that picture call (1 = the first) gets a 503 from the engine
 let seen: { tables: number; chairs: number; same?: boolean; lm?: string[] } = { tables: 0, chairs: 0 }; // what the fast count model "sees"; 0 tables = too few; same: whether the picture kept the photo's place
+let placeAns: any = { same: null }; // what the place-check function answers, or 'down'
 let floorAns: unknown = null; // what the floor check (floor.ts) answers, or 'down'
 (globalThis as any).fetch = async (url: string, init: any = {}) => {
   const u = String(url);
@@ -52,6 +53,10 @@ let floorAns: unknown = null; // what the floor check (floor.ts) answers, or 'do
     const data = pictureCalls().length > 1 ? PNG2 : PNG;
     return new Response(JSON.stringify({ candidates: [{ content: { parts: [{ inlineData: { mimeType: 'image/png', data } }] } }] }), { status: 200 });
   }
+  if (u.includes('/functions/v1/place-check')) { // the place-check function (27.12 night)
+    if (placeAns === 'down') throw new Error('place-check unreachable');
+    return new Response(JSON.stringify(placeAns), { status: 200 });
+  }
   if (new URL(u).hostname === 'caesarevents.com') {
     if (u.endsWith('.html')) return new Response('<html>not a picture</html>', { status: 200, headers: { 'content-type': 'text/html' } });
     return new Response(new Uint8Array(2000).fill(7), { status: 200, headers: { 'content-type': 'image/jpeg' } });
@@ -65,7 +70,7 @@ const siteCalls = () => calls.filter((c) => !c.url.startsWith('https://generativ
 db.serial.visualizations = 0; // visualizations.id is a growing number in the real table, and the limits count rows up to their own id
 function reset(env: Record<string, string> = {}) {
   resetDb({ profiles: [], visualizations: [] });
-  calls = []; engine = 'ok'; hold = null; failPictureAt = 0; seen = { tables: 0, chairs: 0 }; seenNext = []; floorAns = null;
+  calls = []; placeAns = { same: null }; engine = 'ok'; hold = null; failPictureAt = 0; seen = { tables: 0, chairs: 0 }; seenNext = []; floorAns = null;
   for (const k of Object.keys(ENV)) delete ENV[k];
   Object.assign(ENV, { SUPABASE_URL: 'https://fake.supabase.co', SUPABASE_SERVICE_ROLE_KEY: KEY, GEMINI_API_KEY: 'g-test', FLOOR_CHECK: 'off', FLOOR_CHECK_NEXT: 'off', VIZ_STEPS: 'one', VIZ_STEPS_NEXT: 'one' }, env); // one step unless a test asks for two (two is the default live, 27.12)
 }
@@ -817,6 +822,26 @@ await t('the short prompt: only with VIZ_PROMPT=short (VIZ_PROMPT_NEXT on the te
       assert.ok(txt.length < 6000, `${txt.length} characters`);
     }
   }
+});
+await t('the place-check function: another place gets the second try, no answer is no verdict, and it is called with the service key (27.12 night)', async () => {
+  const settled = () => new Promise((r) => setTimeout(r, 20));
+  const body = (ticket: string) => scene(ticket, { refs: [REF('שולחן', 3), REF('כיסא', 21)] });
+  reset({ SEAT_CHECK: 'on' }); let c = await customer();
+  seenNext = [{ tables: 3, chairs: 21, same: true, lm: ['yes', 'yes', 'yes', 'yes'] }, { tables: 3, chairs: 21, same: true, lm: ['yes', 'yes', 'yes', 'yes'] }];
+  placeAns = { same: false, strict: 0.16, wide: 0.26, edges: 9 };
+  let r = await call(body(c.ticket)); await settled();
+  assert.equal(pictureCalls().length, 2, 'the model said same, the place check said another place: second try');
+  const pc = calls.filter((x) => x.url.includes('/functions/v1/place-check'));
+  assert.ok(pc.length >= 1); assert.equal(pc[0].url, 'https://fake.supabase.co/functions/v1/place-check');
+  assert.equal(pc[0].init.headers.Authorization, `Bearer ${KEY}`); assert.ok(pc[0].body.picture && pc[0].body.photo);
+  reset({ SEAT_CHECK: 'on' }); c = await customer();
+  seenNext = [{ tables: 3, chairs: 21, same: true, lm: ['yes', 'yes', 'yes', 'yes'] }]; placeAns = 'down';
+  r = await call(body(c.ticket)); await settled();
+  assert.equal(r.status, 200); assert.equal(pictureCalls().length, 1, 'no answer: no verdict, the picture is shown');
+  reset({ SEAT_CHECK: 'on', PLACE_CODE: 'off' }); c = await customer();
+  seenNext = [{ tables: 3, chairs: 21, same: true, lm: ['yes', 'yes', 'yes', 'yes'] }]; placeAns = { same: false, strict: 0.1, edges: 9 };
+  r = await call(body(c.ticket)); await settled();
+  assert.equal(calls.filter((x) => x.url.includes('place-check')).length, 0, 'PLACE_CODE=off: not called');
 });
 await t('two steps (VIZ_STEPS=two): dining first, counted and redrawn when off, then the rest added as an update (viz 27.12)', async () => {
   const settled = () => new Promise((r) => setTimeout(r, 20));

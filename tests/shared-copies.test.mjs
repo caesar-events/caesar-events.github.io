@@ -6,8 +6,8 @@ import { readFileSync } from "node:fs";
 
 const SAME = {
   "cors.ts": ["admin", "advise", "api", "brief", "pano", "visualize"],
-  "health.ts": ["admin", "advise", "api", "pano", "visualize"],
-  "picture.ts": ["admin", "advise", "pano", "visualize"],
+  "health.ts": ["admin", "advise", "api", "pano", "place-check", "visualize"],
+  "picture.ts": ["admin", "advise", "pano", "place-check", "visualize"],
   "smaller.ts": ["pano", "visualize"],
   "ticket.ts": ["pano", "visualize"],
   "ticketkeys.ts": ["api", "advise", "pano", "visualize"],

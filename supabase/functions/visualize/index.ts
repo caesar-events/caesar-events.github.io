@@ -44,7 +44,21 @@ import { isPicture, pictureSize } from "./picture.ts";
 import { checkFloor, floorOn, type FloorPlan, tooSmall } from "./floor.ts";
 import { EMPTIED, keepSmaller, PIC_CACHE, PICTURE } from "./smaller.ts";
 import { withCors } from "./cors.ts";
-import { placeCheck, type PlaceVerdict } from "./placecheck.ts";
+// The place check runs in its own function, place-check (coordinator, 27.12 night: decoding two images would take this
+// function's CPU). It answers { same: true | false | null }; no answer within PLACE_CALL_MS, or any error, is no verdict.
+type PlaceVerdict = { same: boolean | null; strict: number; wide?: number | null; edges: number };
+export const PLACE_CALL_MS = 8000;
+let placeTarget = { url: "", key: "" };
+async function placeCheck(picture: string, photo: string): Promise<PlaceVerdict | null> {
+  if (!placeTarget.url || !placeTarget.key) return null;
+  try {
+    const r = await fetch(placeTarget.url, { method: "POST", signal: AbortSignal.timeout(PLACE_CALL_MS), headers: { Authorization: `Bearer ${placeTarget.key}`, "Content-Type": "application/json" }, body: JSON.stringify({ picture, photo }) });
+    if (!r.ok) { console.error("place check http", r.status); return null; }
+    const d = await r.json();
+    if (d?.same !== true && d?.same !== false) return d?.same === null ? { same: null, strict: Number(d.strict) || 0, wide: d.wide ?? null, edges: Number(d.edges) || 0 } : null;
+    return { same: d.same, strict: Number(d.strict) || 0, wide: typeof d.wide === "number" ? d.wide : null, edges: Number(d.edges) || 0 };
+  } catch (e) { console.error("place check failed", cleanErr(e)); return null; }
+}
 import { firstWho, ticketKeys } from "./ticketkeys.ts";
 
 type Pic = { mime: string; data: string };
@@ -447,6 +461,7 @@ Deno.serve(withCors(async (req: Request) => {
   const NEXT = /-next(\/|$)/.test(new URL(req.url).pathname);
   const seatCheckOn = () => Deno.env.get(NEXT ? "SEAT_CHECK_NEXT" : "SEAT_CHECK") !== "off";
   placeCodeOn = () => Deno.env.get(NEXT ? "PLACE_CODE_NEXT" : "PLACE_CODE") !== "off"; // live and the test copy are separate deployments, so one setting per request is safe
+  placeTarget = { url: `${Deno.env.get("SUPABASE_URL") || ""}/functions/v1/place-check${NEXT ? "-next" : ""}`, key: Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "" }; // the test copy calls the test copy
   if (isHealth(req)) return await health(req, createClient(Deno.env.get("SUPABASE_URL")!, SERVICE, { auth: { persistSession: false } }), { model: pick().name !== "mock" }, ["model"], cors); // docs/monitoring.md
   if (req.method === "GET") return json({ preview: "1024 q80", stored: "1600 q82", provider: pick().name, signup_required: true, clears_old_furniture: "separate step", forbidden_list: 9, floor_check: floorOn(undefined, NEXT), raised_camera_from: BIG_FROM, updates_previous_picture: true, same_job_not_remade: true, seat_check: seatCheckOn() ? "per-table list, too-few only" : false, photo_urls: [...PHOTO_HOSTS], full_list: true, slot_claimed_first: true, own_folders: true, verified_only: true, per_person_per_day: perPersonPerDay(req), tickets: "v2+old", reception_layout: true });
   if (req.method !== "POST") return json({ error: "method" }, 405);

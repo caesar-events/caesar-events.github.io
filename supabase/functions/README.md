@@ -8,6 +8,7 @@ Each folder is one Supabase Edge Function, deployed by its folder name. Test cop
 | advise | advise | advise-next | the chat's model answers and the end-of-chat advice |
 | visualize | visualize | visualize-next | the furnished picture of the venue |
 | pano | pano | pano-next | the wide picture |
+| place-check | place-check | place-check-next | is a picture still the customer's place? called only by visualize, with the service key; stores and logs no pictures |
 | admin | admin | - | back office for admin.html (needs ADMIN_CODE) |
 | brief | brief | - | the CEO questionnaire behind brief.html |
 
@@ -22,8 +23,8 @@ A deploy carries only its own folder, so a helper two functions share lives in e
 | File | Same in |
 |---|---|
 | `cors.ts` | admin, advise, api, brief, pano, visualize |
-| `health.ts` | admin, advise, api, pano, visualize |
-| `picture.ts` | admin, advise, pano, visualize |
+| `health.ts` | admin, advise, api, pano, place-check, visualize |
+| `picture.ts` | admin, advise, pano, place-check, visualize |
 | `smaller.ts` | pano, visualize |
 | `ticket.ts` | pano, visualize (api's and advise's are their own: api issues tickets, advise only reads them) |
 

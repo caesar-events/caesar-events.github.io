@@ -2,7 +2,7 @@
 // a "place" with a skyline and posts, the same place with furniture in the lower half, shifted or zoomed a little, seen from
 // higher up, and another place. The night's real pictures were scored with the same code (caesar/scale-check/place-check.md).
 import assert from 'node:assert/strict';
-import { PLACE_W, placeVerdict, placeCheck, boxDown, grayOf, bestMatch, STRICT, WIDE } from '../supabase/functions/visualize/placecheck.ts';
+import { PLACE_W, placeVerdict, placeCheck, boxDown, grayOf, bestMatch, STRICT, WIDE } from '../supabase/functions/place-check/placecheck.ts';
 
 let n = 0; const t = async (name: string, f: () => unknown) => { await f(); n++; console.log('ok', name); };
 // a scene: sky, a skyline of buildings with windows, posts and a horizon, then the floor; seed changes the buildings
