@@ -49,13 +49,13 @@ import { withCors } from "./cors.ts";
 type PlaceVerdict = { same: boolean | null; strict: number; wide?: number | null; edges: number };
 export const PLACE_CALL_MS = 8000;
 let placeTarget = { url: "", key: "" };
-async function placeCheck(picture: string, photo: string): Promise<PlaceVerdict | null> {
+async function placeCheck(picture: string, photo: string, limitMs = PLACE_CALL_MS): Promise<PlaceVerdict | null> {
   if (!placeTarget.url || !placeTarget.key) return null;
   try {
-    const r = await fetch(placeTarget.url, { method: "POST", signal: AbortSignal.timeout(PLACE_CALL_MS), headers: { Authorization: `Bearer ${placeTarget.key}`, "Content-Type": "application/json" }, body: JSON.stringify({ picture, photo }) });
+    const r = await fetch(placeTarget.url, { method: "POST", signal: AbortSignal.timeout(limitMs), headers: { Authorization: `Bearer ${placeTarget.key}`, "Content-Type": "application/json" }, body: JSON.stringify({ picture, photo }) });
     if (!r.ok) { console.error("place check http", r.status); return null; }
     const d = await r.json();
-    if (d?.same !== true && d?.same !== false) return d?.same === null ? { same: null, strict: Number(d.strict) || 0, wide: d.wide ?? null, edges: Number(d.edges) || 0 } : null;
+    if (d?.same !== true && d?.same !== false) return d?.same === null ? { same: null, strict: Number(d.strict) || 0, wide: typeof d.wide === "number" ? d.wide : null, edges: Number(d.edges) || 0 } : null;
     return { same: d.same, strict: Number(d.strict) || 0, wide: typeof d.wide === "number" ? d.wide : null, edges: Number(d.edges) || 0 };
   } catch (e) { console.error("place check failed", cleanErr(e)); return null; }
 }
@@ -70,7 +70,7 @@ interface VisualizationProvider {
   name: string;
   run(i: Input): Promise<Output>;
   clear(place: Pic, aspect: string): Promise<Output>;
-  seats(p: Output, place?: Pic, cloth?: boolean): Promise<Seen | null>; // cloth: also ask whether the dining tables wear full cloths (two steps, step 1)
+  seats(p: Output, place?: Pic, cloth?: boolean, limitMs?: number): Promise<Seen | null>; // limitMs: the time left (step 2) // cloth: also ask whether the dining tables wear full cloths (two steps, step 1)
 }
 
 const cors = {
@@ -288,6 +288,7 @@ export const STEP1_REDRAW_BY_MS = 30_000;
 // request must finish well inside 150 s even with three paid pictures in it. Each picture call stops at IMAGE_CALL_MS (an aborted
 // call may already be billed, so it counts as paid); step 2 starts only before STEP2_START_BY_MS and the one-step second try only
 // before SECOND_TRY_BY_MS, otherwise the customer gets the best picture made so far. Worst case: 60 + 14 (count) + 60 + store.
+export const REQUEST_BUDGET_MS = 145_000; // the platform ends a request at about 150 s; checks never start past this
 export const IMAGE_CALL_MS = 60_000, STEP2_START_BY_MS = 75_000, SECOND_TRY_BY_MS = 60_000;
 export const STEP1 = "STEP 1 OF 2: draw ONLY the dining tables with their tablecloths and the dining chairs below, at their real size and exact count, nothing else yet (the lounge, bars and service pieces come in step 2). Each table is the very model of its catalog photo, in its shape, top and legs, and when the order names a tablecloth, a FULL tablecloth covers the whole top of every table and hangs down on every side, never a runner or a narrow cloth that leaves wood showing at the ends; set the dining nearest the camera, in the lower half of the picture, and leave the back and the sides free for step 2. The full order, for the layout:";
 export const STEP2 = "STEP 2 OF 2: the dining tables, cloths and chairs in the previous picture are already right: do not move, add, remove, resize or restyle any of them, and add no other dining tables or chairs. Add the other pieces of the order around them, each exactly as its product photo shows, in its own material and colour, at the real size given with it, so that different pieces never look alike: a wooden bar stays wooden and never turns into a white counter, and only the dining tables wear cloths. The lounge is one group of its own, the sofa with the armchairs and coffee tables facing it, behind the dining or at one side, with clear floor around it, never squeezed between the tables. The sofa's size follows the chairs beside it: its seat is lower than a chair's, and its length is about that of a dining table plus a chair at the same distance from the camera. Bars, buffets and the reception stand stand along the far and side edges, behind or beside the dining and never in the foreground, nearer the camera than the nearest dining table (the reception stand too: it greets guests at the back or side, it is not a piece for the front corner); a few fans and bins at the edges, never in front of a dining table. Keep the previous picture's camera and framing exactly: there is room on the free floor, so never zoom in, crop or move the view to fit the new pieces. Every piece whole inside the frame, none cut off by the picture's edge. Before you finish, check that every product of the order is in the picture, as many as ordered. The full order:";
@@ -390,13 +391,13 @@ function gemini(key: string): VisualizationProvider {
     },
     // The dining tables in the picture and the chairs at each, listed one by one by a fast vision model
     // (with a little thinking: without it the count was wildly off). null when it cannot tell.
-    async seats(p, place, cloth) {
+    async seats(p, place, cloth, limitMs = 14000) {
       try {
         const t0 = Date.now();
         const ctl = new AbortController();
-        const timer = setTimeout(() => ctl.abort(), 14000);
+        const timer = setTimeout(() => ctl.abort(), Math.min(14000, limitMs));
         // the place check in code runs beside the model and overrules its "same" (viz 27.12 night: the model passed a garden with a new building)
-        const pc: Promise<PlaceVerdict | null> = place && placeCodeOn() ? placeCheck(p.image, place.data) : Promise.resolve(null);
+        const pc: Promise<PlaceVerdict | null> = place && placeCodeOn() ? placeCheck(p.image, place.data, Math.min(PLACE_CALL_MS, limitMs)) : Promise.resolve(null);
         const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent`, {
           method: "POST", signal: ctl.signal,
           headers: { "x-goog-api-key": key, "Content-Type": "application/json" },
@@ -674,13 +675,13 @@ Deno.serve(withCors(async (req: Request) => {
         const slotR = await claim("styled");
         if (!(slotR instanceof Response)) slotRid = slotR.id;
         if (!(slotR instanceof Response)) try {
-          const again = await provider.run({ ...step1, fix: `a first attempt at this very step drew ${s1 ? `${s1.tables} dining tables and ${s1.chairs} chairs` : "a picture that could not be counted"}, although exactly ${t1} tables and ${c1} chairs were ordered. Draw exactly ${t1} tables and exactly ${c1} chairs, nothing else.${cloth1 && s1?.cloth && s1.cloth !== "full" ? " Its tables also showed bare wood or a runner: every dining table wears a full tablecloth over its whole top that hangs down on every side." : ""}` });
+          const again = await provider.run({ ...step1, fix: `${s1?.same === false ? "a first attempt at this very step replaced the customer's place with a different or rebuilt one, which is the worst possible answer. Keep the VERY SAME place as the venue photo: the same buildings, walls, trees, horizon and ground, at the same spot and size, from the same camera. " : ""}${s1 && !(s1.same === false && s1.tables === 0) ? `A first attempt at this very step drew ${s1.tables} dining tables and ${s1.chairs} chairs, although exactly ${t1} tables and ${c1} chairs were ordered. ` : s1 ? "" : "A first attempt at this very step could not be counted. "}Draw exactly ${t1} tables and exactly ${c1} chairs, nothing else.${cloth1 && s1?.cloth && s1.cloth !== "full" ? " Its tables also showed bare wood or a runner: every dining table wears a full tablecloth over its whole top that hangs down on every side." : ""}` });
           made++; await settle(slotR.id, "styled", 0, true);
           const s1b = await provider.seats(again, input.place, cloth1);
           const gap = (x: Seen | null) => (!x || x.same === false ? 999 : (joined1 ? 0 : Math.abs(x.tables - t1) * 10) + Math.abs(x.chairs - c1) + (cloth1 && x.cloth && x.cloth !== "full" ? 15 : 0)); // another place is the worst answer (round 3: it was kept for a closer count)
           console.log("step 1 count", "ordered", t1, c1, "first", JSON.stringify(s1), "again", JSON.stringify(s1b));
           if (s1b && s1b.same !== false && gap(s1b) < gap(s1)) { out = again; s1 = s1b; }
-        } catch (e) { console.error("step 1 again failed", cleanErr(e)); await (unpaid(e) ? giveBack(slotR.id, "styled", 0) : settle(slotR.id, "styled", 0, false)); }
+        } catch (e) { console.error("step 1 again failed", cleanErr(e)); slotRid = null; await (unpaid(e) ? giveBack(slotR.id, "styled", 0) : settle(slotR.id, "styled", 0, false)); } // handled here, not again below
       }
       if (s1 && s1.same === false) {
         // neither step-1 picture keeps the customer's place (the place check in code, 27.12 night): nothing is shown or stored and the
@@ -702,9 +703,11 @@ Deno.serve(withCors(async (req: Request) => {
         // Step 2 is checked too (27.12 night): the place (round 2 zoomed in) and, when the order names a tablecloth, the cloths (the last
         // garden check turned step 1's full cloths into narrow ones). Another place: step 1's picture is shown, marked partial. Cloths no
         // longer full: step 2 is drawn once more from step 1's picture while there is time and a slot, and the picture with full cloths wins.
-        const s2 = await provider.seats(out, input.place, cloth1);
-        if (s2 && s2.same === false) { console.log("step 2 changed the place, step 1 kept"); out = step1Out; partial = true; }
-        else if (cloth1 && s2?.cloth && s2.cloth !== "full" && Date.now() - t <= STEP2_START_BY_MS) {
+        // bounded by the time left before the platform's 150 s cut (code review): less than 3 s left, no check (no verdict)
+        const left2 = REQUEST_BUDGET_MS - (Date.now() - t);
+        const s2 = left2 >= 3000 ? await provider.seats(out, input.place, cloth1, left2 - 2000) : (console.log("step 2: too little time for its check", left2, "ms"), null);
+        if (s2 && s2.same === false) { console.log("step 2 changed the place, step 1 kept"); out = step1Out; partial = true; await giveBack(slotS2.id, "styled", 0); } // the customer never sees step 2's picture, so it isn't counted for them
+        else if (cloth1 && s2?.cloth && s2.cloth !== "full" && Date.now() - t <= STEP2_START_BY_MS && REQUEST_BUDGET_MS - (Date.now() - t) > 80_000) { // a picture (up to 60 s) and its check still fit
           const slotC = await claim("styled");
           if (!(slotC instanceof Response)) try {
             const again = await provider.run({ ...input, prev: { data: step1Out.image, mime: step1Out.mime }, items: `${STEP2} ${input.items}`, fix: "a first attempt at this very step changed the full tablecloths of the previous picture into narrow cloths or runners with bare wood showing. Keep every dining table's FULL tablecloth exactly as it is in the previous picture: it covers the whole top and hangs down on every side." });
