@@ -201,9 +201,9 @@ h3.cat:has(+.rail:not(.v2-open)) small,h3.cat:has(+.rail:not(.v2-open)) .rnav{di
 @media (max-width:639px){
   .scr:has(>.stick) .stick:has(.shot.vz)~.head{margin-top:var(--v2-4)}
   .scr:has(>.stick) .head{column-gap:var(--v2-2)}
-  .scr:has(>.stick) .head h2{font-size:20px}
+  .scr:has(>.stick) .head h2{font-size:17px;font-weight:700}
   .scr:has(>.stick) .head .chipsrow{gap:2px}
-  .scr:has(>.stick) .head .chipsrow .chipb{padding-inline:12px}
+  .scr:has(>.stick) .head .chipsrow .chipb{padding-inline:10px;font-size:14px}
   .scr:has(>.stick) .head .chipsrow .chipb.ghost{padding-inline:8px}
   .scr:has(>.stick) .head p{font-size:var(--v2-t-sm)}
 }
