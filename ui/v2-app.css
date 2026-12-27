@@ -190,8 +190,15 @@ h3.cat:has(+.rail:not(.v2-open)) small,h3.cat:has(+.rail:not(.v2-open)) .rnav{di
 .scr:has(>.stick) .gencard{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 8px;margin:var(--v2-3) 0 0;padding:0;background:none;box-shadow:none;border:0}
 .scr:has(>.stick) .gencard p{margin:0;color:var(--v2-ink-2);font-size:var(--v2-t-sm)}
 .scr:has(>.stick) .gencard .chipb.go{min-height:44px;padding:0;background:none;box-shadow:none;color:var(--v2-gold-ink);font-weight:600;font-size:var(--v2-t-sm);text-decoration:underline;text-decoration-color:var(--v2-line-2);text-underline-offset:4px}
+/* the title and the count share one row, so the list starts sooner; the hint line sits under them */
+.scr:has(>.stick) .head{display:flex;flex-wrap:wrap;align-items:center;column-gap:var(--v2-3)}
+.scr:has(>.stick) .head h2{flex:1 1 auto;margin-block:0}
+.scr:has(>.stick) .head .chipsrow{flex:0 0 auto;margin:0}
+.scr:has(>.stick) .head p{flex:1 0 100%;margin-top:var(--v2-2)}
+.scr:has(>.stick) :is(.rail:not(.v2-open)>.it.on,.glist .it) .tx .pr{font-size:var(--v2-t-sm)}
+.scr:has(>.stick) :is(.rail:not(.v2-open)>.it.on,.glist .it) .tx{padding-inline-end:5.5em}
 @media (max-width:639px){
   .scr:has(>.stick) .stick:has(.shot.vz)~.head{margin-top:var(--v2-4)}
-  .scr:has(>.stick) .head h2{font-size:26px;margin:0}
-  .scr:has(>.stick) .head p{font-size:var(--v2-t-sm);margin-top:2px}
+  .scr:has(>.stick) .head h2{font-size:22px}
+  .scr:has(>.stick) .head p{font-size:var(--v2-t-sm)}
 }
