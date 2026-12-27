@@ -41,7 +41,7 @@ import { whoIs as checkTicket } from "./ticket.ts";
 import { plain, styleEn, styleWords } from "./words.ts";
 import { capOf, cleanErr, fnError, health, isHealth, readBody } from "./health.ts";
 import { isPicture, pictureSize } from "./picture.ts";
-import { checkFloor, floorOn, type FloorPlan, tooSmall } from "./floor.ts";
+import { checkFloor, clearSkipOn, floorOn, type FloorPlan, tooSmall } from "./floor.ts";
 import { EMPTIED, keepSmaller, PIC_CACHE, PICTURE } from "./smaller.ts";
 import { withCors } from "./cors.ts";
 import { firstWho, ticketKeys } from "./ticketkeys.ts";
@@ -419,7 +419,7 @@ Deno.serve(withCors(async (req: Request) => {
   // on hold since 27.12 evening (Noam: the live one-step picture is the one to refine): off on the test copy too unless GUIDE_NEXT=on
   const guideOn = () => NEXT ? (Deno.env.get("GUIDE_NEXT") || "").trim().toLowerCase() === "on" : GUIDE_LIVE;
   if (isHealth(req)) return await health(req, createClient(Deno.env.get("SUPABASE_URL")!, SERVICE, { auth: { persistSession: false } }), { model: pick().name !== "mock" }, ["model"], cors); // docs/monitoring.md
-  if (req.method === "GET") return json({ preview: "1024 q80", stored: "1600 q82", provider: pick().name, signup_required: true, clears_old_furniture: "separate step", forbidden_list: 9, floor_check: floorOn(undefined, NEXT), raised_camera_from: BIG_FROM, updates_previous_picture: true, same_job_not_remade: true, seat_check: seatCheckOn() ? "per-table list, too-few only" : false, photo_urls: [...PHOTO_HOSTS], full_list: true, slot_claimed_first: true, own_folders: true, verified_only: true, per_person_per_day: perPersonPerDay(req), tickets: "v2+old", reception_layout: true, guide: guideOn(), model: IMAGE_MODEL, model_setting_overrides: !!(Deno.env.get("GEMINI_IMAGE_MODEL") || "").trim() }); // the code's model word, and yes/no whether the GEMINI_IMAGE_MODEL setting replaces it (never its value)
+  if (req.method === "GET") return json({ preview: "1024 q80", stored: "1600 q82", provider: pick().name, signup_required: true, clears_old_furniture: "separate step", forbidden_list: 9, floor_check: floorOn(undefined, NEXT), skips_clear_when_empty: floorOn(undefined, NEXT) && clearSkipOn(undefined, NEXT), raised_camera_from: BIG_FROM, updates_previous_picture: true, same_job_not_remade: true, seat_check: seatCheckOn() ? "per-table list, too-few only" : false, photo_urls: [...PHOTO_HOSTS], full_list: true, slot_claimed_first: true, own_folders: true, verified_only: true, per_person_per_day: perPersonPerDay(req), tickets: "v2+old", reception_layout: true, guide: guideOn(), model: IMAGE_MODEL, model_setting_overrides: !!(Deno.env.get("GEMINI_IMAGE_MODEL") || "").trim() }); // the code's model word, and yes/no whether the GEMINI_IMAGE_MODEL setting replaces it (never its value)
   if (req.method !== "POST") return json({ error: "method" }, 405);
 
   let b: Record<string, unknown>;
@@ -542,6 +542,13 @@ Deno.serve(withCors(async (req: Request) => {
         await giveBack(slot.id, "floor", 0);
         console.log("clear skipped: the photo doesn't fit an event:", why);
         return json({ id: job, cleared: false, usable: false, why, size: floor.size, provider: provider.name });
+      }
+      if (floor?.usable && floor.empty && clearSkipOn(undefined, NEXT)) {
+        // no picture call was made: the row goes (giveBack would use up the customer's RETURNS_PER_DAY); if the delete fails, give it back
+        const del = await db.from("visualizations").delete().eq("id", slot.id);
+        if (del?.error) { console.error("clear skipped: row delete failed", cleanErr(del.error)); await giveBack(slot.id, "clear-skipped", 0); }
+        console.log("clear skipped: the floor is already clear");
+        return json({ id: job, cleared: false, empty: true, provider: provider.name, floor });
       }
     }
     const t = Date.now();
