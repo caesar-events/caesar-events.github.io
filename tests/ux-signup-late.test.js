@@ -42,6 +42,17 @@ ok('back from the sign-up after the questions shows the summary again', () => {
   j.joinBack(); assert.deepEqual(log, ['go:guests', 'chat']); assert.equal(S.verify, null);
 });
 
+ok('after a refresh on the sign-up, the way back is named by where it lands', () => {
+  const name = line(/const joinBackName=.*\n/), back = line(/function joinBack\(\)\{.*\n/);
+  const log = [], S = { back: 'event', advised: true }; // the chat isn't loaded again yet: no CH
+  const f = new Function('S', 'go', 'openChat', 'V', 'let QS_SKIP=false;' + name + back + 'return {joinBackName,joinBack};');
+  const j = f(S, s => log.push('go:' + s), () => log.push('chat'), {});
+  assert.equal(j.joinBackName('event'), 'חזרה לאירוע שלכם');
+  j.joinBack(); assert.deepEqual(log, ['go:guests']);
+  S.advised = false; assert.equal(j.joinBackName('event'), 'חזרה לשאלות');
+  assert.equal(j.joinBackName('analyze'), 'חזרה למספר האורחים');
+});
+
 ok('the code screen: a new code and a fix of the address, nothing typed is lost', () => {
   assert.ok(html.includes('onclick="resendCode()">לשלוח קוד חדש</button>') && html.includes('onclick="fixMail()">לתקן את המייל</button>'));
   assert.ok(html.includes("function resendCode(){if(S.busy)return;S.verify=null;keep();join()}"));

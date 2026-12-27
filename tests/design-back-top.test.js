@@ -11,7 +11,7 @@ ok(backBtn('חזרה לבחירת תמונה', 'joinBack()') === '<button class=
 // where sign-up goes back to, and the name says so (joinBack() decides the screen)
 const name = new Function(line(/^const joinBackName=.*$/m) + '\nreturn joinBackName;')();
 ok(name('checkout') === 'חזרה למפרט' && name('result') === 'חזרה לאירוע', 'back to the list or the event');
-ok(name('chat') === 'חזרה למספר האורחים' && name('analyze') === 'חזרה למספר האורחים' && name(null) === 'חזרה לבחירת תמונה', 'back to the guests or the photo');
+ok(name('chat') === 'חזרה לשאלות' && name('analyze') === 'חזרה למספר האורחים' && name(null) === 'חזרה לבחירת תמונה', 'back to the questions, the count or the photo');
 ok(/S\.back=null;S\.verify=null;(?:if\(sk\)QS_SKIP=true;)?go\(b==='chat'\|\|b==='analyze'\|\|b==='event'\?'guests':b&&V\[b\]\?b:'photo'\)/.test(app), 'joinBack still goes where the name says');
 // the two screens
 ok(app.includes("<div class=\"v2 jn\">${backBtn(joinBackName(S.back),'joinBack()')}<h2 class=\"v2-h1\">"), 'sign-up: button at the top');
@@ -21,6 +21,6 @@ ok(!app.includes(`<button class="lnk" onclick="go('home')">חזרה</button>`), 
 // on Caesar's site these two screens keep their 560 column; only the spec screen's button widens it
 ok(css.includes('.scr:has(>.backb:not(.backb-keep))') && css.includes('.phone:has(>.scr>.backb:not(.backb-keep)) .stepbar'), 'narrow column kept');
 // every name has its English, Russian and Arabic
-for (const s of ['חזרה למפרט', 'חזרה לאירוע', 'חזרה למספר האורחים', 'חזרה לבחירת תמונה', 'חזרה למסך הפתיחה'])
+for (const s of ['חזרה למפרט', 'חזרה לאירוע', 'חזרה לאירוע שלכם', 'חזרה לשאלות', 'חזרה למספר האורחים', 'חזרה לבחירת תמונה', 'חזרה למסך הפתיחה'])
   ok(new RegExp(`^'${s}':\\['[^']+','[^']+','[^']+'\\],$`, 'm').test(lang), s + ' translated');
 console.log(`design-back-top: ${n} checks passed`);
