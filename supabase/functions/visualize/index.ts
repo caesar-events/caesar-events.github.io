@@ -591,7 +591,7 @@ Deno.serve(withCors(async (req: Request) => {
   const t = Date.now();
   try {
     let out = await provider.run(input);
-    let made = 1, guided = false;
+    let made = 1, guided = false, fellBack = false; // fellBack: today's picture was made after the guide's, so no third call (code 27.12)
     if (input.guide) {
       // a guide picture is kept only when it keeps the place and shows the tables the phone placed (within one); any doubt about
       // the check itself keeps it. Otherwise today's picture is made once, in a slot of its own, and the usual checks follow.
@@ -600,11 +600,22 @@ Deno.serve(withCors(async (req: Request) => {
       console.log("guide check", "placed", want, input.guide.chairs, "seen", JSON.stringify(seenG), bad ? "falls back" : "kept");
       if (!bad) guided = true;
       else {
+        // a guide picture of another place is never shown: if today's picture can't be made either, the customer gets the
+        // place refusal as after the usual check (no picture, pictures given back, 422 "place"). A count off by more than one is kept then.
+        const movedG = seenG!.same === false;
         input.guide = undefined;
         const slotG = await claim("styled");
-        if (slotG instanceof Response) guided = true; // no slot left for today's picture: the guide picture is kept rather than none
-        else try { out = await provider.run(input); made = 2; await settle(slotG.id, "styled", 0, true); }
-        catch (e) { console.error("guide fallback failed", cleanErr(e)); await (unpaid(e) ? giveBack(slotG.id, "styled", 0) : settle(slotG.id, "styled", 0, false)); guided = true; }
+        let back2 = true, failed = slotG instanceof Response;
+        if (!(slotG instanceof Response)) try { out = await provider.run(input); made = 2; fellBack = true; await settle(slotG.id, "styled", 0, true); }
+        catch (e) { console.error("guide fallback failed", cleanErr(e)); await fnError(req, db, "guide fallback", e); failed = true; back2 = unpaid(e) ? !!(await giveBack(slotG.id, "styled", 0)) : (await settle(slotG.id, "styled", 0, false), false); }
+        if (failed) {
+          if (movedG) {
+            const back = (await giveBack(slot.id, "styled", Date.now() - t)) && back2;
+            console.log("visualize: the guide picture changed the place and today's could not be made", "given back", back);
+            return json({ error: "place", tries: made, back }, 422);
+          }
+          guided = true; // only the count was off: the guide picture is kept rather than none
+        }
       }
     }
     // Count check, too-few only, for new pictures. The phone sends the dining tables first and the chairs second; a standing bar event has no dining chairs.
@@ -612,7 +623,7 @@ Deno.serve(withCors(async (req: Request) => {
     const joined = /ONE long banquet table/.test(input.items); // table tops of one long table cannot be told apart
     // NEXT: the phone says whether the first two photos are dining tables and chairs (a standing event sends dining:false).
     let few = false; // the kept picture shows clearly fewer tables or chairs than ordered: the phone tells the customer the rep checks the room
-    if (!guided && b.dining !== false && !input.prev && seatCheckOn() && refs.length >= 2 && tables >= 2 && chairs >= 12 && chairs >= tables * 3) {
+    if (!guided && !fellBack && b.dining !== false && !input.prev && seatCheckOn() && refs.length >= 2 && tables >= 2 && chairs >= 12 && chairs >= tables * 3) {
       const seen = await provider.seats(out, input.place);
       // a count is only trusted up to SEAT_COUNT_MAX: above it the fast model can't count one picture, so too few never pays for a second try (code, round 4)
       const countable = tables <= SEAT_COUNT_MAX.tables && chairs <= SEAT_COUNT_MAX.chairs;

@@ -6,7 +6,7 @@ const html = fs.readFileSync(require('node:path').join(__dirname, '..', 'index.h
 const src = html.match(/async function guideOf\(n,p\)\{[\s\S]*?\n\}\n/); assert.ok(src, 'guideOf not found');
 const needsSrc = html.match(/function guideNeeds\(p,c,eo\)\{[\s\S]*?\n\}\n/); assert.ok(needsSrc, 'guideNeeds not found');
 const guideNeeds = new Function(needsSrc[0] + '\nreturn guideNeeds;')();
-const L = require('../viz/guide-layout.js'), D = require('../viz/guide-draw.js');
+const L = require('../viz/guide-layout.js'), D = require('../viz/guide-draw.js'), GP = require('../viz/guide-phone.js');
 const READ = { usable: true, horizon: 53.3, floor: { farLeft: [0, 59.3], farRight: [62.5, 59.7], nearRight: [100, 100], nearLeft: [0, 100] }, farWidthM: 12.5 };
 let n = 0;
 const run = async (o = {}) => {
@@ -14,7 +14,7 @@ const run = async (o = {}) => {
   class Img { set src(u) { this.u = u; this.naturalWidth = /^data:/.test(u) ? 896 : 140; this.naturalHeight = /^data:/.test(u) ? 1200 : 330; this.width = this.naturalWidth; this.height = this.naturalHeight; setTimeout(() => (o.broken && o.broken.test(u) ? this.onerror(new Error('404')) : this.onload()), 0); } get src() { return this.u; } }
   const env = {
     S: { guideOn: true, floorRead: READ, clrOk: true, clr: 'job-1', add: { cloth: !!o.cloth }, ...(o.S || {}) }, TICKET: 't', VIZ: 'https://x.test/visualize',
-    window: { CaesarGuide: L, CaesarGuideDraw: D }, CaesarGuide: L, CaesarGuideDraw: D, Image: Img,
+    window: { CaesarGuide: L, CaesarGuideDraw: D, CaesarGuidePhone: GP }, CaesarGuide: L, CaesarGuideDraw: D, CaesarGuidePhone: GP, guideLoad: async () => {}, Image: Img,
     fetch: async (u, init) => { fetched.push(JSON.parse(init.body)); return o.fetchFails ? { ok: false } : { ok: true, json: async () => ({ image: 'AAAA', mime: 'image/jpeg' }) }; },
     document: { createElement: () => ({ getContext: () => ({ drawImage: (im) => drawn.push(im.u), save() {}, restore() {}, translate() {}, scale() {} }), toDataURL: () => 'data:image/jpeg;base64,GUIDE' }) },
     P: { 'tb-oval': { q: 'oval' }, 'tb-round': { q: 'round', cl: 1 }, 'tb-oak': { q: 'oak' }, 'tb-x': { q: 'xt' }, 'tb-knight': { q: 'knight' }, 'tb-louis': { q: 'louis' }, 'ch-nap': { q: 'nap-q', f: 'nap-f', r: 'nap-r' }, 'ch-rio': { q: 'rio-q', f: 'rio-f' }, bar: { q: 'bar' }, sofa: { q: 'sofa' } },
@@ -63,6 +63,10 @@ const t = async (name, f) => { await f(); n++; };
     assert.equal(guideNeeds(p, c, { lines: [{ id: 'tb-oak', qty: 7 }, { id: 'ch-nap', qty: 60 }] }), null, 'tables differ');
     assert.equal(guideNeeds(p, c, { lines: [{ id: 'tb-oak', qty: 6 }, { id: 'ch-nap', qty: 58 }] }), null, 'chairs differ');
     assert.equal(guideNeeds(p, { 'tb-oak': 6 }), null, 'no chairs');
+  });
+  await t('the home page carries none of the guide: its scripts load only when the server asks for a guide', async () => {
+    assert.ok(!/<script src="viz\/guide-/.test(html), 'no guide script tag on the home page');
+    assert.match(html, /S\.guideOn=d\.guide===true;if\(S\.guideOn\)guideLoad\(\)/);
   });
   console.log(`ok ${n} guide phone tests passed`);
 })().catch((e) => { console.error(e); process.exit(1); });
