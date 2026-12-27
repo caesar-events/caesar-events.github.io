@@ -12,9 +12,15 @@ const slots = [...body.matchAll(/\[[א-ת][^\]\['`]*\]/g)].map(m => m[0]);
 // launch 26.12 (UX): no [..] slot and no invented detail goes live. What Caesar still has to give is said in plain words.
 if (slots.length) fail(`no [..] slot may go live, found: ${slots.join(' | ')}`);
 if (!/const PRIVACY_DRAFT=false;/.test(html)) fail('the draft banner is off for the launch');
-for (const w of ['השם הרשום של החברה, מספר החברה והכתובת יתווספו כאן בקרוב.', 'מייל לפניות יתווסף כאן בקרוב.', 'עד אז הם נשמרים עד שתבקשו למחוק אותם.', 'האפליקציה לא שולחת לכם פרסום.'])
+for (const w of ['כתובת החברה תתווסף כאן בקרוב.', 'מייל לפניות יתווסף כאן בקרוב.', 'עד אז הם נשמרים עד שתבקשו למחוק אותם.', 'האפליקציה לא שולחת לכם פרסום.'])
   if (!body.includes(w)) fail('the notice should say: ' + w);
-if (/ח\.פ\.\s*\d|\d{9}|@[a-z]/i.test(body.replace(/Supabase|Google|Resend|Cloudflare/g, ''))) fail('no company number or address is written in until Caesar gives it');
+// 27.12 Noam gave the registered name and number (his message in the project): exactly as he wrote them, in every language.
+// The address and a privacy email are still to come, so no other number or address is written in.
+const COMPANY = 'קיסר אחזקות - השכרה לאירועים בע"מ', COMPANY_NO = '516545639';
+if (!body.includes(`${COMPANY}, ח.פ. ${COMPANY_NO}.`)) fail('the "who we are" part names the company and its number');
+const short = html.slice(html.indexOf('PRIVACY_SHORT='), html.indexOf('PRIVACY_SHORT=') + 9000);
+for (const L of ['en:[', 'ru:[', 'ar:[']) { const part = short.slice(short.indexOf(L)); if (!part.includes('\u2068' + COMPANY + '\u2069') || !part.slice(0, part.indexOf('],')).includes(COMPANY_NO)) fail(`the ${L.slice(0, 2)} summary names the company and its number, the name kept in Hebrew`); }
+if (/\d{9}|@[a-z]/i.test(body.split(COMPANY_NO).join('').replace(/Supabase|Google|Resend|Cloudflare/g, ''))) fail('no other number or address is written in until Caesar gives it');
 
 const sweep = fs.readFileSync(path.join(root, 'supabase/functions/admin/sweep.ts'), 'utf8');
 const m = sweep.match(/ORPHAN_DAYS = (\d+), SENT_DAYS = (\d+)/);

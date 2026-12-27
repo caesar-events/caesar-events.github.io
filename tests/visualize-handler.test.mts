@@ -766,38 +766,43 @@ await t('seat check: SEAT_CHECK=off switches off only live, SEAT_CHECK_NEXT=off 
   const GUIDE = { data: PLACE, mime: 'image/jpeg', tables: 3, chairs: 21, round: false };
   const ordered = { refs: [REF('שולחן', 3), REF('כיסא', 21)], guide: GUIDE };
   const textOf = (c: any) => c.body.contents[0].parts.filter((p: any) => p.text).map((p: any) => p.text).join('\n');
-  await t('guide switched off: a guide the phone sends is ignored and the picture is made as today', async () => {
-    reset({ VIZ_STEPS: 'one' }); const c = await customer();
+  await t('live: the guide is off whatever the settings say, and a guide the phone sends is ignored', async () => {
+    reset({ GUIDE: 'on', GUIDE_NEXT: 'on' }); const c = await customer();
     const r = await call(scene(c.ticket, ordered)); await settledG();
     assert.equal(r.status, 200); assert.ok(!r.body.guide); assert.ok(!textOf(pictureCalls()[0]).includes('rough mock-up'));
     assert.equal((await (await handlers.visualize(new Request('https://fake.supabase.co/functions/v1/visualize'))).json()).guide, false);
   });
+  await t('test copy: GUIDE_NEXT=off switches the guide off there', async () => {
+    reset({ GUIDE_NEXT: 'off' }); const c = await customer();
+    const r = await call(scene(c.ticket, ordered), { next: true }); await settledG();
+    assert.ok(!r.body.guide); assert.ok(!textOf(pictureCalls()[0]).includes('rough mock-up'));
+  });
   await t('guide on: the mock-up alone goes with the short request, and a picture that keeps the place and the tables is kept', async () => {
-    reset({ GUIDE: 'on' }); const c = await customer();
+    reset({}); const c = await customer();
     seenNext = [{ tables: 3, chairs: 22, same: true }];
-    const r = await call(scene(c.ticket, ordered)); await settledG();
+    const r = await call(scene(c.ticket, ordered), { next: true }); await settledG();
     assert.equal(r.status, 200); assert.equal(r.body.guide, true); assert.equal(r.body.tries, 1);
     const pc = pictureCalls(); assert.equal(pc.length, 1);
     const parts = pc[0].body.contents[0].parts; assert.equal(parts.length, 2, 'the mock-up and the text, no product photos');
     assert.match(textOf(pc[0]), /exactly 3 oval dining tables and exactly 21 chairs/);
-    assert.equal(rows('user:' + c.id).length, 1, 'one slot');
+    assert.equal(rows('next:user:' + c.id).length, 1, 'one slot');
   });
   await t('guide on: another place, or tables off by two, makes today\'s picture once in a slot of its own', async () => {
     for (const s of [{ tables: 3, chairs: 21, same: false }, { tables: 1, chairs: 8, same: true }]) {
-      reset({ GUIDE: 'on' }); const c = await customer();
+      reset({}); const c = await customer();
       seenNext = [s, { tables: 3, chairs: 21, same: true }];
-      const r = await call(scene(c.ticket, ordered)); await settledG();
+      const r = await call(scene(c.ticket, ordered), { next: true }); await settledG();
       assert.equal(r.status, 200); assert.ok(!r.body.guide, JSON.stringify(s)); assert.equal(r.body.tries, 2);
       const pc = pictureCalls(); assert.equal(pc.length, 2); assert.ok(!textOf(pc[1]).includes('rough mock-up'), 'the second is today\'s request');
-      assert.equal(rows('user:' + c.id).length, 2);
+      assert.equal(rows('next:user:' + c.id).length, 2);
     }
   });
   await t('guide on: no count answer keeps the guide picture; a bad or empty guide is ignored; an edit never uses it', async () => {
-    reset({ GUIDE: 'on' }); let c = await customer(); seenNext = []; seen = null as any;
-    let r = await call(scene(c.ticket, ordered)); await settledG(); assert.equal(r.body.guide, true); assert.equal(pictureCalls().length, 1);
+    reset({}); let c = await customer(); seenNext = []; seen = null as any;
+    let r = await call(scene(c.ticket, ordered), { next: true }); await settledG(); assert.equal(r.body.guide, true); assert.equal(pictureCalls().length, 1);
     for (const bad of [{ ...GUIDE, data: 'x' }, { ...GUIDE, tables: 0 }, 'yes']) {
-      reset({ GUIDE: 'on' }); c = await customer();
-      r = await call(scene(c.ticket, { ...ordered, guide: bad })); await settledG();
+      reset({}); c = await customer();
+      r = await call(scene(c.ticket, { ...ordered, guide: bad }), { next: true }); await settledG();
       assert.ok(!r.body.guide, JSON.stringify(bad).slice(0, 40)); assert.ok(!textOf(pictureCalls()[0]).includes('rough mock-up'));
     }
   });

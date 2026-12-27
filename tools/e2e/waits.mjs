@@ -97,7 +97,7 @@ async function kept(page, see, how) {
   await see("the list, still for 31 guests", page.locator("#scr").getByRole("button", { name: /^31 אורחים/ }), 30000); // the guests chip on the event screen
 }
 
-// 1. The chat: the AI server is slow (10 s, 40 s), fails once, fails twice, or the phone goes offline before it answers.
+// 1. The chat: the AI server is slow (12 s, past the page's 11 s wait since 27.12; 40 s), fails once, fails twice, or the phone goes offline before it answers.
 // Every case falls back to the short fixed questions with one calm line, the answers so far kept, and the chat ends on the list.
 // Since 26.12 one failed turn is not the end: "fail-once" gets the fixed seating question meanwhile, then the AI's own question,
 // with no line about the AI at all (the other cases still fail again and fall back).
@@ -111,7 +111,7 @@ async function chat(browser, mode) {
       if (b.size) return json(r, { seated: 0 });
       turns.push(b);
       const n = turns.length;
-      if (mode === "slow-10") await sleep(10000);
+      if (mode === "slow-12") await sleep(12000);
       if (mode === "slow-40") await sleep(40000);
       if ((mode === "fail-once" && n === 1) || mode === "fail-twice") return json(r, { error: "server" }, 500);
       if (n === 1 || (mode === "fail-once" && n === 2)) return json(r, { ok: true, ask: "יש רחבת ריקודים?", options: ["כן", "לא"] }); // fail-once: the turn after the failed one asks
@@ -257,7 +257,7 @@ async function send(browser) {
 
 const browser = await chromium.launch();
 try {
-  for (const m of ["slow-10", "slow-40", "fail-once", "fail-twice", "offline"]) await chat(browser, m);
+  for (const m of ["slow-12", "slow-40", "fail-once", "fail-twice", "offline"]) await chat(browser, m);
   await picture(browser, "fails");
   await picture(browser, "slow-40");
   await send(browser);

@@ -86,7 +86,12 @@ const ALL_PER_DAY = 500;
 const RETURNS_PER_DAY = 5; // slots given back to one customer in 24 hours when Google was down and nothing was billed; pano/index.ts has the same
 // The picture model when the GEMINI_IMAGE_MODEL secret is not set. pano/index.ts has the same line; tests/viz-cost-guards keeps the two equal.
 // Switching the model is this one word here and in pano (caesar/viz-cost-guards-13-12.md, "Model switch"); it reaches customers only with a deploy.
-const IMAGE_MODEL = "gemini-3-pro-image";
+// 27.12: gemini-nano-banana-3 (about a third of the price per picture, and it kept the place in the 25.12 run where Pro drew another;
+// caesar/picture-options/report.md). Pro stays as the second model if this one is refused (400/404, not billed).
+const IMAGE_MODEL = "gemini-nano-banana-3";
+const SECOND_MODEL = "gemini-3-pro-image";
+// The guide method on live (viz 27.12): false until it has passed on the test copy and Noam says yes by name. Changing it is a deploy.
+const GUIDE_LIVE = false;
 const BIG_FROM = 40; // seats (the largest quantity in the order) from which the event counts as large
 const ASPECTS = ["1:1", "4:3", "3:4", "3:2", "2:3", "16:9", "9:16", "5:4", "4:5"];
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
@@ -277,7 +282,8 @@ function gemini(key: string): VisualizationProvider {
     const size = ["1K", "2K", "4K"].includes(Deno.env.get("GEMINI_IMAGE_SIZE") || "") ? Deno.env.get("GEMINI_IMAGE_SIZE")! : "1K";
     const ar: Record<string, string> = aspect ? { aspectRatio: aspect } : {};
     const tries: [string, Record<string, string> | undefined][] = [
-      [best, { imageSize: size, ...ar }], [best, { imageSize: size }], [best, undefined], ["gemini-3.1-flash-image", undefined],
+      [best, { imageSize: size, ...ar }], [best, { imageSize: size }], [best, undefined],
+      ...(best === SECOND_MODEL ? [] : [[SECOND_MODEL, { imageSize: size, ...ar }]] as [string, Record<string, string>][]), ["gemini-3.1-flash-image", undefined],
     ];
     let last = 0, empty = 0; // a reply with no picture is still billed, so only one more try follows it
     for (const [model, cfg] of tries) {
@@ -396,10 +402,11 @@ Deno.serve(withCors(async (req: Request) => {
   // daily totals, and live pictures never block a test. Its switches have their own names (_NEXT): live reads only the plain ones.
   const NEXT = /-next(\/|$)/.test(new URL(req.url).pathname);
   const seatCheckOn = () => Deno.env.get(NEXT ? "SEAT_CHECK_NEXT" : "SEAT_CHECK") !== "off";
-  // GUIDE (GUIDE_NEXT on the test copy): off unless "on". Off, a guide the phone sends is ignored and the picture is made as today.
-  const guideOn = () => (Deno.env.get(NEXT ? "GUIDE_NEXT" : "GUIDE") || "").trim().toLowerCase() === "on";
+  // The guide (coordinator 27.12): on by default on the test copy only (GUIDE_NEXT=off switches it off there). Live reads no setting
+  // at all: it is off until GUIDE_LIVE below says true in this file, so no secret can turn it on by mistake.
+  const guideOn = () => NEXT ? (Deno.env.get("GUIDE_NEXT") || "").trim().toLowerCase() !== "off" : GUIDE_LIVE;
   if (isHealth(req)) return await health(req, createClient(Deno.env.get("SUPABASE_URL")!, SERVICE, { auth: { persistSession: false } }), { model: pick().name !== "mock" }, ["model"], cors); // docs/monitoring.md
-  if (req.method === "GET") return json({ preview: "1024 q80", stored: "1600 q82", provider: pick().name, signup_required: true, clears_old_furniture: "separate step", forbidden_list: 9, floor_check: floorOn(undefined, NEXT), raised_camera_from: BIG_FROM, updates_previous_picture: true, same_job_not_remade: true, seat_check: seatCheckOn() ? "per-table list, too-few only" : false, photo_urls: [...PHOTO_HOSTS], full_list: true, slot_claimed_first: true, own_folders: true, verified_only: true, per_person_per_day: perPersonPerDay(req), tickets: "v2+old", reception_layout: true, guide: guideOn() });
+  if (req.method === "GET") return json({ preview: "1024 q80", stored: "1600 q82", provider: pick().name, signup_required: true, clears_old_furniture: "separate step", forbidden_list: 9, floor_check: floorOn(undefined, NEXT), raised_camera_from: BIG_FROM, updates_previous_picture: true, same_job_not_remade: true, seat_check: seatCheckOn() ? "per-table list, too-few only" : false, photo_urls: [...PHOTO_HOSTS], full_list: true, slot_claimed_first: true, own_folders: true, verified_only: true, per_person_per_day: perPersonPerDay(req), tickets: "v2+old", reception_layout: true, guide: guideOn(), model: IMAGE_MODEL, model_setting_overrides: !!(Deno.env.get("GEMINI_IMAGE_MODEL") || "").trim() }); // the code's model word, and yes/no whether the GEMINI_IMAGE_MODEL setting replaces it (never its value)
   if (req.method !== "POST") return json({ error: "method" }, 405);
 
   let b: Record<string, unknown>;
