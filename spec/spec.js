@@ -168,6 +168,7 @@
   }
 
   // The list as rows for the app's screens. row(l) is the app's own row renderer; it gets each line with its reason.
+  // the line under 'what we added' names the kind of event only when the chat matched one (spec.eventType, as #911 on the result screen, night 27.12)
   function listHTML(spec, row) {
     const lines = forCustomerLines(spec.lines);
     const picked = lines.filter((l) => l.origin !== 'auto'), auto = lines.filter((l) => l.origin === 'auto');
@@ -194,7 +195,7 @@
     const more = spec.siteMore ? `<p class="spec-why">${T(SITE_MORE_NOTE)}</p>` : '';
     if (!auto.length) return block(picked) + more + gone;
     return `<h3 class="lbl"><span>${T('מה שבחרתם')}</span></h3>${block(picked)}${more}`
-      + `<h3 class="lbl"><span>${T('מה שהוספנו בשבילכם')}</span></h3><p class="spec-why">${T(auto.some((l) => l.optional) ? 'לפי מספר האורחים וסוג האירוע. פריט שמסומן "לאישורכם" הוא הצעה, והנציג יאשר אותו איתכם. אפשר לבקש מהנציג להוריד או לשנות כל פריט.' : 'לפי מספר האורחים וסוג האירוע. אפשר לבקש מהנציג להוריד או לשנות כל פריט.')}${long ? ' ' + T('לחצו על קבוצה כדי לראות מה יש בה.') : ''}</p>${block(auto, true)}${gone}`;
+      + `<h3 class="lbl"><span>${T('מה שהוספנו בשבילכם')}</span></h3><p class="spec-why">${T((spec.eventType ? 'לפי מספר האורחים וסוג האירוע.' : 'לפי מספר האורחים.') + (auto.some((l) => l.optional) ? ' פריט שמסומן "לאישורכם" הוא הצעה, והנציג יאשר אותו איתכם.' : '') + ' אפשר לבקש מהנציג להוריד או לשנות כל פריט.')}${long ? ' ' + T('לחצו על קבוצה כדי לראות מה יש בה.') : ''}</p>${block(auto, true)}${gone}`;
   }
   // A ready row, for screens that have no row renderer of their own.
   // fb: the app's own picture to show if this one (from Caesar's site) doesn't load; the app swaps it (data-fb), or keeps a plain mark when there is none
