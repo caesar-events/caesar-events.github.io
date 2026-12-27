@@ -920,11 +920,11 @@ await t('two steps (VIZ_STEPS=two): dining first, counted and redrawn when off, 
   seenNext = [{ tables: 3, chairs: 21, same: false, lm: ['no', 'no', 'yes', 'yes'] }, { tables: 3, chairs: 21, same: false, lm: ['no', 'no', 'yes', 'yes'] }];
   r = await call(body(c.ticket)); await settled();
   assert.equal(r.status, 422); assert.equal(r.body.error, 'place'); assert.equal(pictureCalls().length, 2, 'no step 2 on another place');
-  // on by default; "one" switches it off (VIZ_STEPS live, VIZ_STEPS_NEXT on the test copy)
+  // off by default (one step, as live); VIZ_STEPS=two turns it on, and the test copy reads VIZ_STEPS_NEXT only
   reset({ VIZ_STEPS: '', VIZ_STEPS_NEXT: '' }); c = await customer(); seenNext = [{ tables: 3, chairs: 21, same: true, lm: ['yes', 'yes', 'yes', 'yes'] }];
-  await call(body(c.ticket)); await settled(); assert.equal(pictureCalls().length, 2, 'two steps by default');
-  reset({ VIZ_STEPS: 'one' }); c = await customer(); seenNext = [{ tables: 3, chairs: 21, same: true, lm: ['yes', 'yes', 'yes', 'yes'] }];
-  await call(body(c.ticket)); await settled(); assert.equal(pictureCalls().length, 1, '"one" is the off switch');
+  await call(body(c.ticket)); await settled(); assert.equal(pictureCalls().length, 1, 'one step by default');
+  reset({ VIZ_STEPS: 'two', VIZ_STEPS_NEXT: '' }); c = await customer(); seenNext = [{ tables: 3, chairs: 21, same: true, lm: ['yes', 'yes', 'yes', 'yes'] }];
+  await call(body(c.ticket), { next: true }); await settled(); assert.equal(pictureCalls().length, 1, 'the test copy needs VIZ_STEPS_NEXT');
 });
 await t('two steps, money and time (code, 27.12 night): the slot for step 2 first, no picture without a slot, the best picture so far, size check off by default', async () => {
   const settled = () => new Promise((r) => setTimeout(r, 20));

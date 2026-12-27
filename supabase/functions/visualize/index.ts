@@ -649,8 +649,8 @@ Deno.serve(withCors(async (req: Request) => {
     // tables (with their cloths) and the dining chairs, is counted, and is drawn once more when the count is off; step 2 adds the
     // rest of the order to that picture as an update, without touching the dining. About twice the time and twice the cost of one step.
     // big events and one long table stay one step with the place check (coordinator, 27.12 night: the raised view and the long table were not steady in two steps)
-    // On by default (27.12 night): a new secret can only be typed by Noam, so "one" in VIZ_STEPS (VIZ_STEPS_NEXT on the test copy) is the off switch.
-    const twoSteps = Deno.env.get(NEXT ? "VIZ_STEPS_NEXT" : "VIZ_STEPS") !== "one" && !input.prev && b.dining !== false && refs.length > 2 && seatCheckOn() && refs[0].qty <= 8 && !/ONE long banquet table/.test(input.items);
+    // Opt-in (coordinator, 27.12 night): one step is the default, so #920's short request stays as it is live; VIZ_STEPS=two (VIZ_STEPS_NEXT on the test copy) turns two steps on.
+    const twoSteps = Deno.env.get(NEXT ? "VIZ_STEPS_NEXT" : "VIZ_STEPS") === "two" && !input.prev && b.dining !== false && refs.length > 2 && seatCheckOn() && refs[0].qty <= 8 && !/ONE long banquet table/.test(input.items);
     let out: Output, made = 1, stepsChecked = false, partial = false; // partial: step 1's picture only (dining); the phone shows its few-seats line with it, so it never reads as the whole event (viz review of code's d4d108b1)
     // step 2's slot is claimed before step 1 (code, 27.12 night): a customer with only one slot left gets the usual one step, and no
     // picture is ever made without a slot of its own. A slot claimed and not used is deleted, as a refused claim is.
