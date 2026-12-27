@@ -165,4 +165,6 @@ h3.cat:has(+.rail:not(.v2-open)) small,h3.cat:has(+.rail:not(.v2-open)) .rnav{di
   .full .chead{padding-block:6px}
   .full .cin{padding:2px;padding-inline-start:14px}
   .full .chat{gap:var(--v2-2)}
+  #chctl .styc[role=group]:not(.pics):not(.ideas):has(>.chipb:nth-child(4)){display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+  #chctl .styc[role=group]:not(.pics):not(.ideas):has(>.chipb:nth-child(4))>.chipb{width:100%;min-width:0;padding-inline:10px;white-space:normal;line-height:1.2}
 }
