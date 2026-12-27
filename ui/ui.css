@@ -798,88 +798,88 @@ div.itm:active{opacity:1;transform:none}
 .ckmain,.ckside,.ckwhere,.dnmain,.dnside{display:contents}
 #cklist .spec-badge:not(.spec-opt){display:none} /* the heading "מה שהוספנו בשבילכם" already says it (coordinator, night 28.12) */
 .ckpic{display:none}
-.phone:has(>.scr>:is(.ckside,.done)),.scr:has(>:is(.ckside,.done)){background:var(--v2-paper,#FBF9F5)}
-.scr:has(>:is(.ckside,.done)){color:var(--v2-ink,#161513);font-family:var(--v2-font,"Heebo","Rubik",Arial,sans-serif)}
-.scr:has(>.ckside)>h2,.done>h2{margin-top:6px;font-size:var(--v2-t-h1,clamp(28px,1.4vw + 22px,40px));line-height:1.18;font-weight:750;letter-spacing:-.018em;text-wrap:balance}
-.scr:has(>.ckside)>.sub,.done>.sub{color:var(--v2-ink-2,#55514B);font-size:var(--v2-t-body,17px);line-height:1.5;text-wrap:pretty}
-.scr:has(>:is(.ckside,.done)) .lbl{margin:var(--v2-6,32px) 0 var(--v2-1,4px);font-size:var(--v2-t-h2,clamp(20px,.6vw + 17px,24px));line-height:1.18;font-weight:700;letter-spacing:-.01em;color:var(--v2-ink,#161513)}
-.scr:has(>:is(.ckside,.done)) .lbl+p{margin:0 0 var(--v2-2,8px);color:var(--v2-ink-3,#6E6962);font-size:var(--v2-t-sm,15px)}
+.phone:has(>.scr>:is(.ckside,.done)),.scr:has(>:is(.ckside,.done)){background:var(--v2-paper)}
+.scr:has(>:is(.ckside,.done)){color:var(--v2-ink);font-family:var(--v2-font)}
+.scr:has(>.ckside)>h2,.done>h2{margin-top:6px;font-size:var(--v2-t-h1);line-height:1.18;font-weight:750;letter-spacing:-.018em;text-wrap:balance}
+.scr:has(>.ckside)>.sub,.done>.sub{color:var(--v2-ink-2);font-size:var(--v2-t-body);line-height:1.5;text-wrap:pretty}
+.scr:has(>:is(.ckside,.done)) .lbl{margin:var(--v2-6) 0 var(--v2-1);font-size:var(--v2-t-h2);line-height:1.18;font-weight:700;letter-spacing:-.01em;color:var(--v2-ink)}
+.scr:has(>:is(.ckside,.done)) .lbl+p{margin:0 0 var(--v2-2);color:var(--v2-ink-3);font-size:var(--v2-t-sm)}
 .scr:has(>:is(.ckside,.done)) :is(.rows,.f,.inc,.recap){background:none;box-shadow:none;border-radius:0;padding-inline:0}
-.scr:has(>:is(.ckside,.done)) .row{grid-template-columns:56px minmax(0,1fr) auto;gap:var(--v2-4,16px);padding:12px 0;border-bottom:1px solid var(--v2-line,rgba(22,21,19,.09))}
+.scr:has(>:is(.ckside,.done)) .row{grid-template-columns:56px minmax(0,1fr) auto;gap:var(--v2-4);padding:12px 0;border-bottom:1px solid var(--v2-line)}
 .scr:has(>:is(.ckside,.done)) .rows>.row:last-child{border-bottom:0}
-.scr:has(>:is(.ckside,.done)) :is(.row img,.row .gl){width:56px;height:56px;border-radius:var(--v2-r-s,12px);background:var(--v2-surface,#fff);box-shadow:inset 0 0 0 1px var(--v2-line,rgba(22,21,19,.09))}
-.scr:has(>:is(.ckside,.done)) .row .nm{font-size:var(--v2-t-body,17px);font-weight:600;line-height:1.3}
-.scr:has(>:is(.ckside,.done)) .row .nm small{margin-top:2px;color:var(--v2-ink-2,#55514B);font-size:var(--v2-t-sm,15px);font-weight:600}
-.scr:has(>:is(.ckside,.done)) .row .spec-r{display:block;color:var(--v2-ink-3,#6E6962);font-size:var(--v2-t-sm,15px);font-weight:400;font-style:normal;line-height:1.4}
-.scr:has(>:is(.ckside,.done)) .spec-badge{padding:0;background:none;border:0;border-radius:0;color:var(--v2-gold-ink,#7A5B35);font-size:var(--v2-t-xs,13px);font-weight:600;letter-spacing:.02em}
-.scr:has(>:is(.ckside,.done)) .spec-gh{margin:var(--v2-5,24px) 0 0;font-size:var(--v2-t-sm,15px);font-weight:600;color:var(--v2-ink-2,#55514B)}
-.scr:has(>:is(.ckside,.done)) .spec-g{border-bottom:1px solid var(--v2-line,rgba(22,21,19,.09))}
+.scr:has(>:is(.ckside,.done)) :is(.row img,.row .gl){width:56px;height:56px;border-radius:var(--v2-r-s);background:var(--v2-surface);box-shadow:inset 0 0 0 1px var(--v2-line)}
+.scr:has(>:is(.ckside,.done)) .row .nm{font-size:var(--v2-t-body);font-weight:600;line-height:1.3}
+.scr:has(>:is(.ckside,.done)) .row .nm small{margin-top:2px;color:var(--v2-ink-2);font-size:var(--v2-t-sm);font-weight:600}
+.scr:has(>:is(.ckside,.done)) .row .spec-r{display:block;color:var(--v2-ink-3);font-size:var(--v2-t-sm);font-weight:400;font-style:normal;line-height:1.4}
+.scr:has(>:is(.ckside,.done)) .spec-badge{padding:0;background:none;border:0;border-radius:0;color:var(--v2-gold-ink);font-size:var(--v2-t-xs);font-weight:600;letter-spacing:.02em}
+.scr:has(>:is(.ckside,.done)) .spec-gh{margin:var(--v2-5) 0 0;font-size:var(--v2-t-sm);font-weight:600;color:var(--v2-ink-2)}
+.scr:has(>:is(.ckside,.done)) .spec-g{border-bottom:1px solid var(--v2-line)}
 .scr:has(>:is(.ckside,.done)) .spec-g:last-child{border-bottom:0}
-.scr:has(>:is(.ckside,.done)) .spec-gc{background:none;box-shadow:none;color:var(--v2-ink,#161513);font-weight:700;font-variant-numeric:tabular-nums}
-.scr:has(>.ckside) .gencard{margin-top:var(--v2-4,16px);border-radius:var(--v2-r-m,18px);background:var(--v2-gold-wash,#F3ECE1);box-shadow:none}
-.scr:has(>.ckside) .spec-dl{margin-top:var(--v2-3,12px);color:var(--v2-ink,#161513);text-decoration:underline;text-decoration-color:var(--v2-line-2,rgba(22,21,19,.16));text-underline-offset:4px}
+.scr:has(>:is(.ckside,.done)) .spec-gc{background:none;box-shadow:none;color:var(--v2-ink);font-weight:700;font-variant-numeric:tabular-nums}
+.scr:has(>.ckside) .gencard{margin-top:var(--v2-4);border-radius:var(--v2-r-m);background:var(--v2-gold-wash);box-shadow:none}
+.scr:has(>.ckside) .spec-dl{margin-top:var(--v2-3);color:var(--v2-ink);text-decoration:underline;text-decoration-color:var(--v2-line-2);text-underline-offset:4px}
 /* the place and the date: design's fields */
-.scr:has(>.ckside) .f{gap:6px;padding-block:var(--v2-2,8px) 0}
-.scr:has(>.ckside) .f label{margin-top:var(--v2-3,12px);font-size:var(--v2-t-sm,15px);font-weight:600;color:var(--v2-ink-2,#55514B)}
-.scr:has(>.ckside) :is(.f input,.f select,.f textarea){min-height:56px;border:0;border-radius:var(--v2-r-m,18px);padding-inline:18px;background:var(--v2-surface,#fff);box-shadow:inset 0 0 0 1.5px var(--v2-line-2,rgba(22,21,19,.16));font:500 17px var(--v2-font,"Heebo",Arial,sans-serif);color:var(--v2-ink,#161513)}
+.scr:has(>.ckside) .f{gap:6px;padding-block:var(--v2-2) 0}
+.scr:has(>.ckside) .f label{margin-top:var(--v2-3);font-size:var(--v2-t-sm);font-weight:600;color:var(--v2-ink-2)}
+.scr:has(>.ckside) :is(.f input,.f select,.f textarea){min-height:56px;border:0;border-radius:var(--v2-r-m);padding-inline:18px;background:var(--v2-surface);box-shadow:inset 0 0 0 1.5px var(--v2-line-2);font:500 17px var(--v2-font);color:var(--v2-ink)}
 .scr:has(>.ckside) .f textarea{padding-block:14px}
-.scr:has(>.ckside) :is(.f input,.f select,.f textarea):focus{background:var(--v2-surface,#fff);box-shadow:inset 0 0 0 2px var(--v2-ink,#161513)}
-.scr:has(>.ckside) :is(.f input,.f textarea):has(+ .err:not(:empty)){box-shadow:inset 0 0 0 2px var(--v2-warn,#A8432B)}
-.scr:has(>.ckside) .f :is(input,textarea)::placeholder{color:var(--v2-ink-3,#6E6962)}
+.scr:has(>.ckside) :is(.f input,.f select,.f textarea):focus{background:var(--v2-surface);box-shadow:inset 0 0 0 2px var(--v2-ink)}
+.scr:has(>.ckside) :is(.f input,.f textarea):has(+ .err:not(:empty)){box-shadow:inset 0 0 0 2px var(--v2-warn)}
+.scr:has(>.ckside) .f :is(input,textarea)::placeholder{color:var(--v2-ink-3)}
 /* the date reads day first (15.3.2027) whatever the browser's own format; the native field stays under it for the picker and screen readers */
 .dfld{position:relative;display:block}
 .dfld>input{width:100%}
-.dfld .dshow{position:absolute;inset-block:0;inset-inline-start:18px;display:flex;align-items:center;pointer-events:none;font:500 17px var(--v2-font,"Heebo",Arial,sans-serif);color:var(--v2-ink,#161513);font-variant-numeric:tabular-nums}
+.dfld .dshow{position:absolute;inset-block:0;inset-inline-start:18px;display:flex;align-items:center;pointer-events:none;font:500 17px var(--v2-font);color:var(--v2-ink);font-variant-numeric:tabular-nums}
 .dfld .dshow:empty{display:none}
 .dfld:has(.dshow:not(:empty))>input{color:transparent}
 .dfld:has(.dshow:not(:empty))>input::-webkit-datetime-edit{color:transparent}
 .dfld:has(.dshow:not(:empty))>input::-webkit-datetime-edit-day-field,.dfld:has(.dshow:not(:empty))>input::-webkit-datetime-edit-month-field,.dfld:has(.dshow:not(:empty))>input::-webkit-datetime-edit-year-field,.dfld:has(.dshow:not(:empty))>input::-webkit-datetime-edit-text{color:transparent;background:transparent}
 .dfld:has(.dshow:not(:empty))>input::-webkit-calendar-picker-indicator{position:absolute;inset:0;width:auto;height:auto;opacity:0;cursor:pointer} /* with a date set, a click anywhere on the field opens the picker */
-.scr:has(>.ckside) .inc{gap:10px;padding-block:var(--v2-2,8px) 0;font-size:var(--v2-t-sm,15px);color:var(--v2-ink-2,#55514B)}
-.scr:has(>.ckside) .inc li::before{content:"✓"/"";width:18px;height:18px;background:none;color:var(--v2-ok,#2C7A54)}
-.scr:has(>.ckside) .inc.no li::before{content:"✕"/"";color:var(--v2-ink-3,#6E6962)}
+.scr:has(>.ckside) .inc{gap:10px;padding-block:var(--v2-2) 0;font-size:var(--v2-t-sm);color:var(--v2-ink-2)}
+.scr:has(>.ckside) .inc li::before{content:"✓"/"";width:18px;height:18px;background:none;color:var(--v2-ok)}
+.scr:has(>.ckside) .inc.no li::before{content:"✕"/"";color:var(--v2-ink-3)}
 .scr:has(>.ckside) :is(#dsoft,.cap){justify-self:start;text-align:start}
-.scr:has(>.ckside) .cap{color:var(--v2-ink-3,#6E6962)}
-.scr:has(>.ckside) .bar{background:linear-gradient(to top,var(--v2-paper,#FBF9F5) 70%,rgba(251,249,245,0));-webkit-backdrop-filter:none;backdrop-filter:none;border-top:0}
+.scr:has(>.ckside) .cap{color:var(--v2-ink-3)}
+.scr:has(>.ckside) .bar{background:linear-gradient(to top,var(--v2-paper) 70%,rgba(251,249,245,0));-webkit-backdrop-filter:none;backdrop-filter:none;border-top:0}
 /* the sent screen: a small check, the next steps first, then what was sent */
 .done{text-align:start}
-.done>.tick{width:52px;height:52px;margin:0 0 var(--v2-4,16px);box-shadow:0 0 0 6px var(--v2-gold-wash,#F3ECE1)}
+.done>.tick{width:52px;height:52px;margin:0 0 var(--v2-4);box-shadow:0 0 0 6px var(--v2-gold-wash)}
 .done>.tick svg{width:28px;height:28px;stroke-width:4.5}
-.done>.sub{margin-bottom:var(--v2-5,24px)}
-.done .next{margin-bottom:var(--v2-5,24px)}
-.done .next li{color:var(--v2-ink-3,#6E6962);font-size:var(--v2-t-sm,15px)}
-.done .next li b{font-size:var(--v2-t-body,17px)}
-.done .recap div{border-bottom-color:var(--v2-line,rgba(22,21,19,.09))}
-.done .recap span{color:var(--v2-ink-3,#6E6962)}
-.done .cap{color:var(--v2-ink-3,#6E6962)}
+.done>.sub{margin-bottom:var(--v2-5)}
+.done .next{margin-bottom:var(--v2-5)}
+.done .next li{color:var(--v2-ink-3);font-size:var(--v2-t-sm)}
+.done .next li b{font-size:var(--v2-t-body)}
+.done .recap div{border-bottom-color:var(--v2-line)}
+.done .recap span{color:var(--v2-ink-3)}
+.done .cap{color:var(--v2-ink-3)}
 @media (min-width:640px){.scr .done>.btn,.scr .done>.dnside>.btn{margin-inline:0}}
 @media (min-width:1100px){
   /* no frame: the screen is the page */
   .hosted .stage:has(>.phone>.scr>:is(.ckside,.done)){max-width:none;padding:0;height:100%}
   .hosted .phone:has(>.scr>:is(.ckside,.done)){border-radius:0;box-shadow:none;max-width:none}
-  .hosted .phone:not(.home):has(>.scr>:is(.ckside,.done)):has(>.scr>*) .stepbar{width:calc(100% - 2 * var(--v2-gutter,clamp(20px,4vw,56px)));margin-inline:auto}
-  .hosted .phone:has(>.scr>:is(.ckside,.done)) .top{padding-inline:var(--v2-gutter,clamp(20px,4vw,56px))}
+  .hosted .phone:not(.home):has(>.scr>:is(.ckside,.done)):has(>.scr>*) .stepbar{width:calc(100% - 2 * var(--v2-gutter));margin-inline:auto}
+  .hosted .phone:has(>.scr>:is(.ckside,.done)) .top{padding-inline:var(--v2-gutter)}
   /* the order screen: everything in one start column, the picture pinned in the end column */
-  .hosted .phone:not(.home) .scr:has(>.ckside){--col:none;padding-inline:var(--v2-gutter,clamp(20px,4vw,56px));display:grid;grid-template-columns:minmax(400px,1fr) minmax(0,1.25fr);column-gap:var(--v2-7,48px);align-content:start}
+  .hosted .phone:not(.home) .scr:has(>.ckside){--col:none;padding-inline:var(--v2-gutter);display:grid;grid-template-columns:minmax(400px,1fr) minmax(0,1.25fr);column-gap:var(--v2-7);align-content:start}
   .hosted .phone:not(.home) .scr:has(>.ckside)>*{grid-column:1;min-width:0}
   .hosted .phone:not(.home) .scr:has(>.ckside)>:is(.ckmain,.ckside,.ckwhere){display:block}
   .hosted .phone:not(.home) .scr>.ckpic{display:block;grid-column:2;grid-row:1 / span 30;align-self:start;position:sticky;top:12px;margin:12px 0 0;height:calc(100cqh - 24px);max-height:900px}
-  .hosted .phone:not(.home) .ckpic>img{display:block;width:100%;height:100%;object-fit:cover;border-radius:var(--v2-r-l,28px)}
-  .hosted .phone:not(.home) .ckpic figcaption{position:absolute;inset-inline:0;bottom:0;padding:48px 20px 16px;border-radius:0 0 var(--v2-r-l,28px) var(--v2-r-l,28px);background:var(--v2-scrim,linear-gradient(to top,rgba(14,12,10,.62),rgba(14,12,10,0)));color:#fff;font-size:var(--v2-t-sm,15px);font-weight:500}
-  .hosted .phone:not(.home) .ckpic .shot{width:min(100%,100cqh - 24px);border-radius:var(--v2-r-l,28px);margin:0}
+  .hosted .phone:not(.home) .ckpic>img{display:block;width:100%;height:100%;object-fit:cover;border-radius:var(--v2-r-l)}
+  .hosted .phone:not(.home) .ckpic figcaption{position:absolute;inset-inline:0;bottom:0;padding:48px 20px 16px;border-radius:0 0 var(--v2-r-l) var(--v2-r-l);background:var(--v2-scrim,linear-gradient(to top,rgba(14,12,10,.62),rgba(14,12,10,0)));color:#fff;font-size:var(--v2-t-sm);font-weight:500}
+  .hosted .phone:not(.home) .ckpic .shot{width:min(100%,100cqh - 24px);border-radius:var(--v2-r-l);margin:0}
   .hosted .phone:not(.home) .ckpic:has(.shot){height:auto}
   .hosted .phone:not(.home) .scr:has(>.ckside) .bar{margin-inline:0;padding-inline:0;bottom:0}
   .hosted .phone:not(.home) .scr:has(>.ckside) .bar .swipe{max-width:none}
   .hosted .phone:not(.home) .scr:has(>.ckside)>.backb{margin-top:8px}
   /* the sent screen: the next steps on the start side, what was sent beside them */
-  .hosted .phone:not(.home) .scr:has(>.done){--col:none;padding-inline:var(--v2-gutter,clamp(20px,4vw,56px))}
-  .hosted .phone:not(.home) .done:has(.dnside .rows){display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);column-gap:var(--v2-8,64px);align-items:start;max-width:1280px;margin-inline:auto;padding-top:var(--v2-6,32px)}
+  .hosted .phone:not(.home) .scr:has(>.done){--col:none;padding-inline:var(--v2-gutter)}
+  .hosted .phone:not(.home) .done:has(.dnside .rows){display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);column-gap:var(--v2-8);align-items:start;max-width:1280px;margin-inline:auto;padding-top:var(--v2-6)}
   .hosted .phone:not(.home) .done:has(.dnside .rows)>*{grid-column:1 / -1}
   .hosted .phone:not(.home) .done:has(.dnside .rows)>.dnmain{display:block;grid-column:1;min-width:0}
   .hosted .phone:not(.home) .done:has(.dnside .rows)>.dnside{display:block;grid-column:2;min-width:0}
   .hosted .phone:not(.home) .done .dnside>.lbl:first-child{margin-top:0}
   .hosted .phone:not(.home) .done .dnside>.btn{max-width:440px}
-  .hosted .phone:not(.home) .done .shot.vz{border-radius:var(--v2-r-l,28px)}
+  .hosted .phone:not(.home) .done .shot.vz{border-radius:var(--v2-r-l)}
 }
 /* design 13.12: a checkout field that failed (the message under it, #cerr) shows it in the error colour, not only the focus ring.
    The message empties as soon as the customer types, so the colour goes with it. */
