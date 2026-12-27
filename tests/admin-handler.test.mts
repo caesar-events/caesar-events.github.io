@@ -46,6 +46,23 @@ const csv = (rows: string[]) => '﻿מזהה,שם,מחיר,תמונה\r\n' + row
 let n = 0;
 const t = async (name: string, f: () => Promise<void>) => { reset(); try { await f(); } catch (e) { console.error('FAILED:', name); throw e; } n++; };
 
+await t('a call with no code at all gets 401 and writes no failed try; an empty or wrong code is still counted', async () => {
+  const r = await send({ action: 'products' }, { code: null });
+  assert.equal(r.status, 401); assert.equal(r.body.error, 'code');
+  assert.equal(fails().length, 0, 'no admin_fail row for a call that sent no code');
+  assert.equal((await send({ action: 'products' }, { code: 'wrong-code-12345' })).status, 401);
+  assert.equal(fails().length, 1, 'a wrong code is still written down');
+  assert.equal((await send({ action: 'products' }, { code: '' })).status, 401);
+  assert.equal((await send({ action: 'products' }, { code: '   ' })).status, 401);
+  assert.equal(fails().length, 3, 'an empty or spaces-only code header is a try too, and is written down');
+  // and they count toward the hour's lock: with 8 tries written, the next empty one is locked out
+  for (let i = 0; i < 5; i++) await send({ action: 'products' }, { code: ' ' });
+  const locked = await send({ action: 'products' }, { code: '' });
+  assert.equal(locked.status, 429); assert.equal(locked.body.error, 'locked');
+  assert.equal((await send({ action: 'products' }, { code: null })).status, 401, 'no header: plain 401, nothing written, lock or not');
+  assert.equal(fails().length, 8);
+});
+
 await t('GET says only whether the back office is on; a code shorter than 8 switches it off, even when sent', async () => {
   assert.equal((await send(null, { method: 'OPTIONS' })).status, 200);
   assert.deepEqual((await send(null, { method: 'GET' })).body, { enabled: true });
@@ -58,13 +75,13 @@ await t('GET says only whether the back office is on; a code shorter than 8 swit
   assert.equal((await send({ action: 'products' }, { method: 'PUT' })).status, 405);
 });
 
-await t('a wrong or missing code runs nothing, is written down, and the row holds no address', async () => {
+await t('a wrong or missing code runs nothing; a wrong one is written down, and the row holds no address', async () => {
   for (const code of ['wrong-code-wrong-code', null, CODE.slice(0, -1), CODE.toUpperCase()]) {
     const r = await send({ action: 'product_delete', id: 'c-1234abcd' }, { code, ip: '203.0.113.7' });
     assert.equal(r.status, 401, String(code)); assert.equal(r.body.error, 'code');
   }
   assert.equal(db.tables.products.length, 2, 'nothing deleted');
-  assert.equal(fails().length, 4);
+  assert.equal(fails().length, 3, 'the three wrong codes; the call with no code writes nothing (night 27.12)');
   const src = fails()[0].source;
   assert.match(src, /^a:[0-9a-f]{16}$/); assert.ok(fails().every((e) => e.source === src), 'one caller, one source');
   assert.ok(!JSON.stringify(db.tables.events).includes('203.0.113.7'), 'the address itself is not stored');

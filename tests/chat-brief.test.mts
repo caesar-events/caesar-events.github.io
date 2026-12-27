@@ -95,7 +95,7 @@ t('the rep page reads what the api saved: the same brief lines, the quotes, the 
   const b = briefFor(cleanChat(chat), '');
   const e = chatOf({ chat: cleanChat(chat), brief: b });
   assert.deepEqual(e.brief, briefLines(b), 'the same sentences as the mail');
-  assert.deepEqual(BRIEF_HEADS, { worries: 'חששות שעלו בשיחה', outside: 'הוזכר בשיחה ולא נמצא בקטלוג' });
+  assert.deepEqual(BRIEF_HEADS, { tables: 'ביקשו בשיחה שולחן נפרד', worries: 'חששות שעלו בשיחה', outside: 'הוזכר בשיחה ולא נמצא בקטלוג' });
   assert.equal(e.chat.length, 3); assert.equal(e.chat[1].typed, true); assert.equal(e.chat[0].typed, false);
   assert.deepEqual(e.quotes.map((q) => q.lang), b.quotes.map((q) => q.lang));
   const bad = chatOf({ chat: [{ q: '<b>', a: '‮x<script>', free: 1 }, ...Array(80).fill({ q: 'q', a: 'a' })], brief: { worries: ['<i>x</i>', 5, ...Array(20).fill('y')], outside: 'no', quotes: [{ text: '<b>q</b>', lang: 'constructor' }, 7] } });

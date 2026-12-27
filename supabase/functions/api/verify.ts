@@ -69,10 +69,13 @@ export async function tryCode(st: CodeStore, email: string, typedHash: string, n
 // The words of the code mail in the customer's language (UX, caesar/sprint-26-12/ux-code-mail-lines.md, 26.12): the
 // language picked on the start screen, sent with join. Hebrew when none or unknown. Written for CODE_MINUTES = 10: Russian
 // and Arabic count forms change with the number (tests/code-mail-lang.test.mts holds it to 10).
-const CODE_WORDS: Record<Exclude<MailLang, "he">, { subject: (c: string) => string; head: string; l1: string; l2: string; l3: string }> = {
-  en: { subject: (c) => `${c} is your Caesar Events code`, head: "Caesar Events", l1: "Your code for the Caesar Events app:", l2: `Type it in the app to go on. It's valid for ${CODE_MINUTES} minutes.`, l3: "Didn't ask for a code? You can ignore this email, and nothing will happen." },
-  ru: { subject: (c) => `${c}: ваш код для Caesar Events`, head: "Caesar Events", l1: "Ваш код для приложения Caesar Events:", l2: `Введите его в приложении, чтобы продолжить. Он действует ${CODE_MINUTES} минут.`, l3: "Не запрашивали код? Просто не обращайте внимания на это письмо, ничего не произойдёт." },
-  ar: { subject: (c) => `${c} هو رمزكم لقيصر للمناسبات`, head: "قيصر للمناسبات", l1: "رمزكم لتطبيق قيصر للمناسبات:", l2: `اكتبوه في التطبيق للمتابعة. هو صالح لمدة ${CODE_MINUTES} دقائق.`, l3: "لم تطلبوا رمزًا؟ يمكنكم تجاهل هذه الرسالة، ولن يحدث شيء." },
+// (27.12, coordinator) the code mail comes from a sending-only address with no mailbox, and replies about a code would only
+// fill the rep's inbox, so it has no reply-to; one line says it can't be answered (it points nowhere: no spec mail exists yet)
+const NO_REPLY = { he: "המייל הזה נשלח אוטומטית, ואי אפשר להשיב אליו.", en: "This email was sent automatically, so replies to it aren't read.", ru: "Это письмо отправлено автоматически, ответы на него не читаются.", ar: "أُرسلت هذه الرسالة تلقائيًا، لذلك لا تُقرأ الردود عليها." };
+const CODE_WORDS: Record<Exclude<MailLang, "he">, { subject: (c: string) => string; head: string; l1: string; l2: string; l3: string; l4: string }> = {
+  en: { subject: (c) => `${c} is your Caesar Events code`, head: "Caesar Events", l1: "Your code for the Caesar Events app:", l2: `Type it in the app to go on. It's valid for ${CODE_MINUTES} minutes.`, l3: "Didn't ask for a code? You can ignore this email, and nothing will happen.", l4: NO_REPLY.en },
+  ru: { subject: (c) => `${c}: ваш код для Caesar Events`, head: "Caesar Events", l1: "Ваш код для приложения Caesar Events:", l2: `Введите его в приложении, чтобы продолжить. Он действует ${CODE_MINUTES} минут.`, l3: "Не запрашивали код? Просто не обращайте внимания на это письмо, ничего не произойдёт.", l4: NO_REPLY.ru },
+  ar: { subject: (c) => `${c} هو رمزكم لقيصر للمناسبات`, head: "قيصر للمناسبات", l1: "رمزكم لتطبيق قيصر للمناسبات:", l2: `اكتبوه في التطبيق للمتابعة. هو صالح لمدة ${CODE_MINUTES} دقائق.`, l3: "لم تطلبوا رمزًا؟ يمكنكم تجاهل هذه الرسالة، ولن يحدث شيء.", l4: NO_REPLY.ar },
 };
 
 export function codeEmail(code: string, lang?: string | null) {
@@ -85,8 +88,9 @@ export function codeEmail(code: string, lang?: string | null) {
 <p style="margin:0 0 12px">${w.l1}</p>
 ${box}
 <p style="margin:0 0 12px">${w.l2}</p>
-<p style="margin:0;color:#6B6863;font-size:13px">${w.l3}</p>`, w.l2, 520), L);
-    return { subject: w.subject(code), html, text: `${w.l1} ${code}\n\n${w.l2}\n\n${w.l3}` };
+<p style="margin:0;color:#6B6863;font-size:13px">${w.l3}</p>
+<p style="margin:8px 0 0;color:#6B6863;font-size:13px">${w.l4}</p>`, w.l2, 520), L);
+    return { subject: w.subject(code), html, text: `${w.l1} ${code}\n\n${w.l2}\n\n${w.l3}\n${w.l4}` };
   }
   // the code comes first in the subject, so a phone's notification shows it even when it cuts the rest
   const subject = `${code} הוא הקוד שלכם לקיסר אירועים`;
@@ -94,8 +98,9 @@ ${box}
 <p style="margin:0 0 12px">הקוד שלכם לאפליקציה של קיסר אירועים:</p>
 ${box}
 <p style="margin:0 0 12px">הקלידו אותו באפליקציה כדי להמשיך. הוא תקף ל-${CODE_MINUTES} דקות.</p>
-<p style="margin:0;color:#6B6863;font-size:13px">לא ביקשתם קוד? אפשר להתעלם מהמייל הזה, ולא יקרה כלום.</p>`, `הקלידו אותו באפליקציה כדי להמשיך. תקף ל-${CODE_MINUTES} דקות.`, 520);
-  return { subject, html, text: `הקוד שלכם לאפליקציה של קיסר אירועים: ${code}\n\nהקלידו אותו באפליקציה כדי להמשיך. הוא תקף ל-${CODE_MINUTES} דקות.\n\nלא ביקשתם קוד? אפשר להתעלם מהמייל הזה.` };
+<p style="margin:0;color:#6B6863;font-size:13px">לא ביקשתם קוד? אפשר להתעלם מהמייל הזה, ולא יקרה כלום.</p>
+<p style="margin:8px 0 0;color:#6B6863;font-size:13px">${NO_REPLY.he}</p>`, `הקלידו אותו באפליקציה כדי להמשיך. תקף ל-${CODE_MINUTES} דקות.`, 520);
+  return { subject, html, text: `הקוד שלכם לאפליקציה של קיסר אירועים: ${code}\n\nהקלידו אותו באפליקציה כדי להמשיך. הוא תקף ל-${CODE_MINUTES} דקות.\n\nלא ביקשתם קוד? אפשר להתעלם מהמייל הזה.\n${NO_REPLY.he}` };
 }
 
 // The phone a profile keeps after a right code. The phone sent WITH the code comes from whoever proved the address, so it

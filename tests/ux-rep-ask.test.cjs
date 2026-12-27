@@ -11,9 +11,9 @@ const full = ctx.askLines({ note: 'שאלה מהשיחה: אפשר ביום חמ
   app: { big: 150, tight: ['שולחן בר'], nofit: ['ספה'], sample: false } });
 assert.ok(full.startsWith('<p class="nt ask"><small>לשאול כשמתקשרים ללקוח</small><b>ביקש שנציג יחזור אליו: תלונה</b>'), 'the reason comes first, in bold');
 for (const s of ['• "אפשר ביום חמישי?"', '• באירוע יגיעו בערך 150 אורחים. המפרט נבנה ל-120', '• אירוע של 120 אורחים, מעל 100',
-  '• לפי התמונה ייתכן שאין מקום ל: שולחן בר.', '• לפי התמונה לא נשאר מקום ל: ספה. לא נכנס לרשימה', '• המלצה שלנו, לאשר: פטריית חימום × 4, מפה × 3.'])
+  '• לפי התמונה ייתכן שאין מקום ל: שולחן בר.', '• לפי התמונה לא נכנסו לרשימה, כי אין להם מקום: ספה. לשאול אם רוצים', '• המלצה שלנו, לאשר: פטריית חימום × 4, מפה × 3.'])
   assert.ok(full.includes(s), s);
-const order = ['ביקש שנציג', 'אפשר ביום', 'בערך 150', 'מעל 100', 'ייתכן שאין', 'לא נשאר', 'המלצה שלנו'].map(w => full.indexOf(w));
+const order = ['ביקש שנציג', 'אפשר ביום', 'בערך 150', 'מעל 100', 'ייתכן שאין', 'אין להם מקום', 'המלצה שלנו'].map(w => full.indexOf(w));
 assert.deepEqual([...order].sort((a, b) => a - b), order, 'in the order of the audit');
 const sample = ctx.askLines({ note: '', guests: 30, lines: [], app: { big: 0, tight: ['שולחן בר'], nofit: [], sample: true } });
 assert.ok(sample.includes('הלקוח לא צילם את המקום שלו') && sample.includes('לפי המקום לדוגמה ייתכן') && !sample.includes('לפי התמונה'));

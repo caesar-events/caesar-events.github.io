@@ -264,7 +264,7 @@ export function appNoteLines(s: Pick<Spec, "app" | "guests">): string[] {
   // no photo: the app read its sample place, so the rep reads that, not "the photo"
   const by = a.sample ? "לפי המקום לדוגמה" : "לפי התמונה של המקום";
   if (a.sample && (a.nofit?.length || a.tight?.length)) out.push("הלקוח לא צילם את המקום שלו, והאפליקציה בדקה את הציוד במקום לדוגמה.");
-  if (a.nofit?.length) out.push(`${by} לא נשאר מקום ל: ${joinNames(a.nofit)}. הם לא נכנסו לרשימה. כדאי לברר עם הלקוח אם הוא רוצה אותם.`);
+  if (a.nofit?.length) out.push(`${by} לא נכנסו לרשימה, כי אין להם מקום: ${joinNames(a.nofit)}. כדאי לברר עם הלקוח אם הוא רוצה אותם.`); // design, after release 4: the old "מקום ל:" left "ל:" alone at a line start on a 375 phone
   if (a.more) out.push(`הלקוח בחר עוד ${a.more} פריטים מהאתר שלא נכנסו למפרט (עד 60 פריטים מהאתר בבקשה אחת). כדאי לברר איתו מה עוד הוא רוצה.`);
   if (a.tight?.length) out.push(`${a.sample ? "לפי המקום לדוגמה" : "לפי התמונה של המקום"} ייתכן שאין מקום ל: ${joinNames(a.tight)}, כדאי לברר עם הלקוח.`);
   // the list's furniture with room to sit and walk, would take about all the floor the photo check read (viz/room.js FULL): both numbers, marked rough
