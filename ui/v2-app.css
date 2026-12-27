@@ -45,8 +45,8 @@ h2{letter-spacing:-.015em}
 /* the three short lines read as one quiet sentence, not a numbered strip */
 .hero.dark.plain .say{display:block;margin:var(--v2-3) auto 0;padding:0;list-style:none;max-width:32ch;color:var(--v2-ink-2);font-size:16.5px;line-height:1.5;text-align:center}
 .hero.dark.plain .say li{display:inline;margin:0;padding:0}
-.hero.dark.plain .say li::before,.hero.dark.plain .say li::marker{content:none;display:none}
-.hero.dark.plain .say li + li::before{content:" ";display:inline}
+.hero.dark.plain .say li::before,.hero.dark.plain .say li::marker{content:none!important;display:none!important}
+.hero.dark.plain .say li:not(:last-child)::after{content:" "}
 /* the drawing: an empty garden in gold lines, where their place will be (no example picture, Noam 26.12) */
 .v2-scene{position:relative;flex:none;width:100%;height:clamp(130px,26cqh,250px);margin:var(--v2-2) 0 var(--v2-5);border-radius:var(--v2-r-l);overflow:hidden;
   background:url(../assets/v2-scene.svg) center/cover no-repeat,radial-gradient(90% 70% at 70% 8%,#FFFDF8 0%,#F6F0E6 45%,var(--v2-sunk) 100%)}
@@ -55,3 +55,7 @@ h2{letter-spacing:-.015em}
 @media (prefers-reduced-motion:reduce){.v2-scene::after{display:none}}
 .hero.dark.plain .langs{color:var(--v2-ink-2)}
 .hero.dark.plain .langs [aria-pressed=true]{color:var(--v2-ink);font-weight:700;text-decoration:none}
+/* the order on a phone: logo, drawing, words, button, languages at the bottom (no empty band over the drawing) */
+.hero.dark.plain .hin .brand,.hero.dark.plain .hin:has(.langs) .brand{margin-bottom:var(--v2-2)}
+.hero.dark.plain .langs{margin-top:auto;padding-top:var(--v2-4)}
+.hero.dark.plain .cta{width:100%;max-width:440px;margin:var(--v2-5) auto var(--v2-2)}
