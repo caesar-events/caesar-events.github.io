@@ -1345,5 +1345,13 @@ for(const [t,w] of [['מסיבת רווקה לאחותי','bachelorette'],['מס
   const v=h.els.view();assert.match(v,/data-k="kind" aria-label="סוג האירוע: לא צוין\. להוסיף"[^>]*><span>סוג האירוע: לא צוין<\/span><small aria-hidden="true">להוסיף</,'no kind said: the row says so, with "להוסיף": '+v.slice(v.indexOf('csum'),v.indexOf('csum')+300));
   assert.match(v,/data-k="when"[^>]*>.*?<small aria-hidden="true">לשנות</,'the other rows keep "לשנות"');
   ok('no kind said: "סוג האירוע: לא צוין · להוסיף" in the summary');}
+ // what a customer asks for by name reaches the summary: two or three requests joined with ו, commas or וגם (coordinator, from design's try)
+ for(const [t,want] of [['חתונה באוגוסט בערב, מזנון, 60 אורחים, ורוצים גם פינת ישיבה ובר','פינת ישיבה, בר משקאות'],['יום הולדת בקיץ בערב, 40 איש, מזנון, שמשיות, פופים ובר','שמשיות, פופים, בר משקאות'],
+  ['בר מצווה ביוני בערב בגינה, 50 איש, מזנון, וגם שולחנות בר','שולחנות בר'],['אירוע חברה בחורף בערב, 30 איש, מזנון, פינת ישיבה וגם בר ושמשיות','פינת ישיבה, בר משקאות, שמשיות']]){
+  const h=run('?live=1&chat=script',()=>null);h.ctx.CaesarEngine={rules:{},compute:i=>({seated_guests:i.guests})};h.ctx.S.guests=30;h.ctx.openChat();await idle(h);await h.ctx.answer(t);await idle(h);
+  for(let k=0;k<4&&h.ctx.CH.qs[h.ctx.CH.a.length][2]!=='wish';k++){await h.ctx.answer('לא יודע');await idle(h)}
+  const sm=vm.runInContext('sumRows(t=>t,t=>t)',h.ctx).replace(/<[^>]+>/g,' ').replace(/\s+/g,' ');const got=(sm.split('ביקשתם גם: ')[1]||'').trim().split(/,\s*/).map(x=>x.trim()).filter(Boolean).sort();assert.deepEqual(got,want.split(', ').sort(),t+' → '+sm);
+  assert.ok(!/ביקשתם גם:[^.]*בר משקאות/.test(sm)||!/^בר מצווה/.test(t),'"בר מצווה" is not a bar: '+sm);}
+ ok('two or three requests in one sentence all reach the summary, a bare "בר" included, never "בר מצווה"');
  console.log(n+' chat tests passed');
 })().catch(e=>{console.error('FAIL',e.message,(e.stack||'').split('\n').slice(1,4).join(' | '));process.exit(1)});
