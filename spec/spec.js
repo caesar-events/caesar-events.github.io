@@ -227,6 +227,17 @@
       `@font-face{font-family:'Heebo';font-style:normal;font-weight:400 800;font-display:swap;src:url("${new URL('assets/fonts/' + f + '.woff2', base).href}") format('woff2');unicode-range:${range}}`).join('\n');
   }
 
+  // (27.12) a small picture beside each line of the downloaded page: the app's own small copy for its own products (assets/products/t/),
+  // the catalog picture for the rest (https only). Absolute, like the fonts, so the printable window and the saved file both find it;
+  // with no web address to build on (tests, a page opened from disk) a relative picture is left out.
+  const THUMB_WAIT = 2500; // how long the print sheet waits for the small pictures; past it the page prints without any of them
+  function thumbSrc(img) {
+    const s = String(img || ''), own = s.match(/^assets\/products\/(f-[\w-]+\.webp)$/);
+    const rel = own ? 'assets/products/t/' + own[1] : /^assets\/products\/[\w/.-]+\.(?:webp|jpe?g|png)$/.test(s) && !s.includes('..') ? s : '';
+    if (rel) { const base = typeof location !== 'undefined' && /^https?:/.test(location.href) ? location.href : null; try { return base ? new URL(rel, base).href : ''; } catch (e) { return ''; } }
+    return /^https:\/\/[^\s"'<>()\\]+$/.test(s) ? s : '';
+  }
+
   // A text inside a CSS string in the page's <style>: no quote, backslash or line break can end the string, and no "<" can end the style.
   const cssText = (v) => String(v == null ? '' : v).replace(/[\\"]/g, '\\$&').replace(/[\r\n\f]+/g, ' ').replace(/</g, '\\3c ');
   // Printed or saved as PDF the list fits one A4 page up to the biggest event the engine makes (600 guests, 17 lines, a picture
@@ -304,7 +315,7 @@ function file(){try{var h='<!DOCTYPE html>'+document.documentElement.outerHTML,f
 if(!navigator.share||(navigator.canShare&&!navigator.canShare({files:[f]})))return false;navigator.share({files:[f],title:document.title}).catch(function(e){if(!e||e.name!=='AbortError')note(false)});return true}catch(e){return false}}
 function canFile(){try{return !!(navigator.share&&typeof File==='function'&&(!navigator.canShare||navigator.canShare({files:[new File(['x'],'x.html',{type:'text/html'})]})))}catch(e){return false}}
 window.czShare=function(){if(!file())note(false)};
-window.czSave=function(){var seen=false,mark=function(){seen=true};
+window.czSave=function(){var seen=false,mark=function(){seen=true};try{var t=document.querySelectorAll('img.th');for(var k=0;k<t.length;k++)if(!(t[k].complete&&t[k].naturalWidth>0)){document.body.classList.add('nth');break}}catch(e){}
 if(IN.test(navigator.userAgent||'')||typeof window.print!=='function'){if(!file())note(false);return 'share'}
 try{addEventListener('beforeprint',mark);addEventListener('blur',mark);var q=window.matchMedia&&matchMedia('print');if(q&&q.addListener)q.addListener(function(e){if(e.matches)seen=true})}catch(e){}
 try{window.print()}catch(e){}
@@ -328,13 +339,16 @@ setTimeout(function(){removeEventListener('beforeprint',mark);removeEventListene
     // the group's place, new groups last and kept together (design's note on #681, 22.12)
     const byGroup = forCustomerLines(spec.lines).map((l, n) => ({ l, n })).sort((a, b) => gi(groupOf(a.l.group)) - gi(groupOf(b.l.group))
       || (gi(groupOf(a.l.group)) === GROUPS.length ? String(a.l.group || '').localeCompare(String(b.l.group || '')) : 0) || a.n - b.n).map((x) => x.l);
-    const rows = byGroup.map((l) => {
-      const head = headOf(l.group) !== last ? `<tr><th colspan="2">${esc(up(T(headOf(l.group))))}</th></tr>` : '';
+    // a picture cell only when some line has a picture, so a list with none reads exactly as before
+    const pics = byGroup.map((l) => thumbSrc(l.img)), anyPic = pics.some(Boolean);
+    const rows = byGroup.map((l, i) => {
+      const head = headOf(l.group) !== last ? `<tr><th colspan="${anyPic ? 3 : 2}">${esc(up(T(headOf(l.group))))}</th></tr>` : '';
+      const ph = anyPic ? `<td class="ph">${pics[i] ? `<img class="th" src="${esc(pics[i])}" alt="" loading="eager" decoding="async">` : ''}</td>` : '';
       last = headOf(l.group);
       // the name in the page's language with the Hebrew small under it, as on the screens (spec QA 8, 9): the app's name hook,
       // else the line's Hebrew name through the translator (the tableware set); with neither, the Hebrew name alone
       const he = nameText(l), tn = L === 'he' ? '' : (N && N(l)) || (T(l.name) !== l.name ? T(l.name) : '');
-      return `${head}<tr><td>${tn ? `<b dir="auto">${esc(tn)}</b><small class="hn" lang="he" dir="rtl">${esc(he)}</small>` : `<b dir="auto">${esc(he)}</b>`} ${badges(l, 'b', T)}${sizeText(l) ? `<div class="r"${L === 'he' ? '' : ' lang="he" dir="rtl"'}>${esc(sizeText(l))}</div>` : ''}<div class="r" dir="auto">${esc(T(forCustomer(l.reason)))}</div>${l.room ? `<div class="r">${T(roomNote(l))}</div>` : ''}</td><td class="q">${esc(T(qtyText(l)))}</td></tr>`;
+      return `${head}<tr>${ph}<td>${tn ? `<b dir="auto">${esc(tn)}</b><small class="hn" lang="he" dir="rtl">${esc(he)}</small>` : `<b dir="auto">${esc(he)}</b>`} ${badges(l, 'b', T)}${sizeText(l) ? `<div class="r"${L === 'he' ? '' : ' lang="he" dir="rtl"'}>${esc(sizeText(l))}</div>` : ''}<div class="r" dir="auto">${esc(T(forCustomer(l.reason)))}</div>${l.room ? `<div class="r">${T(roomNote(l))}</div>` : ''}</td><td class="q">${esc(T(qtyText(l)))}</td></tr>`;
     }).join('');
     const gone = (spec.removed || []).length
       // in another language each removed piece by the app's name hook, as on the screens; with none, its Hebrew name marked lang="he"
@@ -367,6 +381,7 @@ h1{font-size:34px;font-weight:750;line-height:1.18;margin:28px 0 6px;letter-spac
 @media screen{body{display:flex;flex-direction:column}body>*{flex:none}.k,h1,.sub{order:-2}body>img,.cap{order:-1}.sub+.f .fs{display:none}.f .fw{order:-1;grid-column:1/-1}}
 img{width:100%;max-height:460px;object-fit:cover;border-radius:22px;display:block;margin:0 0 8px}.cap{color:#6E6962;font-size:12.5px;margin:0 0 18px}
 .lnote{color:#6E6962;font-size:12.5px;margin:4px 0 8px;width:auto}
+td.ph{width:56px;padding-inline-end:12px}img.th{width:44px;height:44px;max-height:none;object-fit:contain;border-radius:8px;background:#FBF9F5;margin:0;display:block}.nth td.ph{display:none}
 table{width:100%;border-collapse:collapse;margin:0 0 18px}td{padding:12px 0;border-bottom:1px solid #EBE8E3;vertical-align:top}td b{font-weight:600}
 th{text-align:start;font-size:18px;font-weight:700;letter-spacing:-.01em;color:#161513;padding:26px 0 4px;border-bottom:0}td.q{text-align:end;white-space:nowrap;padding-inline-start:16px;font-weight:700;font-variant-numeric:tabular-nums}.hn{display:block;color:#6E6962;font-size:12px}.r{color:#6E6962;font-size:13px}html[dir=ltr] td [dir=rtl],html[dir=ltr] td [dir=auto]{text-align:left}
 .b{display:inline-block;font-size:12px;color:#7A5B35;font-weight:600;letter-spacing:.02em}.b.spec-opt{text-decoration:underline;text-underline-offset:3px}
@@ -387,6 +402,7 @@ h1{font-size:16pt;margin:6px 0 8px}
 .f{background:none;border:1px solid #888;border-radius:6px;padding:4px 10px;gap:0 20px;margin:0 0 10px;break-inside:avoid}.f div{border-color:#ccc;padding:2px 0}.f span{color:#444}.f b{color:#000;text-align:end}
 .f:has(+img){float:right;width:53%;grid-template-columns:1fr;margin-inline-end:0}[dir=ltr] .f:has(+img){float:left}
 img{width:auto;height:auto;max-width:44%;max-height:7cm;object-fit:contain;margin:0 0 3px;margin-inline-start:auto;border-radius:6px;border:1px solid #888;break-inside:avoid}
+td.ph{flex:none;width:9mm;padding:2px 0}img.th{width:9mm;height:9mm;max-width:none;max-height:none;margin:0;border:0;border-radius:2px;background:none}
 .cap{color:#444;font-size:8pt;line-height:1.3;width:44%;margin:0 0 10px;margin-inline-start:auto}.lnote{color:#444;font-size:8pt;margin:2px 0 6px}
 h2{clear:both;font-size:11.5pt;margin:0 0 4px;padding-bottom:3px;border-bottom:1px solid #000;break-after:avoid;page-break-after:avoid}
 table,table>tbody{display:block}table{margin:0 0 8px}table>tbody{columns:2;column-gap:22px;column-rule:1px solid #ccc}
@@ -427,9 +443,16 @@ ${gone}${spec.note ? `<h2>${esc(T('הבקשה שלכם'))}</h2><p class="p" dir=
       w.document.open(); w.document.write(html); w.document.close();
       // the page's own save (SAVE_JS): the print sheet where it opens, else its share button and help line show on the page
       const go = () => { try { w.focus(); if (typeof w.czSave === 'function') w.czSave(); else w.print(); } catch (e) {} };
-      const imgs = [...w.document.images];
+      // the event picture is waited for as before; the small pictures for THUMB_WAIT at most, and if any of them hasn't come
+      // by then (or failed), the page prints with none of them (class nth), so a slow catalog never spoils a list that works
+      const imgs = [...w.document.images], isTh = (i) => /(^|\s)th(\s|$)/.test(i.className || ''), pic = imgs.filter((i) => !isTh(i)), th = imgs.filter(isTh);
+      const done = (i) => (i.complete ? 1 : new Promise((r) => { const f = () => r(); if (i.addEventListener) { i.addEventListener('load', f); i.addEventListener('error', f); } else i.onload = i.onerror = f; }));
+      const shown = (i) => i.complete && i.naturalWidth > 0;
       if (!imgs.length) setTimeout(go, 300);
-      else Promise.all(imgs.map((i) => i.complete ? 1 : new Promise((r) => { i.onload = i.onerror = r; }))).then(() => setTimeout(go, 200));
+      else Promise.all(pic.map(done)).then(() => (th.length ? Promise.race([Promise.all(th.map(done)), new Promise((r) => setTimeout(r, THUMB_WAIT))]) : 0)).then(() => {
+        if (th.some((i) => !shown(i))) try { w.document.body.classList.add('nth'); } catch (e) {}
+        setTimeout(go, 200);
+      });
       return 'print';
     }
     // no new page: the share sheet if the phone has one, else the page as a file
@@ -512,7 +535,7 @@ ${gone}${spec.note ? `<h2>${esc(T('הבקשה שלכם'))}</h2><p class="p" dir=
     return '';
   }
 
-  const api = { joinNames, SAVE_HELP, PAGE_HELP, SHARE_WORDS, DOC_STEPS, guestsIn, SAVE_JS, inApp, shareFile, fileName, whiteName, unitNb, sizeText, largeNoteText, setLang, setUiLang, setName, ROOM_NOTE, ROOM_NOTE_SAMPLE, headline, nameText, SAME_AS_SCREEN, COLOR_HE, dateOf, dateFromAnswers, setsOf, annotate, forCustomer, forCustomerLines, fromEngine, GROUPS, GROUP_NAMES, reasonFor, listHTML, rowHTML, documentHTML, download, qtyText, css, DL_ICON, SITE_MORE_NOTE };
+  const api = { thumbSrc, THUMB_WAIT, joinNames, SAVE_HELP, PAGE_HELP, SHARE_WORDS, DOC_STEPS, guestsIn, SAVE_JS, inApp, shareFile, fileName, whiteName, unitNb, sizeText, largeNoteText, setLang, setUiLang, setName, ROOM_NOTE, ROOM_NOTE_SAMPLE, headline, nameText, SAME_AS_SCREEN, COLOR_HE, dateOf, dateFromAnswers, setsOf, annotate, forCustomer, forCustomerLines, fromEngine, GROUPS, GROUP_NAMES, reasonFor, listHTML, rowHTML, documentHTML, download, qtyText, css, DL_ICON, SITE_MORE_NOTE };
   if (typeof window !== 'undefined') { window.CaesarSpec = api; if (document.readyState !== 'loading') css(); else document.addEventListener('DOMContentLoaded', css); }
   if (typeof module !== 'undefined') module.exports = api;
 })();
