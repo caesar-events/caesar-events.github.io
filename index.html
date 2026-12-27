@@ -1154,7 +1154,7 @@ const needLab=()=>{if(sendArm||S.busy||S.scr!=='checkout')return;const k=$('knob
 // so a stray tap still sends nothing; a press from the keyboard (event.detail 0) sends at once, as before.
 function sendTap(e){const drag=e.detail>0&&swLast>=6;swLast=0;if(S.scr!=='checkout'||S.busy||drag)return;
   if(e.detail>0&&typeof sendNeed==='function'&&sendNeed()){placeOrder();return} // placeOrder says what is missing and goes to it; it sends nothing then
-  if(e.detail===0||(sendArm&&Date.now()-sendArm<6000)){sendArm=0;placeOrder();return}
+  if(e.detail===0||(sendArm&&Date.now()-sendArm<6000)){sendArm=0;if(typeof hideToast==='function')hideToast();placeOrder();return} // the 'tap again' note goes with the second tap, so it never stands on the sent screen
   sendArm=Date.now();const k=$('knob'),l=k&&k.parentElement.querySelector('.lab');
   if(l)l.textContent=tu((typeof DESK!=='undefined'&&DESK)?'לחצו שוב כדי לשלוח':'הקישו שוב כדי לשלוח');if(k)k.setAttribute('aria-label',tu('לשלוח לנציג, הקשה שנייה שולחת'));
   toast(tu((typeof DESK!=='undefined'&&DESK)?'לחצו שוב על העיגול כדי לשלוח לנציג.':'הקישו שוב על העיגול כדי לשלוח לנציג.'));
