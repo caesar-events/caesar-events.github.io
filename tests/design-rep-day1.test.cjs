@@ -38,14 +38,14 @@ vm.runInContext(grab(/let UNDO=null;async function toHandled[\s\S]*?\nfunction t
   await ctx.toHandled(card, 'נשמר: דיברו, ממשיכים. אפשר לכתוב הערה.');
   eq(calls, [['order_status', { id: 'o1', status: 'confirmed' }]], 'the status moves to the one that means it is being handled');
   eq([sel.value, card.classList.contains('new'), synced], ['confirmed', false, 1], 'the card, its list row and the counts follow');
-  eq(said.at(-1), ['נשמר: דיברו, ממשיכים, והמצב עבר ל"חזרו ללקוח".', 'ok'], 'and says so in one short line');
+  eq(said.at(-1), ['נשמר שדיברתם עם הלקוח. המצב עבר ל"חזרו ללקוח".', 'ok'], 'and says so in one short line');
   ok(/class="mback" onclick="undoHandled\(\)">ביטול<\/button>/.test(html2), 'with "ביטול"');
   calls = []; await ctx.undoHandled();
   eq([calls, sel.value, card.classList.contains('new'), said.at(-1)], [[['order_status', { id: 'o1', status: 'new' }]], 'new', true, ['המצב חזר ל"מחכה לטיפול".', 'ok']], '"ביטול" puts it back');
   calls = []; sel.value = 'paid'; said = []; await ctx.toHandled(card, 'נשמר: דיברו, ממשיכים. אפשר לכתוב הערה.');
   eq([calls, said], [[], [['נשמר: דיברו, ממשיכים. אפשר לכתוב הערה.', 'ok']]], 'a spec already past "waiting" keeps its status');
   sel.value = 'new'; fail = Object.assign(new Error('x'), { status: undefined }); said = []; await ctx.toHandled(card, 'x');
-  eq([sel.value, said], ['new', [['נשמר: דיברו, ממשיכים. אין חיבור.', 'bad']]], 'if the status change fails, the call is saved and the status says so');
+  eq([sel.value, said], ['new', [['נשמר שדיברתם עם הלקוח. אין חיבור.', 'bad']]], 'if the status change fails, the call is saved and the status says so');
   // wiring: only "דיברנו", only on a waiting spec, after the call is saved; "לא ענו" sends no status
   ok(/f\.dataset\.msg='נשמר: דיברו, ממשיכים\. אפשר לכתוב הערה\.';if\(a\.querySelector\('header select'\)\?\.value==='new'\)f\.dataset\.st='1';/.test(html), '"דיברנו" asks for it on a waiting spec');
   ok(/else if\(f\.dataset\.st\)toHandled\(a,f\.dataset\.msg\);/.test(html) && /catch\(e\)\{delete f\.dataset\.msg;delete f\.dataset\.next;delete f\.dataset\.st;/.test(html), 'after the save, and not after a failed one');

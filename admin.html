@@ -799,8 +799,8 @@ function talked(b){const a=b.closest('.ord'),f=a&&a.querySelector('form.tr');if(
 // design 27.12 (rep first-day walk 3): "דיברנו" on a spec still waiting for care also moves it to "חזרו ללקוח", so the two fields agree
 // and the waiting count drops, and says so with "ביטול". "לא ענו" changes no status. The same two statuses, nothing new on the server.
 let UNDO=null;async function toHandled(a,msg){const sel=a.querySelector('header select');if(!sel||sel.value!=='new'){if(msg)say(msg,'ok');return}
-  try{await call('order_status',{id:a.dataset.oid,status:'confirmed'})}catch(e){say(withLead('נשמר: דיברו, ממשיכים.',why(e)),'bad');return}
-  sel.value='confirmed';a.classList.remove('new');deskSync(a);UNDO=a;say(`נשמר: דיברו, ממשיכים, והמצב עבר ל"${ST.confirmed}".`,'ok');
+  try{await call('order_status',{id:a.dataset.oid,status:'confirmed'})}catch(e){say(withLead('נשמר שדיברתם עם הלקוח.',why(e)),'bad');return}
+  sel.value='confirmed';a.classList.remove('new');deskSync(a);UNDO=a;say(`נשמר שדיברתם עם הלקוח. המצב עבר ל"${ST.confirmed}".`,'ok');
   $('msg').insertAdjacentHTML('beforeend',' <button type="button" class="mback" onclick="undoHandled()">ביטול</button>');clearTimeout(sayT);sayT=setTimeout(()=>say(''),8000)}
 async function undoHandled(){const a=UNDO;UNDO=null;say('');const sel=a&&a.isConnected&&a.querySelector('header select');if(!sel)return;
   try{await call('order_status',{id:a.dataset.oid,status:'new'})}catch(e){say(why(e),'bad');return}sel.value='new';a.classList.add('new');deskSync(a);say(`המצב חזר ל"${ST.new}".`,'ok')}
