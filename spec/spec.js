@@ -352,7 +352,7 @@ setTimeout(function(){removeEventListener('beforeprint',mark);removeEventListene
       spec.whenText && ['מתי', spec.whenText],
       spec.placeText && ['איפה', spec.placeText],
       spec.foodText && ['אוכל', spec.foodText],
-    ].filter(Boolean).map(([k, v]) => `<div><span>${esc(T(k))}</span><b dir="auto">${esc(TV.has(k) ? up(T(String(v))) : v)}</b></div>`).join('');
+    ].filter(Boolean).map(([k, v]) => `<div${k === 'כתובת' ? ' class="fw"' : (k === 'תאריך' || k === 'סוג האירוע' || (k === 'אורחים' && !(spec.big > spec.guests))) ? ' class="fs"' : ''}><span>${esc(T(k))}</span><b dir="auto">${esc(TV.has(k) ? up(T(String(v))) : v)}</b></div>`).join('');
     // what, when and how many under the title, as a document's subject line (the facts box below keeps every detail)
     const sub = [spec.eventType && esc(up(T(String(spec.eventType)))), spec.dateText && `<bdi>${esc(spec.dateText)}</bdi>`, spec.guests > 0 && esc(guestsIn(spec.guests, L))].filter(Boolean).join(' · ');
     return `<!DOCTYPE html><html lang="${L}" dir="${L === 'he' || L === 'ar' ? 'rtl' : 'ltr'}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -364,6 +364,7 @@ ${fontFaces()}
 h1{font-size:34px;font-weight:750;line-height:1.18;margin:28px 0 6px;letter-spacing:-.018em}.sub{color:#55514B;font-weight:500;font-size:17px;margin:0 0 28px}
 .f{display:grid;grid-template-columns:1fr 1fr;gap:0 32px;margin:0 0 28px}
 .f div{display:flex;justify-content:space-between;gap:12px;border-bottom:1px solid #EBE8E3;padding:10px 0}.f span{color:#6E6962}.f b{font-weight:600}
+@media screen{body{display:flex;flex-direction:column}body>*{flex:none}.k,h1,.sub{order:-2}body>img,.cap{order:-1}.sub+.f .fs{display:none}.f .fw{order:-1;grid-column:1/-1}}
 img{width:100%;max-height:460px;object-fit:cover;border-radius:22px;display:block;margin:0 0 8px}.cap{color:#6E6962;font-size:12.5px;margin:0 0 18px}
 .lnote{color:#6E6962;font-size:12.5px;margin:4px 0 8px;width:auto}
 table{width:100%;border-collapse:collapse;margin:0 0 18px}td{padding:12px 0;border-bottom:1px solid #EBE8E3;vertical-align:top}td b{font-weight:600}
