@@ -9,10 +9,19 @@
 // strict; every picture of another place scored 0.32 or less even in the wide search; raised views of the same place
 // scored about 0.6 in the wide search.
 
+import { pictureSize } from "./picture.ts";
+
 export const PLACE_W = 128; // the picture's width for the check, in pixels
 export const PLACE_TOP = 0.45; // the part of the picture compared, from the top
 export const PLACE_PASS = 0.6; // strict search: at or above, the same place
 export const PLACE_WIDE_PASS = 0.5; // wide search, tried only when the strict one fails
+// Below this in both searches, another place. Between it and the pass marks the check gives NO verdict (the model's answer stands):
+// a good picture of a place with few or faint lines (a tent's seams under noise) scored 0.42, and rejecting a good picture costs the
+// customer a wait and no picture. The night's pictures of another place scored 0.32 at most, so the margin here is small (0.02).
+export const PLACE_FAIL_BELOW = 0.34;
+// Too little to compare: the photo's upper part has almost no edges (a plain wall or ceiling, an empty sky). No verdict then.
+export const PLACE_MAX_PX = 2600; // longer side above this: not decoded, no verdict
+export const PLACE_EDGES_MIN = 1.5; // the mean edge strength of the photo's upper part (0 to 255 grey levels per pixel)
 
 // grey levels of an RGBA bitmap
 export function grayOf(rgba: Uint8Array | Uint8ClampedArray, w: number, h: number): Float32Array {
@@ -84,13 +93,22 @@ export function bestMatch(pic: Float32Array, h: number, photo: Float32Array, pw:
   return best;
 }
 
-export type PlaceVerdict = { same: boolean; strict: number; wide?: number };
+// same: true (the same place), false (another place) or null (no verdict: too little to compare, or between the marks)
+export type PlaceVerdict = { same: boolean | null; strict: number; wide?: number; edges: number };
+// how much there is to compare: the mean edge strength of the photo's upper part
+export function edgesOf(photo: Float32Array, pw: number, ph: number): number {
+  const G = gradOf(photo, pw, ph), top = Math.floor(ph * PLACE_TOP);
+  let s = 0, n = 0;
+  for (let y = 1; y < top; y++) for (let x = 1; x < pw - 1; x++) { s += G[y * pw + x]; n++; }
+  return n ? s / n : 0;
+}
 // The verdict from grey images: strict first (camera kept), then wide (a raised or stretched view of the same place).
-export function placeVerdict(pic: Float32Array, h: number, photo: Float32Array, pw: number, ph: number): PlaceVerdict {
+export function placeVerdict(pic: Float32Array, h: number, photo: Float32Array, pw: number, ph: number, edges = edgesOf(photo, pw, ph)): PlaceVerdict {
+  if (edges < PLACE_EDGES_MIN) return { same: null, strict: 0, edges };
   const strict = bestMatch(pic, h, photo, pw, ph, STRICT);
-  if (strict >= PLACE_PASS) return { same: true, strict };
-  const wide = bestMatch(pic, h, photo, pw, ph, WIDE);
-  return { same: wide >= PLACE_WIDE_PASS, strict, wide };
+  if (strict >= PLACE_PASS) return { same: true, strict, edges };
+  const wide = bestMatch(pic, h, photo, pw, ph, WIDE), top = Math.max(strict, wide);
+  return { same: wide >= PLACE_WIDE_PASS ? true : top < PLACE_FAIL_BELOW ? false : null, strict, wide, edges };
 }
 
 // Decoding: the picture to PLACE_W wide, the photo to 1.5 × that, both grey. imagescript is the library smaller.ts uses.
@@ -118,18 +136,30 @@ async function grayAt(b64: string, width: number, decode: Decode) {
   return { g: boxDown(grayOf(im.bitmap, width * 4, h * 4), width * 4, h * 4, 4), w: width, h };
 }
 
-// null when the check could not run (an image that can't be decoded, or too slow): then it gives no verdict and blocks nothing
+// The customer's photo is the same for every check of one request (each picture, step 1, its redraw, step 2), so its small grey copy
+// is made once and kept: one entry, keyed by the photo's length and its two ends (code review, 27.12 night: decode it once).
+let photoCache: { key: string; v: Promise<{ g: Float32Array; w: number; h: number; edges: number }> } | null = null;
+const keyOf = (b64: string) => `${b64.length}:${b64.slice(0, 96)}:${b64.slice(-96)}`;
+function photoGray(photo: string, decode: Decode) {
+  const key = keyOf(photo);
+  if (photoCache && photoCache.key === key) return photoCache.v;
+  const v = grayAt(photo, Math.round(PLACE_W * 1.5), decode).then((b) => ({ ...b, edges: edgesOf(b.g, b.w, b.h) }));
+  v.catch(() => { if (photoCache?.v === v) photoCache = null; }); // a photo that failed is not kept
+  photoCache = { key, v };
+  return v;
+}
+
+// null when the check could not run (an image that can't be decoded, or too slow): then it gives no verdict and blocks nothing.
+// A check that runs past the limit is left to finish on its own, and whatever it throws then is caught (code review, 27.12 night).
 export async function placeCheck(picture: string, photo: string, decode: Decode = imagescript, limitMs = 6000): Promise<PlaceVerdict | null> {
+  // CPU (code review, 27.12 night): decoding is most of the cost, so an image larger than the phone ever sends is not decoded at all
+  // (the phone sends at most 1600 px, the emptied photo is 2048 px, a picture about 1200 px; a 12 MP photo took 1.2 s of CPU)
+  for (const b of [picture, photo]) { const d = pictureSize(b); if (d && Math.max(d.w, d.h) > PLACE_MAX_PX) { console.log("place check: image too large, no verdict", d.w, d.h); return null; } }
   let timer: number | undefined;
-  try {
-    const run = (async () => {
-      const [a, b] = await Promise.all([grayAt(picture, PLACE_W, decode), grayAt(photo, Math.round(PLACE_W * 1.5), decode)]);
-      return placeVerdict(a.g, a.h, b.g, b.w, b.h);
-    })();
-    const late = new Promise<null>((r) => { timer = setTimeout(() => r(null), limitMs) as unknown as number; });
-    return await Promise.race([run, late]);
-  } catch (e) {
-    console.error("place check failed", String(e).slice(0, 160));
-    return null;
-  } finally { if (timer !== undefined) clearTimeout(timer); }
+  const run = (async () => {
+    const [a, b] = await Promise.all([grayAt(picture, PLACE_W, decode), photoGray(photo, decode)]);
+    return placeVerdict(a.g, a.h, b.g, b.w, b.h, b.edges);
+  })().catch((e) => { console.error("place check failed", String(e).slice(0, 160)); return null; });
+  const late = new Promise<null>((r) => { timer = setTimeout(() => { console.log("place check: past the time limit, no verdict"); r(null); }, limitMs) as unknown as number; });
+  try { return await Promise.race([run, late]); } finally { if (timer !== undefined) clearTimeout(timer); }
 }

@@ -398,7 +398,7 @@ function gemini(key: string): VisualizationProvider {
           }),
         });
         clearTimeout(timer);
-        if (!r.ok) { console.error("seat check http", r.status); const v = await pc; return v && !v.same ? { tables: 0, chairs: 0, same: false } : null; }
+        if (!r.ok) { console.error("seat check http", r.status); const v = await pc; return v && v.same === false ? { tables: 0, chairs: 0, same: false } : null; }
         const d = await r.json();
         const txt = (d?.candidates?.[0]?.content?.parts || []).map((x: Record<string, unknown>) => x.text || "").join("");
         const arr = JSON.parse(txt)?.chairs_at_each_table;
@@ -410,7 +410,7 @@ function gemini(key: string): VisualizationProvider {
         const seen: Seen = { tables: nums.length, chairs: nums.reduce((a: number, x: number) => a + x, 0), ...(same === undefined ? {} : { same }), ...(big ? { big } : {}), ...(cl === "full" || cl === "partial" || cl === "none" ? { cloth: cl as Seen["cloth"] } : {}) };
         console.log("seat check tables", seen.tables, "chairs", seen.chairs, JSON.stringify(nums), "same place", seen.same, "too big", seen.big || "-", "ms", Date.now() - t0);
         const v = await pc;
-        if (v) { console.log("place check", v.same ? "same" : "OTHER", "strict", v.strict.toFixed(3), "wide", v.wide?.toFixed(3) ?? "-"); if (!v.same) seen.same = false; }
+        if (v) { console.log("place check", v.same === true ? "same" : v.same === false ? "OTHER" : "no verdict", "strict", v.strict.toFixed(3), "wide", v.wide?.toFixed(3) ?? "-", "edges", v.edges.toFixed(1)); if (v.same === false) seen.same = false; }
         return seen;
       } catch (e) { console.error("seat check failed", cleanErr(e)); return null; }
     },
@@ -685,7 +685,7 @@ Deno.serve(withCors(async (req: Request) => {
         made++; await settle(slotS2.id, "styled", 0, true);
         // step 2 must keep the place too (round 2 of 27.12 zoomed in); if it doesn't, step 1's picture is shown, marked partial
         const pv = input.place && placeCodeOn() ? await placeCheck(out.image, input.place.data) : null;
-        if (pv && !pv.same) { console.log("step 2 changed the place, step 1 kept", pv.strict.toFixed(3), pv.wide?.toFixed(3) ?? "-"); out = step1Out; partial = true; }
+        if (pv && pv.same === false) { console.log("step 2 changed the place, step 1 kept", pv.strict.toFixed(3), pv.wide?.toFixed(3) ?? "-"); out = step1Out; partial = true; }
       } catch (e) {
         console.error("step 2 failed, step 1 kept", cleanErr(e)); await (unpaid(e) ? giveBack(slotS2.id, "styled", 0) : settle(slotS2.id, "styled", 0, false));
         if (outOfCredit(e)) throw e;

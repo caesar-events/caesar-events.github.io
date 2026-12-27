@@ -52,4 +52,29 @@ await t('a decode slower than the limit gives no verdict', async () => {
   const slow = () => new Promise<any>((r) => setTimeout(() => r({ width: 4, height: 4, bitmap: new Uint8ClampedArray(64), resize() {} }), 200));
   assert.equal(await placeCheck('AAAA', 'AAAA', slow, 50), null);
 });
+await t('a plain photo (a bare wall or an empty sky) gives no verdict instead of a fail', () => {
+  const plain = new Float32Array(PW * PH).fill(200);
+  const v = placeVerdict(scene(W, H, 1, { furniture: true }), H, plain, PW, PH);
+  assert.equal(v.same, null); assert.ok(v.edges < 1.5);
+});
+await t('the photo is decoded once for several checks of the same request', async () => {
+  let decoded = 0; const img = () => ({ width: 8, height: 8, bitmap: new Uint8ClampedArray(64 * 16 * 4).fill(90), resize() {} });
+  const dec = async (b: Uint8Array) => { decoded++; return img() as any; };
+  const photoB64 = 'UEhPVE8' + 'x'.repeat(300);
+  await placeCheck('UElD', photoB64, dec); await placeCheck('UElD', photoB64, dec);
+  assert.equal(decoded, 3, 'two pictures and one photo');
+});
+await t('a check that throws after the time limit is caught, not left unhandled', async () => {
+  let unhandled = 0; const on = () => { unhandled++; }; process.on('unhandledRejection', on);
+  const late = () => new Promise<any>((_, rej) => setTimeout(() => rej(new Error('late failure')), 80));
+  assert.equal(await placeCheck('QUFB', 'QkJC' + 'y'.repeat(200), late, 20), null);
+  await new Promise((r) => setTimeout(r, 150)); process.off('unhandledRejection', on);
+  assert.equal(unhandled, 0);
+});
+await t('an image larger than the phone ever sends is not decoded (no verdict)', async () => {
+  let decoded = 0; const dec = async () => { decoded++; throw new Error('should not decode'); };
+  // a PNG header saying 5000 x 4000
+  const png = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 13, 0x49, 0x48, 0x44, 0x52, 0, 0, 0x13, 0x88, 0, 0, 0x0f, 0xa0, 8, 2, 0, 0, 0]).toString('base64');
+  assert.equal(await placeCheck(png, png, dec as any), null); assert.equal(decoded, 0);
+});
 console.log(`viz placecheck: ${n} tests passed`);
