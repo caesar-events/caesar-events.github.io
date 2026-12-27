@@ -19,13 +19,13 @@ let handler: (req: Request) => Promise<Response>;
 const MAGIC = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]); // a PNG's first bytes, so a reply passes the picture check
 const PNG = Buffer.concat([MAGIC, Buffer.from('fake picture bytes '.repeat(40))]).toString('base64');
 const PNG2 = Buffer.concat([MAGIC, Buffer.from('second picture bytes '.repeat(40))]).toString('base64'); // what the engine draws from its second picture call on
-let seenNext: { tables: number; chairs: number; same?: boolean; lm?: string[]; q?: string; at?: number[] }[] = []; // when set, each count call takes the next entry (first picture, then second)
+let seenNext: { tables: number; chairs: number; same?: boolean; lm?: string[]; q?: string; at?: number[]; detail?: any[] }[] = []; // when set, each count call takes the next entry (first picture, then second)
 type Call = { url: string; init: any; body: any };
 let calls: Call[] = [];
 let engine: 'ok' | 'down' | 'blocked' | 'leaky' | 'text' | 'broken' = 'ok';
 let hold: Promise<void> | null = null;
 let downAfter = 0; // when set, picture calls after this many answer 503 (a second picture that fails)
-let seen: { tables: number; chairs: number; same?: boolean; lm?: string[]; q?: string; at?: number[] } = { tables: 1, chairs: 4 }; // q: the quality check's worst problem (glitches bad) // what the fast count model "sees"; 0 tables = too few; same: whether the picture kept the photo's place
+let seen: { tables: number; chairs: number; same?: boolean; lm?: string[]; q?: string; at?: number[]; detail?: any[] } = { tables: 1, chairs: 4 }; // q: the quality check's worst problem (glitches bad) // what the fast count model "sees"; 0 tables = too few; same: whether the picture kept the photo's place
 let floorAns: unknown = null; // what the floor check (floor.ts) answers, or 'down'
 (globalThis as any).fetch = async (url: string, init: any = {}) => {
   const u = String(url);
@@ -37,7 +37,7 @@ let floorAns: unknown = null; // what the floor check (floor.ts) answers, or 'do
   if (u.includes('gemini-2.5-flash:generateContent') || u.includes('gemini-flash-latest:generateContent') || u.includes('gemini-3.8-flash:generateContent')) {
     if (seenNext.length) seen = seenNext.shift()!;
     const arr = seen.at || Array.from({ length: seen.tables }, () => Math.round(seen.chairs / Math.max(1, seen.tables)));
-    return new Response(JSON.stringify({ candidates: [{ content: { parts: [{ text: JSON.stringify({ chairs_at_each_table: arr, ...(seen.same === undefined ? {} : { same_place: seen.same }), ...(seen.q ? { glitches: 'bad', arrangement: 'ok', why: seen.q } : { glitches: 'ok', arrangement: 'ok', why: '' }), ...(seen.lm ? { landmarks: seen.lm.map((kept, i) => ({ what: 'landmark ' + i, kept })) } : {}) }) }] } }] }), { status: 200 });
+    return new Response(JSON.stringify({ candidates: [{ content: { parts: [{ text: JSON.stringify({ chairs_at_each_table: arr, ...(seen.same === undefined ? {} : { same_place: seen.same }), ...(seen.q ? { glitches: 'bad', arrangement: 'ok', why: seen.q } : { glitches: 'ok', arrangement: 'ok', why: '' }), ...(seen.detail ? { tables_detail: seen.detail, hidden_tables: 2 } : {}), ...(seen.lm ? { landmarks: seen.lm.map((kept, i) => ({ what: 'landmark ' + i, kept })) } : {}) }) }] } }] }), { status: 200 });
   }
   if (u.startsWith('https://generativelanguage.googleapis.com/')) {
     if (hold) await hold; // a test can keep the engine "working" while a second request comes in
@@ -793,7 +793,15 @@ await t('seat check: SEAT_CHECK=off switches off only live, SEAT_CHECK_NEXT=off 
     const big = { refs: [REF('שולחן', 6), REF('כיסא', 60)] };
     seenNext = [{ tables: 6, chairs: 60, same: true, at: [6, 14, 14, 6, 10, 10] }, { tables: 6, chairs: 60, same: true, at: [10, 10, 10, 10, 10, 10] }];
     const r = await call(scene(c.ticket, big)); await settledQ();
-    assert.equal(r.body.tries, 2); assert.match(JSON.stringify(pictureCalls()[1].body), /The nearest table had only 6 chairs: every table needs its 10 chairs/);
+    assert.equal(r.body.tries, 2); assert.match(JSON.stringify(pictureCalls()[1].body), /The tables had only about 6 chairs each: every table needs its 10 chairs, 4 on each long side and 1 at each end/);
+  });
+  await t('the side-by-side counts of the nearest tables win over one number per table (6 seen side by side where 10 were listed)', async () => {
+    reset(); const c = await customer();
+    const big = { refs: [REF('שולחן', 6), REF('כיסא', 60)] }, three = { near_side: 3, far_side: 3, left_end: 0, right_end: 0 }, ten = { near_side: 4, far_side: 4, left_end: 1, right_end: 1 };
+    seenNext = [{ tables: 6, chairs: 60, same: true, detail: [three, three, three] }, { tables: 6, chairs: 60, same: true, detail: [ten, ten] }];
+    const r = await call(scene(c.ticket, big)); await settledQ();
+    assert.equal(r.body.tries, 2); assert.equal(r.body.image, PNG2);
+    assert.match(JSON.stringify(calls.filter(isCheck)[0].body), /near_side/);
   });
   await t('the quality gate: a melted or floating piece makes one more try; a second picture with its own problem loses to a clean one', async () => {
     reset(); let c = await customer();
