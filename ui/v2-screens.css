@@ -1,0 +1,225 @@
+/* Direction 2 on the screens after the opening: chat, photo, forms, result, waiting, the conversation page, sign-up, and their computer layout. Loaded by screensCss() when the customer leaves home, so the first load stays small. Notes: ui/v2-app-notes.md */
+@media (min-width:1024px){
+  .hosted .phone:not(.home) .stepbar{width:min(560px,100% - 64px);margin-inline:auto;padding-inline:0}
+  .hosted .phone:not(.home) .scr{--col:560px;padding-inline:max(32px,(100% - var(--col)) / 2)}
+  .hosted .phone:not(.home) .scr:has(>.backb:not(.backb-keep)),.hosted .phone:not(.home) .scr:has(>.done){--col:640px}
+  .hosted .phone:not(.home) .toast{inset-inline:max(32px,(100% - 560px) / 2)}
+  .hosted .phone:not(.home) .sheet{justify-content:center;align-items:center;padding:24px}
+  .hosted .phone:not(.home) .sheet>div{max-width:640px;border-radius:var(--v2-r-l)}
+  .hosted .phone:not(.home) .bar{margin-inline:-16px;padding-inline:16px}
+  .hosted .phone:not(.home) .sheet>div{opacity:0;visibility:hidden;transform:translateY(16px) scale(.98);transition:transform .28s var(--ease),opacity .2s,visibility 0s .28s}
+  .hosted .phone:not(.home) .sheet.open>div{opacity:1;visibility:visible;transform:none;transition:transform .32s var(--ease),opacity .2s}
+  .hosted .phone:not(.home) .tile{aspect-ratio:16/10}
+  .hosted .phone:not(.home) .scr:has(>.stick) .cartbar{margin-bottom:6px}
+  .hosted .phone:not(.home) .rail{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));overflow:visible;scroll-snap-type:none;margin-inline:0;padding-inline:0}
+  .hosted .phone:not(.home) .rail .it{flex:none;min-width:0}
+  .hosted .phone:not(.home) .scr:has(>.stick){--col:1320px;display:grid;grid-template-columns:minmax(380px,.85fr) minmax(0,1.25fr);column-gap:clamp(32px,4vw,64px);align-content:start}
+  .hosted .phone:not(.home) .scr:has(>.stick)>*{grid-column:1;min-width:0}
+  .hosted .phone:not(.home) .scr>.stick{grid-column:2;grid-row:1 / span 40;align-self:start;position:sticky;top:0;padding-top:8px}
+  .hosted .phone:not(.home) .stick .shot,.hosted .phone:not(.home) .stick.mini .shot{width:100%;border-radius:var(--v2-r-l);transition:none}
+  .hosted .phone:not(.home) .stick .shot.vz{width:100%}
+  .hosted .phone:not(.home) .stick .shot.vz img{width:100%;max-height:calc(100svh - 120px);object-fit:cover;border-radius:var(--v2-r-l)}
+  .hosted .phone:has(>.scr>.stick) .stepbar{width:min(1320px,100% - 64px)}
+}
+.full .chead{border-bottom:1px solid var(--v2-line);padding-block:var(--v2-3)}
+.sheet>div.full{border-radius:0;background:var(--v2-paper)}
+.sheet>div.full .grab{display:none}
+.full .chead b,.full .chead strong{font-weight:700;letter-spacing:-.01em}
+.full .cx{box-shadow:none;background:var(--v2-sunk);color:var(--v2-ink)}
+.full .chat{gap:var(--v2-3)}
+.full .cb:not(.me):not(.wr):not(.dots){background:none;box-shadow:none;padding:0;max-width:34ch;font-size:var(--v2-t-chat);line-height:1.45;font-weight:500;letter-spacing:-.005em;color:var(--v2-ink);text-wrap:pretty}
+.full .cb.me,#sheetBody .full .cb.me{background:var(--v2-gold-wash);box-shadow:none;border-radius:var(--v2-r-m);border-end-end-radius:6px;padding:12px 16px;font-size:var(--v2-t-body)}
+.full .cb.wr{background:var(--v2-sunk);border-radius:var(--v2-r-m)}
+#chctl .styc[role=group]:not(.pics):not(.ideas),#chctl .styc[role=group]:not(.pics):not(.ideas):has(>.chipb:nth-child(4)){display:flex;flex-wrap:wrap;gap:var(--v2-2)}
+#chctl .styc[role=group]:not(.pics):not(.ideas)>.chipb,#chctl .styc[role=group]:not(.pics):not(.ideas):has(>.chipb:nth-child(4))>.chipb{width:auto;flex:0 1 auto;max-width:100%;padding-inline:18px;white-space:normal}
+.full .styc .chipb{min-height:44px;padding:0 18px;border-radius:999px;background:var(--v2-surface);box-shadow:inset 0 0 0 1px var(--v2-line-2);color:var(--v2-ink);font-weight:600;font-size:var(--v2-t-sm)}
+.full .styc .chipb[aria-pressed=true]{background:var(--v2-ink);color:var(--v2-paper);box-shadow:none}
+.full .cin{gap:var(--v2-2);padding:6px;padding-inline-start:18px;border-radius:var(--v2-r-m);background:var(--v2-surface);box-shadow:inset 0 0 0 1px var(--v2-line-2)}
+.full .cin:focus-within{box-shadow:inset 0 0 0 2px var(--v2-ink)}
+.full .cin input,.full .cin input:focus{min-height:44px;border:0;background:none;box-shadow:none;padding:0}
+.full .cin .snd{width:44px;height:44px;border-radius:var(--v2-r-s);background:var(--v2-ink);color:var(--v2-paper)}
+@media (hover:hover){
+  .full .styc .chipb:not([aria-pressed=true]):hover{box-shadow:inset 0 0 0 1.5px var(--v2-ink)}
+  .full .cx:hover{background:var(--v2-line-2)}
+}
+@media (min-width:1024px){
+  .hosted .phone:not(.home) .sheet:has(>div.full){justify-content:flex-start;align-items:stretch;padding:0}
+  .hosted .phone:not(.home) .sheet.open:has(>div.full){background:transparent}
+  .hosted .phone:not(.home) .sheet>div.full{max-width:none;width:min(560px,44vw);height:100%;border-radius:0;box-shadow:none;background:var(--v2-paper);
+    border-inline-end:1px solid var(--v2-line);padding-inline:clamp(24px,3vw,48px);transform:none}
+  .hosted .phone:not(.home) .sheet>div.full .chat::before{display:none}
+  .hosted .phone:not(.home) .sheet>div.full .chat{justify-content:flex-start;padding-top:var(--v2-5)}
+  .hosted .phone:not(.home) .sheet>div.full .chat{flex:0 1 auto}
+  .hosted .phone:not(.home) .sheet>div.full .chat>:first-child{margin-top:0!important}
+  .hosted .phone:not(.home) .sheet>div.full .cin{margin-top:auto}
+  .hosted .phone:not(.home) .sheet>div.full #chctl .styc{margin-block:var(--v2-4) var(--v2-5)}
+  .hosted .phone:not(.home):has(.sheet.open>div.full){--v2-panel:min(560px,44vw)}
+  .hosted .phone:not(.home):has(.sheet.open>div.full) .stepbar{visibility:hidden}
+  .hosted .phone:not(.home):has(.sheet.open>div.full) .scr{display:flex;flex-direction:column;padding:var(--v2-4) clamp(32px,4vw,64px) var(--v2-6);padding-inline-start:calc(var(--v2-panel) + clamp(32px,4vw,64px));overflow:hidden}
+  .hosted .phone:not(.home):has(.sheet.open>div.full) .scr>:not(.gshot){display:none}
+  .hosted .phone:not(.home):has(.sheet.open>div.full) .gshot{flex:1 1 auto;min-height:0;margin:0;display:flex}
+  .hosted .phone:not(.home):has(.sheet.open>div.full) .gshot .shot{width:100%;height:100%;max-width:none;border-radius:var(--v2-r-l);overflow:hidden;animation:none}
+  .hosted .phone:not(.home):has(.sheet.open>div.full) .gshot .shot img{width:100%;height:100%;object-fit:cover;border-radius:0}
+}
+@media (min-width:1024px) and (prefers-reduced-motion:reduce){.hosted .phone:not(.home) .scr,.hosted .phone:not(.home) .sheet>div,.hosted .phone:not(.home) .sheet.open>div{transition:none;transform:none}}
+.phone:not(.home) .card.f{background:none;box-shadow:none;padding:0;border-radius:0}
+.f input,.f select,.f textarea{min-height:56px;border-radius:var(--v2-r-m);background:var(--v2-surface);font-size:var(--v2-t-body)}
+.f input:focus,.f select:focus,.f textarea:focus{border-color:var(--v2-ink);box-shadow:0 0 0 1px var(--v2-ink);background:var(--v2-surface)}
+.f label{font-size:var(--v2-t-sm);font-weight:600;margin-block-end:6px}
+.f #code{text-align:center;letter-spacing:.35em;font-size:28px;font-weight:600;font-variant-numeric:tabular-nums;min-height:64px}
+.tile.upb{background:var(--v2-sunk);box-shadow:none;color:var(--v2-ink);border-radius:var(--v2-r-l)}
+.tile.upb::before{inset:0;border-radius:var(--v2-r-l);border-color:var(--c-line-strong)}
+.tile.upb svg{stroke:var(--v2-gold-ink)}
+.ptip{background:none;box-shadow:none;border:0;padding-inline:0}
+@media (hover:hover){.tile.upb:hover{background:var(--v2-gold-wash)}}
+/* ---------- 8. result: what is chosen reads as a short quiet list; the others open on "להחליף"; the spec button ends the column ---------- */
+h3.cat{display:flex;align-items:baseline;gap:var(--v2-2)}
+h3.cat .v2-chg{margin-inline-start:auto;font-size:var(--v2-t-sm);font-weight:600;color:var(--v2-gold-ink);min-height:44px;padding-inline:4px}
+.rail:not(.v2-open){display:block;overflow:visible;margin-inline:0;padding-inline:0}
+.rail:not(.v2-open)>.it:not(.on){display:none}
+.rail:not(.v2-open)>.it.on{flex-direction:row;align-items:center;gap:var(--v2-3);padding:10px 12px;border:0;border-radius:var(--v2-r-m);background:var(--v2-surface);box-shadow:inset 0 0 0 1px var(--v2-line)}
+.rail:not(.v2-open)>.it.on .itm{display:flex;flex-direction:row;align-items:center;gap:var(--v2-3);text-align:start}
+.rail:not(.v2-open)>.it.on .itm img{width:64px;height:64px;flex:none;object-fit:contain}
+.rail:not(.v2-open)>.it.on .pk{display:none}
+h3.cat:has(+.rail:not(.v2-open)) small,h3.cat:has(+.rail:not(.v2-open)) .rnav{display:none}
+.list .it{border-bottom-color:var(--v2-line)}
+.lgh{font-weight:700}
+.lgmore{color:var(--v2-gold-ink);font-weight:600}
+.cartbar{position:static;margin-block:var(--v2-6) var(--v2-4);background:var(--v2-gold);color:var(--v2-on-gold);box-shadow:none;border-radius:var(--v2-r-m);animation:none}
+.cartbar .n{background:var(--v2-on-gold);color:var(--v2-gold)}
+.cartbar b{color:var(--v2-on-gold)}
+@media (hover:hover){.cartbar:hover{background:var(--v2-gold-press)}}
+@media (max-width:639px){.scr:has(>.cartbar)::after{display:none}}
+.rail:not(.v2-open)+.mdlopen{display:none}
+.rail:not(.v2-open)>.it.on .itm{flex:1 1 auto;min-width:0}
+.rail:not(.v2-open)>.it.on .tx{flex:1 1 auto;min-width:0}
+@media (min-width:1024px){.hosted .phone:not(.home) .rail:not(.v2-open){display:block}}
+/* ---------- 9. waiting for the picture: their photo stays sharp; one calm card at the foot of it ---------- */
+.vwait{background:linear-gradient(to top,rgba(22,21,19,.28),transparent 45%);-webkit-backdrop-filter:none;backdrop-filter:none;place-content:end stretch;padding:var(--v2-4)}
+.vwait .vwc{justify-items:start;text-align:start;max-width:420px;width:100%;margin-inline:auto;padding:var(--v2-4) var(--v2-5);background:var(--v2-surface);border-radius:var(--v2-r-m);box-shadow:var(--v2-lift);gap:6px}
+.vwait i{width:100%;margin-bottom:var(--v2-2);background:var(--v2-sunk)!important}
+.vwait b{font-size:var(--v2-t-body);font-weight:700}
+.vwait .vst{color:var(--v2-ink-2);font-weight:500;font-size:var(--v2-t-sm)}
+.vwait small{color:var(--v2-ink-3)}
+/* a short window (a phone with the keyboard open): the chat head and the field get compact, so the field and the last line stay in view */
+@media (max-height:560px){
+  .full .chead{padding-block:6px}
+  .full .cin{padding:2px;padding-inline-start:14px}
+  .full .chat{gap:var(--v2-2)}
+  #chctl .styc[role=group]:not(.pics):not(.ideas):has(>.chipb:nth-child(4)){display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+  #chctl .styc[role=group]:not(.pics):not(.ideas):has(>.chipb:nth-child(4))>.chipb{width:100%;min-width:0;padding-inline:10px;white-space:normal;line-height:1.2}
+}
+/* the same compact chat while the iPhone keyboard is up: there the page keeps its height and the sheet shrinks to the visible part (.sheet.kb, chat/chat.js) */
+.sheet.kb .full .chead{padding-block:6px}
+.sheet.kb .full .cin{padding:2px;padding-inline-start:14px}
+.sheet.kb .full .chat{gap:var(--v2-2)}
+.sheet.kb #chctl .styc[role=group]:not(.pics):not(.ideas):has(>.chipb:nth-child(4)){display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+.sheet.kb #chctl .styc[role=group]:not(.pics):not(.ideas):has(>.chipb:nth-child(4))>.chipb{width:100%;min-width:0;padding-inline:10px;white-space:normal;line-height:1.2}
+/* ---------- 10. the result's list reads like the order screen (spec #955): plain headings, items on hairlines, the quantity beside ---------- */
+.scr:has(>.stick) .stick:has(.shot.vz)~.head h2::before{display:none}
+.scr:has(>.stick) h3.cat{margin:var(--v2-6) 0 0;padding-bottom:var(--v2-1);font-size:var(--v2-t-sm);font-weight:600;letter-spacing:0;color:var(--v2-ink-2);border-bottom:1px solid var(--v2-line)}
+.scr:has(>.stick) h3.cat span{padding-inline-start:0}
+.scr:has(>.stick) h3.cat span::before{display:none}
+.scr:has(>.stick) .rail:not(.v2-open)>.it.on{padding:12px 0;background:none;box-shadow:none;border:0;border-bottom:1px solid var(--v2-line);border-radius:0}
+.scr:has(>.stick) .rail:not(.v2-open)>.it.on .itm img,.scr:has(>.stick) .rail:not(.v2-open)>.it.on .itm .gl{width:56px;height:56px;border-radius:var(--v2-r-s);background:var(--v2-surface);box-shadow:inset 0 0 0 1px var(--v2-line)}
+.scr:has(>.stick) :is(.rail:not(.v2-open)>.it.on,.glist .it) .tx{position:relative;padding-inline-end:6.5em}
+.scr:has(>.stick) :is(.rail:not(.v2-open)>.it.on,.glist .it) .tx>b{font-size:var(--v2-t-body);font-weight:600;line-height:1.3}
+.scr:has(>.stick) :is(.rail:not(.v2-open)>.it.on,.glist .it) .tx>small{color:var(--v2-ink-3);font-size:var(--v2-t-sm)}
+.scr:has(>.stick) :is(.rail:not(.v2-open)>.it.on,.glist .it) .tx .pr{position:absolute;inset-inline-end:0;top:50%;transform:translateY(-50%);margin:0;padding:0;color:var(--v2-ink);font-weight:700;font-variant-numeric:tabular-nums;text-align:end}
+.scr:has(>.stick) :is(.rail:not(.v2-open)>.it.on,.glist .it) .tx .pr i{font-style:normal}
+.scr:has(>.stick) .glist{background:none;box-shadow:none;border-radius:0;padding:0}
+.scr:has(>.stick) .glist .lg+.lg{border-top:0;margin-top:0}
+.scr:has(>.stick) .glist .lgh{margin:var(--v2-5) 0 0;padding:0 0 var(--v2-1);font-size:var(--v2-t-sm);font-weight:600;color:var(--v2-ink-2);border-bottom:1px solid var(--v2-line)}
+.scr:has(>.stick) .glist .lgh svg{width:18px;height:18px;opacity:.7}
+.scr:has(>.stick) .glist .it{padding-block:12px;border-bottom:1px solid var(--v2-line)}
+.scr:has(>.stick) .glist .itm img,.scr:has(>.stick) .glist .itm .gl{width:56px;height:56px;border-radius:var(--v2-r-s);background:var(--v2-surface);box-shadow:inset 0 0 0 1px var(--v2-line)}
+.scr:has(>.stick) .glist .lgmore{min-height:44px;padding:0;background:none;box-shadow:none;color:var(--v2-gold-ink);font-weight:600;text-align:start}
+.scr:has(>.stick) .gencard{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 8px;margin:var(--v2-3) 0 0;padding:0;background:none;box-shadow:none;border:0}
+.scr:has(>.stick) .gencard p{margin:0;color:var(--v2-ink-2);font-size:var(--v2-t-sm)}
+.scr:has(>.stick) .gencard .chipb.go{min-height:44px;padding:0;background:none;box-shadow:none;color:var(--v2-gold-ink);font-weight:600;font-size:var(--v2-t-sm);text-decoration:underline;text-decoration-color:var(--v2-line-2);text-underline-offset:4px}
+/* the title and the count share one row, so the list starts sooner; the hint line sits under them */
+.scr:has(>.stick) .head{display:flex;flex-wrap:wrap;align-items:center;column-gap:var(--v2-3)}
+.scr:has(>.stick) .head h2{flex:1 1 auto;margin-block:0}
+.scr:has(>.stick) .head .chipsrow{flex:0 0 auto;margin:0}
+.scr:has(>.stick) .head p{flex:1 0 100%;margin-top:var(--v2-2)}
+.scr:has(>.stick) :is(.rail:not(.v2-open)>.it.on,.glist .it) .tx .pr{font-size:var(--v2-t-sm)}
+.scr:has(>.stick) :is(.rail:not(.v2-open)>.it.on,.glist .it) .tx{padding-inline-end:0}
+.scr:has(>.stick) :is(.rail:not(.v2-open)>.it.on,.glist .it) .tx:has(.pr:not(:empty)){padding-inline-end:5.5em}
+@media (max-width:639px){
+  .scr:has(>.stick) .stick:has(.shot.vz)~.head{margin-top:var(--v2-4)}
+  .scr:has(>.stick) .head{column-gap:var(--v2-2)}
+  .scr:has(>.stick) .head h2{font-size:17px;font-weight:700}
+  .scr:has(>.stick) .head .chipsrow{gap:2px}
+  .scr:has(>.stick) .head .chipsrow .chipb{padding-inline:10px;font-size:14px}
+  .scr:has(>.stick) .head .chipsrow .chipb.ghost{padding-inline:8px}
+  .scr:has(>.stick) .head p{font-size:var(--v2-t-sm)}
+}
+/* the group tabs keep their height in the computer's two-column result (a scrolling box in a grid row could shrink and clip its pills) */
+.scr:has(>.stick) .ljump{min-height:calc(var(--h-touch,44px) + 20px);flex:none}
+/* the picture is the hero on a phone: a 3:4 photo fills the width and most of the first screen, a wide one keeps its own shape (never cropped) */
+@media (max-width:639px){.scr:has(>.stick) .stick .shot.vz img{max-height:72cqh}}
+.scr:has(>.stick) .stick .vnote{margin:var(--v2-2) 0 0;text-align:center;color:var(--v2-ink-3);font-size:var(--v2-t-xs)}
+.scr:has(>.stick) .vnote.v2-decor{margin:var(--v2-4) 0 0;color:var(--v2-ink-3);font-size:var(--v2-t-xs)}
+/* ---------- 11. the conversation's page (QS_PAGE, UX #966): the photo large, the words on the start side, one strong button ---------- */
+.scr:has(>.gshot)>h2{margin:var(--v2-2) 0 var(--v2-4);font-size:var(--v2-t-h1);line-height:1.12;font-weight:800;letter-spacing:-.02em;text-wrap:balance}
+.scr:has(>.gshot) .gshot{margin:0}
+.scr:has(>.gshot) .gshot .shot{width:100%;max-width:560px;aspect-ratio:4/3;max-height:46cqh;margin-inline:0;border-radius:var(--v2-r-l);box-shadow:none;overflow:hidden}
+.scr:has(>.gshot) .gshot .shot img{width:100%;height:100%;object-fit:cover}
+.scr:has(>.gshot) :is(.gwhy,.groom){margin:var(--v2-4) 0 0;text-align:start;color:var(--v2-ink-2);font-size:var(--v2-t-body);line-height:1.5;max-width:46ch}
+.scr:has(>.gshot) .groom{color:var(--v2-ink);font-weight:600}
+.scr:has(>.gshot) .stack{justify-items:stretch;gap:var(--v2-1);margin-top:var(--v2-5);max-width:560px}
+.scr:has(>.gshot) .stack .lnk{justify-self:start;min-height:44px;padding:0;color:var(--v2-ink-2);font-weight:600;text-decoration:underline;text-decoration-color:var(--v2-line-2);text-underline-offset:4px}
+.scr:has(>.gshot) .sty{margin-top:var(--v2-4)}
+@container (max-height:585px){.scr:has(>.gshot) .gshot{display:block}.scr:has(>.gshot) .gshot .shot{max-height:34cqh}}
+/* the small count window of the general list (openSkip): a plain title, one big number between two quiet rounds, the ready counts as pills */
+#sheetBody:has(>.count)>h4{margin:var(--v2-2) 0 var(--v2-1);font-size:var(--v2-t-h2);font-weight:750;letter-spacing:-.01em;color:var(--v2-ink)}
+#sheetBody:has(>.count)>p{margin:0;color:var(--v2-ink-2);font-size:var(--v2-t-body);line-height:1.5}
+#sheetBody>.count{margin:var(--v2-5) 0 var(--v2-3);gap:var(--v2-5)}
+#sheetBody>.count b{font-size:64px;font-weight:800;letter-spacing:-.03em;color:var(--v2-ink)}
+#sheetBody>.count button{width:56px;height:56px;background:var(--v2-surface);box-shadow:inset 0 0 0 1.5px var(--v2-line-2);color:var(--v2-ink)}
+#sheetBody:has(>.count) .gq{justify-content:center}
+#sheetBody:has(>.count) .gq .chipb{min-height:44px;border-radius:999px;background:var(--v2-surface);box-shadow:inset 0 0 0 1px var(--v2-line-2);color:var(--v2-ink);font-weight:600}
+#sheetBody:has(>.count) .gq .chipb[aria-pressed=true]{background:var(--v2-ink);color:var(--v2-paper);box-shadow:none}
+#sheetBody:has(>.count)>.btn{width:100%;margin-top:var(--v2-4)}
+#sheetBody:has(>.count)>.lnk{display:block;margin:var(--v2-1) auto 0;min-height:44px;color:var(--v2-ink-2);font-weight:600}
+@media (min-width:1024px){.hosted .phone:not(.home):has(.sheet.open>div.full) .scr:has(>.gshot) .gshot .shot{aspect-ratio:auto;max-height:none;max-width:none}}
+/* ---------- 12. the form pieces from the kit that the sign-up and code screens use (UX #960): .v2-fld, .v2-btn, .v2-help, .v2-otp (copied from ui/v2-kit.css, which the app doesn't load) ---------- */
+.v2 *,.v2 *::before,.v2 *::after{box-sizing:border-box}
+.v2 :focus-visible{outline:none;box-shadow:var(--v2-ring);border-radius:var(--v2-r-s)}
+.v2 img{display:block;max-width:100%}
+.v2-h1{margin:0;font-size:var(--v2-t-h1);line-height:var(--v2-lh-head);font-weight:750;letter-spacing:-.018em;text-wrap:balance}
+.v2-lede{margin:0;font-size:clamp(17px,.4vw + 15.5px,20px);line-height:1.5;color:var(--v2-ink-2);max-width:36ch;text-wrap:pretty}
+.v2-small{font-size:var(--v2-t-sm);color:var(--v2-ink-3)}
+.v2-btn{appearance:none;display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:56px;padding:0 28px;border:0;border-radius:var(--v2-r-m);
+  background:var(--v2-gold);color:var(--v2-on-gold);font:700 17px/1 var(--v2-font);letter-spacing:-.005em;cursor:pointer;text-decoration:none;
+  transition:background var(--v2-fast) var(--v2-ease),transform var(--v2-fast) var(--v2-ease),box-shadow var(--v2-fast) var(--v2-ease)}
+.v2-btn:hover{background:var(--v2-gold-press)}
+.v2-btn:active{transform:scale(.98)}
+.v2-btn[aria-busy="true"]{pointer-events:none;opacity:.7}
+.v2-btn--block{display:flex;width:100%}
+.v2-btn svg{width:20px;height:20px;flex:none}
+.v2-link{appearance:none;background:none;border:0;padding:0;font:inherit;color:inherit;text-decoration:underline;text-decoration-color:var(--v2-line-2);text-underline-offset:4px;cursor:pointer}
+.v2-link:hover{text-decoration-color:currentColor}
+.v2-dock{position:sticky;bottom:0;padding:var(--v2-3) var(--v2-gutter) calc(var(--v2-3) + env(safe-area-inset-bottom,0px));background:linear-gradient(to top,var(--v2-paper) 70%,rgba(251,249,245,0))}
+.v2-fields{display:grid;gap:var(--v2-4)}
+.v2-fld{display:grid;gap:6px}
+.v2-fld > span{font-size:var(--v2-t-sm);font-weight:600;color:var(--v2-ink-2)}
+.v2-fld input{min-height:56px;border:0;border-radius:var(--v2-r-m);padding:0 18px;background:var(--v2-surface);box-shadow:inset 0 0 0 1.5px var(--v2-line-2);font:500 18px var(--v2-font);color:var(--v2-ink);transition:box-shadow var(--v2-fast) var(--v2-ease)}
+.v2-fld input:focus{outline:none;box-shadow:inset 0 0 0 2px var(--v2-ink)}
+.v2-fld input[aria-invalid="true"]{box-shadow:inset 0 0 0 2px var(--v2-warn)}
+.v2-fld input[dir=ltr]{text-align:left}
+.v2-help{margin:0;display:flex;gap:10px;align-items:flex-start;color:var(--v2-ink-3);font-size:var(--v2-t-sm);line-height:1.45}
+.v2-help svg{flex:none;width:18px;height:18px;margin-top:2px;color:var(--v2-gold-ink)}
+.v2-err{margin:0;color:var(--v2-warn);font-size:var(--v2-t-sm);font-weight:500}
+.v2-otp{width:100%;min-height:72px;border:0;border-radius:var(--v2-r-m);background:var(--v2-surface);box-shadow:inset 0 0 0 1.5px var(--v2-line-2);
+  font:700 32px/1 var(--v2-font);letter-spacing:.5em;text-indent:.5em;text-align:center;font-variant-numeric:tabular-nums;color:var(--v2-ink)}
+.v2-otp:focus{outline:none;box-shadow:inset 0 0 0 2px var(--v2-ink)}
+/* the sign-up and code screens on a computer: the customer's photo large on the left, as in the conversation, the form in the right column */
+.v2-jpic{display:none}
+@media (min-width:1024px){
+  .hosted .phone:not(.home) .scr:has(>.v2-jpic){display:grid;grid-template-columns:minmax(380px,min(520px,40vw)) minmax(0,1fr);column-gap:clamp(32px,4vw,64px);align-items:start;padding-inline:clamp(32px,4vw,64px);--col:none}
+  .hosted .phone:not(.home) .scr>.v2-jpic{display:block;grid-column:2;grid-row:1 / span 9;position:sticky;top:0;height:calc(100cqh - 2 * var(--v2-4));margin:var(--v2-4) 0}
+  .hosted .phone:not(.home) .scr>.v2-jpic .shot{width:100%;height:100%;max-width:none;aspect-ratio:auto;border-radius:var(--v2-r-l);overflow:hidden;animation:none;box-shadow:none}
+  .hosted .phone:not(.home) .scr>.v2-jpic .shot img{width:100%;height:100%;object-fit:cover}
+  .hosted .phone:not(.home) .scr:has(>.v2-jpic)>:not(.v2-jpic){grid-column:1;min-width:0;max-width:520px}
+}
