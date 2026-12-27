@@ -38,14 +38,14 @@ ok('20 guests: the kept mixed answers gave 16 seated; the clean general list sea
   assert.equal(clean.seated, 20); assert.equal(qtyOf(clean, 'tb-oak'), 2); assert.equal(qtyOf(clean, 'ch-byron'), 21);
 });
 ok('every way to a general list goes through skipGeneral(); the chat goes on with analyze()', () => {
-  assert.ok(html.includes(`onclick="stopSeen();needJoin('analyze')||skipGeneral()">לדלג ולראות רשימה כללית</button>`), 'the skip link');
+  assert.ok(html.includes(`onclick="stopSeen();openSkip()">לדלג ולראות רשימה כללית</button>`) && html.includes(`onclick="closeSheet();needJoin('analyze')||skipGeneral()">לראות רשימה כללית</button>`), 'the skip link opens the count, and its button goes to the list');
   assert.ok(html.includes("if(b==='chat')openChat();else if(b==='event'){if(typeof CH==='object')CH.done=null;analyze()}else skipGeneral()}"), 'the skip after sign-up; the chat\'s answers go on to analyze()');
   assert.ok(!html.includes("needJoin('analyze')||analyze()"), 'no skip straight to analyze()');
   assert.ok(/function chatGoOn\(\)\{[^\n]*analyze\(\)/.test(chat), 'the end of a chat keeps its answers');
 });
 ok('after a chat, the guests screen says the fit is from the chat and offers a list without it, in every language', () => {
   assert.ok(html.includes('<b>הותאם לכם לפי השיחה:</b>'));
-  assert.ok(html.includes(`onclick="stopSeen();skipGeneral()">רשימה כללית, בלי התשובות מהשיחה</button>`));
+  assert.ok(html.includes(`onclick="stopSeen();openSkip()">רשימה כללית, בלי התשובות מהשיחה</button>`));
   for (const s of ['הותאם לכם לפי השיחה:', 'רשימה כללית, בלי התשובות מהשיחה', 'להראות לי את האירוע', 'להתאים מחדש'])
     assert.ok(new RegExp(`'${s.replace(/[.,:]/g, (c) => '\\' + c)}':\\['[^']+','[^']+','[^']+'\\]`).test(lang), 'en, ru, ar: ' + s);
 });

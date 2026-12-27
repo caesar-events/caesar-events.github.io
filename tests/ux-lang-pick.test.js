@@ -3,7 +3,7 @@
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const vm = require('node:vm');
-const html = fs.readFileSync('index.html', 'utf8'), chat = fs.readFileSync('chat/chat.js', 'utf8');
+const html = (fs.readFileSync('index.html', 'utf8') + '\n' + require('fs').readFileSync(require('path').join(__dirname, '..', 'ui', 'join.js'), 'utf8') /* the sign-up screen moved to ui/join.js (UX 28.12) */), chat = fs.readFileSync('chat/chat.js', 'utf8');
 const ctx = vm.createContext({});
 for (const f of ['words', 'questions', 'lang']) vm.runInContext(fs.readFileSync(`chat/${f}.js`, 'utf8'), ctx, { filename: f });
 const TR = vm.runInContext('TR', ctx), uiLine = vm.runInContext('uiLine', ctx);
