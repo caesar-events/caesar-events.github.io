@@ -14,7 +14,7 @@
     let drawn = 0, missing = 0;
     for (const p of pieces) {
       const im = cutFor(p, cuts); if (!im || !im.width || !im.height) { missing++; continue; }
-      const table = p.kind === 'tb-oval' || p.kind === 'tb-round';
+      const table = /^tb-/.test(p.kind);
       const w = table ? p.px.w : p.px.h * im.width / im.height, h = table ? p.px.w * im.height / im.width : p.px.h;
       const x = p.px.x + p.px.w / 2 - w / 2, y = p.px.base - h;
       if (p.flip) { ctx.save(); ctx.translate(x + w, y); ctx.scale(-1, 1); ctx.drawImage(im, 0, 0, w, h); ctx.restore(); }

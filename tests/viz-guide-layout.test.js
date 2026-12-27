@@ -34,4 +34,17 @@ t('chairs on the camera\'s side are seen from behind, the far side faces the cam
   assert.ok(ch.filter((c) => c.Z < tb.Z - 0.3).every((c) => c.view === 'b')); assert.ok(ch.filter((c) => c.Z > tb.Z + 0.3).every((c) => c.view === 'f'));
   assert.equal(ch.filter((c) => c.view === 'q').length, 2);
 });
+t('long wooden tables: their real size, chairs along both sides and at the ends, no table on another', () => {
+  for (const table of ['tb-oak', 'tb-x', 'tb-knight']) {
+    const r = G.layout(READ, 896, 1200, { tables: 3, table, chairs: 30, extras: [] });
+    assert.equal(r.tablesPlaced, 3, table); assert.equal(r.chairsPlaced, 30, table);
+    const tbs = r.pieces.filter((p) => p.kind === table);
+    assert.equal(tbs.length, 3); assert.deepEqual(G.SIZE[table].slice(0, 2), table === 'tb-knight' ? [2.2, 1.0] : [2.44, 1.22]);
+    for (const a of tbs) for (const b of tbs) if (a !== b) assert.ok(Math.abs(a.X - b.X) > 2.44 || Math.abs(a.Z - b.Z) > 1.22, 'apart');
+    const ch = r.pieces.filter((p) => p.kind === 'chair');
+    assert.equal(ch.filter((c) => c.view === 'q').length, 6, 'two ends a table');
+    const one = r.pieces.find((p) => p.kind === table), oval = G.layout(READ, 896, 1200, { tables: 1, table: 'tb-oval', chairs: 10, extras: [] }).pieces.find((p) => p.kind === 'tb-oval');
+    if (one.Z === oval.Z) assert.ok(Math.abs(one.px.w / oval.px.w - G.SIZE[table][0] / 2.4) < 0.01, 'drawn to its own width');
+  }
+});
 console.log(`ok ${n} guide layout tests passed`);

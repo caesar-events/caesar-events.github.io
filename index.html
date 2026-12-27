@@ -1235,24 +1235,30 @@ async function vizBodyEngine(job){
   const refs=(await Promise.all(V.refs.map(async r=>{const base={name:r.name,desc:r.desc,qty:r.qty};
     if(/^https:\/\//.test(r.img))return{...base,url:r.img}; // fetched by the server
     try{return{...base,mime:'image/jpeg',data:await jpegOf(r.img,800,1)}}catch(e){return null}}))).filter(Boolean);
-  const guide=await guideOf(V,p,eo).catch(()=>null);
+  const guide=await guideOf(guideNeeds(p,pictured(),eo),p).catch(()=>null);
   return {ticket:TICKET||undefined,job,mode:'styled',base:S.photo&&S.clr?S.clr:undefined,aspect,place,place_mime:'image/jpeg',mime:'image/jpeg',...(guide?{guide}:{}),
     refs,items:V.items,dining:V.dining&&!bar,reception:V.reception||undefined,style:S.style||'',note:S.note||'',hints:{place:pl.place||'',shadow:pl.shadow||''}};
 }
 // The guide (viz 27.12, used only when the server says so in the emptying answer, guide:true): the catalog cut-outs pasted onto
 // the emptied photo at the spots viz/guide-layout.js works out from the photo check's reading, so the model only finishes the
 // mock-up. Only oval or round dining tables for now. Any doubt (no reading, no emptied photo, a cut-out that won't load): no guide.
-async function guideOf(V,p,eo){
-  if(!S.guideOn||!S.floorRead||!S.clrOk||!S.clr||!TICKET||!window.CaesarGuide||!window.CaesarGuideDraw||!/^tb-(oval|round)$/.test(p.table))return null;
-  const tables=V.refs[0]&&V.refs[0].qty||0,chairs=V.refs[1]&&V.refs[1].qty||0;if(tables<1||chairs<1)return null;
+// What the guide places, from one source for both requests (the screen's own counts), so the same order gives the same guide.
+// With the engine's list, a table or chair count that differs from the screen's is a doubt: no guide.
+function guideNeeds(p,c,eo){
+  const tables=c[p.table]||0,chairs=c[p.chair]||0,bars=Math.min(2,c.bar||0),sofa=c.sofa?1:0; // armchairs and side tables come as pairs in one photo: left out for now
+  if(eo&&eo.lines){const q=id=>{const l=eo.lines.find(x=>x.id===id);return l?Math.round(l.qty)||0:null};if([[p.table,tables],[p.chair,chairs]].some(([id,k])=>q(id)!==null&&q(id)!==k))return null}
+  return tables>=1&&chairs>=1?{tables,chairs,bars,sofa}:null;
+}
+async function guideOf(n,p){
+  if(!n||!S.guideOn||!S.floorRead||!S.clrOk||!S.clr||!TICKET||!window.CaesarGuide||!window.CaesarGuideDraw||!/^tb-(oval|round|oak|x|knight)$/.test(p.table))return null;
+  const {tables,chairs}=n;
   const r=await fetch(VIZ,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({ticket:TICKET,fetch:S.clr})});if(!r.ok)return null;
   const d=await r.json().catch(()=>({}));if(!d.image)return null;
   const load=u=>new Promise((ok,no)=>{const im=new Image();im.onload=()=>ok(im);im.onerror=no;im.src=u}),maybe=u=>u?load(u).catch(()=>null):Promise.resolve(null);
   const base=await load('data:'+(d.mime||'image/jpeg')+';base64,'+d.image);
-  const qty=id=>{const l=(eo.lines||[]).find(x=>x.id===id);return l?Math.round(l.qty)||0:0};
-  const extras=[...Array(Math.min(2,qty('bar'))).fill('bar'),...(qty('sofa')?['sofa']:[])]; // armchairs and side tables come as pairs in one photo: left out for now
+  const extras=[...Array(n.bars).fill('bar'),...(n.sofa?['sofa']:[])];
   const lay=CaesarGuide.layout(S.floorRead,base.naturalWidth,base.naturalHeight,{tables,table:p.table,chairs,extras});if(!lay||!lay.tablesPlaced)return null;
-  const ch=P[p.chair]||{},[tb,cf,cq,cb,bar,sofa]=await Promise.all([maybe(src(P[p.table].q+'-c'+tint('cloth'))),maybe(src(ch.f||ch.q)),maybe(src(ch.q)),maybe(ch.r&&src(ch.r)),maybe(src(P.bar.q)),maybe(src(P.sofa.q+tint('sofa')))]);
+  const ch=P[p.chair]||{},[tb,cf,cq,cb,bar,sofa]=await Promise.all([maybe(src(P[p.table].q+(S.add.cloth||P[p.table].cl?'-c'+tint('cloth'):''))),maybe(src(ch.f||ch.q)),maybe(src(ch.q)),maybe(ch.r&&src(ch.r)),maybe(src(P.bar.q)),maybe(src(P.sofa.q+tint('sofa')))]);
   if(!tb||!cf)return null;
   const c=document.createElement('canvas');c.width=base.naturalWidth;c.height=base.naturalHeight;const x=c.getContext('2d');x.drawImage(base,0,0);
   const out=CaesarGuideDraw.draw(x,lay.pieces,{[p.table]:tb,'chair-f':cf,'chair-q':cq,'chair-b':cb,bar,sofa});if(!out.drawn)return null;
@@ -1269,7 +1275,7 @@ async function vizBody(job){
     const bar=S.layout==='bar',want=[...(bar?[['hibar',P.hibar.q]]:[[p.table,P[p.table].q+(S.add.cloth?'-c'+tint('cloth'):'')],[p.chair,P[p.chair].q]]),...EXTRAS.filter(k=>c[k]&&!(bar&&k==='hibar')).map(k=>[k,P[k].q+(k==='sofa'?tint('sofa'):'')])].slice(0,12); // every chosen piece goes with its own photo and quantity
     const refs=(await Promise.all(want.map(async([id,k])=>{try{return{name:nameOf(id),desc:(P[id].d||'').slice(0,120),qty:c[id]||1,mime:'image/jpeg',data:await jpegOf(P[id].img||src(k),800,1)}}catch(e){return null}}))).filter(Boolean);
     const items=[...(bar?[]:[`${c[p.table]} × ${P[p.table].n}${S.add.cloth?' ('+(cl?'עם מפה ':'')+'בצבע '+COLORS[S.col.cloth][0]+')':''}`,`${c[p.chair]} × ${P[p.chair].n}`]),...EXTRAS.filter(k=>c[k]).map(k=>c[k]+' × '+nameOf(k)),S.add.dish?`עריכת שולחן מלאה ל-${S.guests} סועדים`:''].filter(Boolean).join('; ');
-    const guide=bar?null:await guideOf({refs:[{qty:c[p.table]||0},{qty:c[p.chair]||0}]},p,{lines:EXTRAS.filter(k=>c[k]).map(k=>({id:k,qty:c[k]}))}).catch(()=>null); // the short request gets the guide too (VIZ_OLD is live)
+    const guide=bar?null:await guideOf(guideNeeds(p,c),p).catch(()=>null); // the short request gets the guide too (VIZ_OLD is live)
     return {ticket:TICKET||undefined,job,mode:'styled',base:S.photo&&S.clr?S.clr:undefined,aspect,place,place_mime:'image/jpeg',mime:'image/jpeg',...(guide?{guide}:{}),refs,items:(bar?`${S.guests} guests at a light, standing cocktail-style event. Exactly ${c.hibar} high bar tables, each with its 2 bar stools, spread evenly over the free floor with room to stand and mingle between them. There are NO dining tables and NO dining chairs in this event. `:`The number of dining tables is EXACTLY ${c[p.table]}: count them, ${c[p.table]}, never ${c[p.table]-1} and never ${c[p.table]+1}. ${S.guests} guests. Exactly ${c[p.table]} dining tables and ${c[p.chair]} chairs in total, at most ${Math.ceil(c[p.chair]/c[p.table])} chairs at each table. Do not draw more tables or chairs than that and do not make the tables longer than their product photo. ${S.layout==='long'?'Arrangement chosen by the customer: join ALL the dining tables end to end into ONE long banquet table down the middle of the space (two parallel long tables only if one cannot fit), with the chairs along both long sides. ':''}`)+items,style:S.style||'',note:S.note||'',hints:{place:pl.place||'',shadow:pl.shadow||''}};
 }
 // ---- Panorama (beta): a wide picture of the event as seen from the middle of it. Made on request from the event

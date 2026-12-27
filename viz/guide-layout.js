@@ -6,7 +6,7 @@
 (function (root) {
   'use strict';
   // real sizes in metres: width across the picture, depth, height (engine/floor-sizes.json where known)
-  const SIZE = { 'tb-oval': [2.4, 1.2, 0.76], 'tb-round': [1.6, 1.6, 0.76], chair: [0.43, 0.43, 0.95], bar: [1.8, 0.6, 1.1],
+  const SIZE = { 'tb-oval': [2.4, 1.2, 0.76], 'tb-round': [1.6, 1.6, 0.76], 'tb-oak': [2.44, 1.22, 0.76], 'tb-x': [2.44, 1.22, 0.76], 'tb-knight': [2.2, 1.0, 0.76], chair: [0.43, 0.43, 0.95], bar: [1.8, 0.6, 1.1],
     buffet: [2.0, 0.7, 0.95], sofa: [2.4, 0.9, 0.75], arm: [0.8, 0.8, 0.75], coffee: [0.5, 0.5, 0.5] };
   const TUCK = 0.22, AISLE = 1.5, ZMIN = 5.5;
 
@@ -91,7 +91,7 @@
     return best;
   }
 
-  // order: { tables, table: 'tb-oval' | 'tb-round', chairs, extras: ['bar', 'buffet', 'sofa', 'arm', 'coffee', ...] }
+  // order: { tables, table: 'tb-oval' | 'tb-round' | the long wooden ones 'tb-oak' | 'tb-x' | 'tb-knight', chairs, extras: ['bar', 'buffet', 'sofa', 'arm', 'coffee', ...] }
   function layout(read, W, H, order) {
     if (!read || !read.usable || !read.floor) return null;
     const cam = camera(read, W, H); if (!cam) return null;
