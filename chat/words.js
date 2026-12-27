@@ -140,10 +140,16 @@ const W_LOUNGE=/לאונג|פינת ישיבה|פינת הסבה|lounge|лаун
  W_BAR=/בר משקאות|בר שתייה|בר לשתייה|drinks? bar|бар(?:а|ом|у)? для напитков|барн(?:ая|ую|ой) стойк|بار (?:ال)?مشروبات|بار للمشروبات/i,W_HIBAR=/שולחנות? בר|שולחנות? גבוה|בר גבוה|high tables?|cocktail tables?|барн(?:ый|ые|ых|ыми) стол|высок(?:ий|ие|их|ими) стол|коктейльн(?:ый|ые|ых) стол|طاول(?:ة|ات) (?:ال)?بار|طاول(?:ة|ات) عالي|طاولات مرتفع/i,
  W_UMB=/שמשי|מטרי(?:י?ה|י?ות)(?![א-ת])|(?:^|[^א-ת])[הבולמשכ]?צל(?:$|[^א-ת])|shade|umbrella|зонт|тень|тени(?![а-яё])|مظل|شمسي|شماسي|(?:^|[^ء-ي])(?:ال)?ظل(?![ء-ي])/i,W_POUF=/פוף|פופים|pouf|пуф|(?:^|[^ء-ي])(?:ال)?بوف(?!ي[هة])(?:ات)?(?![ء-ي])|(?:^|[^ء-ي])(?:ال)?بف(?:ات)?(?![ء-ي])/i,
  W_COUNTER=/דלפק|\bcounter\b|(?:^|[^а-яё])стойк(?:а|у|и|ой)?(?![а-яё])|كاونتر|منضد/i,W_BED=/מיטת? (?:לאונג|נוער|ישיבה)|daybed|lounge bed|лежак|шезлонг|سرير (?:ال)?(?:لاونج|جلوس)/i;
+// "פינת ישיבה ובר": a bare "בר" (bar, бар, بار) asks for a drinks bar too (coordinator 27.12 night: a request named must reach the summary).
+// Not "בר מצווה", "בר / בת", "שולחנות בר" (high tables, their own rule), and not a name ("של בר", "לבר"). No lookbehind (old phones).
+function barBare(t){t=String(t||'').replace(new RegExp(W_HIBAR.source,'gi'),' ').replace(/(?:ליד|מול|בקרבת|קרוב ל|near|by|next to|у|возле|около|рядом с|بجانب|قرب|عند)\s+(?:ה|the |ال)?(?:בר|bar|бар\S*|بار)(?=$|[^א-תa-zа-яё\u0600-\u06ff])/gi,' '); // "פינת ישיבה ליד הבר" says where, not what
+  const he=/(^|[^א-ת])([והב]{0,2})בר(?=$|[^א-ת])(?![\s\-\/־]*(?:מצו|בת(?:$|[^א-ת])|ו?בת[\s\-]))/g;let m;
+  while((m=he.exec(t))){const before=t.slice(0,m.index+m[1].length);if(!/(?:^|\s)של\s*$/.test(before))return true}
+  return /(?:^|[^a-z])(?:a |the |open |drinks? )?bar(?=$|[^a-z])(?!\s*(?:mitzv|tables?|stools?|\/))/i.test(t)||/(?:^|[^а-яё])бар(?:а|ом|у)?(?=$|[^а-яё])(?![\s-]*мицв)/i.test(t)||/(?:^|\s)(?:و|ال|وال)?بار(?=$|[\s،,.])(?!\s*م[يى]?ت?سفا)/.test(t)}
 function wishedOf(t){t=String(t||'').split(/[.,;!?\n،؛]|\s(?=ו?(?:גם|אבל)\s)/).filter(p=>!/(?:^|\s)(?:לא|בלי|ללא|אין|no|without|don'?t|без|не|بدون|بلا|لا)\s/i.test(p)).join(' . '); // "לא צריך צל" asks for nothing
   const o=[],on=(re,...ids)=>{if(re.test(t))for(const i of ids)if(!o.includes(i))o.push(i)};
   on(W_LOUNGE,'sofa','arm','coffee');on(W_SOFA,'sofa');on(W_ARM,'arm');on(W_COFFEE,'coffee');
-  on(W_BAR,'bar');on(W_HIBAR,'hibar');
+  on(W_BAR,'bar');on(W_HIBAR,'hibar');on({test:barBare},'bar');
   on(W_UMB,'umb');on(W_POUF,'pouf');on({test:s=>W_COUNTER.test(s.replace(/барн(?:ая|ую|ой) стойк\S*/gi,' '))},'counter');on(W_BED,'bed');return o}
 function clothWish(t){t=String(t||'').split(/[.,;!?\n،]|\s(?=ו?(?:גם|אבל)\s)/).filter(p=>!/(?:^|\s)(?:לא|בלי|ללא|אין|no|without|don'?t|без|بدون|بلا)\s/i.test(p)).join(' . '); // "מפות בצבע תכלת": the tablecloths go in the spec; a colour the builder has is set, any other goes to the representative
   const pl=/(?:^|[^א-ת])[הבולמשכ]?מפות(?:$|[^א-ת])|tablecloths?|скатерт|مفارش|مفرش/i.test(t),sg=/(?:^|[^א-ת])[הבולמשכ]?מפה(?:$|[^א-ת])/.test(t)&&!/מפה\s+של\s+(?!ה?שולחן)/.test(t);if(!pl&&!sg)return null; // "מפה" is also a map: alone it needs a table, cloth or colour next to it
