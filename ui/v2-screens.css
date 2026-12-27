@@ -229,3 +229,13 @@ h3.cat:has(+.rail:not(.v2-open)) small,h3.cat:has(+.rail:not(.v2-open)) .rnav{di
   :root .phone:not(.home) .scr>.v2-jpic .shot img{width:100%;height:100%;object-fit:cover}
   :root .phone:not(.home) .scr:has(>.v2-jpic)>:not(.v2-jpic){grid-column:1;min-width:0;max-width:520px}
 }
+/* the chat's summary (what I understood): plain rows between hairlines, like the result list, with "לשנות" as a quiet gold link.
+   It keeps its full height (the conversation above scrolls instead), so no row is cut; with the keyboard up or a short window it scrolls inside. */
+.csum{flex:none;margin:var(--v2-2) 0 var(--v2-3);background:none;border-radius:0;box-shadow:none;border-block:1px solid var(--v2-line)}
+.csr{min-height:44px;padding:var(--v2-2) 0;font-size:var(--v2-t-body);font-weight:500;color:var(--v2-ink);text-align:start}
+.csr+.csr{border-top:1px solid var(--v2-line)}
+.csr small{font-size:var(--v2-t-sm);font-weight:600;color:var(--v2-gold-ink);text-decoration:underline;text-decoration-color:var(--v2-line-2);text-underline-offset:4px}
+.csr:hover small{text-decoration-color:currentColor}
+.csx{padding:var(--v2-2) 0;border-top:1px solid var(--v2-line);color:var(--v2-ink-3);font-size:var(--v2-t-sm)}
+.sheet.kb .csum{flex:0 1 auto;min-height:88px;overflow-y:auto}
+@media (max-height:560px){.csum{flex:0 1 auto;min-height:88px;overflow-y:auto}}
