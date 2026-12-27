@@ -205,7 +205,7 @@ Deno.serve(withCors(async (req: Request) => {
       "- time: morning, day (noon or afternoon) or evening (evening or night).",
       "- setting: outdoor (yard, garden, roof, balcony, lawn, beach, open sky), indoor (a hall, a room, a home's living room, a synagogue), both.",
       "- food: buffet, served (to the tables, a seated meal), light (refreshments, snacks, cake, drinks only), none.",
-      "- seating: full (everyone sits at tables), mixed (some or most sit, some stand), standing (a reception or cocktail, most stand).",
+      "- seating: full (everyone sits at tables), mixed (some or most sit, some stand), standing (a reception or cocktail, most stand). Only from words about sitting or standing: the food or the kind of meal never decides it (\"a served dinner\" alone leaves seating empty).",
       'Answer with JSON only: {"kind": "", "guests": 0, "season": "", "time": "", "setting": "", "food": "", "seating": ""}',
       "The message: " + JSON.stringify(said),
     ].join("\n");
