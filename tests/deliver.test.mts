@@ -135,7 +135,7 @@ const eng:any={...spec,eventType:'ברית',lines:[{id:'lounge',name:'פינת �
 await t('engine lines: unit, optional, removed and assumptions reach the rep; rule ids only the crm', async()=>{
   await deliver(mk({RESEND_API_KEY:'k',REP_EMAIL:'rep@example.com',CRM_WEBHOOK_URL:'https://crm.example.com/h'},ok),eng,['rep_mail','crm']);
   const rm=calls.find(c=>c.url.includes('resend')).b.html, cp=calls.find(c=>c.url.includes('crm')).b;
-  for (const s of ['2 פינות','המלצה, לאשר עם הלקוח','שמשייה','עוד אין תשובה','סוג האירוע</td><td align="right" valign="top" style="padding:3px 0;overflow-wrap:anywhere;word-break:break-word">ברית','הלקוח ביקש']) assert.ok(rm.includes(s), s);
+  for (const s of ['2 פינות','המלצה, לאשר עם הלקוח','שמשייה','עוד אין תשובה','סוג האירוע</td><td align="right" valign="top" style="padding:10px 0;border-bottom:1px solid #EBE8E3;font-weight:bold;overflow-wrap:anywhere;word-break:break-word">ברית','הלקוח ביקש']) assert.ok(rm.includes(s), s);
   assert.ok(!rm.includes('alt.lounge'),'rule ids stay out of the rep email'); assert.equal(cp.lines[0].rule,'alt.lounge');
   assert.equal(cp.lines[0].optional,true); assert.equal(cp.lines[0].unit,'פינות'); assert.equal(cp.assumptions.length,1);
   assert.equal(cp.removed[0].name,'שמשייה'); assert.equal(cp.event.type,'ברית');
@@ -188,7 +188,7 @@ await t('customer copy shows tableware as one line; rep copy keeps every piece',
 await t('customer name: shown and escaped in the rep email, in its subject, and in the CRM payload; absent stays absent', async()=>{
   const named={...spec,customer:{...spec.customer,name:'דנה <b>כהן</b>'}};
   const m=repEmail(named,'');
-  assert.ok(m.html.includes('>שם</td><td align="right" valign="top" style="padding:3px 0;overflow-wrap:anywhere;word-break:break-word">דנה &lt;b&gt;כהן&lt;/b&gt;</td>'));
+  assert.ok(m.html.includes('>שם</td><td align="right" valign="top" style="padding:10px 0;border-bottom:1px solid #EBE8E3;font-weight:bold;overflow-wrap:anywhere;word-break:break-word">דנה &lt;b&gt;כהן&lt;/b&gt;</td>'));
   assert.ok(m.subject.includes('דנה <b>כהן</b>'));
   assert.equal(crmPayload(named).customer.name,'דנה <b>כהן</b>');
   assert.ok(!repEmail(spec,'').html.includes('>שם</td>'));
@@ -225,7 +225,7 @@ await t('rep email: call-back line on top, type and area in the subject, the cha
   const s2={...spec,eventType:'בר / בת מצווה',note:'שולחן אבירים',details:{season:'summer',time:'evening',setting:'outdoor',food:'buffet',seating:'mixed'}};
   const m=repEmail(s2,'');
   assert.equal(m.subject,'מפרט חדש K-111111 · בר / בת מצווה · 30 אורחים · '+m.subject.split(' · ')[3]+' · השרון');
-  const top=m.html.indexOf('לחזור ללקוח'), list=m.html.indexOf('3px solid #B18E66">הציוד');
+  const top=m.html.indexOf('לחזור ללקוח'), list=m.html.indexOf('padding:0">הציוד');
   assert.ok(top>0 && top<list && m.html.indexOf('קיץ, בערב · בחוץ · מזנון · חלק יושבים וחלק עומדים')<list);
   // the customer's own words sit in their own labelled block, after the call-back box and before the list
   const said=m.html.indexOf(CUSTOMER_WORDS), box=m.html.indexOf('</p>', top);
@@ -415,7 +415,7 @@ await t('holiday: the chat\'s holiday name shows with the event kind in the subj
   const s={...spec,eventType:'חג',holiday:'פסח'};
   const m=repEmail(s,'');
   assert.ok(m.subject.includes('חג פסח'));
-  assert.ok(m.html.includes('סוג האירוע</td><td align="right" valign="top" style="padding:3px 0;overflow-wrap:anywhere;word-break:break-word">חג פסח'));
+  assert.ok(m.html.includes('סוג האירוע</td><td align="right" valign="top" style="padding:10px 0;border-bottom:1px solid #EBE8E3;font-weight:bold;overflow-wrap:anywhere;word-break:break-word">חג פסח'));
   assert.equal(m.html.split('חג פסח').length-1,3); // the top box, the event section, and the hidden inbox preview line
   assert.equal(crmPayload(s).event.holiday_name,'פסח');
   assert.equal(crmPayload(spec).event.holiday_name,null);
@@ -494,7 +494,7 @@ await t('customer name: optional, on top of the rep email and in the crm', async
   assert.ok(h.indexOf(CUSTOMER_WORDS)>=0 && h.indexOf(CUSTOMER_WORDS)<h.indexOf('מחיר מאושר'), 'the note is under the customer label');
   assert.ok(!h.includes('לא נבדקה מול כללי הכמויות'));
   const old=repEmail({...forged,unchecked:true},'').html;
-  assert.ok(old.includes('לא נבדקה מול כללי הכמויות') && old.indexOf('לא נבדקה')<old.indexOf('3px solid #B18E66">הציוד'));
+  assert.ok(old.includes('לא נבדקה מול כללי הכמויות') && old.indexOf('לא נבדקה')<old.indexOf('padding:0">הציוד'));
   assert.equal(crmPayload({...forged,unchecked:true}).lines_checked,false);
   assert.equal(crmPayload(forged).lines_checked,true);
   assert.deepEqual(crmPayload(forged).customer_typed,['customer.name','event.address','event.note','event.summary.asks','event.summary.wish','event.chat.quotes','event.chat.turns']);
@@ -584,7 +584,7 @@ await t('customer mail: greets by name, weekday on the date, note keeps its line
   assert.ok(b.html.includes('>המפרט שלכם אצלנו</h1>') && !b.text.includes(', המפרט'));
   assert.ok(customerEmail({...spec,customer:{...spec.customer,name:'<b>x'}},'').html.includes('&lt;b&gt;x, המפרט'), 'the name is escaped');
   const day=wd(spec.date); assert.ok(day);
-  assert.ok(a.html.includes('>תאריך</td><td align="right" valign="top" style="padding:3px 0;overflow-wrap:anywhere;word-break:break-word">'+day) && a.text.includes('תאריך: '+day));
+  assert.ok(a.html.includes('>תאריך</td><td align="right" valign="top" style="padding:10px 0;border-bottom:1px solid #EBE8E3;font-weight:bold;overflow-wrap:anywhere;word-break:break-word">'+day) && a.text.includes('תאריך: '+day));
   assert.ok(a.html.includes('white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-word">שורה ראשונה\nשורה שנייה'));
   assert.ok(a.html.includes(REPLY_WORDS) && a.text.includes(REPLY_WORDS));
   assert.ok(!b.html.includes(REPLY_WORDS) && !b.text.includes(REPLY_WORDS));
@@ -758,7 +758,7 @@ await t('edge cases in both mails and the CRM: no date, a date that only looks r
   const api=readJson(new URL('../supabase/functions/api/index.ts', import.meta.url),'utf8');
   assert.ok(/day0\.toISOString\(\)\.slice\(0, 10\) !== date[^\n]*error: "date"/.test(api), 'index.ts checks the day is real');
   // a long unbroken address wraps inside the facts table
-  assert.ok(repEmail({...spec,address:'א'.repeat(200)},'',now).html.includes('style="padding:3px 0;overflow-wrap:anywhere;word-break:break-word">'+'א'.repeat(200)));
+  assert.ok(repEmail({...spec,address:'א'.repeat(200)},'',now).html.includes('style="padding:10px 0;border-bottom:1px solid #EBE8E3;font-weight:bold;overflow-wrap:anywhere;word-break:break-word">'+'א'.repeat(200)));
 });
 
 console.log(`deliver: ${n} tests passed`);
