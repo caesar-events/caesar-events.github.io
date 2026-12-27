@@ -762,7 +762,7 @@ function backBtn(he,on){const T=typeof tu==='function'?tu:x=>x;return `<button c
 const joinBackName=b=>b==='checkout'?'חזרה למפרט':b==='result'?'חזרה לאירוע':b==='chat'||b==='analyze'||b==='guests'?'חזרה למספר האורחים':'חזרה לבחירת תמונה';
 function joinBack(){const b=S.back;S.back=null;S.verify=null;go(b==='chat'||b==='analyze'?'guests':b&&V[b]?b:'photo')}
 function needJoin(next){if(signedUp()){typeof fstep==='function'&&fstep('join');return false}S.back=next;go('join');return true}
-function afterJoin(b){typeof fstep==='function'&&fstep('join');if(b==='chat'||b==='analyze'){go('guests');clearIfFloor();if(b==='chat')openChat();else analyze()}else go(b||'photo')}
+function afterJoin(b){typeof fstep==='function'&&fstep('join');if(b==='chat'||b==='analyze'){go('guests');clearIfFloor();if(b==='chat')openChat();else skipGeneral()}else go(b||'photo')}
 // a sign-up error stays under the fields and is tied to its field, so a screen reader hears it there and it doesn't vanish like a toast (a11y walk 13.12)
 function joinErr(id,m){const f=$(id),e=$('jerr');if(e)e.textContent=typeof tu==='function'?tu(m):m;else toast(m,'warn');['em','ph'].forEach(k=>{const x=$(k);if(!x)return;if(k===id){x.setAttribute('aria-invalid','true');x.setAttribute('aria-describedby','jerr')}else{x.removeAttribute('aria-invalid');x.removeAttribute('aria-describedby')}});if(f)f.focus()}
 function joinOk(x){if(x.getAttribute('aria-invalid')!=='true')return;x.removeAttribute('aria-invalid');x.removeAttribute('aria-describedby');const e=$('jerr');if(e)e.textContent=''}
@@ -1483,10 +1483,10 @@ guests:()=>`<h2>כמה אורחים?</h2>
  <div class="slide"><span>${MING}</span><input id="g" type="range" min="${MING}" max="${MAXG}" step="1" value="${S.guests}" aria-label="מספר אורחים" oninput="S.guests=+this.value;$('gnum').textContent=this.value;$('gsub').textContent=gsubText();$('groom').textContent=groomText()" onchange="if(S.big&&S.guests<MAXG){S.big=0;render()}keep()"><span>${MAXG}</span></div>
  ${guestChips()}
  ${MAXG<=100?`<button class="lnk gbig${S.big?' on':''}" onclick="openBig()">${S.big?`יגיעו בערך ${S.big} אורחים. לשנות?`:'יותר מ-100 אורחים?'}</button>`:''}
- ${S.advised?`<div class="sty"><p class="advd"><b>הותאם לכם:</b> ${esc(S.advice)}</p><button class="advc advb" onclick="redoAsk()"><span class="cav" aria-hidden="true"><img src="assets/icons/icon-192.png" alt=""></span><span class="t"><b>להתאים מחדש</b><small>עוד שיחה קצרה, ונבחר שוב</small></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button></div>
- <div class="stack"><button class="btn" onclick="stopSeen();analyze()">להראות לי את האירוע</button><button class="lnk" onclick="go('photo')">תמונה אחרת</button></div>`
+ ${S.advised?`<div class="sty"><p class="advd"><b>הותאם לכם לפי השיחה:</b> ${esc(S.advice)}</p><button class="advc advb" onclick="redoAsk()"><span class="cav" aria-hidden="true"><img src="assets/icons/icon-192.png" alt=""></span><span class="t"><b>להתאים מחדש</b><small>עוד שיחה קצרה, ונבחר שוב</small></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button></div>
+ <div class="stack"><button class="btn" onclick="stopSeen();analyze()">להראות לי את האירוע</button><button class="lnk" onclick="stopSeen();skipGeneral()">רשימה כללית, בלי התשובות מהשיחה</button><button class="lnk" onclick="go('photo')">תמונה אחרת</button></div>`
  :`<p class="gwhy" id="gwhy">${gwhyText()}</p>
- <div class="stack"><button class="btn" id="gochat" onclick="stopSeen();needJoin('chat')||openChat()">${goChatText()}</button><button class="lnk" onclick="stopSeen();needJoin('analyze')||analyze()">לדלג ולראות רשימה כללית</button><button class="lnk" onclick="go('photo')">תמונה אחרת</button></div>`}`,
+ <div class="stack"><button class="btn" id="gochat" onclick="stopSeen();needJoin('chat')||openChat()">${goChatText()}</button><button class="lnk" onclick="stopSeen();needJoin('analyze')||skipGeneral()">לדלג ולראות רשימה כללית</button><button class="lnk" onclick="go('photo')">תמונה אחרת</button></div>`}`,
 scan:()=>`<h2>${tu('רגע, מסדרים.')}</h2>
  <div class="shot">${baseImg()}<div class="scanline"></div></div>
  <ul class="prog" id="prog"><li>${tu(VZ.on?'קוראים את התמונה':'מזהים את הרצפה')}</li><li>${tu(VZ.on?'מרכיבים את הציוד שבחרתם':'מציבים שולחנות וכיסאות')}</li><li>${tu('מכינים רשימת ציוד')}</li></ul>`,
@@ -1850,6 +1850,12 @@ async function pickFile(inp){
   PHOTO_ERR=null;ANN.clear();if(S.photo)URL.revokeObjectURL(S.photo);S.photo=URL.createObjectURL(blob);S.read=null;S.sample=false;S.blob=blob;S.plan=null;S.planFail=false;S.fit=fit;S.dark=dark;S.clr='';S.clrOk=false;stashPhoto();clearIfFloor();go('guests');
 }
 const SCAN_SLOW='עוד רגע. לפעמים קריאת התמונה לוקחת עד חצי דקה, ואין צורך לצלם שוב.';
+// UX night 27-28.12 (Noam on the live site): he asked for 20 guests "בלי אפיון" and got 16 seated, because the answers of an earlier
+// chat (kept in this tab or on this phone) went into the "general list". A skip now starts from the photo and the guest count alone.
+// The chat's own way on to the picture (chatGoOn) still calls analyze() and keeps what was just answered.
+function skipGeneral(){if(S.busy)return;if(S.dateChat){S.date='';S.dateChat=false}
+  Object.assign(S,{event:null,advised:false,advice:'',note:'',style:'',layout:'',xWish:{},xMine:{},dateTried:false,edited:false,clothMine:false,pick:fresh()});S.add=Object.assign({},S.add,{cloth:false});S.col={cloth:'white'};
+  CHAT_PEND=null;if(typeof CH==='object'){CH.a=[];CH.fin=false;CH.done=null;CH.key=''}stash();analyze()}
 async function analyze(){
   if(S.busy)return;S.busy=true;VZ.img='';VZ.id='';go('scan');
   const li=[...document.querySelectorAll('#prog li')],d=matchMedia('(prefers-reduced-motion:reduce)').matches?120:750,wait=ms=>new Promise(r=>setTimeout(r,ms));
