@@ -168,3 +168,30 @@ h3.cat:has(+.rail:not(.v2-open)) small,h3.cat:has(+.rail:not(.v2-open)) .rnav{di
   #chctl .styc[role=group]:not(.pics):not(.ideas):has(>.chipb:nth-child(4)){display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
   #chctl .styc[role=group]:not(.pics):not(.ideas):has(>.chipb:nth-child(4))>.chipb{width:100%;min-width:0;padding-inline:10px;white-space:normal;line-height:1.2}
 }
+/* ---------- 10. the result's list reads like the order screen (spec #955): plain headings, items on hairlines, the quantity beside ---------- */
+.scr:has(>.stick) .stick:has(.shot.vz)~.head h2::before{display:none}
+.scr:has(>.stick) h3.cat{margin:var(--v2-6) 0 0;padding-bottom:var(--v2-1);font-size:var(--v2-t-sm);font-weight:600;letter-spacing:0;color:var(--v2-ink-2);border-bottom:1px solid var(--v2-line)}
+.scr:has(>.stick) h3.cat span{padding-inline-start:0}
+.scr:has(>.stick) h3.cat span::before{display:none}
+.scr:has(>.stick) .rail:not(.v2-open)>.it.on{padding:12px 0;background:none;box-shadow:none;border:0;border-bottom:1px solid var(--v2-line);border-radius:0}
+.scr:has(>.stick) .rail:not(.v2-open)>.it.on .itm img,.scr:has(>.stick) .rail:not(.v2-open)>.it.on .itm .gl{width:56px;height:56px;border-radius:var(--v2-r-s);background:var(--v2-surface);box-shadow:inset 0 0 0 1px var(--v2-line)}
+.scr:has(>.stick) :is(.rail:not(.v2-open)>.it.on,.glist .it) .tx{position:relative;padding-inline-end:6.5em}
+.scr:has(>.stick) :is(.rail:not(.v2-open)>.it.on,.glist .it) .tx>b{font-size:var(--v2-t-body);font-weight:600;line-height:1.3}
+.scr:has(>.stick) :is(.rail:not(.v2-open)>.it.on,.glist .it) .tx>small{color:var(--v2-ink-3);font-size:var(--v2-t-sm)}
+.scr:has(>.stick) :is(.rail:not(.v2-open)>.it.on,.glist .it) .tx .pr{position:absolute;inset-inline-end:0;top:50%;transform:translateY(-50%);margin:0;padding:0;color:var(--v2-ink);font-weight:700;font-variant-numeric:tabular-nums;text-align:end}
+.scr:has(>.stick) :is(.rail:not(.v2-open)>.it.on,.glist .it) .tx .pr i{font-style:normal}
+.scr:has(>.stick) .glist{background:none;box-shadow:none;border-radius:0;padding:0}
+.scr:has(>.stick) .glist .lg+.lg{border-top:0;margin-top:0}
+.scr:has(>.stick) .glist .lgh{margin:var(--v2-5) 0 0;padding:0 0 var(--v2-1);font-size:var(--v2-t-sm);font-weight:600;color:var(--v2-ink-2);border-bottom:1px solid var(--v2-line)}
+.scr:has(>.stick) .glist .lgh svg{width:18px;height:18px;opacity:.7}
+.scr:has(>.stick) .glist .it{padding-block:12px;border-bottom:1px solid var(--v2-line)}
+.scr:has(>.stick) .glist .itm img,.scr:has(>.stick) .glist .itm .gl{width:56px;height:56px;border-radius:var(--v2-r-s);background:var(--v2-surface);box-shadow:inset 0 0 0 1px var(--v2-line)}
+.scr:has(>.stick) .glist .lgmore{min-height:44px;padding:0;background:none;box-shadow:none;color:var(--v2-gold-ink);font-weight:600;text-align:start}
+.scr:has(>.stick) .gencard{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 8px;margin:var(--v2-3) 0 0;padding:0;background:none;box-shadow:none;border:0}
+.scr:has(>.stick) .gencard p{margin:0;color:var(--v2-ink-2);font-size:var(--v2-t-sm)}
+.scr:has(>.stick) .gencard .chipb.go{min-height:44px;padding:0;background:none;box-shadow:none;color:var(--v2-gold-ink);font-weight:600;font-size:var(--v2-t-sm);text-decoration:underline;text-decoration-color:var(--v2-line-2);text-underline-offset:4px}
+@media (max-width:639px){
+  .scr:has(>.stick) .stick:has(.shot.vz)~.head{margin-top:var(--v2-4)}
+  .scr:has(>.stick) .head h2{font-size:26px;margin:0}
+  .scr:has(>.stick) .head p{font-size:var(--v2-t-sm);margin-top:2px}
+}
