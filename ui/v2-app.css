@@ -160,3 +160,9 @@ h3.cat:has(+.rail:not(.v2-open)) small,h3.cat:has(+.rail:not(.v2-open)) .rnav{di
 .vwait b{font-size:var(--v2-t-body);font-weight:700}
 .vwait .vst{color:var(--v2-ink-2);font-weight:500;font-size:var(--v2-t-sm)}
 .vwait small{color:var(--v2-ink-3)}
+/* a short window (a phone with the keyboard open): the chat head and the field get compact, so the field and the last line stay in view */
+@media (max-height:560px){
+  .full .chead{padding-block:6px}
+  .full .cin{padding:2px;padding-inline-start:14px}
+  .full .chat{gap:var(--v2-2)}
+}

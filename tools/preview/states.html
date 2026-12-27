@@ -78,6 +78,7 @@ async function show() {
 }
 s.addEventListener('change', show); desk.addEventListener('change', show); dk.addEventListener('change', show); wsel.addEventListener('change', show);
 const q = new URLSearchParams(location.search); if (q.get('s') && STATES[q.get('s')]) s.value = q.get('s'); if (q.get('desk')) desk.checked = true; if (q.get('dark')) dk.checked = true; if (['320', '360', '375', '390', '414', '430', '768', '1024', '1280', '1440', '1920'].includes(q.get('w'))) wsel.value = q.get('w');
+const H = +q.get('h'); if (H >= 300 && H <= 1400) { f.style.flex = 'none'; f.style.height = H + 'px'; } // a fixed height, to check a phone with the keyboard open (design 27.12)
 show();
 </script>
 </body></html>
