@@ -48,7 +48,8 @@ console.log(`monitor ${target} ${new Date().toISOString()}`);
 
 // place-check (the picture's place check, viz-scale/#897) is listed before its first deploy: until it is deployed it answers 404,
 // which reads "not deployed yet" and fails nothing. Take it out of NOT_YET in the same PR as its first live deploy, so a
-// later 404 is an alert like any other function's.
+// later 404 is an alert like any other function's. Deploy it with verify_jwt off like the others (its own service-key check
+// guards the POST): with verify_jwt on, the gateway answers this keyless health GET with 401 and the monitor goes red.
 const NOT_YET = new Set(["place-check"]);
 for (const f of ["api", "advise", "visualize", "pano", "admin", "place-check"]) {
   const r = await ask(`${BASE}/${name(f)}?health=1`), d = parse(r.text);
