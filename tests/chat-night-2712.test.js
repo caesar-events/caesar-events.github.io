@@ -3,7 +3,8 @@
 // an Arabic ask for a person, a Russian vent, an English "surprise 40th", and the Russian date line's season form.
 const assert=require('assert'),vm=require('vm');
 const {run,idle,plain}=require('../tools/chat-harness.js');
-async function talk(say){const h=run('?live=1&chat=script',()=>null);h.ctx.S.guests=40;h.ctx.openChat();await idle(h);let k=0;
+// night 28.12: these answers come in the older order (kind, when, place, food, seating), so they run in the older question list; the reading of each answer is the same in the new chat
+async function talk(say){const h=run('?live=1&chat=script',()=>null);h.ctx.S.guests=40;h.ctx.openChat();h.ctx.CH.old=true;h.ctx.CH.qs=vm.runInContext('OLD_QS',h.ctx).slice();await idle(h);let k=0;
  for(let s=0;s<16;s++){const x=h.ctx.CH.qs[h.ctx.CH.a.length];if(!x)break;await h.ctx.answer(k<say.length?say[k++]:x[2]==='wish'?vm.runInContext('NOSKIP',h.ctx):(x[1]||[])[0]||'כן');await idle(h)}
  return {h,ev:plain(h.ctx.S.event||{}),said:h.els.chat.innerHTML}}
 (async()=>{let n=0;

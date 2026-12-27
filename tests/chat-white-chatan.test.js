@@ -9,7 +9,7 @@ async function talk(say) { const h = run('?live=1&chat=script', () => null); h.c
   const W = require('../chat/words.js');
   assert.deepEqual(W.wishParts('ואני רוצה שהכל יהיה בלבן, גם המפות'), ['שהכל יהיה בלבן, גם המפות'], 'one request');
   assert.deepEqual(W.wishParts('פינת ישיבה, גם בר משקאות'), ['פינת ישיבה', 'בר משקאות'], 'two pieces stay two');
-  let l = lines(await talk(['יום הולדת', 'קיץ, בערב', 'בחוץ', 'מזנון', 'כולם יושבים', 'ואני רוצה שהכל יהיה בלבן, גם המפות']));
+  let l = lines(await talk(['יום הולדת', 'קיץ, בערב', 'מזנון', 'ואני רוצה שהכל יהיה בלבן, גם המפות']));
   assert.ok(l.includes('שהכל יהיה בלבן, גם המפות: המפות נכנסו למפרט, ואת שאר הבקשה העברתי לנציג.'), l.join(' | '));
   for (const o of ['שבת חתן', 'שבת כלה בבית של ההורים']) { l = lines(await talk([o])); assert.ok(l.includes('מזל טוב!'), o + ': ' + l.join(' | ')) }
   console.log('chat-white-chatan: ok');

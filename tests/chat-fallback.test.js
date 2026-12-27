@@ -19,7 +19,7 @@ const CASES=[['slow',{$http:{fail:'timeout'}}],['down',{$http:{status:500}}],['d
   for(const [why,fail] of CASES)for(const L of ['he','en','ru','ar'])for(const at of [1,2]){
     const name=`${why} ${JSON.stringify(fail)} ${L} at AI turn ${at}`;
     let turns=0;
-    const h=run('?live=1&chatfn=advise-next',b=>{if(b.chat){turns++;return turns<at?{ok:true,ask:'שאלה של העוזר',options:['שולחנות רגילים','שולחן ארוך אחד']}:fail}return PICK});
+    const h=run('?live=1&chat=ai&chatfn=advise-next',b=>{if(b.chat){turns++;return turns<at?{ok:true,ask:'שאלה של העוזר',options:['שולחנות רגילים','שולחן ארוך אחד']}:fail}return PICK});
     h.ctx.S.guests=40;h.ctx.openChat();await idle(h);
     for(const a of FIXED[L]){await h.ctx.answer(a);await idle(h)}
     if(at===2){assert.equal(h.ctx.CH.qs[h.ctx.CH.a.length][0],'שאלה של העוזר',name+': the AI question');await h.ctx.answer('שולחנות רגילים');await idle(h)}
@@ -48,11 +48,11 @@ const CASES=[['slow',{$http:{fail:'timeout'}}],['down',{$http:{status:500}}],['d
     n++;
   }
   // a chat that fell back is kept across a reload, reason and all
-  {const h=run('?live=1&chatfn=advise-next',b=>b.chat?{$http:{status:429}}:PICK);h.ctx.S.guests=40;h.ctx.openChat();await idle(h);
+  {const h=run('?live=1&chat=ai&chatfn=advise-next',b=>b.chat?{$http:{status:429}}:PICK);h.ctx.S.guests=40;h.ctx.openChat();await idle(h);
    for(const a of FIXED.he){await h.ctx.answer(a);await idle(h)}
    const snap=vm.runInContext('chatSnap()',h.ctx);assert.equal(snap.fell,'cap');assert.equal(snap.ai,false);n++}
   // a good chat says nothing about falling back
-  {const h=run('?live=1&chatfn=advise-next',b=>b.chat?(b.finish||b.turns.some(t=>t.by==='ai')?{done:true,chair:'ch-byron',table:'tb-oak',extras:[],cloth:false,layout:'rows',style:'',wish:'',profile:{},reason:'r'}:{ok:true,ask:'שאלה',options:['א','ב']}):null);
+  {const h=run('?live=1&chat=ai&chatfn=advise-next',b=>b.chat?(b.finish||b.turns.some(t=>t.by==='ai')?{done:true,chair:'ch-byron',table:'tb-oak',extras:[],cloth:false,layout:'rows',style:'',wish:'',profile:{},reason:'r'}:{ok:true,ask:'שאלה',options:['א','ב']}):null);
    h.ctx.S.guests=40;h.ctx.openChat();await idle(h);for(const a of FIXED.he){await h.ctx.answer(a);await idle(h)}
    await h.ctx.answer('א');await idle(h);await h.ctx.answer(vm.runInContext('NOSKIP',h.ctx));await idle(h);
    assert.ok(!('fallback' in plain(h.ctx.S.event)));assert.ok(!lines(h).some(l=>LINE.he.test(l)));n++}
