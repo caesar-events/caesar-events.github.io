@@ -491,6 +491,67 @@ body:has(#onew:not(.top)) #msg{bottom:calc(76px + env(safe-area-inset-bottom,0px
 @media(prefers-reduced-motion:reduce){.ct a,.ct .pr,.olist .qf button{transition:none}}
 </style>
 <style>
+/* Direction 2 for the team's page (design, night 28.12): the same language as the customer app's screens (ui/v2.css):
+   warm paper, near-black ink, hairlines in place of card shadows, plain section labels, the chosen thing in ink.
+   Looks only: no markup, script or wording changes. The dark block after this one still sets its own colours. */
+:root{
+ --c-page:#FBF9F5;--c-paper:#FFFFFF;--c-ink:#161513;--c-mute:#6E6962;--c-line:rgba(22,21,19,.09);--c-line-strong:rgba(22,21,19,.16);
+ --c-gold-soft:#F3ECE1;--c-gold-press:#9C7A52;--c-gold-deep:#7A5B35;--c-on-gold:#1C150D;--c-ok:#2C7A54;--c-warn:#A8432B;--c-sunk:#F2EEE7;
+ --sh-card:0 0 0 1px var(--c-line);--sh-gold:none;--r-lg:18px;--r-md:14px;--ring:0 0 0 3px var(--c-page),0 0 0 5px var(--c-ink);
+ --t-md:16px;--t-lg:18px}
+body{letter-spacing:-.003em}
+h2{font-size:20px;font-weight:750;letter-spacing:-.01em}
+:focus-visible{outline:2px solid var(--c-ink);outline-offset:2px}
+.card{box-shadow:var(--sh-card)}
+/* buttons: rounded, flat; the main act gold, the rest a hairline outline; pills stay for tabs and filters */
+button{border-radius:14px;box-shadow:none}
+button.q{box-shadow:inset 0 0 0 1px var(--c-line-strong)}
+button:hover:not([disabled]):not(.q){background:var(--c-gold-press)}
+input,select{border-radius:12px;border-width:1px}
+input:focus,select:focus{border-color:var(--c-ink);box-shadow:0 0 0 1px var(--c-ink)}
+/* tabs: the chosen one in ink, like the chosen filter */
+.tabs{background:color-mix(in srgb,var(--c-page) 94%,transparent);border-bottom-color:var(--c-line)}
+.tabs button,.tabs button.q{border-radius:999px;box-shadow:inset 0 0 0 1px var(--c-line-strong)}
+.tabs button[aria-pressed=true]{background:var(--c-ink);color:var(--c-paper)}
+/* numbers */
+.kpi{box-shadow:var(--sh-card)}.kpi b{font-weight:750;letter-spacing:-.01em}
+/* a spec: the title larger, the notes as plain labelled lines with a thin gold edge instead of beige boxes */
+.ord header b{font-size:20px;font-weight:750;letter-spacing:-.01em}
+.ord .nt{background:none;border-radius:0;border-inline-start:2px solid var(--c-gold);padding:2px 12px 2px 0;padding-inline:12px 0}
+.ord .nt small,.ord .nt .nq{color:var(--c-gold-deep);font-weight:600}
+.ops .oroom{border-inline-start-width:2px}
+.ord li{border-top-color:var(--c-line)}
+.ord .tr{background:none}
+.ord .tr::before{font-weight:700;letter-spacing:0;color:var(--c-ink)}
+.ord footer{background:none}
+.ct a,.ct .pr{border-radius:14px;box-shadow:inset 0 0 0 1px var(--c-line-strong)}
+.ct a:first-child{box-shadow:none}
+.ct .pr.tm{box-shadow:none}
+.ox{border-radius:14px;background:var(--c-sunk);box-shadow:none}
+.dv-auto{background:var(--c-sunk);color:var(--c-mute);font-weight:600}
+/* the folded parts at the end ("תמונות ישנות באחסון", deleting a customer): quiet rows between hairlines, not extra cards */
+#orders>details.card{background:none;box-shadow:none;border-radius:0;border-top:1px solid var(--c-line);padding-inline:0;margin-bottom:0}
+#orders>details.card:last-child{border-bottom:1px solid var(--c-line)}
+#orders>details.card>summary{min-height:var(--h-touch);display:flex;align-items:center;font-weight:600;color:var(--c-ink)}
+#orders>details.card[open]{padding-bottom:16px}
+#orders>details.card button.sm:not(.danger){background:var(--c-paper);color:var(--c-ink);box-shadow:inset 0 0 0 1px var(--c-line-strong)}
+/* the new-specs line and the empty states */
+#onew{box-shadow:0 0 0 1px var(--c-line),0 18px 40px -18px rgba(22,21,19,.28)}
+.empty{box-shadow:inset 0 0 0 1px var(--c-line)}
+@media(min-width:1100px){
+ #orders>.olist{box-shadow:var(--sh-card)}
+ .olist .qf button{border-radius:999px;box-shadow:inset 0 0 0 1px var(--c-line-strong)}
+ .olist .qf button[aria-pressed=true]{box-shadow:none}
+ .olist li button{border-radius:12px}
+ .olist li button:hover{background:var(--c-sunk)}
+ .olist li button[aria-current=true]{background:var(--c-sunk);box-shadow:inset 0 0 0 1px var(--c-line-strong)}
+ .olist .o1 b{font-weight:750}
+ #orders>details.card{grid-column:2}
+}
+@media screen and (prefers-color-scheme:dark){:root{--c-sunk:#24211E}}
+@media print{#orders>details.card{display:none!important}}
+</style>
+<style>
 /* Dark mode for the rep desk (design 14.12). Same tokens as ui/dark.css, so the desk and the customer app match.
    Screen only: printing a spec stays black on white whatever the phone is set to. Pictures keep their own colours;
    the seating plan stays on its white card on purpose, so its lines read the same as in the PDF. */
