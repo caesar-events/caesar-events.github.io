@@ -90,9 +90,10 @@
       };
       if (!line.room) delete line.room;
       if (!line.reason) line.reason = reasonFor(line, ctx);
-      // ctx.screen(screenId) -> { name, color }: how the event screen shows this product
+      // ctx.screen(screenId) -> { name, color, img }: how the event screen shows this product. img (27.12): the app's own picture of
+      // the cloth in the chosen colour, in place of the catalog photo (a stack of cloths in every colour) on the spec and done screens
       const sc = SAME_AS_SCREEN[l.id] && ctx.screen ? ctx.screen(SAME_AS_SCREEN[l.id]) : null;
-      if (sc) { if (sc.name) line.name = sc.name; if (sc.color) line.color = sc.color; }
+      if (sc) { if (sc.name) line.name = sc.name; if (sc.color) line.color = sc.color; if (sc.img) line.img = sc.img; }
       return line;
     }).filter((l) => l.q > 0 || l.id === 'crew')
       .sort((a, b) => gi(a.group) - gi(b.group) || (gi(a.group) === GROUPS.length ? String(a.group).localeCompare(String(b.group)) : 0) || a.n - b.n)
