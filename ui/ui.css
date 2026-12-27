@@ -790,6 +790,26 @@ div.itm:active{opacity:1;transform:none}
   .hosted .phone:has(>.scr>.backb:not(.backb-keep)) .stepbar,.hosted .phone:has(>.scr>.done) .stepbar{width:min(640px,100% - 64px)}
   .hosted .phone:has(>.scr>.stick) .stepbar{width:min(1056px,100% - 64px)}
 }
+/* ===== The order screen on a computer (night 28.12, spec) =====
+   A phone reads it as one column, as before (the two wrappers take no box). From 1100px on Caesar's site: the picture and
+   the list on the start side, the place, the date and the send bar in a panel beside it that stays in view while the list
+   scrolls. The panel scrolls inside itself only when the window is too short for it. */
+.ckmain,.ckside{display:contents}
+.ckpic{display:none}
+@media (min-width:1100px){
+  .hosted .phone:not(.home) .scr:has(>.ckside):has(>.backb:not(.backb-keep)){--col:1120px;display:grid;grid-template-columns:minmax(0,1.3fr) minmax(360px,1fr);column-gap:48px;align-content:start}
+  .hosted .phone:not(.home) .scr:has(>.ckside)>*{grid-column:1 / -1;min-width:0}
+  .hosted .phone:not(.home) .scr>.ckmain{display:block;grid-column:1}
+  .hosted .phone:not(.home) .scr>.ckside{display:block;grid-column:2;position:sticky;top:8px;align-self:start;max-height:calc(100cqh - 16px);overflow-y:auto;scrollbar-width:thin;
+    background:var(--c-paper);border-radius:var(--r-xl);box-shadow:var(--sh-card);padding:6px 24px 0;margin-top:4px}
+  .hosted .phone:not(.home) .ckside .bar{margin:18px -24px 0;padding:14px 24px 18px;bottom:0;border-radius:0 0 var(--r-xl) var(--r-xl)}
+  .hosted .phone:not(.home) .ckside .bar .swipe{max-width:none}
+  .hosted .phone:not(.home) .ckpic{display:block;position:relative;margin:4px 0 18px}
+  .hosted .phone:not(.home) .ckpic img{display:block;width:100%;max-height:min(46cqh,460px);object-fit:cover;border-radius:var(--r-lg)}
+  .hosted .phone:not(.home) .ckpic figcaption{position:absolute;inset-block-start:12px;inset-inline-start:12px;font-size:var(--t-xs);font-weight:var(--w-bold);
+    color:var(--c-ink);background:rgba(255,255,255,.86);border-radius:var(--r-pill);padding:3px 10px}
+  .hosted .phone:has(>.scr>.ckside):has(>.scr>.backb:not(.backb-keep)) .stepbar{width:min(1120px,100% - 64px)}
+}
 /* design 13.12: a checkout field that failed (the message under it, #cerr) shows it in the error colour, not only the focus ring.
    The message empties as soon as the customer types, so the colour goes with it. */
 .f input:has(+ .err:not(:empty)),.f textarea:has(+ .err:not(:empty)){border-color:var(--c-warn)}
