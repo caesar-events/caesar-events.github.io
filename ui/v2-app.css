@@ -138,3 +138,7 @@ h3.cat:has(+.rail:not(.v2-open)) small,h3.cat:has(+.rail:not(.v2-open)) .rnav{di
 .cartbar b{color:var(--v2-on-gold)}
 @media (hover:hover){.cartbar:hover{background:var(--v2-gold-press)}}
 @media (max-width:639px){.scr:has(>.cartbar)::after{display:none}}
+.rail:not(.v2-open)+.mdlopen{display:none}
+.rail:not(.v2-open)>.it.on .itm{flex:1 1 auto;min-width:0}
+.rail:not(.v2-open)>.it.on .tx{flex:1 1 auto;min-width:0}
+@media (min-width:1024px){.hosted .phone:not(.home) .rail:not(.v2-open){display:block}}
