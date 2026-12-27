@@ -8,7 +8,7 @@ const MARK = 'פריט שמסומן "לאישורכם"';
 const line = (id, origin, extra = {}) => ({ id, qty: 2, group: 'service', name: id, origin, reason: '', ...extra });
 const mk = (lines) => S.fromEngine({ lines }, { guests: 20, picked: lines.filter((l) => l.origin === 'picked').map((l) => l.id) });
 const row = () => '<i></i>';
-const none = S.listHTML(mk([line('tb', 'picked'), line('bin', 'auto')]), row);
+const none = S.listHTML({ ...mk([line('tb', 'picked'), line('bin', 'auto')]), eventType: 'חתונה' }, row); // a matched kind (spec-kind-line covers the unmatched one)
 assert.ok(none.includes('לפי מספר האורחים וסוג האירוע. אפשר לבקש מהנציג להוריד או לשנות כל פריט.') && !none.includes(MARK), 'no marked item: no word on the mark');
 const one = S.listHTML(mk([line('tb', 'picked'), line('bin', 'auto', { optional: true })]), row);
 assert.ok(one.includes(MARK), 'a marked item: the line explains the mark');
