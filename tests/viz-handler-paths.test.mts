@@ -19,7 +19,7 @@ let engine: 'ok' | 'down' | 'blocked' = 'ok';
 (globalThis as any).fetch = async (url: string, init: any = {}) => {
   const u = String(url);
   calls.push({ url: u, body: init.body ? JSON.parse(init.body) : null });
-  if (u.includes('gemini-2.5-flash:generateContent')) // the count model always "sees" too few: a second try would follow if it ran
+  if (/gemini-(2\.5-flash|flash-latest):generateContent/.test(u)) // the count model always "sees" too few: a second try would follow if it ran
     return new Response(JSON.stringify({ candidates: [{ content: { parts: [{ text: '{"chairs_at_each_table":[1]}' }] } }] }), { status: 200 });
   if (u.startsWith('https://generativelanguage.googleapis.com/')) {
     if (engine === 'down') return new Response('overloaded', { status: 503 });
@@ -28,8 +28,8 @@ let engine: 'ok' | 'down' | 'blocked' = 'ok';
   }
   throw new Error('unexpected fetch ' + u);
 };
-const pictureCalls = () => calls.filter((c) => c.url.startsWith('https://generativelanguage.googleapis.com/') && !c.url.includes('gemini-2.5-flash'));
-const countCalls = () => calls.filter((c) => c.url.includes('gemini-2.5-flash'));
+const pictureCalls = () => calls.filter((c) => c.url.startsWith('https://generativelanguage.googleapis.com/') && !/gemini-(2\.5-flash|flash-latest)/.test(c.url));
+const countCalls = () => calls.filter((c) => /gemini-(2\.5-flash|flash-latest)/.test(c.url));
 
 db.serial.visualizations = 0; // a growing number in the real table
 function reset() {
@@ -97,7 +97,7 @@ await t('when the previous picture is gone, a new picture is made from the order
 
 // ---- preview mode ----
 await t('preview: the reply carries no picture, and the full picture is stored before the reply', async () => {
-  const c = await customer(), body = scene(c.ticket, { preview: true, refs: [REF('שולחן', 1), REF('כיסא', 4)] }); // too small for the count check
+  const c = await customer(), body = scene(c.ticket, { preview: true, refs: [REF('שולחן', 1), REF('כיסא', 3)] }); // too small for the count check (fewer than 4 chairs)
   const r = await call(body);
   assert.equal(r.status, 200, JSON.stringify(r.body));
   assert.equal(r.body.stored, true); assert.equal(r.body.id, body.job);
