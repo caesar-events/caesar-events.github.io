@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -40 400 520" preserveAspectRatio="xMidYMid slice">
+<!-- design 27.12: an empty garden drawn in gold lines (pergola with string lights, two palms, a hedge, the paving in perspective).
+     No furniture and no example picture: the customer's own place fills it. It draws itself once; still when motion is reduced. -->
+<style>
+path,line{fill:none;stroke:#B18E66;stroke-width:1.4;stroke-linecap:round;stroke-linejoin:round;vector-effect:non-scaling-stroke}
+.s{opacity:.45}.l{stroke-width:2.6}
+.d{stroke-dasharray:1;stroke-dashoffset:1;animation:d 2.4s cubic-bezier(.2,.7,.2,1) forwards}
+.b{animation-delay:.5s}.c{animation-delay:1s}.e{animation-delay:1.4s}
+@keyframes d{to{stroke-dashoffset:0}}
+@media (prefers-reduced-motion:reduce){.d{animation:none;stroke-dashoffset:0}}
+@media (prefers-color-scheme:dark){path,line{stroke:#C9A67A}}
+</style>
+<line class="s d" pathLength="1" x1="0" y1="250" x2="400" y2="250"/>
+<path class="d" pathLength="1" d="M70 250V172M70 172H262M262 172V250M118 172V250M166 172V250M214 172V250M60 166H272M60 166l10 6M272 166l-10 6"/>
+<path class="d e" pathLength="1" d="M70 172l-14 10V250M262 172l14 10V250M56 182H276"/>
+<path class="d c l" pathLength="1" d="M76 182q47 22 94 0q46 22 92 0M84 184v0M100 189v0M116 192v0M132 193v0M148 191v0M162 186v0M178 186v0M194 191v0M210 193v0M226 192v0M242 188v0M256 183v0"/>
+<path class="d b" pathLength="1" d="M318 250V150c0-14 2-30 6-44M324 106c-14-6-32-4-44 6M324 106c-4-14-14-24-28-28M324 106c12-12 28-16 44-12M324 106c16-2 32 6 40 18M324 106c2-16 12-28 26-32"/>
+<path class="s d b" pathLength="1" d="M366 250V196c0-8 1-16 4-24M370 172c-9-4-20-2-28 4M370 172c-2-9-9-15-18-17M370 172c8-7 18-9 28-6M370 172c10 0 19 5 24 12"/>
+<path class="s d c" pathLength="1" d="M200 250L-60 500M200 250L60 500M200 250L200 500M200 250L340 500M200 250L460 500M150 300H250M108 350H292M56 410H344M0 470H400"/>
+<path class="s d c" pathLength="1" d="M0 222c10-10 22-12 30-4c8-10 22-12 30-2c8-8 20-8 28 2c6-6 14-6 20 0"/>
+<path class="s d e" pathLength="1" d="M0 236c40-8 70-10 100-2s60 6 96-4"/>
+</svg>
