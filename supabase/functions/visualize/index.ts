@@ -53,7 +53,7 @@ type Input = { place: Pic; refs: Ref[]; items: string; style: string; note: stri
 // worked out (viz/guide-layout.js, viz/guide-draw.js); the model only finishes that mock-up. Counts are what the phone placed.
 type Guide = { pic: Pic; tables: number; chairs: number; round: boolean };
 type Output = { image: string; mime: string; model?: string };
-type Seen = { tables: number; chairs: number; same?: boolean | "unsure"; bad?: string; at?: number[] }; // at: chairs at each table, nearest first // bad: the quality check's worst problem (glitches or arrangement), "" when none // same: false when the picture clearly shows another, bigger or rebuilt place than the photo; "unsure" when the check could not tell
+type Seen = { tables: number; chairs: number; same?: boolean | "unsure"; bad?: string; at?: number[]; hidden?: number }; // at: chairs at each clearly counted table, nearest first (side by side where given); hidden: tables seen but not countable // bad: the quality check's worst problem (glitches or arrangement), "" when none // same: false when the picture clearly shows another, bigger or rebuilt place than the photo; "unsure" when the check could not tell
 interface VisualizationProvider {
   name: string;
   run(i: Input): Promise<Output>;
@@ -172,7 +172,7 @@ const forbidden = (big: boolean) => [
 // The largest order whose tables and chairs the seat check counts (viz round 4, 26.12). Quantities reach the model up to 2000 now; a
 // bigger event still gets the place check, but a count that comes back low is not trusted and pays for no second try.
 export const SEAT_COUNT_MAX = { tables: 25, chairs: 200 };
-export const SEAT_ASK = "This is a picture of a place set up for an event. List the DINING TABLES that you can actually see, one entry per table, going from the table nearest the camera to the farthest: a dining table is a table top at which guests sit to eat (if several tables are pushed together into one long table, give one entry for each table top; high bar tables, coffee tables, bars and counters are not dining tables). For each dining table give the number of dining chairs standing at it, including chairs partly hidden behind the table or behind other chairs. Bar stools, sofas, armchairs and loungers are not dining chairs. At the two or three tables nearest the camera, count the chairs one by one, backrest by backrest, on every side. Be careful and literal: list only tables that are really visible, never guess extra ones. Answer with JSON only: {\"chairs_at_each_table\": [<whole number>, ...]}";
+export const SEAT_ASK = "This is a picture of a place set up for an event. List the DINING TABLES that you can actually see, one entry per table, going from the table nearest the camera to the farthest: a dining table is a table top at which guests sit to eat (if several tables are pushed together into one long table, give one entry for each table top; high bar tables, coffee tables, bars and counters are not dining tables). For each dining table give the number of dining chairs standing at it, including chairs partly hidden behind the table or behind other chairs. Bar stools, sofas, armchairs and loungers are not dining chairs. Be careful and literal: list only tables that are really visible, never guess extra ones. Then, for each of the four tables nearest the camera whose chairs you can see clearly, count again side by side, chair by chair, looking at every backrest and every seat: \"near_side\" (the side facing the camera), \"far_side\", \"left_end\" and \"right_end\". Give \"hidden_tables\": how many dining tables you can see but whose chairs you cannot count because something hides them. Answer with JSON only: {\"chairs_at_each_table\": [<whole number>, ...], \"tables_detail\": [{\"near_side\": <n>, \"far_side\": <n>, \"left_end\": <n>, \"right_end\": <n>}, ...], \"hidden_tables\": <n>}";
 // viz 25.12 (recheck): with the photo beside the picture, the count took in the venue's own long tables under the pergola as well
 // (26 counted, 12 drawn), so only the tables new in the picture are counted: the order is about those.
 export const SEAT_NEW = " Count only the dining tables that are NEW in the SECOND image: a table that already stands at the same spot in the FIRST photo belongs to the venue, so leave it out, with its chairs.";
@@ -376,8 +376,12 @@ function gemini(key: string): VisualizationProvider {
         if (!Array.isArray(arr) || arr.length > 60) { console.error("seat check odd answer", cleanErr(txt.slice(0, 120))); return null; }
         const nums = arr.map((x: unknown) => Math.round(Number(x))).filter((x: number) => Number.isFinite(x) && x >= 0 && x <= 60);
         const ans = JSON.parse(txt), same = place ? samePlace(ans) : undefined;
+        // side-by-side counts of the nearest clear tables (night 28.12: one number per table read 8 where 6 stood)
+        const n0 = (v: unknown) => { const x = Math.round(Number(v)); return Number.isFinite(x) && x >= 0 && x <= 20 ? x : 0; };
+        const detail = Array.isArray(ans?.tables_detail) ? ans.tables_detail.slice(0, 4).filter((d: unknown) => d && typeof d === "object").map((d: Record<string, unknown>) => n0(d.near_side) + n0(d.far_side) + n0(d.left_end) + n0(d.right_end)).filter((x: number) => x > 0) : [];
+        const hidden = Math.max(0, Math.min(60, Math.round(Number(ans?.hidden_tables)) || 0));
         const bad = place && (ans?.glitches === "bad" || ans?.arrangement === "bad") ? (String(ans?.why || "").slice(0, 160) || (ans?.glitches === "bad" ? "a piece of furniture is broken or melted" : "the furniture is badly arranged")) : "";
-        const seen: Seen = { tables: nums.length, chairs: nums.reduce((a: number, x: number) => a + x, 0), at: nums.slice(0, 8), ...(same === undefined ? {} : { same }), ...(place ? { bad } : {}) };
+        const seen: Seen = { tables: nums.length, chairs: nums.reduce((a: number, x: number) => a + x, 0), at: detail.length ? detail : nums.slice(0, 8), ...(hidden ? { hidden } : {}), ...(same === undefined ? {} : { same }), ...(place ? { bad } : {}) };
         console.log("seat check tables", seen.tables, "chairs", seen.chairs, JSON.stringify(nums), "same place", seen.same, "quality", seen.bad ? "bad: " + seen.bad : "ok", "ms", Date.now() - t0);
         return seen;
       } catch (e) { console.error("seat check failed", cleanErr(e)); return null; }
@@ -657,8 +661,9 @@ Deno.serve(withCors(async (req: Request) => {
       const weak = !!seen && !!seen.bad; // the quality gate: glitches or a bad arrangement
       // the nearest tables, counted against the order's chairs per table (night 28.12): a total over a whole picture can look right
       // while every table has too few (6 drawn at tables ordered with 10); the two or three nearest tables are the ones counted best
-      const per = Math.floor(chairs / Math.max(1, tables)), near = (seen?.at || []).slice(0, 1);
-      const fewNear = !!seen && !joined && tables >= 2 && per >= 4 && near.length === 1 && near[0] < per * 0.75; // the nearest table, counted best; a chair or two less is no redraw
+      const per = Math.floor(chairs / Math.max(1, tables)), near = (seen?.at || []).slice(0, Math.min(4, tables));
+      const mid = near.length ? near.slice().sort((a, b) => a - b)[Math.floor((near.length - 1) / 2)] : 0; // the middle count of the clearly counted tables
+      const fewNear = !!seen && !joined && tables >= 2 && per >= 4 && near.length >= 1 && mid < per * 0.75; // every clearly counted table, side by side; a chair or two less is no redraw
       // viz 25.12: a picture of another, bigger place than the photo is the worst answer, worse than too few tables. It gets one
       // more try that keeps the real place, and if that also changes the place no picture is shown: the phone asks for another photo.
       const moved = !!seen && seen.same === false, unsure = !!seen && seen.same === "unsure";
@@ -668,7 +673,7 @@ Deno.serve(withCors(async (req: Request) => {
         else if (fewTables || fewChairs || fewNear || (offSmall && (seen.tables < tables || seen.chairs < chairs - slack))) input.fix += " Add them only on real free floor of the very same place: never enlarge, widen or rebuild the place to fit more, and if the real floor is full, fewer is correct.";
         else if (offSmall) input.fix = `a first attempt at this very picture showed about ${seen.tables} dining tables and ${seen.chairs} chairs, but the order is exactly ${tables} dining table${tables > 1 ? "s" : ""} and ${chairs} chairs. Draw exactly ${tables} and exactly ${chairs}, no extra table and no extra chair anywhere in the picture, each chair at its table as the order says.`;
         else input.fix = `a first attempt at this very picture was not good enough to show the customer: ${(seen.bad || "").replace(/[.\s]+$/, "")}. Draw it again with every piece whole and real, standing on the floor, tables apart with walking space between them and every chair at its table, facing it.`;
-        if (fewNear && !(moved || unsure)) input.fix += ` The nearest table had only ${near[0]} chairs: every table needs its ${per} chairs.`;
+        if (fewNear && !(moved || unsure)) input.fix += ` The tables had only about ${mid} chairs each: every table needs its ${per} chairs, ${per >= 10 ? Math.ceil((per - 2) / 2) + " on each long side and 1 at each end" : "all around it"}.`;
         if (weak && (fewTables || fewChairs || offSmall || fewNear) && !(moved || unsure)) input.fix += ` Also avoid this: ${(seen.bad || "").replace(/[.\s]+$/, "")}.`;
         // the second try needs a slot of its own; without one the first picture is kept
         const slot2 = await claim("styled");
@@ -679,7 +684,9 @@ Deno.serve(withCors(async (req: Request) => {
           await settle(slot2.id, "styled", 0, true);
           seen2 = await provider.seats(second, input.place);
           // small orders: nearest to the order both ways; others: as many as ordered, never more. A quality problem costs as much as most of a table.
-          const score = (s: Seen) => (small ? -(Math.abs(s.tables - tables) * 100 + Math.abs(s.chairs - chairs)) : (joined ? 0 : Math.min(s.tables, tables) * 100) + Math.min(s.chairs, chairs)) - (s.bad ? 60 : 0);
+          // big orders: chairs from the middle side-by-side count times the tables, when given (a total over the picture reads high)
+          const est = (s: Seen) => { const a = (s.at || []).slice(0, 4).sort((x, y) => x - y); return a.length ? a[Math.floor((a.length - 1) / 2)] * Math.min(s.tables, tables) : s.chairs; };
+          const score = (s: Seen) => (small ? -(Math.abs(s.tables - tables) * 100 + Math.abs(s.chairs - chairs)) : (joined ? 0 : Math.min(s.tables, tables) * 100) + Math.min(est(s), chairs)) - (s.bad ? 60 : 0);
           const better = !!seen2 && seen2.same !== false && (moved || (unsure && seen2.same === true) || (score(seen2) > score(seen) && seen2.chairs <= chairs * 1.5)); // after another place, any picture not clearly another one; after "unsure", one that clearly keeps the place
           console.log("seat check result", "ordered", tables, chairs, "first", JSON.stringify(seen), "second", JSON.stringify(seen2), "kept", better ? "second" : "first");
           if (better) { out = second; kept2 = true; }
