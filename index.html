@@ -770,7 +770,7 @@ function reJoin(back){dropTicket();S.back=back;toast('רגע, צריך לאמת 
 // backb-keep: the photo and sign-up screens keep their narrow column on Caesar's site (the spec screen's backb widens it).
 function backBtn(he,on){const T=typeof tu==='function'?tu:x=>x;return `<button class="backb backb-keep" aria-label="${esc(T(he))}" onclick="${on}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>`}
 const joinBackName=b=>b==='checkout'?'חזרה למפרט':b==='result'?'חזרה לאירוע':b==='event'&&typeof CH==='object'&&CH.a.length?'חזרה לשאלות':b==='chat'||b==='analyze'||b==='event'||b==='guests'?'חזרה למספר האורחים':'חזרה לבחירת תמונה';
-function joinBack(){const b=S.back,ch=b==='event'&&typeof CH==='object'&&CH.a.length;S.back=null;S.verify=null;go(b==='chat'||b==='analyze'||b==='event'?'guests':b&&V[b]?b:'photo');if(ch)openChat()} // back from the sign-up after the questions: the summary again, every answer as it was
+function joinBack(){const b=S.back,ch=b==='event'&&typeof CH==='object'&&CH.a.length,sk=QS_PAGE&&b==='analyze'&&!S.advised;S.back=null;S.verify=null;if(sk)QS_SKIP=true;go(b==='chat'||b==='analyze'||b==='event'?'guests':b&&V[b]?b:'photo');if(ch)openChat();else if(sk)openSkip()} // back from the sign-up after the questions: the summary again, every answer as it was; after "רשימה כללית": the guests count again, not a fresh chat
 // The code screen: a new code, or a fix of the address, without losing anything. Both go back to the same form.
 function fixMail(){S.verify=null;keep();const e=$('em');if(e){e.focus({preventScroll:true});e.select&&e.select()}}
 function resendCode(){if(S.busy)return;S.verify=null;keep();join()}
