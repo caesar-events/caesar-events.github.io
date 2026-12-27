@@ -852,6 +852,11 @@ await t('two steps (VIZ_STEPS=two): dining first, counted and redrawn when off, 
   r = await call(scene(c.ticket, { refs: [REF('שולחן', 3, { desc: 'oval; every table with a white tablecloth' }), REF('כיסא', 21), REF('ספה', 1), REF('מאוורר', 4)] })); await settled();
   assert.equal(pictureCalls().length, 3, 'a runner for a cloth is drawn again');
   assert.match(texts(1), /FULL tablecloth covers the whole top/); assert.match(texts(1), /bare wood or a runner/);
+  // both step-1 pictures show another place: nothing is shown, the phone asks for another photo (place check, 27.12 night)
+  reset({ VIZ_STEPS: 'two' }); c = await customer();
+  seenNext = [{ tables: 3, chairs: 21, same: false, lm: ['no', 'no', 'yes', 'yes'] }, { tables: 3, chairs: 21, same: false, lm: ['no', 'no', 'yes', 'yes'] }];
+  r = await call(body(c.ticket)); await settled();
+  assert.equal(r.status, 422); assert.equal(r.body.error, 'place'); assert.equal(pictureCalls().length, 2, 'no step 2 on another place');
   // on by default; "one" switches it off (VIZ_STEPS live, VIZ_STEPS_NEXT on the test copy)
   reset({ VIZ_STEPS: '', VIZ_STEPS_NEXT: '' }); c = await customer(); seenNext = [{ tables: 3, chairs: 21, same: true, lm: ['yes', 'yes', 'yes', 'yes'] }];
   await call(body(c.ticket)); await settled(); assert.equal(pictureCalls().length, 2, 'two steps by default');

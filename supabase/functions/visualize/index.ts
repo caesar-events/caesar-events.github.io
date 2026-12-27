@@ -44,6 +44,7 @@ import { isPicture, pictureSize } from "./picture.ts";
 import { checkFloor, floorOn, type FloorPlan, tooSmall } from "./floor.ts";
 import { EMPTIED, keepSmaller, PIC_CACHE, PICTURE } from "./smaller.ts";
 import { withCors } from "./cors.ts";
+import { placeCheck, type PlaceVerdict } from "./placecheck.ts";
 import { firstWho, ticketKeys } from "./ticketkeys.ts";
 
 type Pic = { mime: string; data: string };
@@ -160,6 +161,8 @@ const forbidden = (big: boolean) => [
 // The seat check's question; place-check runs in caesar/model-compare-kit reuse it with SAME_ASK and samePlace() to calibrate the check.
 // The largest order whose tables and chairs the seat check counts (viz round 4, 26.12). Quantities reach the model up to 2000 now; a
 // bigger event still gets the place check, but a count that comes back low is not trusted and pays for no second try.
+// the place check in code (placecheck.ts): on unless PLACE_CODE (PLACE_CODE_NEXT on the test copy) is "off"
+let placeCodeOn = () => true;
 export const SEAT_COUNT_MAX = { tables: 25, chairs: 200 };
 // a product's real size as the phone writes it ("2.4 × 1.2 m, 75 cm high"): digits, units and a few marks, 60 characters at most
 export const sizeText = (v: unknown) => (typeof v === "string" ? v.replace(/[^0-9a-z.,× ]/gi, " ").replace(/\s{2,}/g, " ").trim().slice(0, 60) : "");
@@ -377,6 +380,8 @@ function gemini(key: string): VisualizationProvider {
         const t0 = Date.now();
         const ctl = new AbortController();
         const timer = setTimeout(() => ctl.abort(), 14000);
+        // the place check in code runs beside the model and overrules its "same" (viz 27.12 night: the model passed a garden with a new building)
+        const pc: Promise<PlaceVerdict | null> = place && placeCodeOn() ? placeCheck(p.image, place.data) : Promise.resolve(null);
         const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent`, {
           method: "POST", signal: ctl.signal,
           headers: { "x-goog-api-key": key, "Content-Type": "application/json" },
@@ -393,7 +398,7 @@ function gemini(key: string): VisualizationProvider {
           }),
         });
         clearTimeout(timer);
-        if (!r.ok) { console.error("seat check http", r.status); return null; }
+        if (!r.ok) { console.error("seat check http", r.status); const v = await pc; return v && !v.same ? { tables: 0, chairs: 0, same: false } : null; }
         const d = await r.json();
         const txt = (d?.candidates?.[0]?.content?.parts || []).map((x: Record<string, unknown>) => x.text || "").join("");
         const arr = JSON.parse(txt)?.chairs_at_each_table;
@@ -404,6 +409,8 @@ function gemini(key: string): VisualizationProvider {
         const cl = cloth ? String(JSON.parse(txt)?.cloth || "") : "";
         const seen: Seen = { tables: nums.length, chairs: nums.reduce((a: number, x: number) => a + x, 0), ...(same === undefined ? {} : { same }), ...(big ? { big } : {}), ...(cl === "full" || cl === "partial" || cl === "none" ? { cloth: cl as Seen["cloth"] } : {}) };
         console.log("seat check tables", seen.tables, "chairs", seen.chairs, JSON.stringify(nums), "same place", seen.same, "too big", seen.big || "-", "ms", Date.now() - t0);
+        const v = await pc;
+        if (v) { console.log("place check", v.same ? "same" : "OTHER", "strict", v.strict.toFixed(3), "wide", v.wide?.toFixed(3) ?? "-"); if (!v.same) seen.same = false; }
         return seen;
       } catch (e) { console.error("seat check failed", cleanErr(e)); return null; }
     },
@@ -439,6 +446,7 @@ Deno.serve(withCors(async (req: Request) => {
   // daily totals, and live pictures never block a test. Its switches have their own names (_NEXT): live reads only the plain ones.
   const NEXT = /-next(\/|$)/.test(new URL(req.url).pathname);
   const seatCheckOn = () => Deno.env.get(NEXT ? "SEAT_CHECK_NEXT" : "SEAT_CHECK") !== "off";
+  placeCodeOn = () => Deno.env.get(NEXT ? "PLACE_CODE_NEXT" : "PLACE_CODE") !== "off"; // live and the test copy are separate deployments, so one setting per request is safe
   if (isHealth(req)) return await health(req, createClient(Deno.env.get("SUPABASE_URL")!, SERVICE, { auth: { persistSession: false } }), { model: pick().name !== "mock" }, ["model"], cors); // docs/monitoring.md
   if (req.method === "GET") return json({ preview: "1024 q80", stored: "1600 q82", provider: pick().name, signup_required: true, clears_old_furniture: "separate step", forbidden_list: 9, floor_check: floorOn(undefined, NEXT), raised_camera_from: BIG_FROM, updates_previous_picture: true, same_job_not_remade: true, seat_check: seatCheckOn() ? "per-table list, too-few only" : false, photo_urls: [...PHOTO_HOSTS], full_list: true, slot_claimed_first: true, own_folders: true, verified_only: true, per_person_per_day: perPersonPerDay(req), tickets: "v2+old", reception_layout: true });
   if (req.method !== "POST") return json({ error: "method" }, 405);
@@ -635,6 +643,7 @@ Deno.serve(withCors(async (req: Request) => {
       const t1 = refs[0].qty, c1 = refs[1].qty;
       const step1: Input = { ...input, refs: refs.slice(0, 2), items: `${STEP1} ${input.items}` };
       try { out = await provider.run(step1); } catch (e) { await release(slotS2.id); throw e; }
+      let slotRid: number | null = null; // the step-1 redraw's slot, given back when no picture keeps the place
       const cloth1 = /tablecloth/i.test(refs[0].desc || ""); // the phone writes "every table with a white tablecloth" on the dining tables
       let s1 = await provider.seats(out, input.place, cloth1);
       // the fast check counts tables well but chairs only roughly (19 by eye came back as 18 to 32 on 27.12), so only a wrong number of tables or
@@ -647,6 +656,7 @@ Deno.serve(withCors(async (req: Request) => {
       if (slow1 && off1(s1)) console.log("step 1: off but slow, no redraw", Date.now() - t, "ms");
       if (off1(s1) && !slow1) {
         const slotR = await claim("styled");
+        if (!(slotR instanceof Response)) slotRid = slotR.id;
         if (!(slotR instanceof Response)) try {
           const again = await provider.run({ ...step1, fix: `a first attempt at this very step drew ${s1 ? `${s1.tables} dining tables and ${s1.chairs} chairs` : "a picture that could not be counted"}, although exactly ${t1} tables and ${c1} chairs were ordered. Draw exactly ${t1} tables and exactly ${c1} chairs, nothing else.${cloth1 && s1?.cloth && s1.cloth !== "full" ? " Its tables also showed bare wood or a runner: every dining table wears a full tablecloth over its whole top that hangs down on every side." : ""}` });
           made++; await settle(slotR.id, "styled", 0, true);
@@ -656,6 +666,16 @@ Deno.serve(withCors(async (req: Request) => {
           if (s1b && s1b.same !== false && gap(s1b) < gap(s1)) { out = again; s1 = s1b; }
         } catch (e) { console.error("step 1 again failed", cleanErr(e)); await (unpaid(e) ? giveBack(slotR.id, "styled", 0) : settle(slotR.id, "styled", 0, false)); }
       }
+      if (s1 && s1.same === false) {
+        // neither step-1 picture keeps the customer's place (the place check in code, 27.12 night): nothing is shown or stored and the
+        // customer's pictures are given back, as in one step; the phone asks for another photo
+        await release(slotS2.id);
+        const backR = slotRid === null ? true : !!(await giveBack(slotRid, "styled", 0));
+        const back = (await giveBack(slot.id, "styled", Date.now() - t)) && backR;
+        console.log("visualize: step 1 changed the place", "tries", made, "given back", back);
+        return json({ error: "place", tries: made, back }, 422);
+      }
+      const step1Out = out;
       // step 2 uses the slot claimed before step 1. Too late, or failed: the customer gets step 1's picture (the best one so far), marked partial.
       stepsChecked = true;
       if (Date.now() - t > STEP2_START_BY_MS) { await release(slotS2.id); partial = true; console.log("step 2: too late, step 1 kept", Date.now() - t, "ms"); }
@@ -663,6 +683,9 @@ Deno.serve(withCors(async (req: Request) => {
         // step 2 keeps the dining photos: the update rules remove a piece whose photo is not in the order (round 2 of 27.12 tried without them)
         out = await provider.run({ ...input, prev: { data: out.image, mime: out.mime }, items: `${STEP2} ${input.items}` });
         made++; await settle(slotS2.id, "styled", 0, true);
+        // step 2 must keep the place too (round 2 of 27.12 zoomed in); if it doesn't, step 1's picture is shown, marked partial
+        const pv = input.place && placeCodeOn() ? await placeCheck(out.image, input.place.data) : null;
+        if (pv && !pv.same) { console.log("step 2 changed the place, step 1 kept", pv.strict.toFixed(3), pv.wide?.toFixed(3) ?? "-"); out = step1Out; partial = true; }
       } catch (e) {
         console.error("step 2 failed, step 1 kept", cleanErr(e)); await (unpaid(e) ? giveBack(slotS2.id, "styled", 0) : settle(slotS2.id, "styled", 0, false));
         if (outOfCredit(e)) throw e;
