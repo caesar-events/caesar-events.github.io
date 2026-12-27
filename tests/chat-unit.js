@@ -226,8 +226,8 @@ for(const [t,w] of [['מסיבת רווקה לאחותי','bachelorette'],['מס
   assert.ok(!html.includes('ראיתי בתמונה שהאירוע בחוץ.'),'the chat does not say the opposite of the customer');const q=f.ctx.CH.qs[f.ctx.CH.a.length];
   assert.equal(q[2],'place','a clash asks the place');assert.ok(q[0].includes('מקום פתוח')&&q[0].includes('בפנים'),'naming both: '+q[0]);await f.ctx.answer('בפנים');await idle(f);
   assert.equal(vm.runInContext("ansOf('place')",f.ctx),'בפנים');assert.notEqual(f.ctx.CH.qs[f.ctx.CH.a.length][2],'place','asked once');}
- {const f=run('?live=1&chat=script',()=>null);f.ctx.S.guests=50;f.ctx.S.photo=null;f.ctx.S.sample=true;f.ctx.openChat();await idle(f); // a garden wedding on the sample place: no clash, the sample line stays
-  await f.ctx.answer('חתונה קטנה בגינה, בערב');await idle(f);await f.ctx.answer('חורף, בערב');await idle(f);assert.ok(f.els.view().includes('המקום לדוגמה נמצא בחוץ, מול הים.'))}
+ {const f=run('?live=1&chat=script',()=>null);f.ctx.S.guests=50;f.ctx.S.photo=null;f.ctx.S.sample=true;f.ctx.openChat();await idle(f); // a garden wedding on the sample place: no clash, and the customer's own place is said back, not the sample's sea (spec cross-check 27.12)
+  await f.ctx.answer('חתונה קטנה בגינה, בערב');await idle(f);await f.ctx.answer('חורף, בערב');await idle(f);assert.ok(f.els.view().includes('הבנתי שהאירוע בחוץ.')&&!f.els.view().includes('מול הים'))}
  {const f=run('?live=1&chat=script',()=>null);f.ctx.S.guests=50;f.ctx.S.photo=null;f.ctx.S.sample=true;f.ctx.openChat();await idle(f); // UX round 18: indoor words on the sample place, no photo was sent, so the question names the sample place
   await f.ctx.answer('חינה לבת שלי באולם קטן, בערב, יהיה מזנון');await idle(f);await f.ctx.answer('חורף, בערב');await idle(f);const q=f.ctx.CH.qs[f.ctx.CH.a.length];
   assert.equal(q[2],'place','a clash asks the place');assert.ok(q[0].startsWith('המקום לדוגמה נמצא בחוץ')&&!q[0].includes('בתמונה'),'no photo word: '+q[0]);}
