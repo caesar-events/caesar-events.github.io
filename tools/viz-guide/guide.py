@@ -6,7 +6,7 @@ REPO = "/home/claude/caesar-events.github.io"
 P = REPO + "/assets/products/"
 # real sizes in metres: (width across the picture, depth, height); widths from engine/floor-sizes.json where known
 SIZE = {"tb-oval": (2.4, 1.2, 0.76), "tb-round": (1.6, 1.6, 0.76), "chair": (0.43, 0.43, 0.95),
-        "bar": (1.8, 0.6, 1.1), "buffet": (2.0, 0.7, 0.95), "sofa": (2.4, 0.9, 0.75), "arm": (0.8, 0.8, 0.75), "coffee": (1.0, 0.6, 0.42)}
+        "bar": (1.8, 0.6, 1.1), "buffet": (2.0, 0.7, 0.95), "sofa": (2.4, 0.9, 0.75), "arm": (0.8, 0.8, 0.75), "coffee": (0.5, 0.5, 0.5)}
 CUT = {"tb-oval": "f-oval-c-sun", "tb-round": "f-round-c-sun", "chair-f": "f-nap-f-sun", "chair-b": "f-nap-b-sun", "chair-q": "f-nap-q-sun",
        "bar": "f-bar-sun", "buffet": "f-counter-sun", "sofa": "f-sofa-sun", "arm": "f-arm-sun", "coffee": "f-coffee-sun"}
 COL = {"tb-oval": (230, 60, 60), "tb-round": (230, 60, 60), "chair": (60, 110, 230), "bar": (240, 170, 30), "buffet": (40, 170, 90),
@@ -14,8 +14,8 @@ COL = {"tb-oval": (230, 60, 60), "tb-round": (230, 60, 60), "chair": (60, 110, 2
 CASES = {
   # floor: the floor's outline in the photo (pixels), marked by hand here; the app would need the customer's taps or a check for it
   "S1": {"photo": "/mnt/project-files/caesar/real-place-check/sample-empty/venue-empty.jpg", "horizon": 640, "floor": [(0, 712), (560, 716), (896, 806), (896, 1200), (0, 1200)],
-         "tables": 3, "table": "tb-oval", "chairs": 21, "extras": ["bar", "bar", "buffet", "sofa", "arm", "arm", "coffee"]},
-  "S3": {"photo": "/mnt/project-files/caesar/chat-test/lawn.jpg", "floor": [(170, 862), (1400, 862), (1400, 1400), (0, 1400), (0, 1110), (440, 1080), (440, 900)],
+         "lounge_floor": [(0, 712), (896, 712), (896, 1200), (0, 1200)], "tables": 3, "table": "tb-oval", "chairs": 21, "extras": ["bar", "bar", "buffet", "sofa", "arm", "arm", "coffee"]},
+  "S3": {"photo": "/mnt/project-files/caesar/chat-test/lawn.jpg", "horizon": 748, "floor": [(170, 862), (1400, 862), (1400, 1400), (0, 1400), (0, 1110), (440, 1080), (440, 900)],
          "tables": 3, "table": "tb-oval", "chairs": 20, "extras": ["bar", "buffet"]},
   "S5": {"photo": "/mnt/project-files/caesar/real-place-check/sample-empty/venue-empty.jpg", "horizon": 640, "floor": [(0, 712), (560, 716), (896, 806), (896, 1200), (0, 1200)],
          "tables": 12, "table": "tb-round", "chairs": 120, "extras": ["bar", "bar", "buffet", "buffet", "buffet"]},
@@ -36,54 +36,99 @@ def inside(pt, poly):
     return c
 def fits(cam, poly, X, Z, w, d):
     return all(Zc > 0.5 and inside(cam.to_img(Xc, Zc), poly) for Xc in (X - w / 2, X + w / 2) for Zc in (Z - d / 2, Z + d / 2))
+TUCK = 0.22  # a chair's centre from the table's edge: tucked in, as set for dinner
 def chairs_for(kind, n, X, Z):
     w, d, _ = SIZE[kind]; out = []
+    # view: f = faces the camera (chair behind the table), b = its back to the camera, q = a side view that faces left (mirrored when it must face right)
     if kind == "tb-round":
-        r = w / 2 + 0.3
+        r = w / 2 + TUCK
         for i in range(n):
-            a = 2 * math.pi * i / n; out.append((X + r * math.sin(a), Z - r * math.cos(a), "f" if math.cos(a) < -0.3 else "b" if math.cos(a) > 0.3 else "q"))
+            a = 2 * math.pi * i / n + math.pi / n; dx, dz = r * math.sin(a), -r * math.cos(a)
+            view = "b" if dz < -0.45 * r else "f" if dz > 0.45 * r else "q"
+            out.append((X + dx, Z + dz, view, view == "q" and dx < 0))
         return out
     ends = 2 if n >= 6 else 0; side = n - ends; far = (side + 1) // 2; near = side - far
-    for k, (cnt, dz, view) in enumerate(((far, d / 2 + 0.3, "f"), (near, -d / 2 - 0.3, "b"))):
-        for i in range(cnt): out.append((X - w / 2 + w * (i + 0.5) / cnt, Z + dz, view))
-    if ends: out += [(X - w / 2 - 0.35, Z, "q"), (X + w / 2 + 0.35, Z, "q")]
+    for cnt, dz, view in ((far, d / 2 + TUCK, "f"), (near, -d / 2 - TUCK, "b")):
+        for i in range(cnt): out.append((X - w * 0.38 + w * 0.76 * (i + 0.5) / cnt, Z + dz, view, False))
+    if ends: out += [(X - w / 2 - TUCK + 0.05, Z, "q", True), (X + w / 2 + TUCK - 0.05, Z, "q", False)]
+    return out
+def bbox(cam, X, Z, w, d, h):
+    pts = [cam.to_img(X + sx * w / 2, Z + sz * d / 2, sy * h) for sx in (-1, 1) for sz in (-1, 1) for sy in (0, 1)]
+    xs = [p[0] for p in pts]; ys = [p[1] for p in pts]; return (min(xs), min(ys), max(xs), max(ys))
+def hidden(b, others):
+    # the share of b hidden by boxes nearer the camera (rough: the largest single overlap)
+    area = max(1e-6, (b[2] - b[0]) * (b[3] - b[1])); worst = 0
+    for o in others:
+        ix = max(0, min(b[2], o[2]) - max(b[0], o[0])); iy = max(0, min(b[3], o[3]) - max(b[1], o[1])); worst = max(worst, ix * iy / area)
+    return worst
+def spread(cam, poly, n, w, d, h, taken, zmin, zmax, step=0.25, walk=0.9):
+    """Up to n spots for a block w x d (metres, its chairs and a walkway included): near first, each clearly separate in the picture."""
+    out = []
+    cands = [(x / 4, z / 4) for z in range(int(zmin * 4), int(zmax * 4)) for x in range(-160, 161)]
+    cands = [(X, Z) for X, Z in cands if fits(cam, poly, X, Z, w - walk, d - walk)]  # the piece itself on the visible floor; its walkway may run out of the frame
+    for _ in range(n):
+        best = None
+        for X, Z in cands:
+            if any(abs(X - a) < (w + aw) / 2 and abs(Z - b) < (d + ad) / 2 for a, b, aw, ad, _ in taken): continue
+            bb = bbox(cam, X, Z, w * 0.8, d * 0.8, h)
+            hid = hidden(bb, [t[4] for t in taken if t[1] < Z])  # only what stands in front can hide it
+            if hid > 0.5: continue
+            score = Z + 6 * hid + 0.15 * abs(X)
+            if best is None or score < best[0]: best = (score, X, Z, bb)
+        if not best: break
+        _, X, Z, bb = best; taken.append((X, Z, w, d, bb)); out.append((X, Z))
     return out
 def plan(c, cam):
-    poly = c["floor"]; kind = c["table"]; tw, td, _ = SIZE[kind]; n = c["tables"]
+    poly = c["floor"]; kind = c["table"]; tw, td, _ = SIZE[kind]; n = c["tables"]; zmin = c.get("zmin", 4.5)
     per = [c["chairs"] // n + (1 if i < c["chairs"] % n else 0) for i in range(n)]
-    cw, cd = tw + 0.9 + 1.2, td + 0.9 + 1.3  # a table with its chairs and an aisle
-    Zs = [z / 10 for z in range(int(c.get('zmin', 5.0) * 10), 400, 2)]; placed = []  # tables start 5 m out: the near floor stays open, as in a real photo of a set event
-    # rows from near to far, each row centred on the free floor at that depth
-    for Z in Zs:
-        if len(placed) == n: break
-        if placed and Z < placed[-1][1] + cd: continue
-        xs = [X / 10 for X in range(-300, 301)]
-        ok = [X for X in xs if fits(cam, poly, X, Z, tw + 0.9, td + 0.9)]
-        if not ok: continue
-        lo, hi = min(ok), max(ok); k = min(n - len(placed), int((hi - lo) // cw) + 1)
-        if k < 1: continue
-        mid = (lo + hi) / 2; row = [mid + (i - (k - 1) / 2) * cw for i in range(k)]
-        row = [X for X in row if fits(cam, poly, X, Z, tw + 0.9, td + 0.9)]
-        placed += [(X, Z) for X in row][: n - len(placed)]
+    gw, gd = tw + 2 * (TUCK + 0.45) + 0.9, td + 2 * (TUCK + 0.45) + 0.9  # the table, its chairs and a walkway around
+    fw, fd = tw + 2 * (TUCK + 0.45), td + 2 * (TUCK + 0.45)  # the table with its chairs
+    taken = []; placed = []; Z = zmin; row = 0
+    # rows from near to far; each row's tables spread over the visible floor, and every other row shifted by half a place,
+    # so a table behind shows between the two in front (the 120-guest spread)
+    while len(placed) < n and Z < 40:
+        ok = [x / 10 for x in range(-300, 301) if fits(cam, poly, x / 10, Z, fw, fd)]
+        if ok:
+            lo, hi = min(ok), max(ok); k = min(n - len(placed), int((hi - lo) // gw) + 1)
+            xs = [(lo + hi) / 2 + (i - (k - 1) / 2) * gw for i in range(k)]
+            if row % 2: xs = [x + gw / 2 for x in xs] if k > 1 else [min(hi, xs[0] + gw / 2) if row % 4 == 1 else max(lo, xs[0] - gw / 2)]
+            xs = [x for x in xs if lo <= x <= hi]
+            for x in xs:
+                placed.append((x, Z)); taken.append((x, Z, gw, gd, bbox(cam, x, Z, fw * 0.8, fd * 0.8, 0.95)))
+            row += 1; Z += gd * 0.85
+        else: Z += 0.25
     pieces = []
     for i, (X, Z) in enumerate(placed):
-        pieces.append((kind, X, Z, None)); pieces += [("chair", x, z, v) for x, z, v in chairs_for(kind, per[i], X, Z)]
-    # extras behind the dining tables, along the back of the free floor, then to the sides
-    zmax = max((Z for _, Z in placed), default=4) + cd
-    for e in c["extras"]:
-        w, d, _ = SIZE[e]; done = False
-        for Z in [zmax + j * 0.5 for j in range(40)] + [zmax - j * 0.5 for j in range(1, 60)]:
-            for X in sorted([x / 10 for x in range(-300, 301)], key=abs):
-                if fits(cam, poly, X, Z, w + 0.4, d + 0.4) and all(abs(X - p[1]) > (w + SIZE[p[0]][0]) / 2 + 0.4 or abs(Z - p[2]) > (d + SIZE[p[0]][1]) / 2 + 0.4 for p in pieces if p[0] != "chair"):
-                    pieces.append((e, X, Z, None)); done = True; break
-            if done: break
-        if not done: print("no room for", e)
+        pieces.append((kind, X, Z, None, False)); pieces += [("chair", x, z, v, fl) for x, z, v, fl in chairs_for(kind, per[i], X, Z)]
+    zmax_t = max((Z for _, Z in placed), default=zmin)
+    zfar = cam.f * cam.h / max(1, min(y for _, y in poly) - cam.yh)  # where the visible floor ends
+    # the lounge stays together: a sofa at the back facing the camera, armchairs at its sides, the coffee table in the middle
+    lounge = [e for e in c["extras"] if e in ("sofa", "arm", "coffee")]
+    if lounge:
+        lp = c.get("lounge_floor", poly)  # a lounge may stand on the lawn beside a paved floor
+        spot = spread(cam, lp, 1, 4.6, 2.8, 0.8, taken, zmin + 2, 11) or spread(cam, lp, 1, 4.6, 2.8, 0.8, taken, zmin + 2, zfar - 2)
+        if spot:
+            X, Z = spot[0]; arms = 0
+            for e in lounge:
+                if e == "sofa": pieces.append(("sofa", X, Z + 0.8, None, False))
+                elif e == "coffee": pieces.append(("coffee", X, Z - 0.1, None, False))
+                elif e == "arm": pieces.append(("arm", X + (-1.6 if arms == 0 else 1.6), Z - 0.3, None, arms == 0)); arms += 1
+        else: print("no room for the lounge")
+    # bars and buffets: behind the dining area, where they stay visible
+    for e in [e for e in c["extras"] if e not in ("sofa", "arm", "coffee")]:
+        w, d, h = SIZE[e]; spot = spread(cam, poly, 1, w + 0.9, d + 1.4, h, taken, zmax_t, min(zfar - 2.5, zfar * 0.8)) or spread(cam, poly, 1, w + 0.9, d + 1.4, h, taken, zmin + 2, min(zfar - 2.5, zfar * 0.8))  # behind the tables, not against the far edge
+        if spot: pieces.append((e, spot[0][0], spot[0][1], None, False))
+        else: print("no room for", e)
     return pieces, len(placed)
 def cut(name):
-    return Image.open(P + name + ".webp").convert("RGBA")
+    im = Image.open(P + name + ".webp").convert("RGBA")
+    # some catalog photos show a pair (armchairs, side tables): keep the left one
+    a = im.getchannel("A"); W = im.width; cols = [a.crop((x, 0, x + 1, im.height)).getextrema()[1] for x in range(W)]
+    gaps = [x for x in range(W // 4, 3 * W // 4) if cols[x] < 10]
+    return im.crop((0, 0, gaps[0], im.height)) if gaps else im
 def render(c, cam, pieces, style, base):
     im = base.convert("RGBA"); ov = Image.new("RGBA", im.size, (0, 0, 0, 0)); dr = ImageDraw.Draw(ov)
-    for kind, X, Z, view in sorted(pieces, key=lambda p: -p[2]):  # far first
+    for kind, X, Z, view, flip in sorted(pieces, key=lambda p: -p[2]):  # far first
         k = "chair" if kind == "chair" else kind; w, d, h = SIZE[k]; col = COL[k]
         if style == "flat":  # the footprint on the floor
             if kind == "tb-round" or kind == "tb-oval":
@@ -99,9 +144,9 @@ def render(c, cam, pieces, style, base):
         elif style == "cut":  # the catalog photo itself, scaled to its real width at that depth, standing on the floor
             name = CUT.get(kind) or CUT["chair-" + (view or "f")]
             img = cut(name); px = max(2, int(cam.f * w / Z)); ph = max(2, int(img.height * px / img.width))
-            if kind == "chair":
+            if kind not in ("tb-oval", "tb-round"):  # scaled by real height: the photos' widths don't match our sizes (a table is scaled by width, its top shows)
                 ph = max(2, int(cam.f * h / Z)); px = max(2, int(img.width * ph / img.height))
-                if view == "q" and X > 0: img = img.transpose(Image.FLIP_LEFT_RIGHT)
+            if flip: img = img.transpose(Image.FLIP_LEFT_RIGHT)
             img = img.resize((px, ph), Image.LANCZOS)
             fx, fy = cam.to_img(X, Z - d / 2 if kind != "chair" else Z)
             ov.alpha_composite(img, (int(fx - px / 2), int(fy - ph)))
