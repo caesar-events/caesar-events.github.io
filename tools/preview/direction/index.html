@@ -87,7 +87,7 @@ body{min-height:100dvh}
 .chat .bar{flex:1;max-width:220px}
 .chat .place{margin:0 var(--v2-gutter);aspect-ratio:16/9;flex:none}
 .chat .place img,.two .side img{object-position:50% 68%}
-.chat .thread{flex:1;display:flex;flex-direction:column;justify-content:flex-end;gap:var(--v2-5);padding:var(--v2-5) var(--v2-gutter) var(--v2-4);overflow:auto}
+.chat .thread{flex:1;display:flex;flex-direction:column;justify-content:flex-start;gap:var(--v2-5);padding:var(--v2-5) var(--v2-gutter) var(--v2-4);overflow:auto}
 .chat .known{display:flex;flex-wrap:wrap;gap:6px 14px;margin:0;padding:0;list-style:none;color:var(--v2-ink-3);font-size:var(--v2-t-sm)}
 .chat .known li::before{content:"✓";margin-inline-end:6px;color:var(--v2-gold-ink);font-weight:700}
 .chat .ask{display:grid;gap:var(--v2-4)}
@@ -214,6 +214,10 @@ body{min-height:100dvh}
   <path class="draw b" pathLength="1" d="M318 250V150c0-14 2-30 6-44M324 106c-14-6-32-4-44 6M324 106c-4-14-14-24-28-28M324 106c12-12 28-16 44-12M324 106c16-2 32 6 40 18M324 106c2-16 12-28 26-32"/>
   <path class="soft draw c" pathLength="1" d="M200 250L-60 500M200 250L60 500M200 250L200 500M200 250L340 500M200 250L460 500M150 300H250M108 350H292M56 410H344M0 470H400"/>
   <path class="soft draw d" pathLength="1" d="M0 236c40-8 70-10 100-2s60 6 96-4"/>
+  <path class="draw c" pathLength="1" d="M76 182q47 22 94 0q46 22 92 0M84 184v0M100 189v0M116 192v0M132 193v0M148 191v0M162 186v0M178 186v0M194 191v0M210 193v0M226 192v0M242 188v0M256 183v0" style="stroke-width:2.6"/>
+  <path class="draw d" pathLength="1" d="M70 172l-14 10V250M262 172l14 10V250M56 182H276"/>
+  <path class="soft draw b" pathLength="1" d="M366 250V196c0-8 1-16 4-24M370 172c-9-4-20-2-28 4M370 172c-2-9-9-15-18-17M370 172c8-7 18-9 28-6M370 172c10 0 19 5 24 12"/>
+  <path class="soft draw c" pathLength="1" d="M0 222c10-10 22-12 30-4c8-10 22-12 30-2c8-8 20-8 28 2c6-6 14-6 20 0"/>
 </svg></template>
 
 <!-- ============ opening ============ -->
@@ -248,7 +252,7 @@ body{min-height:100dvh}
     <div class="intro"><p class="v2-eyebrow">כמה שאלות קצרות</p><h1 class="v2-h1">ספרו לנו על האירוע</h1></div>
     <figure class="v2-pic place"><img src="../../../assets/venue-empty.jpg" alt="המקום שצילמתם"></figure>
     <div class="thread" aria-live="polite">
-      <p class="v2-say v2-rise">ספרו לי על האירוע: מה חוגגים, מתי, ואיך מגישים את האוכל?</p>
+      <p class="v2-say v2-rise">ספרו לי על האירוע שלכם</p>
       <p class="v2-me v2-rise d1">חתונה בספטמבר</p>
       <ul class="known v2-rise d2" aria-label="מה כבר ידוע"><li>חתונה</li><li>ספטמבר</li></ul>
       <div class="ask v2-rise d3">
@@ -323,7 +327,7 @@ body{min-height:100dvh}
     <header class="v2-top"><a class="v2-brand" href="#"><img src="../../../assets/caesar-logo.webp" alt="קיסר"><span>סטודיו</span></a></header>
     <div class="body">
       <div class="now" role="status">
-        <p class="v2-eyebrow">מכינים את ההדמיה, בערך חצי דקה</p>
+        <p class="v2-eyebrow">מכינים את ההדמיה, עד דקה</p>
         <p class="step" id="step">מציבים שולחנות וכיסאות</p>
         <div class="v2-progress" id="bar" style="--p:30%"><i></i></div>
       </div>
