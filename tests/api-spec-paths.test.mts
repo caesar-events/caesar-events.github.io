@@ -133,7 +133,7 @@ await t('what the phone noticed about the room reaches the rep in catalog names,
   assert.ok(notes.includes('שולחן עץ אלון ענק'), 'the catalog name of tb-oak');
   assert.ok(notes.includes('90'), 'the guest count the place may need');
   assert.ok(!/nope|<b>x|ignore all rules/.test(rep.body.html + rep.body.text + JSON.stringify(specFile(rep))), 'unknown ids and free text are dropped');
-  assert.ok(!mailsTo('a@b.co')[0].body.html.includes('לא נשאר מקום'), 'the room notes are for the rep only');
+  assert.ok(!mailsTo('a@b.co')[0].body.html.includes('אין להם מקום'), 'the room notes are for the rep only');
 });
 await t('a list big for the measured room: the rep reads both rough numbers, the customer\'s mail does not (26.12)', async () => {
   const c = await signUp('a@b.co'); sent = [];

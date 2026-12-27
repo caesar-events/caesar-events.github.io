@@ -132,7 +132,7 @@ const report = async (fn: string, body: object = {}) => {
   ];
   ev('chat_turn', {}, 5); ev('size', {}, 5); ev('advise', {}, 5); ev('chat_turn', {}, 60 * 30); ev('chat_turn_next', {}, 5);
   ev('code_sent', {}, 5); ev('code_sent', {}, 6); ev('join', {}, 5); ev('admin_fail', {}, 5); ev('code_sent_next', {}, 5);
-  assert.equal(db.tables.events.filter((e) => e.name === 'admin_fail').length, 2, 'the call without the code above left one, plus this one');
+  assert.equal(db.tables.events.filter((e) => e.name === 'admin_fail').length, 1, 'only this one: the call without a code above writes no failed try (night 27.12)');
   const live = (await report('admin')).body.usage, test = (await report('admin-next')).body.usage;
   assert.deepEqual(live, { pictures: 6, top_customer_pictures: 5, chat_calls: 3, codes_sent: 2, signups: 1, admin_fails: db.tables.events.filter((e) => e.name === 'admin_fail').length, all_events: live.all_events }, 'a given-back picture still counts toward its customer for the alert');
   assert.equal(live.all_events, db.tables.events.filter((e) => e.at >= ago(60 * 24)).length, 'every row of the day, test or live');

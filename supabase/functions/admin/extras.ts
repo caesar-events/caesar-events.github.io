@@ -37,14 +37,16 @@ export function detailsText(d: unknown): string {
   return [when, word(o, "setting"), word(o, "food"), word(o, "seating"), lang, fell].filter(Boolean).join(" · ");
 }
 // The chat's own text: also no direction marks, so a typed line cannot turn the rest of the card around
+// (26.12 night, spec) also the customer's name: a direction mark in it could turn the rest of the card's line around on the desk
+export const noBidi = (v: unknown) => (typeof v === "string" ? v.replace(/[\u200e\u200f\u202a-\u202e\u2066-\u2069]/g, "") : v);
 const txt = (v: unknown, max: number) => str(typeof v === "string" ? v.replace(/[\u200e\u200f\u202a-\u202e\u2066-\u2069]/g, "") : v, max);
 const list = (v: unknown, n: number) => (Array.isArray(v) ? v.slice(0, n) : []);
 // same sentences as briefLines in api/chatbrief.ts (a test holds the two together)
-export const BRIEF_HEADS = { worries: "חששות שעלו בשיחה", outside: "הוזכר בשיחה ולא נמצא בקטלוג" };
+export const BRIEF_HEADS = { tables: "ביקשו בשיחה שולחן נפרד", worries: "חששות שעלו בשיחה", outside: "הוזכר בשיחה ולא נמצא בקטלוג" };
 export function chatOf(p: Record<string, unknown>): Pick<Extras, "brief" | "quotes" | "chat"> {
   const b = p.brief && typeof p.brief === "object" ? p.brief as Record<string, unknown> : {};
-  const words = (k: "worries" | "outside") => list(b[k], 8).map((x) => txt(x, 40)).filter(Boolean);
-  const brief = (["worries", "outside"] as const).map((k) => words(k).length ? `${BRIEF_HEADS[k]}: ${words(k).join(", ")}.` : "").filter(Boolean);
+  const words = (k: "tables" | "worries" | "outside") => list(b[k], 8).map((x) => txt(x, 40)).filter(Boolean);
+  const brief = (["tables", "worries", "outside"] as const).map((k) => words(k).length ? `${BRIEF_HEADS[k]}: ${words(k).join(", ")}.` : "").filter(Boolean);
   const quotes = list(b.quotes, 3).map((x) => { const o = x && typeof x === "object" ? x as Record<string, unknown> : {}; return { text: txt(o.text, 140), lang: own({ en: "en", ru: "ru", ar: "ar" }, str(o.lang, 4)) as ChatQuote["lang"] }; }).filter((x) => x.text);
   const chat = list(p.chat, 40).map((x) => { const o = x && typeof x === "object" ? x as Record<string, unknown> : {}; return { q: txt(o.q, 200), a: txt(o.a, 300), typed: o.free === 1 || o.free === true }; }).filter((x) => x.a);
   return { brief, quotes, chat };
@@ -78,7 +80,7 @@ const savedName = (p: Record<string, unknown>, id: string) => { const m = p.app_
 export function extrasOf(props: unknown, name: unknown, nameOf?: (id: string) => string): Extras {
   const p = props && typeof props === "object" ? props as Record<string, unknown> : {};
   const f = own(FROM_NAMES, str(p.from, 8)), pl = f && str(p.from, 8) === "site" ? own(PLACE_NAMES, str(p.place, 10)) : "";
-  return { kind: str(p.kind, 40), kind_said: str(p.kind, 40) ? "" : str(p.kind_said, 60).replace(/["`]/g, ""), holiday: str(p.holiday, 40), details: detailsText(p.details), lang: chatLang(p.details), name: str(name, 60), from: f ? f + (pl ? ", " + pl : "") : "", callback: callbackOf(p.details), app: appOf(p, (id) => nameOf?.(id) || savedName(p, id)), ...chatOf(p) };
+  return { kind: str(p.kind, 40), kind_said: str(p.kind, 40) ? "" : str(p.kind_said, 60).replace(/["`]/g, ""), holiday: str(p.holiday, 40), details: detailsText(p.details), lang: chatLang(p.details), name: txt(name, 60), from: f ? f + (pl ? ", " + pl : "") : "", callback: callbackOf(p.details), app: appOf(p, (id) => nameOf?.(id) || savedName(p, id)), ...chatOf(p) };
 }
 
 // Specs sent in the stats period by where the customer came from (UX 14.12). Orders sent before the app kept it, and visits

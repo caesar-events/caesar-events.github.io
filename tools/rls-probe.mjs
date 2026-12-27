@@ -33,7 +33,7 @@ async function call(method, path, body) {
 const checks = [];
 // Tables whose key is an identity column: a change that sets the key is turned down for that reason (428C9) before
 // permissions are looked at, so the change sets a plain time column on no row instead.
-const SET = { events: 'at', brief_log: 'at', spec_deliveries: 'at', visualizations: 'at' };
+const SET = { events: 'at', brief_log: 'at', spec_deliveries: 'at', visualizations: 'at', deletion_log: 'at' }; // deletion_log too (26.12: its refused change read 428C9, the identity rule, not the permission)
 for (const [t, k, type, read, later] of TABLES) {
   const gone = (ok) => (r) => ok(r) || (!!later && r.s === 404);
   const none = `${k}=eq.${encodeURIComponent(NONE[type])}`;
