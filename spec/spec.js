@@ -168,6 +168,7 @@
   }
 
   // The list as rows for the app's screens. row(l) is the app's own row renderer; it gets each line with its reason.
+  // the line under 'what we added' names the kind of event only when the chat matched one (spec.eventType, as #911 on the result screen, night 27.12)
   function listHTML(spec, row) {
     const lines = forCustomerLines(spec.lines);
     const picked = lines.filter((l) => l.origin !== 'auto'), auto = lines.filter((l) => l.origin === 'auto');
@@ -194,7 +195,7 @@
     const more = spec.siteMore ? `<p class="spec-why">${T(SITE_MORE_NOTE)}</p>` : '';
     if (!auto.length) return block(picked) + more + gone;
     return `<h3 class="lbl"><span>${T('מה שבחרתם')}</span></h3>${block(picked)}${more}`
-      + `<h3 class="lbl"><span>${T('מה שהוספנו בשבילכם')}</span></h3><p class="spec-why">${T(auto.some((l) => l.optional) ? 'לפי מספר האורחים וסוג האירוע. פריט שמסומן "לאישורכם" הוא הצעה, והנציג יאשר אותו איתכם. אפשר לבקש מהנציג להוריד או לשנות כל פריט.' : 'לפי מספר האורחים וסוג האירוע. אפשר לבקש מהנציג להוריד או לשנות כל פריט.')}${long ? ' ' + T('לחצו על קבוצה כדי לראות מה יש בה.') : ''}</p>${block(auto, true)}${gone}`;
+      + `<h3 class="lbl"><span>${T('מה שהוספנו בשבילכם')}</span></h3><p class="spec-why">${T((spec.eventType ? 'לפי מספר האורחים וסוג האירוע.' : 'לפי מספר האורחים.') + (auto.some((l) => l.optional) ? ' פריט שמסומן "לאישורכם" הוא הצעה, והנציג יאשר אותו איתכם.' : '') + ' אפשר לבקש מהנציג להוריד או לשנות כל פריט.')}${long ? ' ' + T('לחצו על קבוצה כדי לראות מה יש בה.') : ''}</p>${block(auto, true)}${gone}`;
   }
   // A ready row, for screens that have no row renderer of their own.
   // fb: the app's own picture to show if this one (from Caesar's site) doesn't load; the app swaps it (data-fb), or keeps a plain mark when there is none
@@ -365,7 +366,7 @@ h1{font-size:28px;font-weight:800;margin:18px 0 2px;letter-spacing:-.2px}.sub{co
 img{width:100%;max-height:440px;object-fit:cover;border-radius:14px;display:block;margin:0 0 6px}.cap{color:#6B6863;font-size:12.5px;margin:0 0 18px}
 .lnote{color:#6B6863;font-size:12.5px;margin:4px 0 8px;width:auto}
 table{width:100%;border-collapse:collapse;margin:0 0 18px}td{padding:10px 0;border-bottom:1px solid #E6E2DB;vertical-align:top}
-th{text-align:start;font-size:13px;color:#7E6039;padding:14px 0 2px;border-bottom:1px solid #E6E2DB}td.q{text-align:end;white-space:nowrap;padding-inline-start:16px}.hn{display:block;color:#6B6863;font-size:12px}.r{color:#6B6863;font-size:13px}
+th{text-align:start;font-size:13px;color:#7E6039;padding:14px 0 2px;border-bottom:1px solid #E6E2DB}td.q{text-align:end;white-space:nowrap;padding-inline-start:16px}.hn{display:block;color:#6B6863;font-size:12px}.r{color:#6B6863;font-size:13px}html[dir=ltr] td [dir=rtl],html[dir=ltr] td [dir=auto]{text-align:left}
 .b{display:inline-block;font-size:11px;background:#F3ECE2;color:#7E6039;border-radius:99px;padding:1px 8px;font-weight:bold}.b.spec-opt{background:transparent;border:1px solid #7E6039}
 h2{font-size:17px;margin:0 0 8px;padding-bottom:6px;border-bottom:1px solid #E6E2DB;position:relative}h2::after{content:'';position:absolute;bottom:-1px;inset-inline-start:0;width:44px;height:2px;background:#B18E66}
 .st{list-style:none;padding:0;margin:0 0 18px;display:grid;gap:8px;counter-reset:st}.st li{counter-increment:st;display:flex;gap:10px;align-items:baseline}.st li::before{content:counter(st);flex:none;width:22px;height:22px;border-radius:50%;background:#F3ECE2;color:#7E6039;font-weight:800;font-size:12.5px;display:inline-flex;align-items:center;justify-content:center}.s{color:#6B6863;font-size:12.5px;margin-top:22px}
@@ -498,7 +499,8 @@ ${gone}${spec.note ? `<h2>${esc(T('הבקשה שלכם'))}</h2><p class="p" dir=
   function headline(s, t) {
     s = s || {};
     const d = /^\d{4}-(\d{2})-(\d{2})$/.exec(s.date || ''), m = d ? +d[1] : 0;
-    const day = m >= 1 && m <= 12 ? `${+d[2]} ב${MONTHS[m - 1][0]}` : SEASON_NOUN[seasonWord(s.whenText)] || seasonWord(s.whenText); // no day picked yet: the season the customer told the chat ("בחורף")
+    const mo = +s.month >= 1 && +s.month <= 12 ? MONTHS[s.month - 1][0] : ''; // the month the customer told the chat ("בתחילת נובמבר"), UX night 27.12
+    const day = m >= 1 && m <= 12 ? `${+d[2]} ב${MONTHS[m - 1][0]}` : mo || SEASON_NOUN[seasonWord(s.whenText)] || seasonWord(s.whenText); // no day picked yet: the season the customer told the chat ("בחורף")
     return [txt(s.eventType, 60), day, TIME_HE[s.time] || ''].filter(Boolean).map((p) => (t ? t(p) : p)).join(' · ');
   }
   // The newest answer in the chat that names a date wins ("בעצם ב-20 במאי").

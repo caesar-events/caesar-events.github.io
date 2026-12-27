@@ -147,6 +147,9 @@ async function ask(key: string, models: string[], parts: unknown[], temperature:
   }
   return null;
 }
+// a chat turn: 4 s for each of the two models, so the second model still answers inside the page's 11 s wait (chat/chat.js AI_WAIT).
+// Live turns took 0.9 s (median) and 2.2 s at most over 241 turns to 27.12, so 4 s cuts only a hung call (chat, night 27.12).
+const CHAT_MS = 4000;
 const FAST = () => [Deno.env.get("GEMINI_TEXT_MODEL") || "", "gemini-2.5-flash", "gemini-3-flash-preview", "gemini-flash-latest"].filter(Boolean);
 
 let reqPath = "/advise"; // the running function's address, for fnError (advise or advise-next never share a copy)
@@ -273,7 +276,7 @@ Deno.serve(withCors(async (req: Request) => {
       if (!slot.ok) return slot;
       const parts: unknown[] = [{ text: build(finish) }];
       if (hasPhoto) parts.push({ inline_data: { mime_type: "image/jpeg", data: b.place } });
-      const got = await ask(key, FAST().slice(0, 2), parts, 0.4, 9000);
+      const got = await ask(key, FAST().slice(0, 2), parts, 0.4, CHAT_MS);
       await lim.settle(slot.id, got ? { model: got.model, n: turns.length, own, ms: got.ms, photo: hasPhoto, guests, forced: finish, ...got.t } : { failed: true, n: turns.length, own, guests });
       return got;
     };

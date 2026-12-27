@@ -30,7 +30,7 @@ const HOLIDAYS=[ // season by the holiday's usual month (decision 13.12; an exac
 ];
 const holidayOf=t=>{t=String(t||'');return HOLIDAYS.find(h=>h.n===t)||HOLIDAYS.find(h=>h.r.test(t))||null};
 const KIND_MATCH=[...KINDS.filter(k=>k.id!=='family'),...KINDS.filter(k=>k.id==='family')]; // 'a meal in the yard' is family only when nothing more specific is said
-const kindOf=t=>{t=String(t||'');return KINDS.find(k=>k.n===t)||KIND_MATCH.find(k=>k.r.test(t))||null};
+const kindOf=t=>{t=String(t||'');const x=KINDS.find(k=>k.n===t);if(x)return x;const h=KIND_MATCH.map(k=>{const m=k.id==='other'?null:t.match(k.r);return m?[m.index,k]:null}).filter(Boolean);if(/ואחרי זה|ואחר כך|and then/i.test(t)&&h.length>1)return h.sort((a,b)=>a[0]-b[0])[0][1];return KIND_MATCH.find(k=>k.r.test(t))||null}; // "יום הולדת 50 לאבא ואחרי זה ברית": the first event said, as the chat says it starts from the first (27.12)
 function styleKeyOf(t){t=String(t||'').toLowerCase();const hit=weak=>Object.keys(STYLES).find(k=>STYLES[k].k.some(w=>(weak||!STYLE_WEAK.includes(w))&&t.includes(w)));return hit(false)||hit(true)||null}
 const STYLE_WEAK=['לבן','white']; // a colour alone points to a style (לבן to יווני), but "שחור ולבן, נקי" or "כפרי עם הרבה לבן" names its style in another word, which wins // a style named in words (a function, so styleOf above can use it too)
 // The season words alone (no date or month): "קיץ", "חורף", "אביב או סתיו", "חם"
