@@ -843,6 +843,28 @@ await t('the place-check function: another place gets the second try, no answer 
   r = await call(body(c.ticket)); await settled();
   assert.equal(calls.filter((x) => x.url.includes('place-check')).length, 0, 'PLACE_CODE=off: not called');
 });
+await t('the exact number of tables (TABLE_EXACT=on, off by default): one table off gets one second try, and the nearer count wins (27.12 night)', async () => {
+  const settled = () => new Promise((r) => setTimeout(r, 20));
+  const texts = (k: number) => pictureCalls()[k].body.contents[0].parts.filter((p: any) => p.text).map((p: any) => p.text).join('\n');
+  const body = (ticket: string) => scene(ticket, { refs: [REF('שולחן', 3), REF('כיסא', 21)] });
+  // off by default: 2 tables of 3 is kept as it is (the older checks catch only 2+ missing at 4+ tables)
+  reset({ SEAT_CHECK: 'on' }); let c = await customer(); seenNext = [{ tables: 2, chairs: 18, same: true, lm: ['yes', 'yes', 'yes', 'yes'] }];
+  await call(body(c.ticket)); await settled(); assert.equal(pictureCalls().length, 1);
+  // on: 2 of 3 gets a second try with its own correction; 3 of 3 wins
+  reset({ SEAT_CHECK: 'on', TABLE_EXACT: 'on' }); c = await customer();
+  seenNext = [{ tables: 2, chairs: 18, same: true, lm: ['yes', 'yes', 'yes', 'yes'] }, { tables: 3, chairs: 21, same: true, lm: ['yes', 'yes', 'yes', 'yes'] }];
+  let r = await call(body(c.ticket)); await settled();
+  assert.equal(pictureCalls().length, 2); assert.match(texts(1), /showed 2 dining tables, although exactly 3 were ordered/); assert.equal(r.body.tries, 2);
+  // on: 3 for 2 (one too many) also gets it
+  reset({ SEAT_CHECK: 'on', TABLE_EXACT: 'on' }); c = await customer();
+  seenNext = [{ tables: 3, chairs: 21, same: true, lm: ['yes', 'yes', 'yes', 'yes'] }, { tables: 3, chairs: 21, same: true, lm: ['yes', 'yes', 'yes', 'yes'] }];
+  r = await call(scene(c.ticket, { refs: [REF('שולחן', 2), REF('כיסא', 20)] })); await settled();
+  assert.equal(pictureCalls().length, 2, 'one too many tables gets the second try');
+  // on, but the test copy reads TABLE_EXACT_NEXT only
+  reset({ SEAT_CHECK_NEXT: 'on', TABLE_EXACT: 'on' }); c = await customer();
+  seenNext = [{ tables: 2, chairs: 18, same: true, lm: ['yes', 'yes', 'yes', 'yes'] }];
+  await call(body(c.ticket), { next: true }); await settled(); assert.equal(pictureCalls().length, 1, 'the test copy has its own switch');
+});
 await t('two steps (VIZ_STEPS=two): dining first, counted and redrawn when off, then the rest added as an update (viz 27.12)', async () => {
   const settled = () => new Promise((r) => setTimeout(r, 20));
   const body = (ticket: string) => scene(ticket, { refs: [REF('שולחן', 3), REF('כיסא', 21), REF('ספה', 1), REF('מאוורר', 4)] });

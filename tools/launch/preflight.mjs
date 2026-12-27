@@ -46,6 +46,7 @@ const FN_SECRETS = [
   { name: "SIZE_CHECK", need: "optional", why: "\"on\": a piece drawn far too big gets one more paid picture; unset is off" },
   { name: "VIZ_STEPS", need: "optional", why: "\"one\" switches off the two-step picture (dining first, then the rest; about twice the time and cost); unset is two steps" },
   { name: "PLACE_CODE", need: "optional", why: "\"off\" switches off the free place check in code (a picture of another place than the photo is redrawn once or not shown); unset is on" },
+  { name: "TABLE_EXACT", need: "optional", why: "\"on\": a one-step picture with the number of tables off (up to 8 tables) gets one more paid picture; unset is off" },
   { name: "GEMINI_IMAGE_SIZE", need: "optional", why: "picture size" },
   { name: "GEMINI_TEXT_MODEL", need: "optional", why: "chat model" },
 ];
