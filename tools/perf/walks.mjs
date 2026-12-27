@@ -97,20 +97,22 @@ async function customer(browser, p) {
   await step("photo", () => page.getByRole("button", { name: "להתחיל מתמונה" }).click(), page.getByRole("heading", { name: /צלמו את המקום|בחרו תמונה של המקום/ }));
   await step("guests", () => page.getByRole("button", { name: /מקום לדוגמה/ }).click(), page.getByRole("heading", { name: "כמה אורחים?" }));
   if (p.guests) { const g = page.getByRole("slider", { name: "מספר אורחים" }); const v = Math.min(+(await g.getAttribute("max")), +(await g.inputValue()) + p.guests); await g.fill(String(v)); await g.dispatchEvent("change"); }
-  await step("sign-up", () => page.getByRole("button", { name: "להמשיך לשאלות על האירוע" }).click(), page.getByRole("heading", { name: "רגע לפני שממשיכים" }));
-  await page.getByRole("textbox", { name: "מייל" }).fill("test@example.com");
-  await page.getByRole("textbox", { name: "טלפון" }).fill("050-0000000");
+  // UX 27.12 night: the questions open without sign-up; sign-up comes once, after the last question, before the list
   const chat = page.getByRole("dialog", { name: "קיסר סטודיו" });
-  const op = await step("chat opens", () => page.getByRole("button", { name: "להמשיך", exact: true }).click(), chat.getByText("ספרו לי על האירוע שלכם"));
-  const bar = page.locator(".cartbar"), goOn = chat.getByRole("button", { name: "לראות את האירוע" });
+  const op = await step("chat opens", () => page.getByRole("button", { name: "להמשיך לשאלות על האירוע" }).click(), chat.getByText("ספרו לי על האירוע שלכם"));
+  const bar = page.locator(".cartbar"), goOn = chat.getByRole("button", { name: "לראות את האירוע" }), joinH = page.getByRole("heading", { name: "רגע לפני התמונה" });
   const list = await step("chat answers → event list", async () => {
     for (const until = Date.now() + 150000; Date.now() < until;) {
-      if (await goOn.isVisible() || await bar.first().isVisible()) break;
+      if (await goOn.isVisible() || await bar.first().isVisible() || await joinH.isVisible()) break;
       const chips = chat.getByRole("group", { name: "תשובות מוכנות" }).last().getByRole("button");
       const c = await chips.count().catch(() => 0);
       if (c) await chips.nth(p.chip(c)).click().catch(() => {}); else await page.waitForTimeout(200);
     }
     if (await goOn.isVisible()) await goOn.click();
+    await joinH.waitFor({ state: "visible", timeout: 30000 });
+    await page.getByRole("textbox", { name: "מייל" }).fill("test@example.com");
+    await page.getByRole("textbox", { name: "טלפון" }).fill("050-0000000");
+    await page.getByRole("button", { name: /^(להמשיך|לשלוח לי קוד)$/ }).click();
   }, bar, 90000);
   await step("spec", () => bar.first().click(), page.getByRole("heading", { name: "המפרט שלכם" }));
   await page.locator("#addr").fill("הרצל 1, תל אביב");
