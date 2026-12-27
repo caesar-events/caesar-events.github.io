@@ -5,7 +5,7 @@
 const fs = require('fs'), assert = require('assert/strict');
 globalThis.tu = globalThis.tu || ((s) => s); // tu(): the line in the chat's language (tests/viz-lang.test.js); these tests read Hebrew
 globalThis.picGet = globalThis.picGet || (async () => ''); globalThis.picSave = globalThis.picSave || (async () => {}); globalThis.picDrop = globalThis.picDrop || (() => {}); // the phone's picture store (Cache Storage), empty here
-const html = fs.readFileSync(__dirname + '/../index.html', 'utf8');
+const html = (fs.readFileSync(__dirname + '/../index.html', 'utf8') + '\n' + require('fs').readFileSync(require('path').join(__dirname, '..', 'ui', 'join.js'), 'utf8') /* the sign-up screen moved to ui/join.js (UX 28.12) */);
 let n = 0; const t = (name, f) => { f(); n++; console.log('ok', name); };
 // the source from `start` up to (not including) the first `end` after it
 const cut = (start, end) => { const i = html.indexOf(start); assert.ok(i >= 0, 'missing in index.html: ' + start); const j = html.indexOf(end, i + start.length); assert.ok(j > i, 'no end after ' + start + ': ' + end); return html.slice(i, j); };
@@ -203,11 +203,12 @@ t('no customer copy speaks to one person ("ראה אצלך", "צור הדמיה"
 {
   const evSrc = cut('const EV_DAYS=', '\nfunction stashPhoto(){');
   const mk = (S, live = true, signed = true) => {
-    const ls = { m: {}, getItem(k) { return k in this.m ? this.m[k] : null; }, setItem(k, v) { this.m[k] = String(v); }, removeItem(k) { delete this.m[k]; } }, went = [];
-    const api = new Function('S', 'LIVE', 'localStorage', 'go', 'render', 'CHAIRS', 'TABLES', 'clampG', 'fresh', 'today', 'esc', 'signedUp',
+    const store = () => ({ m: {}, getItem(k) { return k in this.m ? this.m[k] : null; }, setItem(k, v) { this.m[k] = String(v); }, removeItem(k) { delete this.m[k]; } });
+    const ls = store(), ss = store(), went = [], me = { on: signed };
+    const api = new Function('S', 'LIVE', 'localStorage', 'go', 'render', 'CHAIRS', 'TABLES', 'clampG', 'fresh', 'today', 'esc', 'signedUp', 'sessionStorage',
       evSrc + '\nreturn {saveEv,dropEv,loadEv,resumeEvent,newEvent,evLine,get BACK(){return BACK},set BACK(v){BACK=v}};')(
-      S, live, ls, x => went.push(x), () => went.push('render'), ['c1', 'c2'], ['t1'], n => Math.min(100, Math.max(10, n)), () => ({ chair: 'c1', table: 't1' }), () => '2027-01-10', x => String(x), () => signed);
-    return { api, ls, went };
+      S, live, ls, x => went.push(x), () => went.push('render'), ['c1', 'c2'], ['t1'], n => Math.min(100, Math.max(10, n)), () => ({ chair: 'c1', table: 't1' }), () => '2027-01-10', x => String(x), () => me.on, ss);
+    return { api, ls, ss, went, me };
   };
   const ev = () => ({ advised: true, made: true, guests: 40, date: '2027-03-20', style: 'עסקי נקי', pick: { chair: 'c2', table: 't1' }, event: { kind: 'company' }, add: { cloth: true },
     addr: 'הרצל 1, חיפה', phone: '050', name: 'דנה', mail: 'a@b.co', photo: 'blob:x', job: 'j1', vid: 'v1' });
@@ -246,14 +247,32 @@ t('no customer copy speaks to one person ("ראה אצלך", "צור הדמיה"
   });
   t('after "לא אתם?" (no sign-up any more) the event is not written back, until the next person signs up', () => {
     let r = mk({ ...ev(), meOff: true }, true, false); r.api.saveEv(); assert.ok(!r.ls.m.ks_ev, 'nothing kept after "לא אתם?" until a sign-up');
-    r = mk(ev(), true, false); r.api.saveEv(); assert.ok(r.ls.m.ks_ev, 'a visitor who answered the questions before sign-up keeps the event too (UX 27.12 night)');
+    r = mk(ev(), true, false); r.api.saveEv(); assert.ok(r.ss.m.ks_ev && !r.ls.m.ks_ev, 'a visitor who answered the questions before sign-up keeps the event too, in this tab only (UX 27.12 night; code: a shared phone)');
     const S = ev(); r = mk(S); r.api.saveEv(); assert.ok(r.ls.m.ks_ev);
     let signed = true; const ls = r.ls;
     const api = new Function('S', 'LIVE', 'localStorage', 'go', 'render', 'CHAIRS', 'TABLES', 'clampG', 'fresh', 'today', 'esc', 'signedUp', 'sessionStorage', 'stashPhoto',
       evSrc + '\n' + cut('var KEEP=', '\n// UX round 49') + '\nfunction dropTicket(){signedUp.off()}\n' + line(/function notMe\(\)\{.*\n/) + '\nreturn {notMe};')(
-      S, true, ls, () => {}, () => {}, ['c1', 'c2'], ['t1'], n => n, () => ({}), () => '2027-01-10', x => String(x), Object.assign(() => signed, { off() { signed = false; } }), { setItem() {}, getItem() { return null; } }, () => {});
+      S, true, ls, () => {}, () => {}, ['c1', 'c2'], ['t1'], n => n, () => ({}), () => '2027-01-10', x => String(x), Object.assign(() => signed, { off() { signed = false; } }), { setItem() {}, getItem() { return null; }, removeItem() {} }, () => {});
     S.scr = 'checkout'; api.notMe();
     assert.ok(!ls.m.ks_ev, 'the real stash() after notMe() keeps nothing');
+  });
+  t('before sign-up the event stays in this tab (a refresh or a trip to the mail app keeps it); at sign-up it moves to the phone for 7 days', () => {
+    const r = mk(ev(), true, false); r.api.saveEv();
+    assert.ok(r.ss.m.ks_ev && !r.ls.m.ks_ev, 'tab only');
+    assert.equal(r.api.loadEv(JSON.parse(r.ss.m.ks_ev).t + 1000).guests, 40, 'read back from the tab after a refresh');
+    r.me.on = true; r.api.saveEv();
+    assert.ok(r.ls.m.ks_ev && !r.ss.m.ks_ev, 'signed up: on the phone, and no copy left in the tab');
+    r.api.dropEv(); assert.ok(!r.ls.m.ks_ev && !r.ss.m.ks_ev, 'forgotten from both');
+  });
+  t('while the code is on its way, the event is also on the phone for one hour; the code makes it seven days, and going back to the details or the hour passing clears it', () => {
+    const S = ev(), r = mk(S, true, false); S.verify = 'a@b.co'; r.api.saveEv();
+    const h = JSON.parse(r.ls.m.ks_ev); assert.equal(h.h, 1, 'on the phone, marked for one hour'); assert.ok(r.ss.m.ks_ev && !JSON.parse(r.ss.m.ks_ev).h, 'and in the tab as before');
+    delete r.ss.m.ks_ev; // the in-app browser dropped the tab while the customer was in the mail app
+    assert.equal(r.api.loadEv(h.t + 50 * 6e4).guests, 40, 'back within the hour: the event is offered');
+    assert.equal(r.api.loadEv(h.t + 61 * 6e4), null); assert.ok(!r.ls.m.ks_ev, 'after the hour it is gone from the phone');
+    S.verify = 'a@b.co'; r.api.saveEv(); S.verify = null; r.api.saveEv(); assert.ok(!r.ls.m.ks_ev && r.ss.m.ks_ev, '"לתקן את המייל": back to the tab only');
+    S.verify = 'a@b.co'; r.api.saveEv(); r.me.on = true; S.verify = null; r.api.saveEv(); assert.ok(!JSON.parse(r.ls.m.ks_ev).h && !r.ss.m.ks_ev, 'code verified: the usual seven days');
+    S.verify = 'a@b.co'; r.me.on = false; r.api.saveEv(); r.api.dropEv(); assert.ok(!r.ls.m.ks_ev && !r.ss.m.ks_ev, '"לא אתם?" (dropEv) clears both');
   });
   t('a signed-up returning customer gets one greeting line that also names the kept event, and "פרטיות" stays', () => {
     const fn = line(/const firstName=.*?;(?= \/\/)/), home = cut('home:()=>', ',\njoin:'), route = "const FROM={from:'',place:''};" + line(/const ROUTE=[^]*?\};/);
@@ -579,7 +598,7 @@ t('back closes a full-screen layer (picture, 360 view) first and stays on the sa
 t('every screen change past home puts the guard in place, and the photo and guests screens have a visible way back', () => {
   assert.ok(/function go\(s\)\{[^\n]*if\(s!=='home'\)backGuard\(\)/.test(html));
   assert.ok(cut('photo:()=>', '\nguests:()=>').includes("${backBtn('חזרה למסך הפתיחה',\"go('home')\")}"), 'the photo screen goes back with the round button at the top (UX rule 26.12)');
-  assert.equal((cut('guests:()=>', '\nscan:()=>').match(/onclick="go\('photo'\)">תמונה אחרת</g) || []).length, 2);
+  assert.equal((cut('function qsPage(){', '\nfunction openSkip').match(/onclick="go\('photo'\)">תמונה אחרת</g) || []).length, 2, 'the conversation page, before and after the chat');
 });
 
 t('the list screen send bar says what the number counts: "11 פריטים במפרט", with the full purpose for a screen reader', () => {

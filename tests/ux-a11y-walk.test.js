@@ -2,7 +2,7 @@
 // sign-up errors stay under the fields and point at their field, the short-screen rule hides no fine print
 // but the old dark hero's, and each colour group names its item.
 const fs = require('fs'), assert = require('assert/strict');
-const html = fs.readFileSync(__dirname + '/../index.html', 'utf8');
+const html = (fs.readFileSync(__dirname + '/../index.html', 'utf8') + '\n' + require('fs').readFileSync(require('path').join(__dirname, '..', 'ui', 'join.js'), 'utf8') /* the sign-up screen moved to ui/join.js (UX 28.12) */);
 let n = 0; const t = (name, f) => { f(); n++; console.log('ok', name); };
 const line = re => { const m = html.match(re); assert.ok(m, 'missing in index.html: ' + re); return m[0]; };
 

@@ -63,7 +63,7 @@ t('a chat left midway is kept for another day too (ks_ev), and loaded when the e
   assert.ok(/S\.advised\|\|S\.made\|\|ch\)/.test(saveEv) && saveEv.includes('o.chat=ch'), 'saveEv keeps a started chat');
   assert.ok(resume.includes('CHAT_PEND=o.chat||null'), 'resumeEvent keeps the chat until the picture is back');
   const goSrc = cut('function go(s){', '\n');
-  assert.ok(goSrc.includes("if(s==='guests'&&CHAT_PEND){const c=CHAT_PEND;CHAT_PEND=null;QS_SKIP=QS_PAGE;setTimeout(()=>chatBack(c,QS_PAGE),0)}"), 'the conversation page loads it and opens it on the same question (the guests screen opened it on a tap)');
+  assert.ok(goSrc.includes("if(s==='guests'&&CHAT_PEND){const c=CHAT_PEND;CHAT_PEND=null;QS_SKIP=true;setTimeout(()=>chatBack(c,1),0)}"), 'the conversation page loads it and opens it on the same question (the guests screen opened it on a tap)');
   assert.ok(cut('function resetAll(){', '\n').includes('CHAT_PEND=null'), '"מהתחלה" drops it');
 });
 { // chatBack waits for chat.js, opens only a snapshot that fits, and never opens on the screen they already left
