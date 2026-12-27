@@ -953,8 +953,10 @@ for(const [t,w] of [['מסיבת רווקה לאחותי','bachelorette'],['מס
   assert.equal(ev(r,'chatLoad(snapIn)'),true);r.ctx.openChat();await idle(r);
   assert.equal(r.ctx.CH.qs[r.ctx.CH.a.length][2],'wish','the reloaded chat asks the same question');assert.equal(r.els.chst.textContent,cnt,'with the same counter');
   const rh=r.els.chat.innerHTML,bl=rh.match(/<p class="cb">(?:(?!<\/p>).)*ממשיכים מאיפה שעצרנו[.:](?:(?!<\/p>).)*<\/p>/g)||[];
-  assert.equal(bl.length,1,'one "ממשיכים מאיפה שעצרנו" line');assert.ok(/ממשיכים מאיפה שעצרנו: יום הולדת · קיץ, בערב · /.test(bl[0].replace(/<[^>]+>/g,'')),'it says what they told us so far: '+bl[0].replace(/<[^>]+>/g,''));
-  assert.ok(rh.indexOf(bl[0])>rh.indexOf('הגשה לשולחנות'),'after the last answer, before the question it goes on with');
+  assert.equal(bl.length,0,'back at the summary: no "ממשיכים מאיפה שעצרנו" line over the card (UX 27.12 night)');
+  {const r2=run('?live=1&chat=script',b=>null);r2.ctx.S.guests=30;r2.ctx.S.sample=true;const sn=JSON.parse(txt);sn.a=sn.a.slice(0,2);r2.ctx.snapIn=sn;assert.equal(ev(r2,'chatLoad(snapIn)'),true);r2.ctx.openChat();await idle(r2);
+   const rh2=r2.els.chat.innerHTML,bl2=rh2.match(/<p class="cb">(?:(?!<\/p>).)*ממשיכים מאיפה שעצרנו[.:](?:(?!<\/p>).)*<\/p>/g)||[];
+   assert.equal(bl2.length,1,'mid-chat: one line');assert.ok(/ממשיכים מאיפה שעצרנו: יום הולדת · קיץ, בערב/.test(bl2[0].replace(/<[^>]+>/g,'')),'it says what they told us so far: '+bl2[0].replace(/<[^>]+>/g,''));}
   assert.equal(rh.replace(bl[0],'').replace(/<[^>]+>/g,''),before,'and otherwise the same bubbles, so no question is asked again');
   await r.ctx.answer(ev(r,'NOSKIP'));await idle(r);assert.ok(r.ctx.S.event&&r.ctx.S.event.food==='served','and it finishes with the earlier answers');
   assert.equal(ev(r,'chatSnap()'),null,'a finished chat is not kept');
@@ -970,7 +972,10 @@ for(const [t,w] of [['מסיבת רווקה לאחותי','bachelorette'],['מס
    assert.equal(h.split('ממשיכים מאיפה שעצרנו').length,2,'one line after coming back');assert.ok(h.includes('ממשיכים מאיפה שעצרנו: חתונה'),'with the event kind');
    c.ctx.closeSheet();c.ctx.openChat();await idle(c);h=shown();assert.equal(h.split('ממשיכים מאיפה שעצרנו').length,2,'opened again on the same question: still one line');
    await c.ctx.answer('קיץ, בערב');await idle(c);c.ctx.closeSheet();c.ctx.openChat();await idle(c);h=shown();
-   assert.equal(h.split('ממשיכים מאיפה שעצרנו').length,3,'a later return adds a line where it happened');
+   assert.equal(h.split('ממשיכים מאיפה שעצרנו').length,2,'a later return: still one line, where it happened (UX 27.12 night: every refresh added one)');
+   {const d=run('?live=1&chat=script',b=>null);d.ctx.CaesarEngine={rules:{},compute:i=>({seated_guests:i.guests})};d.ctx.S.guests=30;d.ctx.S.sample=true;d.ctx.openChat();await idle(d);
+    await d.ctx.answer('חתונה באוגוסט בערב בגינה, 60 איש, מזנון');await idle(d);assert.equal(d.ctx.CH.qs[d.ctx.CH.a.length][2],'wish');
+    for(let i=0;i<3;i++){d.ctx.closeSheet();d.ctx.openChat();await idle(d)}assert.ok(!d.ctx.CH.shown.join('').includes('ממשיכים מאיפה שעצרנו'),'no line over the summary card');}
    for(const q of c.ctx.CH.qs.slice(0,c.ctx.CH.a.length+1).filter(q=>q[2]!=='side'&&!c.ctx.CH.auto[c.ctx.CH.qs.indexOf(q)]))assert.equal(h.split(q[0]).length,2,'asked once: '+q[0]);
    assert.ok(/^Let's pick up where we left off: /.test(vm.runInContext("backLine(1,t=>TR[t]?TR[t][0]:t)",c.ctx)),'said in English in an English chat');}
   ok('a chat left midway comes back after a reload, from the same question');}
@@ -1333,5 +1338,16 @@ for(const [t,w] of [['מסיבת רווקה לאחותי','bachelorette'],['מס
   const sm=vm.runInContext('sumRows(t=>t,t=>t)',h.ctx).replace(/<[^>]+>/g,' ').replace(/\s+/g,' ');const got=(sm.split('ביקשתם גם: ')[1]||'').trim().split(/,\s*/).map(x=>x.trim()).filter(Boolean).sort();assert.deepEqual(got,want.split(', ').sort(),t+' → '+sm);
   assert.ok(!/ביקשתם גם:[^.]*בר משקאות/.test(sm)||!/^בר מצווה/.test(t),'"בר מצווה" is not a bar: '+sm);}
  ok('two or three requests in one sentence all reach the summary, a bare "בר" included, never "בר מצווה"');
+ // 100 ordinary first sentences (27.12 night, caesar/night-28-12/chat/first-100.json): a season or holiday in the first answer stays when only
+ // the time is asked, a holiday says when for any kind, "כנס משפחה" is not a company event, "לכ־50" is about 50 guests
+ for(const [t,ti,want] of [['מסיבה בגינה בקיץ','לא יודע',{season:'summer'}],['חתנה בסוף הקיץ','בערב',{season:'summer',time:'evening'}],['בת מצווה בחורף בבית','לא יודע',{season:'winter'}],
+   ['מסיבת חנוכה לעובדים',null,{season:'winter'}],['יום הולדת בסוכות',null,{season:'summer'}]]){
+  const h=run('?live=1&chat=script',()=>null);h.ctx.S.guests=30;h.ctx.openChat();await idle(h);await h.ctx.answer(t);await idle(h);
+  const q=h.ctx.CH.qs[h.ctx.CH.a.length];if(q[2]==='guests'){await h.ctx.answer('40');await idle(h)}
+  const q2=h.ctx.CH.qs[h.ctx.CH.a.length];assert.equal(q2[2],'when',t);assert.equal(q2[0],'ביום או בערב?',t+': only the time is asked, the season was said');
+  await h.ctx.answer(ti||'לא יודע');await idle(h);const e=vm.runInContext('eventProfile()',h.ctx);for(const [k,v] of Object.entries(want))assert.equal(e[k],v,t+': '+k);}
+ {const c=run('',()=>null);assert.equal(vm.runInContext("(kindOf('כנס של המשפחה')||{}).id",c.ctx),'family');assert.equal(vm.runInContext("(kindOf('כנס עובדים')||{}).id",c.ctx),'company');
+  for(const [t,g] of [['אירוע לכ־50',50],['אירוע לכ-50',50],['כ־15/3',0],['לכ-3 שעות',0],['כ-50 שקל',0]])assert.equal(vm.runInContext(`guestsIn(${JSON.stringify(t)})`,c.ctx),g,t);}
+ ok('first sentences: a season or holiday said first stays, "כנס משפחה" is family, "לכ־50" is a count');
  console.log(n+' chat tests passed');
 })().catch(e=>{console.error('FAIL',e.message,(e.stack||'').split('\n').slice(1,4).join(' | '));process.exit(1)});
