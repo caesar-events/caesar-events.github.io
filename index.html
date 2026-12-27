@@ -1537,7 +1537,7 @@ done:()=>{const o=S.order;return `<div class="done"><div class="tick"><svg viewB
 };
 // (night 28.12, spec) on a computer the order screen shows the event picture above the list, as the result screen does;
 // on a phone it stays hidden (the picture is a screen back). Only a picture that matches what is chosen now.
-const ckPic=()=>VZ.on&&VZ.img&&!VZ.busy&&typeof vizShown==='function'&&vizShown()?`<figure class="ckpic"><img src="${VZ.img}" alt="${tu('הדמיה של האירוע')}"><figcaption>${tu('הדמיה להמחשה')}</figcaption></figure>`:'';
+const ckPic=()=>VZ.on?(VZ.img&&!VZ.busy&&vizShown()?`<figure class="ckpic"><img src="${VZ.img}" alt="${tu('הדמיה של האירוע')}"><figcaption>${tu('הדמיה להמחשה')}</figcaption></figure>`:''):`<div class="ckpic">${(()=>{try{return shot('full')}catch(e){return''}})()}</div>`; // computer layout only (hidden on the phone): the event picture above the list; with no image engine (the demo) the drawing on the photo, as on the result screen
 const ADDS=['sofa','sofam','arm','pouf','coffee','bar','counter','hibar','umb','bed','cloth','dish','crew'];
 const ENG_X=['fan','heater','bin']; // pieces the engine adds that the app has no photo for: the customer can take one off and put it back, like an umbrella (UX round 24)
 const engCat=id=>(window.CaesarEngine&&CaesarEngine.catalog||{})[id]||{};
