@@ -1304,5 +1304,22 @@ for(const [t,w] of [['מסיבת רווקה לאחותי','bachelorette'],['מס
   for(const [t,row] of [['יום הולדת בקיץ בערב, 60 איש, מזנון, קוקטייל','קבלת פנים עם מקום לעמידה · ישיבה ל־42'],['חתונה בקיץ בערב, 80 איש, מזנון, בעמידה','קבלת פנים עם מקום לעמידה · ישיבה ל־56'],['אירוע חברה בחורף בערב, 80 איש, מזנון, חצי חצי','חלק יושבים וחלק עומדים · ישיבה ל־56'],['ברית בקיץ בבוקר, 50 איש, מזנון, כולם יושבים','כיסא לכולם']]){h=await one(t);assert.ok(sum(h).includes(row),t+': '+sum(h))}
   h=await one('יום הולדת');assert.equal(h.ctx.CH.qs[h.ctx.CH.a.length][2],'when','a short answer still gets the missing questions');
   ok('"most sit" is said with its seats; one short line after an answer that says it all; no question numbers');}
+ {// night 28.12: the model reads a typed answer the rules can't fully read (no ticket, code's caps); it only fills what the rules couldn't read, never a count that isn't written, never a memorial's kind
+  const P=(o,g=0)=>b=>b.read?{ok:true,profile:Object.assign({kind:'',season:'',time:'',setting:'',food:'',seating:''},o),guests:g}:null;
+  const go=async(stub,says,search='?live=1&chat=script')=>{const h=run(search,stub);h.ctx.S.guests=30;h.ctx.openChat();await idle(h);for(const a of says){await h.ctx.answer(a);await idle(h)}return h};
+  let h=await go(P({kind:'family',season:'mid',time:'day',setting:'outdoor',food:'light'},45),['חוגגים לסבא שחזר מחו"ל אחרי שנתיים, על הגג של הבניין, בצהריים, משהו קליל, בערך 45 איש']);
+  const reads=h.calls.filter(c=>c.u==='advise');assert.equal(reads.length,1,'one read for the open answer');
+  const e=vm.runInContext('eventProfile()',h.ctx);assert.equal(e.kind,'family','the model gives the kind the rules could not read');assert.equal(h.ctx.S.guests,45);
+  assert.ok(!h.els.chat.innerHTML.includes('⟨'),'the bubble shows the customer\'s own words');
+  h=await go(P({kind:'wedding',guests:0,setting:'indoor'},120),['חתונה בגינה של ההורים, בקיץ בערב, מזנון']);assert.equal(h.calls.filter(c=>c.u==='advise').length,1,'sent: a long answer with gaps');
+  assert.equal(vm.runInContext('eventProfile().setting',h.ctx),'outdoor','what the rules read stands ("בגינה"), whatever the model says');
+  assert.equal(h.ctx.S.guests,30,'a count the words don\'t hold is never taken');
+  h=await go(P({kind:'family'}),['אזכרה לסבא שלי ביום שישי בצהריים בבית']);assert.ok(!/נשמע נהדר|מזל טוב|איזה כיף/.test(h.els.chat.innerHTML),'a memorial never gets another kind\'s warm words');
+  h=await go(b=>{if(b.read)throw new Error('down');return null},['מסיבה קטנה לחברים מהעבודה בחורף בערב']);assert.equal(h.ctx.CH.qs[h.ctx.CH.a.length][2]!==undefined,true,'the server failing changes nothing: the rules go on');
+  h=await go(P({food:'buffet'}),['יום הולדת','קיץ, בערב','נגיד אוכל שאנשים לוקחים לבד']);assert.equal(vm.runInContext('eventProfile().food',h.ctx),'buffet','a later answer the rules don\'t understand is read too');
+  h=await go(P({food:'buffet'}),['יום הולדת','קיץ, בערב','מזנון']);assert.equal(h.calls.filter(c=>c.u==='advise').length,0,'tapped or clear answers are never sent');
+  {const d=run('?chat=script',P({kind:'family'}));d.ctx.LIVE=false;d.ctx.S.guests=30;d.ctx.openChat();await idle(d);await d.ctx.answer('חוגגים לסבא שחזר מחו"ל אחרי שנתיים');await idle(d);assert.equal(d.calls.length,0,'the demo (no live site) never calls the server')}
+  h=await go(P({kind:'family'}),['חוגגים לסבא שחזר מחו"ל אחרי שנתיים'],'?live=1&chat=script');assert.ok(h.calls.every(c=>c.u==='advise'),'only the chat server');
+  ok('the model reads typed words before sign-up: it fills only what the rules could not read, nothing invented, and the rules go on without it');}
  console.log(n+' chat tests passed');
 })().catch(e=>{console.error('FAIL',e.message,(e.stack||'').split('\n').slice(1,4).join(' | '));process.exit(1)});
