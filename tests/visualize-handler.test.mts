@@ -19,13 +19,13 @@ let handler: (req: Request) => Promise<Response>;
 const MAGIC = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]); // a PNG's first bytes, so a reply passes the picture check
 const PNG = Buffer.concat([MAGIC, Buffer.from('fake picture bytes '.repeat(40))]).toString('base64');
 const PNG2 = Buffer.concat([MAGIC, Buffer.from('second picture bytes '.repeat(40))]).toString('base64'); // what the engine draws from its second picture call on
-let seenNext: { tables: number; chairs: number; same?: boolean; lm?: string[]; q?: string }[] = []; // when set, each count call takes the next entry (first picture, then second)
+let seenNext: { tables: number; chairs: number; same?: boolean; lm?: string[]; q?: string; at?: number[] }[] = []; // when set, each count call takes the next entry (first picture, then second)
 type Call = { url: string; init: any; body: any };
 let calls: Call[] = [];
 let engine: 'ok' | 'down' | 'blocked' | 'leaky' | 'text' | 'broken' = 'ok';
 let hold: Promise<void> | null = null;
 let downAfter = 0; // when set, picture calls after this many answer 503 (a second picture that fails)
-let seen: { tables: number; chairs: number; same?: boolean; lm?: string[]; q?: string } = { tables: 1, chairs: 4 }; // q: the quality check's worst problem (glitches bad) // what the fast count model "sees"; 0 tables = too few; same: whether the picture kept the photo's place
+let seen: { tables: number; chairs: number; same?: boolean; lm?: string[]; q?: string; at?: number[] } = { tables: 1, chairs: 4 }; // q: the quality check's worst problem (glitches bad) // what the fast count model "sees"; 0 tables = too few; same: whether the picture kept the photo's place
 let floorAns: unknown = null; // what the floor check (floor.ts) answers, or 'down'
 (globalThis as any).fetch = async (url: string, init: any = {}) => {
   const u = String(url);
@@ -36,7 +36,7 @@ let floorAns: unknown = null; // what the floor check (floor.ts) answers, or 'do
   }
   if (u.includes('gemini-2.5-flash:generateContent') || u.includes('gemini-flash-latest:generateContent')) {
     if (seenNext.length) seen = seenNext.shift()!;
-    const arr = Array.from({ length: seen.tables }, () => Math.round(seen.chairs / Math.max(1, seen.tables)));
+    const arr = seen.at || Array.from({ length: seen.tables }, () => Math.round(seen.chairs / Math.max(1, seen.tables)));
     return new Response(JSON.stringify({ candidates: [{ content: { parts: [{ text: JSON.stringify({ chairs_at_each_table: arr, ...(seen.same === undefined ? {} : { same_place: seen.same }), ...(seen.q ? { glitches: 'bad', arrangement: 'ok', why: seen.q } : { glitches: 'ok', arrangement: 'ok', why: '' }), ...(seen.lm ? { landmarks: seen.lm.map((kept, i) => ({ what: 'landmark ' + i, kept })) } : {}) }) }] } }] }), { status: 200 });
   }
   if (u.startsWith('https://generativelanguage.googleapis.com/')) {
@@ -690,7 +690,7 @@ await t('the same-place check goes by fixed landmarks; an unsure one counts as a
   assert.equal(samePlace({}), undefined); assert.equal(samePlace(null), undefined);
   const { SEAT_NEW } = VZM as any;
   assert.match(SEAT_NEW, /NEW in the SECOND image/, "the venue's own tables are not counted (viz 25.12 recheck: 26 counted, 12 drawn)");
-  assert.match(SAME_ASK, /FIXED LANDMARKS/); assert.match(SAME_ASK, /a little higher/, 'the raised camera of a large event is no change');
+  assert.match(SAME_ASK, /FIXED LANDMARKS/); assert.match(SAME_ASK, /a view from higher up, a lower or higher horizon, another sky or another light makes the horizon landmark/, 'since 28.12 the camera, the sky and the light must stay (the raised view is off)');
   // in the handler: "same_place: true" with a landmark that is gone gets the second try that keeps the place
   const settled = () => new Promise((r) => setTimeout(r, 20));
   reset(); const c = await customer(), body = scene(c.ticket, { refs: [REF('שולחן', 6), REF('כיסא', 48)] });
@@ -787,6 +787,13 @@ await t('seat check: SEAT_CHECK=off switches off only live, SEAT_CHECK_NEXT=off 
     assert.equal(r.body.tries, 1); assert.equal(pictureCalls().length, 1);
     const chk = calls.filter(isCheck); assert.equal(chk.length, 1); assert.ok(chk[0].url.includes('gemini-flash-latest'), 'the stronger check model');
     assert.match(JSON.stringify(chk[0].body), /professional event planner/);
+  });
+  await t('the nearest tables are held to the chairs per table: a right total with 6 at each near table makes one more try', async () => {
+    reset(); const c = await customer();
+    const big = { refs: [REF('שולחן', 6), REF('כיסא', 60)] };
+    seenNext = [{ tables: 6, chairs: 60, same: true, at: [6, 6, 6, 14, 14, 14] }, { tables: 6, chairs: 60, same: true, at: [10, 10, 10, 10, 10, 10] }];
+    const r = await call(scene(c.ticket, big)); await settledQ();
+    assert.equal(r.body.tries, 2); assert.match(JSON.stringify(pictureCalls()[1].body), /The nearest tables had only about 6 chairs each: every table needs its 10 chairs/);
   });
   await t('the quality gate: a melted or floating piece makes one more try; a second picture with its own problem loses to a clean one', async () => {
     reset(); let c = await customer();
