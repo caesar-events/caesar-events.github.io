@@ -24,8 +24,8 @@ t('the line moves through the five stages with the time', () => {
   assert.equal(at(0), 'קוראים את התמונה של המקום');
   assert.equal(at(6), 'מציבים שולחנות וכיסאות');
   assert.equal(at(13), 'מוסיפים את הציוד מהרשימה');
-  assert.equal(at(21), 'מלטשים את התמונה');
-  assert.equal(at(29), 'מלטשים את התמונה');
+  assert.equal(at(21), 'מלטשים את ההדמיה');
+  assert.equal(at(29), 'מלטשים את ההדמיה');
   assert.equal(at(31), 'בודקים שהמקום נשאר כמו בתמונה שלכם', 'the server compares the picture with the photo (#764)');
   assert.equal(at(74), 'בודקים שהמקום נשאר כמו בתמונה שלכם', 'a slow picture stays on the last stage');
 });

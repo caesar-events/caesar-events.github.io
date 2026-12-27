@@ -136,7 +136,7 @@ async function signUp(page, see) { // the chat opens by itself on its page; the 
   await chatOf(page).waitFor({ state: "visible", timeout: 8000 }).catch(() => {});
   if (!(await chatOf(page).isVisible().catch(() => false))) await page.getByRole("button", { name: /להמשיך לשאלות על האירוע|להמשיך בשיחה/ }).click();
 }
-const joinOf = (page) => page.getByRole("heading", { name: "רגע לפני התמונה" });
+const joinOf = (page) => page.getByRole("heading", { name: "רגע לפני ההדמיה" });
 async function signUpLate(page, see) {
   await see("sign-up screen, after the questions", joinOf(page), 30000);
   await page.getByRole("textbox", { name: "מייל" }).fill("test@example.com");
