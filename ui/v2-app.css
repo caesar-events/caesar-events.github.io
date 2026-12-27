@@ -196,9 +196,14 @@ h3.cat:has(+.rail:not(.v2-open)) small,h3.cat:has(+.rail:not(.v2-open)) .rnav{di
 .scr:has(>.stick) .head .chipsrow{flex:0 0 auto;margin:0}
 .scr:has(>.stick) .head p{flex:1 0 100%;margin-top:var(--v2-2)}
 .scr:has(>.stick) :is(.rail:not(.v2-open)>.it.on,.glist .it) .tx .pr{font-size:var(--v2-t-sm)}
-.scr:has(>.stick) :is(.rail:not(.v2-open)>.it.on,.glist .it) .tx{padding-inline-end:5.5em}
+.scr:has(>.stick) :is(.rail:not(.v2-open)>.it.on,.glist .it) .tx{padding-inline-end:0}
+.scr:has(>.stick) :is(.rail:not(.v2-open)>.it.on,.glist .it) .tx:has(.pr:not(:empty)){padding-inline-end:5.5em}
 @media (max-width:639px){
   .scr:has(>.stick) .stick:has(.shot.vz)~.head{margin-top:var(--v2-4)}
-  .scr:has(>.stick) .head h2{font-size:22px}
+  .scr:has(>.stick) .head{column-gap:var(--v2-2)}
+  .scr:has(>.stick) .head h2{font-size:20px}
+  .scr:has(>.stick) .head .chipsrow{gap:2px}
+  .scr:has(>.stick) .head .chipsrow .chipb{padding-inline:12px}
+  .scr:has(>.stick) .head .chipsrow .chipb.ghost{padding-inline:8px}
   .scr:has(>.stick) .head p{font-size:var(--v2-t-sm)}
 }
