@@ -1,0 +1,150 @@
+/* =====================================================================
+   Caesar Studio, design direction 2 (UI design team, night 27-28.12.2026)
+   The new base: tokens and the shared pieces every screen is built from.
+   Loaded after ui.css. Everything here starts with --v2- or .v2- so it can
+   land screen by screen without breaking the screens not moved yet.
+
+   The idea in one line: calm paper, strong type, the customer's place as the
+   hero, one gold accent, and space instead of boxes. Fewer borders, fewer
+   pills; a line or a change of tone separates things instead.
+
+   Brand kept: Caesar gold #B18E66 (buttons with dark text, selection,
+   progress), the Caesar wordmark and emblem, Heebo.
+   Hebrew right-to-left first; every rule uses logical sides (inline-start /
+   inline-end) so English, Russian and Arabic follow by themselves.
+   ===================================================================== */
+
+:root{
+  /* colour: paper, ink, one accent */
+  --v2-paper:#FBF9F5;        /* the page: warm white, not grey */
+  --v2-surface:#FFFFFF;      /* raised things: sheets, the chat panel */
+  --v2-sunk:#F2EEE7;         /* quiet wells: the photo frame, an input */
+  --v2-ink:#161513;          /* text: 17:1 on paper */
+  --v2-ink-2:#55514B;        /* secondary text: 7.6:1 on paper */
+  --v2-ink-3:#6E6962;        /* hints and small print: 5.2:1 on paper */
+  --v2-line:rgba(22,21,19,.09);
+  --v2-line-2:rgba(22,21,19,.16);
+  --v2-gold:#B18E66;         /* the one accent */
+  --v2-gold-press:#9C7A52;
+  --v2-gold-ink:#7A5B35;     /* gold as text on paper: 5.6:1 */
+  --v2-gold-wash:#F3ECE1;    /* the customer's own answers, a picked option */
+  --v2-on-gold:#1C150D;      /* text on a gold button: 6.9:1 */
+  --v2-ok:#2C7A54;
+  --v2-warn:#A8432B;
+  --v2-scrim:linear-gradient(to top,rgba(14,12,10,.62),rgba(14,12,10,0));
+
+  /* type: one family, a real scale */
+  --v2-font:"Heebo","Rubik",Arial,sans-serif;
+  --v2-t-display:clamp(40px,3.2vw + 26px,76px);   /* the opening line */
+  --v2-t-h1:clamp(28px,1.4vw + 22px,40px);         /* a screen's title */
+  --v2-t-h2:clamp(20px,.6vw + 17px,24px);          /* a group's title */
+  --v2-t-chat:19px;                                /* what Claude asks */
+  --v2-t-body:17px;
+  --v2-t-sm:15px;
+  --v2-t-xs:13px;
+  --v2-lh-tight:1.06; --v2-lh-head:1.18; --v2-lh-body:1.55;
+
+  /* space: an 8 pt rhythm with a few big steps for air */
+  --v2-1:4px; --v2-2:8px; --v2-3:12px; --v2-4:16px; --v2-5:24px; --v2-6:32px; --v2-7:48px; --v2-8:64px; --v2-9:96px;
+  --v2-gutter:clamp(20px,4vw,56px);
+
+  /* shape */
+  --v2-r-s:12px; --v2-r-m:18px; --v2-r-l:28px;
+  --v2-lift:0 1px 2px rgba(22,21,19,.05),0 18px 40px -18px rgba(22,21,19,.28);
+  --v2-ring:0 0 0 3px var(--v2-paper),0 0 0 5px var(--v2-ink);
+
+  /* motion: quick, calm, never in the way */
+  --v2-ease:cubic-bezier(.2,.7,.2,1);
+  --v2-fast:160ms; --v2-med:320ms; --v2-slow:560ms;
+}
+
+/* ---------- base ---------- */
+.v2{background:var(--v2-paper);color:var(--v2-ink);font:400 var(--v2-t-body)/var(--v2-lh-body) var(--v2-font);-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+.v2 *,.v2 *::before,.v2 *::after{box-sizing:border-box}
+.v2 :focus-visible{outline:none;box-shadow:var(--v2-ring);border-radius:var(--v2-r-s)}
+.v2 img{display:block;max-width:100%}
+
+/* ---------- type ---------- */
+.v2-eyebrow{margin:0;font-size:var(--v2-t-xs);font-weight:600;letter-spacing:.02em;color:var(--v2-gold-ink)}
+.v2-display{margin:0;font-size:var(--v2-t-display);line-height:var(--v2-lh-tight);font-weight:800;letter-spacing:-.025em;text-wrap:balance}
+.v2-display em{font-style:normal;color:var(--v2-gold-ink)}
+.v2-h1{margin:0;font-size:var(--v2-t-h1);line-height:var(--v2-lh-head);font-weight:750;letter-spacing:-.018em;text-wrap:balance}
+.v2-h2{margin:0;font-size:var(--v2-t-h2);line-height:var(--v2-lh-head);font-weight:700;letter-spacing:-.01em}
+.v2-lede{margin:0;font-size:clamp(17px,.4vw + 15.5px,20px);line-height:1.5;color:var(--v2-ink-2);max-width:36ch;text-wrap:pretty}
+.v2-small{font-size:var(--v2-t-sm);color:var(--v2-ink-3)}
+.v2-num{font-variant-numeric:tabular-nums}
+
+/* ---------- buttons ---------- */
+.v2-btn{appearance:none;display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:56px;padding:0 28px;border:0;border-radius:var(--v2-r-m);
+  background:var(--v2-gold);color:var(--v2-on-gold);font:700 17px/1 var(--v2-font);letter-spacing:-.005em;cursor:pointer;text-decoration:none;
+  transition:background var(--v2-fast) var(--v2-ease),transform var(--v2-fast) var(--v2-ease),box-shadow var(--v2-fast) var(--v2-ease)}
+.v2-btn:hover{background:var(--v2-gold-press)}
+.v2-btn:active{transform:scale(.98)}
+.v2-btn[aria-busy="true"]{pointer-events:none;opacity:.7}
+.v2-btn--block{display:flex;width:100%}
+.v2-btn--quiet{background:transparent;color:var(--v2-ink);box-shadow:inset 0 0 0 1.5px var(--v2-line-2)}
+.v2-btn--quiet:hover{background:var(--v2-sunk)}
+.v2-btn svg{width:20px;height:20px;flex:none}
+.v2-link{appearance:none;background:none;border:0;padding:0;font:inherit;color:inherit;text-decoration:underline;text-decoration-color:var(--v2-line-2);text-underline-offset:4px;cursor:pointer}
+.v2-link:hover{text-decoration-color:currentColor}
+
+/* ---------- the top bar ---------- */
+.v2-top{display:flex;align-items:center;justify-content:space-between;gap:var(--v2-4);min-height:64px;padding:0 var(--v2-gutter)}
+.v2-brand{display:inline-flex;align-items:center;gap:10px;color:var(--v2-ink);text-decoration:none}
+.v2-brand img{height:26px;width:auto}
+.v2-brand span{padding-inline-start:10px;border-inline-start:1px solid var(--v2-line-2);font-size:14px;font-weight:600;color:var(--v2-gold-ink)}
+.v2-iconbtn{appearance:none;display:inline-grid;place-items:center;width:44px;height:44px;border:0;border-radius:50%;background:transparent;color:var(--v2-ink);cursor:pointer;transition:background var(--v2-fast) var(--v2-ease)}
+.v2-iconbtn:hover{background:var(--v2-sunk)}
+.v2-iconbtn svg{width:22px;height:22px}
+[dir=rtl] .v2-flip{transform:scaleX(-1)}
+
+/* ---------- progress: a hairline that fills ---------- */
+.v2-progress{height:3px;background:var(--v2-line);border-radius:3px;overflow:hidden}
+.v2-progress i{display:block;height:100%;width:var(--p,30%);background:var(--v2-gold);border-radius:inherit;transition:width var(--v2-med) var(--v2-ease)}
+
+/* ---------- the picture (the hero of every screen it is on) ---------- */
+.v2-pic{position:relative;margin:0;border-radius:var(--v2-r-l);overflow:hidden;background:var(--v2-sunk)}
+.v2-pic img{width:100%;height:100%;object-fit:cover}
+.v2-pic figcaption{position:absolute;inset-inline:0;bottom:0;padding:48px 20px 16px;background:var(--v2-scrim);color:#fff;font-size:var(--v2-t-sm);font-weight:500}
+
+/* ---------- answer options: rows you tap, not pills ---------- */
+.v2-choices{display:grid;gap:var(--v2-2);margin:0;padding:0;list-style:none}
+.v2-choice{appearance:none;display:flex;align-items:center;justify-content:space-between;gap:var(--v2-3);width:100%;min-height:52px;padding:12px 18px;border:0;border-radius:var(--v2-r-m);
+  background:var(--v2-surface);box-shadow:inset 0 0 0 1px var(--v2-line-2);color:var(--v2-ink);font:500 var(--v2-t-body)/1.3 var(--v2-font);text-align:start;cursor:pointer;
+  transition:box-shadow var(--v2-fast) var(--v2-ease),background var(--v2-fast) var(--v2-ease),transform var(--v2-fast) var(--v2-ease)}
+.v2-choice:hover{box-shadow:inset 0 0 0 1.5px var(--v2-ink)}
+.v2-choice:active{transform:scale(.99)}
+.v2-choice[aria-pressed="true"]{background:var(--v2-gold-wash);box-shadow:inset 0 0 0 2px var(--v2-gold)}
+.v2-choice small{color:var(--v2-ink-3);font-size:var(--v2-t-sm);font-weight:400}
+
+/* ---------- the chat ---------- */
+.v2-say{margin:0;font-size:var(--v2-t-chat);line-height:1.45;font-weight:500;letter-spacing:-.005em;text-wrap:pretty;max-width:34ch}
+.v2-me{align-self:flex-end;max-width:82%;margin:0;padding:12px 16px;border-radius:var(--v2-r-m);border-end-end-radius:6px;background:var(--v2-gold-wash);font-size:var(--v2-t-body);line-height:1.45}
+.v2-compose{display:flex;align-items:center;gap:var(--v2-2);padding:6px;padding-inline-start:18px;border-radius:var(--v2-r-m);background:var(--v2-surface);box-shadow:inset 0 0 0 1px var(--v2-line-2)}
+.v2-compose:focus-within{box-shadow:inset 0 0 0 2px var(--v2-ink)}
+.v2-compose input{flex:1;min-width:0;min-height:44px;border:0;background:none;font:400 var(--v2-t-body) var(--v2-font);color:var(--v2-ink)}
+.v2-compose input:focus{outline:none}
+.v2-compose input::placeholder{color:var(--v2-ink-3)}
+.v2-send{appearance:none;display:grid;place-items:center;width:44px;height:44px;flex:none;border:0;border-radius:var(--v2-r-s);background:var(--v2-ink);color:var(--v2-paper);cursor:pointer}
+.v2-send svg{width:20px;height:20px}
+
+/* ---------- the list: rows and hairlines, no cards ---------- */
+.v2-group{margin:0;padding:0}
+.v2-group + .v2-group{margin-top:var(--v2-6)}
+.v2-group-head{display:flex;align-items:baseline;justify-content:space-between;gap:var(--v2-3);margin-bottom:var(--v2-2)}
+.v2-rows{margin:0;padding:0;list-style:none}
+.v2-row{display:grid;grid-template-columns:56px minmax(0,1fr) auto;align-items:center;gap:var(--v2-4);padding:12px 0;border-bottom:1px solid var(--v2-line)}
+.v2-row:last-child{border-bottom:0}
+.v2-row img{width:56px;height:56px;border-radius:var(--v2-r-s);object-fit:cover;background:var(--v2-sunk)}
+.v2-row b{display:block;font-weight:600;line-height:1.3}
+.v2-row small{display:block;color:var(--v2-ink-3);font-size:var(--v2-t-sm);line-height:1.35}
+.v2-qty{font-size:var(--v2-t-body);font-weight:700;font-variant-numeric:tabular-nums}
+
+/* ---------- a bar that stays at the bottom on a phone ---------- */
+.v2-dock{position:sticky;bottom:0;padding:var(--v2-3) var(--v2-gutter) calc(var(--v2-3) + env(safe-area-inset-bottom,0px));background:linear-gradient(to top,var(--v2-paper) 70%,rgba(251,249,245,0))}
+
+/* ---------- motion ---------- */
+@keyframes v2-rise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.v2-rise{animation:v2-rise var(--v2-slow) var(--v2-ease) both}
+.v2-rise.d1{animation-delay:60ms}.v2-rise.d2{animation-delay:120ms}.v2-rise.d3{animation-delay:180ms}.v2-rise.d4{animation-delay:240ms}
+@media (prefers-reduced-motion:reduce){.v2-rise{animation:none}.v2 *{transition-duration:1ms!important}}
