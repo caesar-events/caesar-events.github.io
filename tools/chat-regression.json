@@ -2047,7 +2047,7 @@
  "bridal shower in English": {
   "path": "kind =when =place =food wish",
   "said": [
-   "הבנתי שמסיבת הרווקות בקיץ, בערב.",
+   "⁣",
    "⁣",
    "⁣"
   ],
@@ -5615,7 +5615,7 @@
  "messy voice no punctuation": {
   "path": "kind =when =place =food wish",
   "said": [
-   "הבנתי שבר המצווה בקיץ, בערב.",
+   "⁣",
    "⁣",
    "⁣"
   ],
@@ -7331,7 +7331,7 @@
    "time": "evening",
    "setting": "outdoor",
    "food": "buffet",
-   "seating": "full",
+   "seating": "mixed",
    "layout": "rows",
    "style": "לבן"
   },
@@ -7346,20 +7346,26 @@
    "type": "family",
    "unknown": 0,
    "lines": [
+    "arm:1",
+    "barstool-cross:4",
     "bin:9",
     "buffet-classic-white:5",
-    "ch-nap:48",
+    "ch-nap:34",
+    "coffee:1",
     "cup:96",
     "fork:96",
     "heater:9",
+    "hibar:2",
     "knife:48",
     "napkin:48",
     "plate:144",
     "reception:1",
-    "tablecloth:5",
-    "tb-oval:5"
+    "sofam:1",
+    "tablecloth:4",
+    "tb-oval:4"
    ],
    "assume": [
+    "הנחנו שכ-32 מתוך 45 האורחים יושבים ליד שולחנות, כי חלק יושבים וחלק עומדים.",
     "השיוך של כל סוג אירוע לאחוז ישיבה הוא הנחה שלנו. המנכ\"ל כתב אחוזים לפי סוג ישיבה, לא לפי סוג אירוע.",
     "אירועים עד 100 אורחים. מעל זה הבקשה עוברת לנציג."
    ]
@@ -7569,7 +7575,7 @@
  "walk small birthday one table Russian": {
   "path": "kind =when =place =food wish",
   "said": [
-   "הבנתי שיום ההולדת בקיץ, ביום.",
+   "⁣",
    "⁣",
    "⁣"
   ],
@@ -7622,7 +7628,7 @@
  "walk small birthday one table Hebrew": {
   "path": "kind =when =place =food wish",
   "said": [
-   "הבנתי שיום ההולדת בקיץ, ביום.",
+   "⁣",
    "⁣",
    "⁣"
   ],
