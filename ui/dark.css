@@ -19,6 +19,11 @@
 /* ---------- PART 1: tokens ---------- */
 :root{
   color-scheme:dark;
+  /* direction 2 (ui/v2.css), 27.12: ink #F2EEE8 16.1:1 on the page, ink-2 10.6:1, ink-3 7.6:1, gold words 10.2:1, dark text on gold 7.9:1 */
+  --v2-paper:#141312;--v2-surface:#1E1C1A;--v2-sunk:#2A2621;--v2-ink:#F2EEE8;--v2-ink-2:#C9C3BA;--v2-ink-3:#ABA59C;
+  --v2-line:rgba(242,238,232,.10);--v2-line-2:rgba(242,238,232,.18);--v2-gold:#C9A67A;--v2-gold-press:#D6B68C;--v2-gold-ink:#D9BC92;--v2-gold-display:#D9BC92;
+  --v2-gold-wash:#2D261D;--v2-on-gold:#1C150D;--v2-ok:#63C795;--v2-warn:#F0937A;
+  --v2-lift:0 1px 2px rgba(0,0,0,.4),0 18px 40px -18px rgba(0,0,0,.7);
   --c-gold:#C9A67A;
   --c-gold-press:#D6B68C;
   --c-gold-deep:#D9BC92;      /* gold words on dark backgrounds */
