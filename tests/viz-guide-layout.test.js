@@ -3,11 +3,14 @@ const assert = require('node:assert');
 const G = require('../viz/guide-layout.js');
 let n = 0; const t = (name, f) => { f(); n++; };
 // the sample venue as the photo check reads it (its shape: percent corners, horizon, far width in metres)
-const READ = { usable: true, horizon: 53.3, floor: { farLeft: [0, 59.3], farRight: [62.5, 59.7], nearRight: [100, 100], nearLeft: [0, 100] }, farWidthM: 20 };
-t('the sample venue holds picture 139\'s order: 3 tables, 21 chairs, the lounge and the bars', () => {
+const READ = { usable: true, horizon: 53.3, floor: { farLeft: [0, 59.3], farRight: [62.5, 59.7], nearRight: [100, 100], nearLeft: [0, 100] }, farWidthM: 12.5 }; // the pergola (about 10 m) spans 445 px at that row
+t('the sample venue holds picture 139\'s tables and chairs; what has no free floor left is named, never drawn on top', () => {
   const r = G.layout(READ, 896, 1200, { tables: 3, table: 'tb-oval', chairs: 21, extras: ['bar', 'bar', 'sofa', 'arm', 'arm', 'coffee'] });
-  assert.equal(r.tablesPlaced, 3); assert.equal(r.chairsPlaced, 21); assert.deepEqual(r.left, []);
-  assert.ok(r.camera.height > 0.8 && r.camera.height < 4);
+  assert.equal(r.tablesPlaced, 3); assert.equal(r.chairsPlaced, 21);
+  const placed = r.pieces.filter((p) => !['chair', 'tb-oval'].includes(p.kind)).length; assert.equal(placed + r.left.length, 6);
+  assert.ok(r.camera.height > 1.2 && r.camera.height < 2.2, 'about a phone held by a standing person');
+  const bars = G.layout(READ, 896, 1200, { tables: 3, table: 'tb-oval', chairs: 21, extras: ['bar', 'bar'] });
+  assert.deepEqual(bars.left, []); assert.equal(bars.pieces.filter((p) => p.kind === 'bar').length, 2);
 });
 t('far pieces come first, so nearer ones are drawn over them; every box stands on the floor below the horizon', () => {
   const r = G.layout(READ, 896, 1200, { tables: 3, table: 'tb-oval', chairs: 21, extras: [] });
