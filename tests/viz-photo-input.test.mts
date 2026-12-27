@@ -53,7 +53,7 @@ let calls = 0;
 const OUT = Buffer.from('engine picture '.repeat(40)).toString('base64');
 (globalThis as any).fetch = async (url: string) => {
   const u = String(url);
-  if (u.includes('gemini-2.5-flash:generateContent')) return new Response(JSON.stringify({ candidates: [{ content: { parts: [{ text: '{"chairs_at_each_table":[4]}' }] } }] }), { status: 200 });
+  if (/gemini-(2\.5-flash|flash-latest|3\.8-flash):generateContent/.test(u)) return new Response(JSON.stringify({ candidates: [{ content: { parts: [{ text: '{"chairs_at_each_table":[4]}' }] } }] }), { status: 200 });
   if (!u.startsWith('https://generativelanguage.googleapis.com/')) throw new Error('unexpected fetch ' + u);
   calls++;
   return new Response(JSON.stringify({ candidates: [{ content: { parts: [{ inlineData: { mimeType: 'image/png', data: OUT } }] } }] }), { status: 200 });
