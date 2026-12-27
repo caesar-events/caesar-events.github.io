@@ -421,6 +421,7 @@ await t('holiday: the chat\'s holiday name shows with the event kind in the subj
   assert.equal(crmPayload(spec).event.holiday_name,null);
   assert.equal(kindText({eventType:'חג',holiday:'חג סוכות'}),'חג סוכות');
   assert.equal(kindText({holiday:'חנוכה'}),'חג חנוכה');
+  assert.equal(kindText({eventType:'חתונה קטנה'}),'חתונה','a wedding is never called small in a mail (coordinator 27.12 night)');
   assert.equal(kindText({eventType:'יום הולדת'}),'יום הולדת');
 });
 
