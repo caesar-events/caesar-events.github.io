@@ -603,7 +603,7 @@ if(typeof document==='object'&&document.addEventListener){var LD=new Set();const
 const P={
  'ch-byron':{n:'כיסא ביירון מושב שמנת',d:'עץ כהה, גב קלוע ומושב מרופד',s:'ביירון',p:18,q:'byron-q',f:'byron-f',b:'byron-b'},
  'ch-zigi':{n:'כיסא מתקפל זיגי',d:'עץ מתקפל עם קליעת חבל',s:'זיגי',p:12,q:'zigi-q',f:'zigi-f',b:'zigi-b'},
- 'ch-nap':{n:'כיסא נפוליאון לבן',d:'לבן קלאסי עם כרית מושב',s:'נפוליאון',p:26,q:'nap-q',f:'nap-f',b:'nap-b'},
+ 'ch-nap':{n:'כיסא נפוליאון לבן',d:'לבן קלאסי עם כרית מושב',s:'נפוליאון',p:26,q:'nap-q',f:'nap-f',b:'nap-b',r:'nap-r'},
  'ch-napgold':{n:'כיסא נפוליאון זהב',d:'נפוליאון בגימור זהב עם כרית מושב',s:'נפוליאון זהב',p:28,q:'napgold-q',f:'napgold-f',b:'napgold-b'},
  'ch-napwal':{n:'כיסא נפוליאון עץ אגוז',d:'נפוליאון בגוון עץ אגוז טבעי',s:'נפוליאון אגוז',p:28,q:'napwal-q',f:'napwal-f',b:'napwal-b'},
  'ch-napblk':{n:'כיסא נפוליאון שחור',d:'נפוליאון שחור עם כרית פשתן שחורה',s:'נפוליאון שחור',p:28,q:'napblk-q',f:'napblk-f',b:'napblk-b'},
@@ -1216,7 +1216,7 @@ function startClear(){
   const id=uuid(),ph=S.photo;S.clr=id;S.clrOk=false;
   CLR.p=(async()=>{try{const{place,aspect}=await placeOf(),r=await fetch(VIZ,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({ticket:TICKET,clear:true,guests:S.big||S.guests,job:id,aspect,place,place_mime:'image/jpeg'})});
     const d=r.ok?await r.json().catch(()=>({})):{};
-    if(S.clr===id){if(d.usable===false){S.clr='';S.read={why:d.why||'floor',size:d.size||0};stopDraw()}else if(r.ok){S.clrOk=true;if(d.floor&&d.floor.size){S.read={why:'',size:d.floor.size};stopDraw()}}else S.clr='';stash()}}catch(e){}})(); // a final no (limit, refusal, engine failure) drops the id, so later pictures don't name an emptied photo that will never exist; a dropped connection keeps it, since the server may still have made it
+    if(S.clr===id){if(d.usable===false){S.clr='';S.read={why:d.why||'floor',size:d.size||0};stopDraw()}else if(r.ok){S.clrOk=true;S.floorRead=d.floor&&d.floor.usable?d.floor:null;S.guideOn=d.guide===true;if(S.guideOn)guideLoad().catch(()=>{});if(d.floor&&d.floor.size){S.read={why:'',size:d.floor.size};stopDraw()}}else S.clr='';stash()}}catch(e){}})(); // a final no (limit, refusal, engine failure) drops the id, so later pictures don't name an emptied photo that will never exist; a dropped connection keeps it, since the server may still have made it
 }
 // Everything the picture engine gets for the event as it is chosen right now.
 // With the quantity engine loaded, the picture gets the engine's full list (every line it marks as pictured: buffets,
@@ -1233,8 +1233,21 @@ async function vizBodyEngine(job){
   const refs=(await Promise.all(V.refs.map(async r=>{const base={name:r.name,desc:r.desc,qty:r.qty};
     if(/^https:\/\//.test(r.img))return{...base,url:r.img}; // fetched by the server
     try{return{...base,mime:'image/jpeg',data:await jpegOf(r.img,800,1)}}catch(e){return null}}))).filter(Boolean);
-  return {ticket:TICKET||undefined,job,mode:'styled',base:S.photo&&S.clr?S.clr:undefined,aspect,place,place_mime:'image/jpeg',mime:'image/jpeg',
+  const guide=await guideOf(guideNeeds(p,pictured(),eo),p).catch(()=>null);
+  return {ticket:TICKET||undefined,job,mode:'styled',base:S.photo&&S.clr?S.clr:undefined,aspect,place,place_mime:'image/jpeg',mime:'image/jpeg',...(guide?{guide}:{}),
     refs,items:V.items,dining:V.dining&&!bar,reception:V.reception||undefined,style:S.style||'',note:S.note||'',hints:{place:pl.place||'',shadow:pl.shadow||''}};
+}
+// The guide (viz 27.12): only when the server asks (guide:true); viz/guide-*.js load then. One count for both requests.
+let guideLoading=null;const guideLoad=()=>guideLoading||(guideLoading=Promise.all(['viz/guide-layout.js','viz/guide-draw.js','viz/guide-phone.js'].map(u=>new Promise((ok,bad)=>{const el=document.createElement('script');el.src=u;el.onload=ok;el.onerror=()=>{el.remove();guideLoading=null;bad()};document.body.appendChild(el)}))));
+function guideNeeds(p,c,eo){
+  const tables=c[p.table]||0,chairs=c[p.chair]||0,bars=Math.min(2,c.bar||0),sofa=c.sofa?1:0;
+  if(eo&&eo.lines){const q=id=>{const l=eo.lines.find(x=>x.id===id);return l?Math.round(l.qty)||0:null};if([[p.table,tables],[p.chair,chairs]].some(([id,k])=>q(id)!==null&&q(id)!==k))return null}
+  return tables>=1&&chairs>=1?{tables,chairs,bars,sofa}:null;
+}
+async function guideOf(n,p){
+  if(!n||!S.guideOn||!S.floorRead||!S.clrOk||!S.clr||!TICKET||!/^tb-(oval|round|oak|x|knight)$/.test(p.table))return null;
+  if(!window.CaesarGuidePhone)await guideLoad().catch(()=>{});if(!window.CaesarGuidePhone)return null;
+  return CaesarGuidePhone.build({S,P,src,tint,VZ,VIZ,TICKET,fetch,Image,document,G:CaesarGuide,D:CaesarGuideDraw},n,p);
 }
 // VIZ_OLD (27.12 night, the coordinator's fallback): the short request (tables, chairs and the chosen lounge and bar pieces) was the
 // steadiest in the night test on the emptied sample, so it is sent instead of the engine's full list; false brings the full list back.
@@ -1246,7 +1259,8 @@ async function vizBody(job){
     const bar=S.layout==='bar',want=[...(bar?[['hibar',P.hibar.q]]:[[p.table,P[p.table].q+(S.add.cloth?'-c'+tint('cloth'):'')],[p.chair,P[p.chair].q]]),...EXTRAS.filter(k=>c[k]&&!(bar&&k==='hibar')).map(k=>[k,P[k].q+(k==='sofa'?tint('sofa'):'')])].slice(0,12); // every chosen piece goes with its own photo and quantity
     const refs=(await Promise.all(want.map(async([id,k])=>{try{return{name:nameOf(id),desc:(P[id].d||'').slice(0,120),qty:c[id]||1,mime:'image/jpeg',data:await jpegOf(P[id].img||src(k),800,1)}}catch(e){return null}}))).filter(Boolean);
     const items=[...(bar?[]:[`${c[p.table]} × ${P[p.table].n}${S.add.cloth?' ('+(cl?'עם מפה ':'')+'בצבע '+COLORS[S.col.cloth][0]+')':''}`,`${c[p.chair]} × ${P[p.chair].n}`]),...EXTRAS.filter(k=>c[k]).map(k=>c[k]+' × '+nameOf(k)),S.add.dish?`עריכת שולחן מלאה ל-${S.guests} סועדים`:''].filter(Boolean).join('; ');
-    return {ticket:TICKET||undefined,job,mode:'styled',base:S.photo&&S.clr?S.clr:undefined,aspect,place,place_mime:'image/jpeg',mime:'image/jpeg',refs,items:(bar?`${S.guests} guests at a light, standing cocktail-style event. Exactly ${c.hibar} high bar tables, each with its 2 bar stools, spread evenly over the free floor with room to stand and mingle between them. There are NO dining tables and NO dining chairs in this event. `:`The number of dining tables is EXACTLY ${c[p.table]}: count them, ${c[p.table]}, never ${c[p.table]-1} and never ${c[p.table]+1}. ${S.guests} guests. Exactly ${c[p.table]} dining tables and ${c[p.chair]} chairs in total, at most ${Math.ceil(c[p.chair]/c[p.table])} chairs at each table. Do not draw more tables or chairs than that and do not make the tables longer than their product photo. ${S.layout==='long'?'Arrangement chosen by the customer: join ALL the dining tables end to end into ONE long banquet table down the middle of the space (two parallel long tables only if one cannot fit), with the chairs along both long sides. ':''}`)+items,style:S.style||'',note:S.note||'',hints:{place:pl.place||'',shadow:pl.shadow||''}};
+    const guide=bar?null:await guideOf(guideNeeds(p,c),p).catch(()=>null);
+    return {ticket:TICKET||undefined,job,mode:'styled',base:S.photo&&S.clr?S.clr:undefined,aspect,place,place_mime:'image/jpeg',mime:'image/jpeg',...(guide?{guide}:{}),refs,items:(bar?`${S.guests} guests at a light, standing cocktail-style event. Exactly ${c.hibar} high bar tables, each with its 2 bar stools, spread evenly over the free floor with room to stand and mingle between them. There are NO dining tables and NO dining chairs in this event. `:`The number of dining tables is EXACTLY ${c[p.table]}: count them, ${c[p.table]}, never ${c[p.table]-1} and never ${c[p.table]+1}. ${S.guests} guests. Exactly ${c[p.table]} dining tables and ${c[p.chair]} chairs in total, at most ${Math.ceil(c[p.chair]/c[p.table])} chairs at each table. Do not draw more tables or chairs than that and do not make the tables longer than their product photo. ${S.layout==='long'?'Arrangement chosen by the customer: join ALL the dining tables end to end into ONE long banquet table down the middle of the space (two parallel long tables only if one cannot fit), with the chairs along both long sides. ':''}`)+items,style:S.style||'',note:S.note||'',hints:{place:pl.place||'',shadow:pl.shadow||''}};
 }
 // ---- Panorama (beta): a wide picture of the event as seen from the middle of it. Made on request from the event
 // picture, opened full screen, and dragged sideways to look around. What the photo did not show is an estimate.

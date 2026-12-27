@@ -24,6 +24,7 @@ type Call = { url: string; init: any; body: any };
 let calls: Call[] = [];
 let engine: 'ok' | 'down' | 'blocked' | 'leaky' | 'text' | 'broken' = 'ok';
 let hold: Promise<void> | null = null;
+let downAfter = 0; // when set, picture calls after this many answer 503 (a second picture that fails)
 let seen: { tables: number; chairs: number; same?: boolean; lm?: string[] } = { tables: 0, chairs: 0 }; // what the fast count model "sees"; 0 tables = too few; same: whether the picture kept the photo's place
 let floorAns: unknown = null; // what the floor check (floor.ts) answers, or 'down'
 (globalThis as any).fetch = async (url: string, init: any = {}) => {
@@ -40,7 +41,7 @@ let floorAns: unknown = null; // what the floor check (floor.ts) answers, or 'do
   }
   if (u.startsWith('https://generativelanguage.googleapis.com/')) {
     if (hold) await hold; // a test can keep the engine "working" while a second request comes in
-    if (engine === 'down') return new Response('overloaded', { status: 503 });
+    if (engine === 'down' || (downAfter && pictureCalls().length > downAfter)) return new Response('overloaded', { status: 503 });
     if (engine === 'leaky') return new Response('overloaded for key=AIzaSyFAKEFAKEFAKE1234 see https://quota.example.com/p?token=abc123 or owner@example.com', { status: 503 });
     if (engine === 'text' || engine === 'broken') { // a reply that is not a picture, or one whose picture data cannot be read
       const data = engine === 'text' ? Buffer.from('I cannot draw this room, but here is a description '.repeat(5)).toString('base64') : 'iVBORw0KGgoAAAAN' + '!'.repeat(40);
@@ -63,7 +64,7 @@ const siteCalls = () => calls.filter((c) => !c.url.startsWith('https://generativ
 db.serial.visualizations = 0; // visualizations.id is a growing number in the real table, and the limits count rows up to their own id
 function reset(env: Record<string, string> = {}) {
   resetDb({ profiles: [], visualizations: [] });
-  calls = []; engine = 'ok'; hold = null; seen = { tables: 0, chairs: 0 }; seenNext = []; floorAns = null;
+  calls = []; engine = 'ok'; hold = null; downAfter = 0; seen = { tables: 0, chairs: 0 }; seenNext = []; floorAns = null;
   for (const k of Object.keys(ENV)) delete ENV[k];
   Object.assign(ENV, { SUPABASE_URL: 'https://fake.supabase.co', SUPABASE_SERVICE_ROLE_KEY: KEY, GEMINI_API_KEY: 'g-test', FLOOR_CHECK: 'off', FLOOR_CHECK_NEXT: 'off' }, env);
 }
@@ -760,4 +761,77 @@ await t('seat check: SEAT_CHECK=off switches off only live, SEAT_CHECK_NEXT=off 
   }
 });
 
+// ---- the guide (viz 27.12, behind GUIDE / GUIDE_NEXT, off unless "on") ----
+{
+  const settledG = () => new Promise((r) => setTimeout(r, 20));
+  const GUIDE = { data: PLACE, mime: 'image/jpeg', tables: 3, chairs: 21, round: false };
+  const ordered = { refs: [REF('שולחן', 3), REF('כיסא', 21)], guide: GUIDE };
+  const textOf = (c: any) => c.body.contents[0].parts.filter((p: any) => p.text).map((p: any) => p.text).join('\n');
+  await t('live: the guide is off whatever the settings say, and a guide the phone sends is ignored', async () => {
+    reset({ GUIDE: 'on', GUIDE_NEXT: 'on' }); const c = await customer();
+    const r = await call(scene(c.ticket, ordered)); await settledG();
+    assert.equal(r.status, 200); assert.ok(!r.body.guide); assert.ok(!textOf(pictureCalls()[0]).includes('rough mock-up'));
+    assert.equal((await (await handlers.visualize(new Request('https://fake.supabase.co/functions/v1/visualize'))).json()).guide, false);
+  });
+  await t('test copy: GUIDE_NEXT=off switches the guide off there', async () => {
+    reset({ GUIDE_NEXT: 'off' }); const c = await customer();
+    const r = await call(scene(c.ticket, ordered), { next: true }); await settledG();
+    assert.ok(!r.body.guide); assert.ok(!textOf(pictureCalls()[0]).includes('rough mock-up'));
+  });
+  await t('guide on: the mock-up alone goes with the short request, and a picture that keeps the place and the tables is kept', async () => {
+    reset({}); const c = await customer();
+    seenNext = [{ tables: 3, chairs: 22, same: true }];
+    const r = await call(scene(c.ticket, ordered), { next: true }); await settledG();
+    assert.equal(r.status, 200); assert.equal(r.body.guide, true); assert.equal(r.body.tries, 1);
+    const pc = pictureCalls(); assert.equal(pc.length, 1);
+    const parts = pc[0].body.contents[0].parts; assert.equal(parts.length, 2, 'the mock-up and the text, no product photos');
+    assert.match(textOf(pc[0]), /exactly 3 oval dining tables and exactly 21 chairs/);
+    assert.equal(rows('next:user:' + c.id).length, 1, 'one slot');
+  });
+  await t('guide on: another place, or tables off by two, makes today\'s picture once in a slot of its own', async () => {
+    for (const s of [{ tables: 3, chairs: 21, same: false }, { tables: 1, chairs: 8, same: true }]) {
+      reset({}); const c = await customer();
+      seenNext = [s, { tables: 3, chairs: 21, same: true }];
+      const r = await call(scene(c.ticket, ordered), { next: true }); await settledG();
+      assert.equal(r.status, 200); assert.ok(!r.body.guide, JSON.stringify(s)); assert.equal(r.body.tries, 2);
+      const pc = pictureCalls(); assert.equal(pc.length, 2); assert.ok(!textOf(pc[1]).includes('rough mock-up'), 'the second is today\'s request');
+      assert.equal(rows('next:user:' + c.id).length, 2);
+    }
+  });
+  await t('guide on: after today\'s picture is made instead, the usual check draws no third picture', async () => {
+    reset({}); const c = await customer();
+    seenNext = [{ tables: 3, chairs: 21, same: false }, { tables: 0, chairs: 0, same: true }];
+    const r = await call(scene(c.ticket, ordered), { next: true }); await settledG();
+    assert.equal(r.status, 200); assert.equal(r.body.tries, 2); assert.equal(pictureCalls().length, 2, 'at most 2 picture calls');
+    assert.equal(rows('next:user:' + c.id).length, 2);
+  });
+  await t('guide on: a guide picture of another place is never shown when today\'s cannot be made (no slot, or it fails)', async () => {
+    for (const how of ['no slot', 'fails']) {
+      reset({}); const c = await customer();
+      if (how === 'no slot') fill('next:user:' + c.id, 29); else downAfter = 1;
+      seenNext = [{ tables: 3, chairs: 21, same: false }];
+      const r = await call(scene(c.ticket, ordered), { next: true }); await settledG();
+      assert.equal(r.status, 422, how); assert.equal(r.body.error, 'place'); assert.ok(!r.body.image, how);
+      assert.equal(rows('next:user:' + c.id).length, how === 'no slot' ? 29 : 0, how + ': the pictures are given back');
+    }
+  });
+  await t('guide on: a guide picture only a count off is kept when today\'s cannot be made', async () => {
+    for (const how of ['no slot', 'fails']) {
+      reset({}); const c = await customer();
+      if (how === 'no slot') fill('next:user:' + c.id, 29); else downAfter = 1;
+      seenNext = [{ tables: 1, chairs: 8, same: true }];
+      const r = await call(scene(c.ticket, ordered), { next: true }); await settledG();
+      assert.equal(r.status, 200, how); assert.equal(r.body.guide, true, how);
+    }
+  });
+  await t('guide on: no count answer keeps the guide picture; a bad or empty guide is ignored; an edit never uses it', async () => {
+    reset({}); let c = await customer(); seenNext = []; seen = null as any;
+    let r = await call(scene(c.ticket, ordered), { next: true }); await settledG(); assert.equal(r.body.guide, true); assert.equal(pictureCalls().length, 1);
+    for (const bad of [{ ...GUIDE, data: 'x' }, { ...GUIDE, tables: 0 }, 'yes']) {
+      reset({}); c = await customer();
+      r = await call(scene(c.ticket, { ...ordered, guide: bad }), { next: true }); await settledG();
+      assert.ok(!r.body.guide, JSON.stringify(bad).slice(0, 40)); assert.ok(!textOf(pictureCalls()[0]).includes('rough mock-up'));
+    }
+  });
+}
 console.log('visualize-handler: ' + n + ' passed');
