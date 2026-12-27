@@ -570,6 +570,27 @@ await t('floor check on, a usable floor: emptied as before, and the reading (num
   assert.deepEqual(r.body.floor.floor.farRight, [78, 60]); assert.ok(!('place' in r.body.floor));
   assert.deepEqual(rows().map((x) => x.provider), ['gemini:clear']);
 });
+await t('floor check on, the floor already clear: not emptied, no picture call, the slot comes back, and the picture is drawn on the photo', async () => {
+  reset({ FLOOR_CHECK: 'on' });
+  const c = await customer(), job = uuid();
+  floorAns = { ...FLOOR_OK, loose: false };
+  const r = await call({ ticket: c.ticket, clear: true, job, place: PLACE });
+  assert.equal(r.status, 200);
+  assert.deepEqual([r.body.cleared, r.body.empty, r.body.floor.usable, r.body.floor.empty], [false, true, true, true]);
+  assert.equal(pictureCalls().length, 0); assert.ok(!db.files.has('viz/' + c.id + '/' + job + '.jpg'));
+  assert.deepEqual(rows().map((x) => [x.who, x.provider]), [['returned:user:' + c.id, 'gemini:clear-skipped']]);
+  assert.equal((await info()).skips_clear_when_empty, true);
+  // loose furniture, or no answer to the question: emptied as today
+  for (const loose of [true, undefined, 'no']) {
+    reset({ FLOOR_CHECK: 'on' }); const c2 = await customer(); floorAns = { ...FLOOR_OK, loose };
+    const r2 = await call({ ticket: c2.ticket, clear: true, job: uuid(), place: PLACE });
+    assert.equal(r2.body.cleared, true, String(loose)); assert.equal(pictureCalls().length, 1);
+  }
+  // the off switch: emptied as today
+  reset({ FLOOR_CHECK: 'on', CLEAR_SKIP: 'off' }); const c3 = await customer(); floorAns = { ...FLOOR_OK, loose: false };
+  assert.equal((await call({ ticket: c3.ticket, clear: true, job: uuid(), place: PLACE })).body.cleared, true);
+  assert.equal((await info()).skips_clear_when_empty, false);
+});
 await t('floor check on but the fast model is down or odd: emptied as before', async () => {
   reset({ FLOOR_CHECK: 'on' });
   const c = await customer();

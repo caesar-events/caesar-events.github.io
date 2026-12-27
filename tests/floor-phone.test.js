@@ -49,6 +49,12 @@ const DO = 'צלמו שוב רק את האזור של האירוע, בלי אנ�
     b.S.guests = 12; assert.equal(b.photoStop(), ''); b.startClear(); await b.CLR.p;
     assert.equal(b.log.asked.length, 2); assert.equal(b.S.clrOk, true); assert.equal(b.photoStop(), '');
   });
+  await t('an already clear floor: no emptied photo to wait for, the picture goes on the photo itself', async () => {
+    const a = app({ S: { guests: 20 }, reply: { cleared: false, empty: true, floor: { usable: true, size: 30 } } }); a.startClear(); await a.CLR.p;
+    assert.equal(a.S.clr, ''); assert.equal(a.S.clrOk, false); assert.equal(a.photoStop(), '');
+    await a.analyze(); assert.equal(a.log.went.at(-1), 'result');
+    a.S.guests = 80; assert.equal(a.photoStop(), 'small', 'the size reading still counts');
+  });
   await t('a good photo whose size is known is checked again when the guest count goes up', async () => {
     const a = app({ S: { guests: 20 }, reply: { cleared: true, floor: { usable: true, size: 30 } } }); a.startClear(); await a.CLR.p;
     assert.equal(a.S.clrOk, true); assert.equal(a.photoStop(), ''); a.S.guests = 40; assert.equal(a.photoStop(), ''); a.S.guests = 80; assert.equal(a.photoStop(), 'small');

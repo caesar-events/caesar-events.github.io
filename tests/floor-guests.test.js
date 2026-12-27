@@ -65,7 +65,7 @@ function mk({ guests = 80, reading, scr = 'guests', viz = false, tu } = {}) {
     const e = mk({ reading: { usable: false }, tu: (s) => (s === NOF ? 'No free floor' : s) }); await e.photoPlan(); assert.equal(e.groomText(), 'No free floor');
   });
   await t('the server\'s clear step saying "no floor" updates the line in place on the guests screen', () => {
-    assert.ok(html.includes("stopDraw()}else if(r.ok)") && html.includes("if($('groom'))$('groom').textContent=groomText()"));
+    assert.ok(html.includes("stopDraw()}else if(r.ok&&d.empty){S.clr='';if(d.floor&&d.floor.size){S.read={why:'',size:d.floor.size};stopDraw()}}else if(r.ok)") && html.includes("if($('groom'))$('groom').textContent=groomText()"));
   });
   await t('the screen: the line under the count, the slider keeps it current, and no second toast on this screen', () => {
     const g = cut("guests:()=>`", '\nscan:()=>');

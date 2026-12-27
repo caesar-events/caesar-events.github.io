@@ -13,7 +13,7 @@ type Pic = { mime: string; data: string };
 type Pt = [number, number];
 export type FloorPlan =
   | { usable: false; why: "people" | "place" | "floor"; size: number }
-  | { usable: true; size: number; horizon: number; floor: { farLeft: Pt; farRight: Pt; nearRight: Pt; nearLeft: Pt }; farWidthM: number; brightness: number; shadow: string };
+  | { usable: true; size: number; empty: boolean; horizon: number; floor: { farLeft: Pt; farRight: Pt; nearRight: Pt; nearLeft: Pt }; farWidthM: number; brightness: number; shadow: string };
 
 // The same question the phone asks (index.html ASK); tests/viz-floor.test.mts keeps the two equal.
 export const FLOOR_ASK = `You are helping place rental event furniture into a photo of an empty space. The image is square.
@@ -23,6 +23,7 @@ Return ONLY a JSON object with these keys:
 "reason": one short Hebrew sentence, only when usable is false,
 "eventPlace": false only when the photo clearly shows no place at all, such as a close-up of a person or an object, a document, a screen or the inside of a car. Any room, hall, office, garden, yard, roof, street or beach is true,
 "people": "close" when people near the camera hide much of the place, as in a selfie, a portrait or a group photo; "some" when they are farther away or at the edge; otherwise "none",
+"loose": true when anything that can be carried out (furniture, decorations, equipment, boxes) stands on the floor where the event would be set up; false only when that floor is already clear, built things (walls, columns, steps, fixed planters) aside,
 "sizeM2": the area of the whole place in square meters, the largest it could reasonably be, counting floor outside the frame and under furniture and people. null for an open place with no clear limits, or when you cannot tell,
 "horizon": the y of the camera's eye-level line, where receding floor lines would meet (may be below 0 or above 100),
 "floor": {"farLeft":[x,y],"farRight":[x,y],"nearRight":[x,y],"nearLeft":[x,y]} - the largest free, empty, walkable floor area where banquet tables could stand, as a four-corner shape. Near corners may sit on the bottom edge (y=100). Do not include walls, furniture or planted areas.
@@ -35,7 +36,12 @@ Return ONLY a JSON object with these keys:
 export const FLOOR_MODELS: [string, Record<string, unknown>][] = [["gemini-3.5-flash-lite", { thinkingConfig: { thinkingLevel: "low" } }], ["gemini-flash-latest", {}]];
 export const M2_GUEST = 0.7; // less floor than this for each guest is not even standing room; index.html has the same number
 export const FLOOR_MAX_OUT = 8192; // a looping answer stops here instead of at 65k output tokens (about 2 cents, not 16)
-export const FLOOR_MS = 12000; // after this the check gives up and the photo is emptied as today
+export const FLOOR_MS = 12000;
+// CLEAR_SKIP (CLEAR_SKIP_NEXT on the test copy): on unless "off". A photo whose floor the check reads as already clear is not
+// emptied: no picture call, the slot comes back, and the event picture is drawn on the photo itself (27.12, about 13 s and one
+// picture saved). The event picture still tells the model to leave out any loose furniture it finds.
+export const clearSkipOn = (get: (k: string) => string | undefined = (k) => (globalThis as any).Deno?.env.get(k), next = false) =>
+  word(get(next ? "CLEAR_SKIP_NEXT" : "CLEAR_SKIP")) !== "off"; // after this the check gives up and the photo is emptied as today
 
 const word = (v?: string) => (v || "").trim().toLowerCase();
 // deno-lint-ignore no-explicit-any
@@ -64,6 +70,7 @@ export function readFloor(v: unknown): FloorPlan | null {
   if (!farLeft || !farRight || !nearRight || !nearLeft) return null;
   return {
     usable: true, size,
+    empty: o.loose === false, // only a plain false: no answer or any doubt means the photo is emptied as today
     horizon: num(o.horizon) ? clamp(o.horizon, -200, 300) : 50,
     floor: { farLeft, farRight, nearRight, nearLeft },
     farWidthM: num(o.farWidthM) ? clamp(o.farWidthM, 1.5, 40) : 6,
