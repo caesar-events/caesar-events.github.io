@@ -153,3 +153,10 @@ h3.cat:has(+.rail:not(.v2-open)) small,h3.cat:has(+.rail:not(.v2-open)) .rnav{di
 .rail:not(.v2-open)>.it.on .itm{flex:1 1 auto;min-width:0}
 .rail:not(.v2-open)>.it.on .tx{flex:1 1 auto;min-width:0}
 @media (min-width:1024px){.hosted .phone:not(.home) .rail:not(.v2-open){display:block}}
+/* ---------- 9. waiting for the picture: their photo stays sharp; one calm card at the foot of it ---------- */
+.vwait{background:linear-gradient(to top,rgba(22,21,19,.28),transparent 45%);-webkit-backdrop-filter:none;backdrop-filter:none;place-content:end stretch;padding:var(--v2-4)}
+.vwait .vwc{justify-items:start;text-align:start;max-width:420px;width:100%;margin-inline:auto;padding:var(--v2-4) var(--v2-5);background:var(--v2-surface);border-radius:var(--v2-r-m);box-shadow:var(--v2-lift);gap:6px}
+.vwait i{width:100%;margin-bottom:var(--v2-2);background:var(--v2-sunk)!important}
+.vwait b{font-size:var(--v2-t-body);font-weight:700}
+.vwait .vst{color:var(--v2-ink-2);font-weight:500;font-size:var(--v2-t-sm)}
+.vwait small{color:var(--v2-ink-3)}
