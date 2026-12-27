@@ -2,7 +2,7 @@
 // named for the screen it returns to. The photo and sign-up screens lost their "חזרה" link at the bottom.
 const fs = require('fs'), path = require('path'), assert = require('assert');
 const R = (f) => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
-const app = (R('index.html') + '\n' + require('fs').readFileSync(require('path').join(__dirname, '..', 'ui', 'join.js'), 'utf8') /* the sign-up screen moved to ui/join.js (UX 28.12) */), css = R('ui/ui.css'), lang = R('chat/lang.js');
+const app = (R('index.html') + '\n' + require('fs').readFileSync(require('path').join(__dirname, '..', 'ui', 'join.js'), 'utf8') /* the sign-up screen moved to ui/join.js (UX 28.12) */), css = R('ui/ui.css') + R('ui/v2-app.css') + R('ui/v2-screens.css'), lang = R('chat/lang.js');
 let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
 const line = (re) => { const m = app.match(re); assert.ok(m, String(re)); return m[0]; };
 // the button: same shape as the spec screen's, with a name for screen readers

@@ -45,8 +45,8 @@ t('going back to the home screen hides the step bar again', () => {
 t('sign-up says where the customer goes next: the picture, the list, or sending', () => {
   const m = html.match(/<p class="v2-lede">\$\{([^\n]*?)\}\$\{LIVE/); assert.ok(m, 'the sign-up line');
   const say = back => new Function('S', 'return ' + m[1])({ back });
-  assert.ok(say('event').includes('התשובות שלכם שמורות.') && say('event').includes('מכינים את התמונה'), 'after the last question');
-  assert.ok(say('analyze').includes('רואים את רשימת הציוד ואת התמונה.'), 'from the general list');
+  assert.ok(say('event').includes('התשובות שלכם שמורות.') && say('event').includes('מכינים את ההדמיה'), 'after the last question');
+  assert.ok(say('analyze').includes('רואים את רשימת הציוד ואת ההדמיה.'), 'from the general list');
   assert.equal(say('photo'), 'מייל וטלפון, פעם אחת.', 'any other way in');
   assert.ok(say('checkout').startsWith('כדי לשלוח את המפרט'), 'just before sending');
 });
@@ -399,6 +399,10 @@ t('the 360 view is off for now (Noam 21.12: a real 360 or none): no 360 button o
 t('a picture from before a change says so and offers to update it, without compare or 360', () => {
   const { h } = result({ VZ: { ...PIC, key: 'old' } });
   assert.ok(has(h, 'ההדמיה מלפני השינוי') && btn(h, 'לעדכן את ההדמיה') && !has(h, 'vcmp'));
+  // UX 28.12 (Noam took an outdated picture for the new one): the picture is dimmed and its one update button sits on it
+  assert.ok(has(h, 'class="shot vz stale"') && has(h, '<div class="vold"><p>ההדמיה עוד לא כוללת את השינוי</p><button class="vb vzb go" onclick="realistic()">לעדכן את ההדמיה</button></div>'));
+  assert.equal(h.split('>לעדכן את ההדמיה</button>').length - 1, 1, 'one update button, on the picture');
+  assert.ok(!has(result({ VZ: PIC }).h, 'stale'), 'a current picture is not dimmed');
 });
 t('compare: the photo view adds the cmp class; a freshly arrived picture fades in and shows the picture', () => {
   assert.ok(has(result({ VZ: PIC, CMP: 1 }).h, 'class="shot vz cmp"'));
@@ -518,7 +522,7 @@ t('the drinks bar card does not say "one serving station" next to a count of 3 (
 // ---- hooks for the design team (UX round 35): error toasts, the changed row, pictures that finished loading ----
 t('error toasts carry "warn" so they look different from "done"; a warn toast does not follow the customer to the next screen', () => {
   const chat = fs.readFileSync(__dirname + '/../chat/chat.js', 'utf8'), all = html + chat;
-  for (const m of ['אין חיבור לאינטרנט כרגע', 'הקוד שקיבלתם במייל הוא 6 ספרות', 'המייל לא נראה שלם', 'מספר הטלפון לא נראה שלם', 'כתבו מייל, כדי', 'כתבו טלפון, כדי', 'המקום הזה תפוס', 'התצוגה בתלת־ממד לא נטענה', 'המצלמה לא נפתחה', 'לא הצלחנו לשמור את התמונה', 'החיבור איטי', 'נגמרו ההדמיות להיום', 'אפשר לכתוב עד 2,000', 'כתבו מספר אורחים, בין']) {
+  for (const m of ['אין חיבור לאינטרנט כרגע', 'הקוד שקיבלתם במייל הוא 6 ספרות', 'המייל לא נראה שלם', 'מספר הטלפון לא נראה שלם', 'כתבו מייל, כדי', 'כתבו טלפון, כדי', 'המקום הזה תפוס', 'התצוגה בתלת־ממד לא נטענה', 'המצלמה לא נפתחה', 'לא הצלחנו לשמור את ההדמיה', 'החיבור איטי', 'נגמרו ההדמיות להיום', 'אפשר לכתוב עד 2,000', 'כתבו מספר אורחים, בין']) {
     let i = all.indexOf(m); assert.ok(i > 0, m);
     while (i > 0) { const call = all.slice(all.lastIndexOf('toast(', i), all.indexOf(';', i)); assert.ok(call.includes(",'warn')"), 'warn on: ' + call.slice(0, 120)); i = all.indexOf(m, i + 1); }
   }

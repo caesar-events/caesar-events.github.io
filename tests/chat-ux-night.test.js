@@ -7,7 +7,7 @@ const ENG={rules:{},compute:i=>({seated_guests:i.event&&i.event.seating==='stand
 const lines=h=>[...h.els.chat.innerHTML.matchAll(/<p class="cb(?: wr[^"]*)?">(.*?)<\/p>/g)].map(m=>unesc(m[1].replace(/<[^>]+>/g,'').replace(/^קיסר:\s*/,'')));
 (async()=>{let n=0;
  {const h=run('?live=1&chat=script',()=>null);h.ctx.S.guests=30;h.ctx.openChat();await idle(h);await h.ctx.answer("my wife's 40th birthday, actually about 50 people");await idle(h);
-  const r=h.ctx.CH.reply[0]||'';assert.ok(/יום הולדת, איזה כיף\./.test(r)&&/50/.test(r),'both the kind and the count: '+r);assert.equal(h.ctx.S.guests,50);n++
+  const r=h.ctx.CH.reply[0]||'';assert.ok(/יום הולדת, איזה כיף\./.test(r),'the kind gets its word: '+r);assert.ok(!/50/.test(r),'night 28.12: the count is not said back, the summary shows it: '+r);assert.equal(h.ctx.S.guests,50);n++
   const back=vm.runInContext("backLine(1,t=>t)",h.ctx);assert.ok(back.includes('יום הולדת')&&!/…/.test(back),'the kind, not the cut text: '+back);n++}
  {const h=run('?live=1&chat=script',()=>null);h.ctx.S.guests=30;h.ctx.openChat();await idle(h);await h.ctx.answer('יום הולדת לאמא שלי שחוגגת שבעים בגינה של אחותי בהרצליה');await idle(h);
   const back=vm.runInContext("backLine(1,t=>t)",h.ctx);assert.ok(!/[א-ת]…/.test(back.replace(/ …/g,'')),'no word cut in half: '+back);n++}
