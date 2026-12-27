@@ -168,6 +168,12 @@ h3.cat:has(+.rail:not(.v2-open)) small,h3.cat:has(+.rail:not(.v2-open)) .rnav{di
   #chctl .styc[role=group]:not(.pics):not(.ideas):has(>.chipb:nth-child(4)){display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
   #chctl .styc[role=group]:not(.pics):not(.ideas):has(>.chipb:nth-child(4))>.chipb{width:100%;min-width:0;padding-inline:10px;white-space:normal;line-height:1.2}
 }
+/* the same compact chat while the iPhone keyboard is up: there the page keeps its height and the sheet shrinks to the visible part (.sheet.kb, chat/chat.js) */
+.sheet.kb .full .chead{padding-block:6px}
+.sheet.kb .full .cin{padding:2px;padding-inline-start:14px}
+.sheet.kb .full .chat{gap:var(--v2-2)}
+.sheet.kb #chctl .styc[role=group]:not(.pics):not(.ideas):has(>.chipb:nth-child(4)){display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+.sheet.kb #chctl .styc[role=group]:not(.pics):not(.ideas):has(>.chipb:nth-child(4))>.chipb{width:100%;min-width:0;padding-inline:10px;white-space:normal;line-height:1.2}
 /* ---------- 10. the result's list reads like the order screen (spec #955): plain headings, items on hairlines, the quantity beside ---------- */
 .scr:has(>.stick) .stick:has(.shot.vz)~.head h2::before{display:none}
 .scr:has(>.stick) h3.cat{margin:var(--v2-6) 0 0;padding-bottom:var(--v2-1);font-size:var(--v2-t-sm);font-weight:600;letter-spacing:0;color:var(--v2-ink-2);border-bottom:1px solid var(--v2-line)}
