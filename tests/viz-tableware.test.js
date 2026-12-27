@@ -13,7 +13,7 @@ const run = async (on, lines) => {
     CaesarViz: { plan: (out, o) => { got = o; return { refs: [], items: '', dining: true }; } },
     S: { pick: { table: 'tb-oak' }, add: {}, col: { cloth: 0 }, guests: 20, layout: 'rows' },
     plan: () => ({}), P: {}, src: (x) => x, tint: () => '', isDrinksBar: () => false, nameOf: (x) => x, COLORS: [['לבן']],
-    placeOf: async () => ({ place: 'p', aspect: '4:3' }), jpegOf: async () => 'x', TICKET: 't', dishOn: () => on,
+    placeOf: async () => ({ place: 'p', aspect: '4:3' }), jpegOf: async () => 'x', TICKET: 't', dishOn: () => on, guideOf: async () => null,
   };
   env.window = { CaesarViz: env.CaesarViz };
   await new Function(...Object.keys(env), src[0] + '\nreturn vizBodyEngine;')(...Object.values(env))('job');
