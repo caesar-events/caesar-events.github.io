@@ -36,4 +36,11 @@ assert.match(st(0, 0), /NO dining tables and NO dining chairs/);
 assert.match(st(1, 1), /Exactly ONE dining table, never two, and 1 chair in total: 1 chair at 1 table/);
 assert.match(st(3, 1), /1 chair at 1 table and no chairs at 2 tables/);
 for (const [t, ch] of [[2, 7], [5, 32], [3, 31], [1, 32]]) { const s = st(t, ch); const sum = (s.match(/(\d+) chairs? at (\d+) tables?/g) || []).map((x) => x.match(/\d+/g).map(Number)).reduce((a, [c, n]) => a + c * n, 0); assert.equal(sum, ch, `per-table counts add up for ${t} tables and ${ch} chairs`); }
+// the phone's request (index.html vizBody): a table or chair count of 0 sends no photo and no item line for that piece, and
+// tells the server not to count seats (dining:false), so the photos never say 'quantity 1' beside 'NO dining tables'
+{ const page = require('fs').readFileSync(path.join(__dirname, '../index.html'), 'utf8');
+  assert.ok(page.includes("none0=!bar&&(!c[p.table]||!c[p.chair])"), 'zero tables or chairs is noticed');
+  assert.ok(page.includes("...(c[p.table]?[[p.table,") && page.includes("...(c[p.chair]?[[p.chair,"), 'no photo for a piece set to 0');
+  assert.ok(page.includes("refs,...(none0?{dining:false}:{}),items:"), 'no seat count on the server for a zero order');
+  assert.ok(page.includes("c[p.table]?`${c[p.table]} × ") && page.includes("c[p.chair]?`${c[p.chair]} × "), 'no 0 × line'); }
 console.log('viz-short-text: ' + n + ' orders, the counts, layout and cloth always in the first 690 characters');
