@@ -89,6 +89,8 @@ async function show() {
 s.addEventListener('change', show); desk.addEventListener('change', show); dk.addEventListener('change', show); wsel.addEventListener('change', show);
 const q = new URLSearchParams(location.search); if (q.get('s') && STATES[q.get('s')]) s.value = q.get('s'); if (q.get('desk')) desk.checked = true; if (q.get('dark')) dk.checked = true; if (['320', '360', '375', '390', '414', '430', '768', '1024', '1280', '1440', '1920'].includes(q.get('w'))) wsel.value = q.get('w');
 const H = +q.get('h'); if (H >= 300 && H <= 1400) { f.style.flex = 'none'; f.style.height = H + 'px'; } // a fixed height, to check a phone with the keyboard open (design 27.12)
+// ?bare=1 (design 28.12): no toolbar, the phone framed and enlarged to fill the window, for clean pictures to send
+if (q.get('bare')) { document.querySelector('.bar').style.display = 'none'; Object.assign(document.body.style, { justifyContent: 'center', background: '#E9E5DE' }); Object.assign(f.style, { flex: 'none', height: (H || (+wsel.value < 768 ? 844 : 900)) + 'px', borderRadius: +wsel.value < 768 ? '36px' : '12px', boxShadow: +wsel.value < 768 ? '0 0 0 8px #1c1b19' : '0 0 0 1px #bbb' }); const fit = () => { document.body.style.zoom = Math.min((innerWidth - 28) / +wsel.value, (innerHeight - 28) / parseFloat(f.style.height)) }; fit(); addEventListener('resize', fit); }
 show();
 </script>
 </body></html>

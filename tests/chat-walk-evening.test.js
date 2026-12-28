@@ -5,7 +5,7 @@ const assert = require('node:assert/strict');
 const { drive, unesc } = require('../tools/chat-harness.js');
 const vm = require('vm');
 const sumAr = h => vm.runInContext('sumRows(t=>tr(t,chatLang()),t=>TR[t]&&TR[t][TRI[chatLang()]]||tr(t,chatLang()))', h.ctx).replace(/<[^>]+>/g, ' '); // night 28.12: the month stands in the summary, in the customer's own naming
-const lines = h => [...h.els.chat.innerHTML.matchAll(/<p class="cb([^"]*)">(.*?)<\/p>/g)].filter(m => !/\bme\b/.test(m[1])).map(m => unesc(m[2].replace(/<[^>]+>/g, '')).replace(/^[^:]{0,14}:\s*/, ''));
+const lines = h => [...h.els.chat.innerHTML.replace(/ <span class="cj"><\/span>/g,'</p><p class="cb">').matchAll(/<p class="cb([^"]*)">(.*?)<\/p>/g)].filter(m => !/\bme\b/.test(m[1])).map(m => unesc(m[2].replace(/<[^>]+>/g, '')).replace(/^[^:]{0,14}:\s*/, ''));
 (async () => {
   let { h } = await drive(['white chairs', 'script', 100, '', 'חתונה בספטמבר בערב באולם עם הגשה לשולחנות', { wish: 'שולחן אבירים ארוך לזוג וכיסאות לבנים' }]);
   assert.equal(h.ctx.S.pick.chair, 'ch-nap');
