@@ -308,7 +308,8 @@
     };
   }
 
-  const api = { load, use, compute, get rules() { return RULES; }, get catalog() { return CAT; } };
+  // hand_qty / bar_pick: feature flags the page reads (design's shop list shows − and + only on an engine that takes hand_qty)
+  const api = { load, use, compute, hand_qty: true, bar_pick: true, get rules() { return RULES; }, get catalog() { return CAT; } };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.CaesarEngine = api;
 })(typeof window !== 'undefined' ? window : globalThis);

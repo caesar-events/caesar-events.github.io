@@ -173,3 +173,5 @@ console.log(n, 'tests passed');
   if (h) assert.ok(E.compute({ ...b, hand_qty: { [h.id]: 0 } }).removed.some(r => r.id === h.id), 'any other piece at 0 is removed');
   console.log('ok hand_qty keeps the dining table and chair at 1 at least');
 }
+
+{ const E = require('../engine/engine.js'); assert.strictEqual(E.hand_qty, true); assert.strictEqual(E.bar_pick, true); console.log('ok the engine says it takes hand_qty and bar_pick'); }
