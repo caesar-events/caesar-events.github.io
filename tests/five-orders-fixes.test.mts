@@ -8,6 +8,9 @@ import assert from 'node:assert/strict';
 import { chatBrief } from '../supabase/functions/api/chatbrief.ts';
 import { customerEmail, customerText, repEmail } from '../supabase/functions/api/deliver.ts';
 import { mailWords } from '../supabase/functions/api/mail-lang.ts';
+import { checkLines, cleanInput } from '../supabase/functions/api/lines.ts';
+import { createRequire } from 'node:module';
+const require = createRequire(import.meta.url);
 let n = 0; const t = (name: string, f: () => void) => { f(); n++; console.log('ok', name); };
 t('the request typed as the last answer is not quoted again', () => {
   const turns = [{ q: 'איזה אירוע?', a: 'חתונה של 250 אורחים', free: 1 }, { q: 'משהו נוסף?', a: 'בלי פרחים על השולחנות', free: 1 }] as any;
@@ -25,4 +28,11 @@ for (const [L, area, no] of [['en', 'North / South', /\bpicture\b/i], ['ru', 'С
   });
 t('Arabic tags are joined with an Arabic comma', () => assert.ok(customerText({ ...spec, details: { lang: 'ar' } }, '').includes('(أضفناه، بانتظار موافقتكم)')));
 t('the mail words for the visualization', () => { assert.equal(mailWords('ar')('ההדמיה:'), 'الصورة التوضيحية:'); assert.equal(mailWords('ru')('לפתוח את ההדמיה'), 'Открыть визуализацию'); assert.equal(mailWords('en')('הדמיה של האירוע'), 'A visualization of the event'); });
+t('the rules file\'s standing notes stay off the order (the rep mail, the desk, the CRM)', () => {
+  const E = require('../supabase/functions/api/engine/engine.js'); E.use(require('../supabase/functions/api/engine/rules.json'), require('../supabase/functions/api/engine/catalog.json'));
+  const pending: string[] = E.rules.pending; assert.ok(pending.length > 0, 'the rules file still has its standing notes');
+  const c: any = checkLines(E, cleanInput({ guests: 30, event: { kind: 'family', time: 'day', setting: 'outdoor', food: 'buffet', layout: 'rows' }, table: 'tb-oval', chair: 'ch-nap', off: [], want: [], mine: [] }, 30)!, []);
+  assert.ok(c.checked && !c.assumptions.some((a: string) => pending.includes(a)), JSON.stringify(c.assumptions));
+  const m = repEmail({ ...spec, assumptions: c.assumptions, details: undefined }, ''); assert.ok(!/המנכ/.test(m.html + m.text));
+});
 console.log(`five-orders fixes: ${n} checks passed`);
