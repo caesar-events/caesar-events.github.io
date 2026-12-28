@@ -14,7 +14,8 @@ export function missingTable(err: { code?: string; message?: string } | null | u
   return ["42P01", "PGRST205", "42703", "PGRST204"].includes(String(err.code || "")) || /does not exist|schema cache/i.test(String(err.message || ""));
 }
 
-const plain = (v: unknown, max: number) => (typeof v === "string" ? v.replace(/[\u0000-\u001f\u007f<>]/g, " ").replace(/\s+/g, " ").trim().slice(0, max) : "");
+// the cut never leaves half an emoji (nor does a malformed request): half of one is no text, and the database refuses the whole save (26.12)
+const plain = (v: unknown, max: number) => (typeof v === "string" ? v.replace(/[\u0000-\u001f\u007f<>]/g, " ").replace(/\s+/g, " ").trim().slice(0, max).replace(/[\ud800-\udbff](?![\udc00-\udfff])|(?<![\ud800-\udbff])[\udc00-\udfff]/g, "").trim() : "");
 const dayNo = (d: string) => Date.UTC(+d.slice(0, 4), +d.slice(5, 7) - 1, +d.slice(8, 10)) / 86400000;
 
 // Checks the fields a rep may change and returns the cleaned set, or an error code.
