@@ -235,6 +235,7 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
 .cartbar{background:var(--c-ink);border-radius:var(--r-lg);min-height:58px;box-shadow:var(--sh-float);font-weight:var(--w-bold)}
 .cartbar .n{background:var(--c-gold);color:var(--c-on-gold);font-weight:var(--w-bold)}
 .cartbar b{color:var(--c-gold-light)}
+.cartbar .t{display:flex;flex-direction:column;align-items:flex-start;gap:2px;min-width:0;line-height:1.2}.cartbar .tm,.cartbar .tc{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.cartbar .tc{font-size:var(--t-sm);font-weight:var(--w-med);opacity:.85} /* "לסיום ההזמנה" over the item count (Noam 28.12: the button has to read as the way to finish) */
 .bar{background:rgba(246,246,246,.94);border-top-color:var(--c-line)}
 .swipe{background:var(--c-ink)}
 .swipe::before{background:var(--c-gold)}
