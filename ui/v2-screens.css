@@ -425,3 +425,13 @@ h3.cat:has(+.rail:not(.v2-open)) small,h3.cat:has(+.rail:not(.v2-open)) .rnav{di
 :root :is(.btn,.vb,.v2-btn,.cartbar:not(.shbar)),
 :root :is(.btn,.vb,.v2-btn):focus-visible{border-radius:999px}
 :root .scr>h2:not(.shadd),:root .scr .done>h2{font-size:var(--v2-t-h1);font-weight:800;line-height:1.12;letter-spacing:-.02em;text-wrap:balance}
+/* one look, coordinator's notes (29.12):
+   - the sign-up title is the same size and weight as the other titles too;
+   - the same 24px between the back arrow and the title as on sign-up (photo, order summary, event start);
+   - one main (gold) button per screen: when the picture asks for an action ("לנסות שוב", making the picture), the bottom
+     "לסיום ההזמנה" bar turns white with a line, still full width and easy to find; on the order summary "להתאים לאירוע שלכם"
+     is white with a line, so the gold one is the send button. */
+:root .jn>h2.v2-h1{font-size:var(--v2-t-h1);font-weight:800;line-height:1.12;letter-spacing:-.02em}
+:root .scr>.backb+h2{margin-top:calc(var(--v2-5) - 6px)}
+:root .scr:has(.vact .vb.go) .cartbar.shbar{background:var(--v2-surface);color:var(--v2-ink);box-shadow:inset 0 0 0 1.5px var(--v2-line-2),0 6px 18px -10px rgba(22,21,19,.35)}
+:root .scr:has(>.ckside) .gencard .chipb.go{background:var(--v2-surface);color:var(--v2-gold-ink);box-shadow:inset 0 0 0 1.5px var(--v2-line-2)}
