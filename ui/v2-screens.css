@@ -463,8 +463,8 @@ h3.cat:has(+.rail:not(.v2-open)) small,h3.cat:has(+.rail:not(.v2-open)) .rnav{di
    The place and the date are one light card of rows, as in the chat: the label on the start side, the field beside it,
    a thin line between rows. Area and date look like the text field (no box of their own, the same grey mark at the end).
    The send bar joins the family of the other bars: a light bar with the gold circle, gold filling it as it is pulled. */
-:root .scr:has(>.ckside) .ckwhere .f{display:grid;grid-template-columns:minmax(6.2em,auto) 1fr;align-items:center;gap:0 var(--v2-3);margin-top:var(--v2-2);padding:0 18px;border-radius:var(--v2-r-m);background:var(--v2-surface);box-shadow:inset 0 0 0 1.5px var(--v2-line)}
-:root .scr:has(>.ckside) .ckwhere .f>label{grid-column:1;margin:0;align-self:stretch;display:flex;align-items:center;font:600 var(--v2-t-sm)/1.25 var(--v2-font);color:var(--v2-ink-2)}
+:root .scr:has(>.ckside) .ckwhere .f{display:grid;grid-template-columns:minmax(6.2em,auto) 1fr;align-items:center;gap:0;margin-top:var(--v2-2);padding:0 18px;border-radius:var(--v2-r-m);background:var(--v2-surface);box-shadow:inset 0 0 0 1.5px var(--v2-line)}
+:root .scr:has(>.ckside) .ckwhere .f>label{grid-column:1;margin:0;align-self:stretch;display:flex;align-items:center;padding-inline-end:var(--v2-3);font:600 var(--v2-t-sm)/1.25 var(--v2-font);color:var(--v2-ink-2)}
 :root .scr:has(>.ckside) .ckwhere .f>:is(input,select,.dfld){grid-column:2}
 :root .scr:has(>.ckside) .ckwhere .f>:not(label,input,select,.dfld){grid-column:1/-1}
 :root .scr:has(>.ckside) .ckwhere .f>label~label,:root .scr:has(>.ckside) .ckwhere .f>label~label+*{border-top:1px solid var(--v2-line)}
