@@ -7,8 +7,9 @@
 // The rule: a non-Hebrew customer sees Hebrew only inside an element marked lang="he" (the page itself doesn't count).
 // That covers the Hebrew name under each product, the contact texts and the privacy notice link, which stay Hebrew on
 // purpose, and it tells a screen reader to switch voice for them. Anything else in Hebrew is a leftover, listed with
-// where it was seen, and the run fails. The screens before the chat (home, photo, guests, sign-up) are Hebrew by design:
-// the customer hasn't chosen a language yet, so they are not read. The mailed copy is checked in tests/deliver-lang.test.mts.
+// where it was seen, and the run fails. Release 11 (28.12): sign-up comes first, right after the brown button, so each
+// customer picks their language on the opening screen, as Noam's customers do, and the sign-up and photo screens are read
+// in it. (A customer who never picks one sees them in Hebrew: the app learns the language from the chat.) The mailed copy is checked in tests/deliver-lang.test.mts.
 // Run:  python3 -m http.server 8080 &   then   node tools/e2e/lang-sweep.mjs http://localhost:8080
 import { chromium, devices } from "playwright";
 
@@ -30,6 +31,8 @@ const OPENERS = {
     "حفلة نهاية السنة في المكتب", "حفلة استقبال مولود في البيت", "حفلة تخرج للصف كله", "أمسية إطلاق منتج للعملاء"],
 };
 const LOCALE = { en: "en-US", ru: "ru-RU", ar: "ar-EG" };
+const NATIVE = { en: "English", ru: "Русский", ar: "العربية" }; // the language buttons at the bottom of the opening screen
+const TELL = { en: "Tell us about the event", ru: "Расскажите нам о мероприятии", ar: "أخبرونا عن المناسبة" }; // the conversation page's title
 const GUESTS = [12, 20, 30, 45, 60, 80, 100, 25, 70, 35];
 const phone = (w, lang) => ({ ...devices["iPhone 13"], viewport: { width: w, height: 780 }, screen: { width: w, height: 780 }, locale: LOCALE[lang], timezoneId: "Asia/Jerusalem" });
 
@@ -92,11 +95,22 @@ async function customer(browser, lang, i) {
   try {
     // before the chat: Hebrew by design
     await page.goto(BASE + "/index.html");
-    await page.getByRole("button", { name: "להתחיל מתמונה" }).click();
-    await page.getByRole("button", { name: /מקום לדוגמה/ }).click();
-    // UX 27.12 night: no guests screen; the chat opens by itself, and sign-up comes after the questions, in their language.
+    // the language is picked on the opening screen, then the brown button (release 11: sign-up first, then the photo)
+    await page.getByRole("button", { name: NATIVE[lang], exact: true }).click();
+    await page.locator("html[lang='" + lang + "']").waitFor({ timeout: 30000 });
+    await page.locator("#scr .cta").click();
+    const em = page.locator("#scr .jn #em");
+    await em.waitFor({ timeout: 30000 });
+    await page.waitForTimeout(600); await look(page, lang, who, "sign-up (first step)");
+    await em.fill(`sweep${i}@example.com`); await page.locator("#scr .jn #ph").fill("050-0000000");
+    await page.locator("#scr .jn .v2-dock button").click();
+    const sample = page.locator("#scr button[onclick='useSample()']");
+    await sample.waitFor({ timeout: 30000 });
+    await page.waitForTimeout(400); await look(page, lang, who, "photo");
+    await sample.click();
+    // UX 27.12 night: no guests screen; the chat opens by itself. Nothing after the questions asks for mail or phone again (failed below).
     // The sweep sets its own count so the lists differ (the chat then doesn't ask it).
-    await page.getByRole("heading", { name: "ספרו לנו על האירוע" }).waitFor({ timeout: 30000 });
+    await page.getByRole("heading", { name: TELL[lang] }).waitFor({ timeout: 30000 });
     await page.evaluate((g) => { S.guests = g; S.guestsAsk = false; }, GUESTS[i]);
     if (!(await page.locator("#cti").isVisible().catch(() => false))) { await page.waitForTimeout(1500); if (!(await page.locator("#cti").isVisible().catch(() => false))) await page.locator("#gochat").click(); }
 
@@ -113,11 +127,7 @@ async function customer(browser, lang, i) {
     let answers = 0, joined = false;
     const join = page.locator("#scr .jn #em");
     for (const end = Date.now() + 120000; Date.now() < end;) {
-      if (!joined && await vis(join)) { // the sign-up after the last question
-        await page.waitForTimeout(600); await look(page, lang, who, "sign-up");
-        await join.fill(`sweep${i}@example.com`); await page.locator("#scr .jn #ph").fill("050-0000000");
-        if (await page.locator("#scr .jn .v2-dock button").click({ timeout: 4000 }).then(() => true, () => false)) joined = true; continue; // a button drawn again before the click is tried again, like the chips (ru#7 on #1029, 28.12)
-      }
+      if (!joined && await vis(join)) throw new Error("mail and phone were asked again after the questions (release 11: sign-up is at the start)");
       if (await vis(goOn)) { await look(page, lang, who, "chat, done"); await goOn.first().click({ timeout: 4000 }).catch(() => {}); continue; }
       if (await vis(bar)) break;
       if (await vis(page.locator("#chctl:not(.wait) #cdt"))) { // the date step's open field (Noam 28.12; not while the studio types: it then stays faded and inactive). A full date answers on change; the button is the fallback

@@ -94,11 +94,16 @@ const print = (title, rows, total) => {
 async function customer(browser, p) {
   const { ctx, page, n, rows, step, v3 } = await slowPhone(browser);
   const home = await step("home (first load)", () => page.goto(BASE + "/index.html"), page.getByRole("button", { name: "להתחיל מתמונה" }));
-  await step("photo", () => page.getByRole("button", { name: "להתחיל מתמונה" }).click(), page.getByRole("heading", { name: /צלמו את המקום|בחרו תמונה של המקום/ }));
+  // release 11 (Noam 28.12): the brown button opens sign-up first, then the photo (the sign-up is timed with the photo step)
+  await page.getByRole("button", { name: "להתחיל מתמונה" }).click();
+  await page.getByRole("heading", { name: "נרשמים ומתחילים" }).waitFor({ timeout: 60000 });
+  await page.getByRole("textbox", { name: "מייל" }).fill("test@example.com");
+  await page.getByRole("textbox", { name: "טלפון" }).fill("050-0000000");
+  await step("photo", () => page.getByRole("button", { name: /^(להמשיך|לשלוח לי קוד)$/ }).click(), page.getByRole("heading", { name: /צלמו את המקום|בחרו תמונה של המקום/ }));
   // UX 27.12 night: no guests screen; the conversation page, with the chat opening over it by itself
   await step("conversation page", () => page.getByRole("button", { name: /מקום לדוגמה/ }).click(), page.getByRole("heading", { name: "ספרו לנו על האירוע" }));
   if (p.guests) await page.evaluate((d) => { S.guests = Math.min(MAXG, S.guests + d); S.guestsAsk = false; }, p.guests); // the most guests the app takes, as the slider did
-  // UX 27.12 night: the questions open without sign-up; sign-up comes once, after the last question, before the list
+  // release 11: nothing after the questions asks for mail or phone again
   const chat = page.getByRole("dialog", { name: "קיסר סטודיו" });
   const op = await step("chat opens", () => page.waitForTimeout(0), chat.getByText("ספרו לי על האירוע שלכם"));
   const bar = page.locator(".cartbar"), goOn = chat.getByRole("button", { name: "לראות את האירוע" }), joinH = page.getByRole("heading", { name: "רגע לפני ההדמיה" });
@@ -110,10 +115,7 @@ async function customer(browser, p) {
       if (c) await chips.nth(p.chip(c)).click().catch(() => {}); else await page.waitForTimeout(200);
     }
     if (await goOn.isVisible()) await goOn.click();
-    await joinH.waitFor({ state: "visible", timeout: 30000 });
-    await page.getByRole("textbox", { name: "מייל" }).fill("test@example.com");
-    await page.getByRole("textbox", { name: "טלפון" }).fill("050-0000000");
-    await page.getByRole("button", { name: /^(להמשיך|לשלוח לי קוד)$/ }).click();
+    if (await joinH.isVisible()) throw new Error("mail and phone were asked again after the questions (release 11: sign-up is at the start)");
   }, bar, 90000);
   await step("spec", () => bar.first().click(), page.getByRole("heading", { name: "סיום ההזמנה" }));
   await page.locator("#addr").fill("הרצל 1, תל אביב");
