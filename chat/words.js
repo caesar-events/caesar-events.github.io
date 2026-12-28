@@ -13,7 +13,7 @@ const KINDS=[
  {id:'bachelorette',n:'מסיבת רווקות',r:/רווק(?:ה|ות|ים)?(?![א-ת])|(?:^|[^א-ת])רוקות|bachelor|bridal\s*shower|(?:hen|stag)\s*(?:party|night|do)/i}, // "מסיבת רווקה" counts; "מפות ירוקות" does not
  {id:'toast',n:'הרמת כוסית',r:/כוסית|(?:הרמת|להרים|נרים)\s+כוס(?:ות)?(?![א-ת])|toast/i}, // "הרמת כוס" is a toast too; "כוס קפה" is not
  {id:'wedding',n:'חתונה קטנה',r:/^(?![^]*(?:יום[\s-]+ה?נישואי|anniversary))[^]*?(?:חתונ|שבע[\s-]+ברכות|חתנוה|חתונא|חתנה|אירוסין|נישואי|wedding|engagement|свадьб|помолвк|عرس|زفاف|خطوبة|خطوبه|(?:^|[^א-ת])ו?ש?(?:ב|ל|מה|ה|כ)?חופ[הת](?:$|[^א-ת])|chuppah|huppah)/i},
- {id:'company',n:'אירוע חברה',r:/אירוע חברה|ערב חברה|מסיבת חברה|גיבוש|חברת(?!י)|עובדים|(?:^|[^א-ת])[הלב]?כנס(?:ים)?(?!\s*(?:של\s+)?ה?(?:משפח|מחזור|בוגרי))(?:$|[^א-ת])|השקת|השקה|צוות|company|corporate|office|team|product launch/i},
+ {id:'company',n:'אירוע חברה',r:/אירוע חברה|ערב חברה|מסיבת חברה|גיבוש|פרידה מ(?:ה)?(?:עובד|עובדת|מנהל|מנהלת|קולגה)|farewell (?:party )?for (?:a |our )?(?:colleague|coworker|co-worker|employee)|חברת(?!י)|עובדים|(?:^|[^א-ת])[הלב]?כנס(?:ים)?(?!\s*(?:של\s+)?ה?(?:משפח|מחזור|בוגרי))(?:$|[^א-ת])|השקת|השקה|צוות|company|corporate|office|team|product launch/i},
  {id:'holiday',n:'חג',r:/(^|[\s,.ולבה])חג(ים|י)?($|[\s,.!])|(?:^|[^א-ת])[בלה]{0,2}סוכה(?:$|[^א-ת])|פסח|ראש השנה|סוכות|חנוכה|סדר|עצמאות|שבועות|פורים|holiday|passover|c?hanuk+ah?|rosh hashanah?|sukkot|purim|shavuot|independence|(?:ט["״]?ו|טו)[\s-]*ב?שבט|ל["״]?ג[\s-]*ב?עומר|tu b'?i?shvat|lag b'?a'?omer/i},
 ];
 const KIND_IDS=KINDS.map(k=>k.id);
@@ -38,8 +38,11 @@ const seasonWord=t=>(t=String(t||'').toLowerCase(),/קיץ|קייץ|קיי?צ(?:
 // Product decision 13.12: a known date decides the season, May to October summer and November to April winter (no spring or autumn from a date)
 const monthSeason=m=>{if(!(m>=1&&m<=12))return '';const b=typeof window!=='undefined'&&window.CaesarEngine&&window.CaesarEngine.rules&&window.CaesarEngine.rules.season_by_month,k=b&&Object.keys(b).find(k=>(b[k]||[]).includes(m));return k||(m>=5&&m<=10?'summer':'winter')}; // the engine's rules.season_by_month once loaded, the same months until then
 const MONTH_RX=/(?:^|[^א-ת])(?:[בלמו]|של\s+)?-?(ינואר|פברואר|מרץ|מרס|אפריל|מאי|יוני|יולי|אוגוסט|ספטמבר|אוקטובר|נובמבר|דצמבר)(?![א-ת])|\b(january|february|march|april|june|july|august|september|october|november|december)\b|\b(?:in|of|early|late|mid|end of|beginning of|this|next)\s+(may)\b/i;
-const monthIn=t=>{const x=String(t||'').toLowerCase().match(MONTH_RX);if(!x)return 0;const w=(x[1]||x[2]||x[3]).toLowerCase();const i=MONTHS.findIndex(r=>new RegExp('^(?:'+r+')$').test(w));return i>=0?i+1:MONTHS_EN.indexOf(w.slice(0,3))+1}; // "בדצמבר" with no day is 12; "מאיפה" is no month
+const MONTH_TYPO=[[/\b(?:febuary|feburary|febrary|febraury)\b/g,'february'],[/\b(?:janurary|januray|janury)\b/g,'january'],[/\b(?:agust|augest|augst)\b/g,'august'],[/\b(?:decmber|decembr|dicember)\b/g,'december'],[/\b(?:septmber|septembr|setember)\b/g,'september'],[/\b(?:octber|octobr)\b/g,'october'],[/\b(?:novmber|novembr)\b/g,'november']],monthTypo=t=>MONTH_TYPO.reduce((a,[r,w])=>a.replace(r,w),t); // "febuary", "agust": typed as people type (sweep 28.12)
+const monthIn=t=>{const x=monthTypo(String(t||'').toLowerCase()).match(MONTH_RX);if(!x)return 0;const w=(x[1]||x[2]||x[3]).toLowerCase();const i=MONTHS.findIndex(r=>new RegExp('^(?:'+r+')$').test(w));return i>=0?i+1:MONTHS_EN.indexOf(w.slice(0,3))+1}; // "בדצמבר" with no day is 12; "מאיפה" is no month
 const monthSeasonOf=t=>monthSeason(monthIn(t));
+// the month to say back: the newest one that fits the event's season, so a season changed later ("חורף" over "בספטמבר") never shows the old month (UX 28.12)
+const monthFits=(m,se)=>!se||monthSeason(m)===se||(se==='mid'&&[3,4,5,9,10,11].includes(m)),monthOfEvent=(texts,se)=>{const ms=(texts||[]).map(t=>monthIn(t)).filter(Boolean);for(let i=ms.length-1;i>=0;i--)if(monthFits(ms[i],se))return ms[i];return 0};
 // The other answers, read the same way: a tapped answer always matches, typed words usually do; the AI reads the rest.
 // The season: a date or a month first (the decision above), then the season words, then "בעוד חודשיים"
 const seasonOf=t=>dateSeason(t)||monthSeasonOf(t)||seasonWord(t)||relSeason(t);
@@ -69,14 +72,14 @@ const foodOf=t=>(t=String(t||'').replace(TABLE_FOR,' ').toLowerCase(),/no food|�
 // Numbers as customers type them: digits, or words ("מאה ועשרים", "שלושים וחמש", "a hundred and twenty").
 const NUMW={אחד:1,אחת:1,שניים:2,שתיים:2,שני:2,שתי:2,שלוש:3,שלושה:3,ארבע:4,ארבעה:4,חמש:5,חמישה:5,שש:6,שישה:6,שבע:7,שבעה:7,שמונה:8,תשע:9,תשעה:9,עשר:10,עשרה:10,
  עשרים:20,שלושים:30,ארבעים:40,חמישים:50,שישים:60,שבעים:70,שמונים:80,תשעים:90,מאה:100,מאתיים:200,תריסר:12,
- one:1,two:2,three:3,four:4,five:5,six:6,seven:7,eight:8,nine:9,ten:10,eleven:11,twelve:12,fifteen:15,twenty:20,thirty:30,forty:40,fifty:50,sixty:60,seventy:70,eighty:80,ninety:90,hundred:100,dozen:12};
+ one:1,two:2,three:3,four:4,five:5,fourty:40,six:6,seven:7,eight:8,nine:9,ten:10,eleven:11,twelve:12,fifteen:15,twenty:20,thirty:30,forty:40,fifty:50,sixty:60,seventy:70,eighty:80,ninety:90,hundred:100,dozen:12};
 function numOf(t){t=String(t||'').toLowerCase();const d=t.match(/\d{1,4}/);if(d)return +d[0];
  let n=0,last=0,any=false;for(let w of t.split(/[^a-zא-ת]+/)){if(w.length>2&&/^[ולב]/.test(w)&&NUMW[w.slice(1)]!=null)w=w.slice(1);
   if(w==='מאות'||(w==='hundred'&&last&&last<10)){n+=last*99;last=0;continue}const v=NUMW[w];if(v==null){if(any&&w!=='and'&&w!=='a'&&w!=='')break;continue}any=true;n+=v;last=v}
  return any?n:0}
 // The customer may change their mind later in the chat ("בעצם בפנים, לא בחוץ"): the latest such answer wins.
-const CHANGE=/вообще-то|всё-таки|все-таки|передумал|في الحقيقة|بالأحرى|غيرت رأيي|بعد التفكير|בעצם|בכל זאת|רגע,? לא|לא רגע|שינוי|שיניתי|התחרטתי|במקום|תיקון|טעיתי|התבלבלתי|התכוונתי|actually|instead|changed|change of plans|i meant/i;
-const unsaid=t=>String(t||'').replace(/(^|[^א-ת])ו?לא\s+[^\s,.]+/g,' ').replace(/(^|[^א-ת])במקום\s+[^\s,.]+|\b(not|instead of)\s+\S+/gi,' '); // "לא בחוץ" and "במקום מזנון" say nothing for outdoors or a buffet
+const CHANGE=/вообще-то|всё-таки|все-таки|передумал|في الحقيقة|بالأحرى|غيرت رأيي|بعد التفكير|בעצם|בכל זאת|רגע,? לא|לא רגע|שינוי|שיניתי|התחרטתי|מתחרט|מתחרטת|במקום|(?:^|[^א-ת])(?:תחליף|תחליפו|להחליף|תזיז|תזיזו|להזיז|הזזנו|הקדמנו|דחינו|נדחה|נדחית|הוקדם)(?![א-ת])|כמו שהיה|כמו קודם|תיקון|טעיתי|התבלבלתי|התכוונתי|actually|instead|changed|change of plans|i meant/i;
+const unsaid=t=>String(t||'').replace(/(^|[^א-ת])(?:תחליף|תחליפו|להחליף|תשנה|תשנו|לשנות|תזיז|תזיזו|להזיז)\s+(?:את\s+)?(?:ה)?[^\s,.]+(?=\s+(?:ל|ב)\S)/g,'$1 ').replace(/(^|[^א-ת])ו?לא\s+[^\s,.]+/g,' ').replace(/(^|[^א-ת])במקום\s+[^\s,.]+|\b(not|instead of)\s+\S+/gi,' '); // "לא בחוץ" and "במקום מזנון" say nothing for outdoors or a buffet
 const KIND_SWITCH=['brit','henna','birthday','mitzvah','mimouna','bachelorette','wedding']; // kinds a later "בעצם…" may switch to (words like סדר or צוות mean other things there)
 // A date the customer typed in the chat, as YYYY-MM-DD, from today on ("15 במאי" is this May, or next May once it has passed). '' if none.
 const MONTHS=['ינואר','פברואר','מרץ|מרס','אפריל','מאי','יוני','יולי','אוגוסט','ספטמבר','אוקטובר','נובמבר','דצמבר'],MONTHS_EN=['jan','feb','mar','apr','may','jun','jul','aug','sep','oct','nov','dec'];
@@ -135,7 +138,7 @@ const VAV_COLOR=/^ו(?:ה|ב)?(?:לב[נן]|שחור|זהב|זהוב|כסף|כס
 const VAV_WHO=/^ו(?:ל|ש|ה|לה|שה)?(?:חתן|כלה|כלות|חתנים|אמא|אבא|סבא|סבתא|ילדים|ילדות|נוער|מבוגרים|הורים|אורחים|מוזמנים|משפחה)(?:\s|$)/; // "לחתן והכלה": the second person belongs to the same piece, not a piece of its own (UX round 14)
 // the extras a customer asked for in their own words ("פינת לאונג' לנוער"), so the list can say "לפי מה שביקשתם" and not "לפי הסגנון"
 // the same pieces in Russian and Arabic (UX walk in Russian, 22.12: "зонты, пуфы, стойка и высокие барные столы" added nothing and all went to the representative)
-const W_LOUNGE=/לאונג|פינת ישיבה|פינת הסבה|lounge|лаун?дж|зон[аыу] отдыха|уголо?к(?:а|е)? (?:для )?отдыха|мягк(?:ая|ую) зон|لاونج|لاونش|ركن (?:ال)?جلوس|جلسة (?:ال)?لاونج|جلسات (?:ال)?لاونج|زاوية (?:ال)?جلوس/i,
+const W_LOUNGE=/לאונג|פינת ישיבה|פינת הסבה|lounge|лаун?д?ж|зон[аыу] отдыха|уголо?к(?:а|е)? (?:для )?отдыха|мягк(?:ая|ую) зон|لاونج|لاونش|ركن (?:ال)?جلوس|جلسة (?:ال)?لاونج|جلسات (?:ال)?لاونج|زاوية (?:ال)?جلوس/i,
  W_SOFA=/(?:^|[^א-ת])[הבולמשכ]?(?:ספה|ספות)(?:$|[^א-ת])|sofa|couch|диван|كنب|أريك|اريك|صوف(?:ا|ات)/i,W_ARM=/כורס|armchair|кресл|فوتي|كرسي بذراعين|كراسي بذراعين/i,W_COFFEE=/שולחן קפה|שולחנות קפה|coffee table|журнальн|кофейн(?:ый|ые|ых) столи|طاول(?:ة|ات) (?:ال)?قهوة/i,
  W_BAR=/בר משקאות|בר שתייה|בר לשתייה|drinks? bar|бар(?:а|ом|у)? для напитков|барн(?:ая|ую|ой) стойк|بار (?:ال)?مشروبات|بار للمشروبات/i,W_HIBAR=/שולחנות? בר|שולחנות? גבוה|בר גבוה|high tables?|cocktail tables?|барн(?:ый|ые|ых|ыми) стол|высок(?:ий|ие|их|ими) стол|коктейльн(?:ый|ые|ых) стол|طاول(?:ة|ات) (?:ال)?بار|طاول(?:ة|ات) عالي|طاولات مرتفع/i,
  W_UMB=/שמשי|מטרי(?:י?ה|י?ות)(?![א-ת])|(?:^|[^א-ת])[הבולמשכ]?צל(?:$|[^א-ת])|shade|umbrella|зонт|тень|тени(?![а-яё])|مظل|شمسي|شماسي|(?:^|[^ء-ي])(?:ال)?ظل(?![ء-ي])/i,W_POUF=/פוף|פופים|pouf|пуф|(?:^|[^ء-ي])(?:ال)?بوف(?!ي[هة])(?:ات)?(?![ء-ي])|(?:^|[^ء-ي])(?:ال)?بف(?:ات)?(?![ء-ي])/i,

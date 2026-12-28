@@ -1,0 +1,800 @@
+[
+[
+"birthday party for my wife 40 people in the garden",
+{
+"lang": "en",
+"k": "birthday",
+"g": 40,
+"p": "outdoor"
+}
+],
+[
+"bday party 30 ppl saturday evening",
+{
+"lang": "en",
+"k": "birthday",
+"g": 30,
+"t": "evening"
+}
+],
+[
+"wedding in august around 120 guests outdoors",
+{
+"lang": "en",
+"k": "wedding",
+"g": 120,
+"s": "summer",
+"p": "outdoor"
+}
+],
+[
+"small wedding sixty guests in our backyard",
+{
+"lang": "en",
+"k": "wedding",
+"g": 60,
+"p": "outdoor"
+}
+],
+[
+"company event for 50 employees in december",
+{
+"lang": "en",
+"k": "company",
+"g": 50,
+"s": "winter"
+}
+],
+[
+"office party fourty people indoor buffet",
+{
+"lang": "en",
+"k": "company",
+"g": 40,
+"p": "indoor",
+"f": "buffet"
+}
+],
+[
+"bar mitzvah for my son 80 guests",
+{
+"lang": "en",
+"k": "mitzvah",
+"g": 80
+}
+],
+[
+"bat mitzva party in the evening at home",
+{
+"lang": "en",
+"k": "mitzvah",
+"t": "evening",
+"p": "indoor"
+}
+],
+[
+"brit for our baby boy thursday morning",
+{
+"lang": "en",
+"k": "brit",
+"t": "morning"
+}
+],
+[
+"bachelorette party 20 girls on the roof",
+{
+"lang": "en",
+"k": "bachelorette",
+"g": 20,
+"p": "outdoor"
+}
+],
+[
+"henna night 70 guests",
+{
+"lang": "en",
+"k": "henna",
+"g": 70
+}
+],
+[
+"family dinner for 25 in january",
+{
+"lang": "en",
+"k": "family",
+"g": 25,
+"s": "winter"
+}
+],
+[
+"birthday 50 ppl july evening garden",
+{
+"lang": "en",
+"k": "birthday",
+"g": 50,
+"s": "summer",
+"t": "evening",
+"p": "outdoor"
+}
+],
+[
+"we r doing a wedding 100 guests at a villa in july",
+{
+"lang": "en",
+"k": "wedding",
+"g": 100,
+"s": "summer"
+}
+],
+[
+"engagement party for thirty people",
+{
+"lang": "en",
+"g": 30
+}
+],
+[
+"corporate dinner 60 people seated dinner",
+{
+"lang": "en",
+"k": "company",
+"g": 60,
+"f": "served"
+}
+],
+[
+"kids birthday party in the park 25 kids",
+{
+"lang": "en",
+"k": "birthday",
+"g": 25,
+"p": "outdoor"
+}
+],
+[
+"a party for my dads 70th birthday about 40 people",
+{
+"lang": "en",
+"k": "birthday",
+"g": 40
+}
+],
+[
+"חתונה in the garden 90 guests",
+{
+"lang": "en",
+"k": "wedding",
+"g": 90,
+"p": "outdoor"
+}
+],
+[
+"wedding next summer evening",
+{
+"lang": "en",
+"k": "wedding",
+"s": "summer",
+"t": "evening"
+}
+],
+[
+"birthday in febuary indoors",
+{
+"lang": "en",
+"k": "birthday",
+"s": "winter",
+"p": "indoor"
+}
+],
+[
+"team building day for 45 workers outside",
+{
+"lang": "en",
+"k": "company",
+"g": 45,
+"p": "outdoor"
+}
+],
+[
+"brit mila at home 30 people morning",
+{
+"lang": "en",
+"k": "brit",
+"g": 30,
+"t": "morning",
+"p": "indoor"
+}
+],
+[
+"bachelor party at a villa",
+{
+"lang": "en",
+"k": "bachelorette"
+}
+],
+[
+"party for 15 friends at night on the balcony",
+{
+"lang": "en",
+"g": 15,
+"t": "evening",
+"p": "outdoor"
+}
+],
+[
+"wedding 2 hundred guests",
+{
+"lang": "en",
+"k": "wedding",
+"g": 200
+}
+],
+[
+"company toast before passover 80 employees",
+{
+"lang": "en",
+"k": "toast",
+"g": 80
+}
+],
+[
+"family bbq for 35 in the yard in august",
+{
+"lang": "en",
+"k": "family",
+"g": 35,
+"s": "summer",
+"p": "outdoor"
+}
+],
+[
+"birthday party lunch 20 people",
+{
+"lang": "en",
+"k": "birthday",
+"g": 20,
+"t": "day"
+}
+],
+[
+"bar mitzvah in a hall in december 100 guests",
+{
+"lang": "en",
+"k": "mitzvah",
+"g": 100,
+"s": "winter",
+"p": "indoor"
+}
+],
+[
+"день рождения жены 40 человек в саду",
+{
+"lang": "ru",
+"k": "birthday",
+"g": 40,
+"p": "outdoor"
+}
+],
+[
+"др 30 человек в субботу вечером",
+{
+"lang": "ru",
+"k": "birthday",
+"g": 30,
+"t": "evening"
+}
+],
+[
+"свадьба в августе примерно 100 гостей на улице",
+{
+"lang": "ru",
+"k": "wedding",
+"g": 100,
+"s": "summer",
+"p": "outdoor"
+}
+],
+[
+"свадьба шестьдесят гостей во дворе",
+{
+"lang": "ru",
+"k": "wedding",
+"g": 60,
+"p": "outdoor"
+}
+],
+[
+"корпоратив на 50 сотрудников в декабре",
+{
+"lang": "ru",
+"k": "company",
+"g": 50,
+"s": "winter"
+}
+],
+[
+"корпоратив сорок человек в помещении фуршет",
+{
+"lang": "ru",
+"k": "company",
+"g": 40,
+"p": "indoor",
+"f": "buffet"
+}
+],
+[
+"бар мицва сына 80 гостей",
+{
+"lang": "ru",
+"k": "mitzvah",
+"g": 80
+}
+],
+[
+"бат мицва вечером дома",
+{
+"lang": "ru",
+"k": "mitzvah",
+"t": "evening",
+"p": "indoor"
+}
+],
+[
+"брит для сына в четверг утром",
+{
+"lang": "ru",
+"k": "brit",
+"t": "morning"
+}
+],
+[
+"девичник 20 девушек на крыше",
+{
+"lang": "ru",
+"k": "bachelorette",
+"g": 20,
+"p": "outdoor"
+}
+],
+[
+"хина 70 гостей",
+{
+"lang": "ru",
+"k": "henna",
+"g": 70
+}
+],
+[
+"семейный ужин на 25 человек в январе",
+{
+"lang": "ru",
+"k": "family",
+"g": 25,
+"s": "winter"
+}
+],
+[
+"день рожденя 50 человек июль вечер сад",
+{
+"lang": "ru",
+"k": "birthday",
+"g": 50,
+"s": "summer",
+"t": "evening",
+"p": "outdoor"
+}
+],
+[
+"свадьба на вилле в июле 100 гостей",
+{
+"lang": "ru",
+"k": "wedding",
+"g": 100,
+"s": "summer"
+}
+],
+[
+"детский день рождения в парке 25 детей",
+{
+"lang": "ru",
+"k": "birthday",
+"g": 25,
+"p": "outdoor"
+}
+],
+[
+"юбилей папы 70 лет около 40 человек",
+{
+"lang": "ru",
+"k": "birthday",
+"g": 40
+}
+],
+[
+"חתונה в саду 90 гостей",
+{
+"lang": "ru",
+"k": "wedding",
+"g": 90,
+"p": "outdoor"
+}
+],
+[
+"свадьба следующим летом вечером",
+{
+"lang": "ru",
+"k": "wedding",
+"s": "summer",
+"t": "evening"
+}
+],
+[
+"день рождения в феврале в зале",
+{
+"lang": "ru",
+"k": "birthday",
+"s": "winter",
+"p": "indoor"
+}
+],
+[
+"тимбилдинг на 45 сотрудников на природе",
+{
+"lang": "ru",
+"k": "company",
+"g": 45,
+"p": "outdoor"
+}
+],
+[
+"брит дома 30 человек утром",
+{
+"lang": "ru",
+"k": "brit",
+"g": 30,
+"t": "morning",
+"p": "indoor"
+}
+],
+[
+"мальчишник на вилле",
+{
+"lang": "ru",
+"k": "bachelorette"
+}
+],
+[
+"вечеринка на 15 друзей вечером на балконе",
+{
+"lang": "ru",
+"g": 15,
+"t": "evening",
+"p": "outdoor"
+}
+],
+[
+"семейный шашлык на 35 во дворе в августе",
+{
+"lang": "ru",
+"k": "family",
+"g": 35,
+"s": "summer",
+"p": "outdoor"
+}
+],
+[
+"день рождения обед 20 человек",
+{
+"lang": "ru",
+"k": "birthday",
+"g": 20,
+"t": "day"
+}
+],
+[
+"бар мицва в зале в декабре 100 гостей",
+{
+"lang": "ru",
+"k": "mitzvah",
+"g": 100,
+"s": "winter",
+"p": "indoor"
+}
+],
+[
+"свадьба 200 гостей",
+{
+"lang": "ru",
+"k": "wedding",
+"g": 200
+}
+],
+[
+"корпоратив ужин 60 человек за столами с подачей",
+{
+"lang": "ru",
+"k": "company",
+"g": 60,
+"f": "served"
+}
+],
+[
+"помолвка на тридцать человек",
+{
+"lang": "ru",
+"g": 30
+}
+],
+[
+"днюха 20 человек на природе",
+{
+"lang": "ru",
+"k": "birthday",
+"g": 20,
+"p": "outdoor"
+}
+],
+[
+"عيد ميلاد زوجتي 40 شخص في الحديقة",
+{
+"lang": "ar",
+"k": "birthday",
+"g": 40,
+"p": "outdoor"
+}
+],
+[
+"عيد ميلاد 30 شخص السبت مساء",
+{
+"lang": "ar",
+"k": "birthday",
+"g": 30,
+"t": "evening"
+}
+],
+[
+"عرس في آب حوالي 100 ضيف في الخارج",
+{
+"lang": "ar",
+"k": "wedding",
+"g": 100,
+"s": "summer",
+"p": "outdoor"
+}
+],
+[
+"حفلة زفاف ستين ضيف في الساحة",
+{
+"lang": "ar",
+"k": "wedding",
+"g": 60,
+"p": "outdoor"
+}
+],
+[
+"حفلة شركة ل 50 موظف في كانون الأول",
+{
+"lang": "ar",
+"k": "company",
+"g": 50,
+"s": "winter"
+}
+],
+[
+"حفلة للموظفين اربعين شخص داخل القاعة بوفيه",
+{
+"lang": "ar",
+"k": "company",
+"g": 40,
+"p": "indoor",
+"f": "buffet"
+}
+],
+[
+"بار متسفا لابني 80 ضيف",
+{
+"lang": "ar",
+"k": "mitzvah",
+"g": 80
+}
+],
+[
+"حفلة حناء 70 ضيف",
+{
+"lang": "ar",
+"k": "henna",
+"g": 70
+}
+],
+[
+"عشاء عائلي ل 25 شخص في كانون الثاني",
+{
+"lang": "ar",
+"k": "family",
+"g": 25,
+"s": "winter"
+}
+],
+[
+"عيد ميلاد 50 شخص تموز مساء حديقة",
+{
+"lang": "ar",
+"k": "birthday",
+"g": 50,
+"s": "summer",
+"t": "evening",
+"p": "outdoor"
+}
+],
+[
+"عرس في فيلا في تموز 100 ضيف",
+{
+"lang": "ar",
+"k": "wedding",
+"g": 100,
+"s": "summer"
+}
+],
+[
+"عيد ميلاد للأطفال في الحديقة العامة 25 طفل",
+{
+"lang": "ar",
+"k": "birthday",
+"g": 25,
+"p": "outdoor"
+}
+],
+[
+"عيد ميلاد ابي السبعين حوالي 40 شخص",
+{
+"lang": "ar",
+"k": "birthday",
+"g": 40
+}
+],
+[
+"חתונה في الحديقة 90 ضيف",
+{
+"lang": "ar",
+"k": "wedding",
+"g": 90,
+"p": "outdoor"
+}
+],
+[
+"عرس الصيف القادم في المساء",
+{
+"lang": "ar",
+"k": "wedding",
+"s": "summer",
+"t": "evening"
+}
+],
+[
+"عيد ميلاد في شباط داخل البيت",
+{
+"lang": "ar",
+"k": "birthday",
+"s": "winter",
+"p": "indoor"
+}
+],
+[
+"يوم ترفيهي للشركة 45 عامل في الطبيعة",
+{
+"lang": "ar",
+"k": "company",
+"g": 45,
+"p": "outdoor"
+}
+],
+[
+"حفلة خطوبة لثلاثين شخص",
+{
+"lang": "ar",
+"g": 30
+}
+],
+[
+"حفلة ل 15 صديق في الليل على البلكون",
+{
+"lang": "ar",
+"g": 15,
+"t": "evening",
+"p": "outdoor"
+}
+],
+[
+"عشاء شركة 60 شخص على الطاولات",
+{
+"lang": "ar",
+"k": "company",
+"g": 60
+}
+],
+[
+"شواء عائلي ل 35 في الساحة في آب",
+{
+"lang": "ar",
+"k": "family",
+"g": 35,
+"s": "summer",
+"p": "outdoor"
+}
+],
+[
+"عيد ميلاد غداء 20 شخص",
+{
+"lang": "ar",
+"k": "birthday",
+"g": 20,
+"t": "day"
+}
+],
+[
+"عرس 200 ضيف",
+{
+"lang": "ar",
+"k": "wedding",
+"g": 200
+}
+],
+[
+"سهرة حنة للعروس في البيت",
+{
+"lang": "ar",
+"k": "henna",
+"p": "indoor"
+}
+],
+[
+"عيد ميلاد ٤٠ شخص",
+{
+"lang": "ar",
+"k": "birthday",
+"g": 40
+}
+],
+[
+"حفلة عيد ميلاد في الصباح",
+{
+"lang": "ar",
+"k": "birthday",
+"t": "morning"
+}
+],
+[
+"عرس في القاعة شتاء",
+{
+"lang": "ar",
+"k": "wedding",
+"s": "winter",
+"p": "indoor"
+}
+],
+[
+"زفاف ل80 ضيف",
+{
+"lang": "ar",
+"k": "wedding",
+"g": 80
+}
+],
+[
+"عيد ميلاد بنتي في البيت",
+{
+"lang": "ar",
+"k": "birthday",
+"p": "indoor"
+}
+],
+[
+"حفلة للشركة في الحديقة بالمساء",
+{
+"lang": "ar",
+"k": "company",
+"t": "evening",
+"p": "outdoor"
+}
+]
+]

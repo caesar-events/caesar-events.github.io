@@ -81,7 +81,7 @@ module.exports=[
   [["x6 emoji","script",30,"","🎉 יומולדת 30 🎂",{"when":"קיץ ☀️","place":"בחוץ 🌳","food":"מזנון 🍕","seating":"כולם יושבים 🪑","style":"בוהו ✨"}],
    "birthday · 30 · summer/- · outdoor · buffet · full"],
   [["x7 all caps english","script",30,"","BIRTHDAY PARTY FOR 50",{"when":"AUGUST NIGHT","place":"GARDEN","food":"BBQ","seating":"MIXED","style":"MODERN"}],
-   "birthday · 30 · summer/evening · outdoor · buffet · mixed"],
+   "birthday · 50 · summer/evening · outdoor · buffet · mixed"], // "FOR 50" is the guest count (sweep 28.12)
   [["x8 long ramble","script",30,"","אז ככה, אנחנו עושים אירוע לסבא שלי שחוזר מחו\"ל אחרי שנתיים, הוא אוהב פשוט, נהיה בחצר של הדודה, בערך 45 איש, רובם משפחה, ואולי גם שכנים",{"when":"סוף אפריל ערב","food":"מזנון","seating":"רוב יושבים","style":"פשוט"}],
    "family · 45 · winter/evening · outdoor · buffet · mixed"],
   [["x9 relative dates","script",30,"","יום הולדת 50 איש",{"when":"בעוד 10 ימים","place":"בחוץ","food":"מזנון","seating":"כולם יושבים","style":"כפרי"}],

@@ -22,14 +22,14 @@ const bars = (got) => (got.engine.lines || []).filter((l) => /^bar(-|:)/.test(l)
     const { h, got } = await drive(['bar off', 'script', 60, '', 'חתונה בגינה בקיץ בערב, 60 איש, מנות לשולחנות, ורוצים בר', { wish: 'בעצם בלי בר, ומזנון במקום מנות' }]);
     assert.equal(h.ctx.S.pick.x.bar, false, 'the bar goes to the engine as off');
     assert.equal(got.event.food, 'buffet', 'the buffet changes too');
-    assert.ok(got.replies.includes('בלי בר: הבר לא ברשימה. אם תרצו, אפשר להוסיף אותו ברשימת הציוד.'), 'one item, "אותו", no "בעצם": ' + got.replies.join(' / '));
+    assert.ok(got.replies.includes('בלי בר: הבר כבר לא ברשימה. אפשר להחזיר אותו ברשימת הציוד.'), 'one item, "אותו", no "בעצם": ' + got.replies.join(' / '));
     n++; }
   { const c = run('', () => null), tr = (t, L) => vm.runInContext(`tr(${JSON.stringify(t)},${JSON.stringify(L)})`, c.ctx);
-    assert.equal(tr('הבר לא ברשימה. אם תרצו, אפשר להוסיף אותו ברשימת הציוד.', 'en'), "The bar isn't on the list. If you'd like, you can add it in the equipment list.");
-    assert.equal(tr('הבר לא ברשימה. אם תרצו, אפשר להוסיף אותו ברשימת הציוד.', 'ru'), 'Бара нет в списке. Если хотите, его можно добавить в списке оборудования.');
-    assert.equal(tr('פינת הישיבה לא ברשימה. אם תרצו, אפשר להוסיף אותה ברשימת הציוד.', 'ru'), 'Зоны отдыха нет в списке. Если хотите, её можно добавить в списке оборудования.');
-    assert.equal(tr('הבר לא ברשימה. אם תרצו, אפשר להוסיף אותו ברשימת הציוד.', 'ar'), 'البار ليس في القائمة. إن أردتم، يمكن إضافته في قائمة المعدات.');
-    assert.equal(tr('הבר וההדומים לא ברשימה. אם תרצו, אפשר להוסיף אותם ברשימת הציוד.', 'en'), "The bar and the ottomans aren't on the list. If you'd like, you can add them in the equipment list.");
+    assert.equal(tr('הבר כבר לא ברשימה. אפשר להחזיר אותו ברשימת הציוד.', 'en'), 'The bar is no longer on the list. You can put it back in the equipment list.');
+    assert.equal(tr('הבר כבר לא ברשימה. אפשר להחזיר אותו ברשימת הציוד.', 'ru'), 'Бара в списке больше нет. Его можно вернуть в списке оборудования.');
+    assert.equal(tr('פינת הישיבה כבר לא ברשימה. אפשר להחזיר אותה ברשימת הציוד.', 'ru'), 'Зоны отдыха в списке больше нет. Её можно вернуть в списке оборудования.');
+    assert.equal(tr('הבר כבר לא ברשימה. אפשר להחזיר אותו ברשימת הציוד.', 'ar'), 'لم يعد البار في القائمة. يمكن إرجاعه في قائمة المعدات.');
+    assert.equal(tr('הבר וההדומים כבר לא ברשימה. אפשר להחזיר אותם ברשימת הציוד.', 'en'), 'The bar and the ottomans are no longer on the list. You can put them back in the equipment list.');
     n++; }
   // a number of bars they named rides as xWish.bar, which the page sends as asked_qty (engine #988 decides the list)
   { const c = run('', () => null), bc = (t) => vm.runInContext(`barCountOf(${JSON.stringify(t)})`, c.ctx);
