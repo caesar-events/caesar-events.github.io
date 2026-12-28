@@ -292,6 +292,15 @@ Which set, when the customer named no style:
 - Tables or chairs below what the seated guests need still go through. The rep reads an assumption line ("נבחרו 4 שולחנות, שמושיבים עד 40 מתוך 60 היושבים..."), and the cloths follow the tables the customer set.
 - (release 10) A 0 takes the line off, the dining tables and chairs too: `tables` and `chairs` then read 0 (a number, never missing, so the page and the picture order never fall back to a default count), no cloth follows, and the rep reads a line ("בחרתם בלי שולחנות אוכל…" / "בחרתם בלי כיסאות…"). One table or one chair reads in the singular.
 
+## A place the chat only guessed (event.guessed, release 12, 28.12)
+
+- `event.guessed` (optional): what the short chat filled in without asking the customer, a list of `"setting"` and `"seating"`, each at most once. Anything else is dropped, on the page's engine and in the server's cleanInput alike. The spec reads the same field for the rep's lines (deliver.ts `GUESSABLE`, #1052).
+- `"setting"` guessed: the engine adds nothing that hangs on the place, that is, the rules whose `when` names a setting (heaters, umbrellas, and an umbrella or heater the style brings). Each comes back in `offers: [{ id, qty, reason }]` at the count the rule would add, for the page to show as an item the customer can add with + (a hand_qty count). The engine writes one assumption line, "לא נשאל אם האירוע בפנים או בחוץ, לכן לא נוספו שמשיות או פטריות חימום.", word for word the spec's GUESS_NOTE (deliver.ts, #1052), so the rep's mail shows the spec's own question in its place and never both.
+- A piece the customer picked (`mine`), asked for in words (`asked`) or set a count for (`hand_qty`) is added as before, and leaves `offers`. Fans follow the season only, so they stay.
+- When the customer said the place, or the photo reading did, the chat doesn't name it in `guessed`, and the CEO's ratio applies exactly as written.
+- `"seating"` guessed changes no count: the list is built for everyone seated, as when the customer says so. The rep's line about it is the spec's (#1052).
+- `offers` is always a list, empty when nothing is guessed.
+
 ## A drinks bar picked from Caesar's list (bar_pick, 28.12)
 
 - `bar_pick` (optional): the engine id of a drinks bar (`bar`, `bar-white`, `bar-black`, …) that the customer picked from Caesar's site list. Bar stools and ids not in the catalog pass as nothing.
