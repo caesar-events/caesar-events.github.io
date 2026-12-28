@@ -26,6 +26,6 @@ console.log('ux-ru-terms: ok');
   assert.equal(ar(11), 'بندًا في القائمة');
   assert.equal(ar(25), 'بندًا في القائمة');
   assert.equal(ar(100), 'بند في القائمة');
-  assert.ok(html.includes("aria-label=\"${UID()==='ar'&&k===2?'':k+' '}${w}"), 'the Arabic dual is read without the number');
+  assert.ok(html.includes("const c=(UID()==='ar'&&k===2?'':k+' ')+w;"), 'the Arabic dual is read without the number');
 }
 console.log('ux-ru-terms (ar count): ok');

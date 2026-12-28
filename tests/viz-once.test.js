@@ -80,9 +80,9 @@ const ok = { status: 200, body: { id: 'job1', image: PIC.split(',')[1], mime: 'i
   });
   await t('the daily limit and switched-off pictures end the wait with their own words and no new try', async () => {
     const lim = page({ server: [{ status: 429, body: { error: 'limit' } }] });
-    await lim.realistic(); assert.equal(lim.posts, 1); assert.match(lim.VZ.err, /נגמרו ההדמיות להיום\. אפשר להמשיך למפרט/); assert.equal(lim.VZ.fails, 0, 'not counted as a failure to try again');
+    await lim.realistic(); assert.equal(lim.posts, 1); assert.match(lim.VZ.err, /נגמרו ההדמיות להיום\. אפשר לעבור לסיום ההזמנה/); assert.equal(lim.VZ.fails, 0, 'not counted as a failure to try again');
     const off = page({ server: [{ status: 429, body: { error: 'paused' } }] });
-    await off.realistic(); assert.equal(off.VZ.paused, true); assert.match(off.VZ.err, /אפשר להמשיך למפרט/); assert.equal(off.posts, 1);
+    await off.realistic(); assert.equal(off.VZ.paused, true); assert.match(off.VZ.err, /אפשר לעבור לסיום ההזמנה/); assert.equal(off.posts, 1);
     await new Promise((r) => setTimeout(r, 5)); assert.equal(off.posts, 1);
   });
   await t('off the result screen, a failure is told once as a toast', async () => {
