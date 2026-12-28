@@ -45,4 +45,11 @@ t('the engine\'s own note for a guessed place is read once, as the rep\'s questi
   assert.equal(x.split('לא נוספו שמשיות או פטריות חימום').length - 1, 1, 'once');
   assert.ok(x.includes('אירועים עד 100 אורחים'), 'other notes stay');
 });
+t('over 100 guests the rep reads it once, under what is unusual', () => {
+  const s = { ...spec, guests: 300, overMax: true, assumptions: ['קיסר עושה אירועים עד 100 אורחים. בקשה גדולה יותר עוברת לנציג.', 'עוד הנחה'] };
+  const x = repText(s, '');
+  assert.equal(x.split('\n').filter((l) => /מעל 100|עד 100 אורחים/.test(l)).length, 1, 'once');
+  assert.ok(x.includes('עוד הנחה'));
+  assert.ok(repText({ ...s, guests: 80, overMax: false }, '').includes('עד 100 אורחים'), 'under 100 the engine line stays');
+});
 console.log(`short guessed: ${n} checks passed`);

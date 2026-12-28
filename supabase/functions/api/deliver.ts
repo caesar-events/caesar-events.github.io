@@ -275,7 +275,9 @@ const ZERO_RE = [
 export const assumeForRep = (a: string) => { for (const [re, f] of ZERO_RE) { const m = re.exec(a); if (m) return (f as (n: string) => string)(m[1]); } return a; };
 // the engine's note for a guessed place is already the rep's question (repSummary), so it is not listed twice
 const GUESS_NOTE = "לא נשאל אם האירוע בפנים או בחוץ, לכן לא נוספו שמשיות או פטריות חימום.";
-const repAssumptions = (s: Pick<Spec, "assumptions">) => (s.assumptions || []).filter((a) => !ZERO_RE.some(([re]) => re.test(a)) && a !== GUESS_NOTE);
+// over 100 guests the rep already reads it first, under what's unusual, with what to do about it; the engine's own line is not repeated
+const OVER_RE = /עד 100 אורחים/;
+const repAssumptions = (s: Pick<Spec, "assumptions" | "overMax">) => (s.assumptions || []).filter((a) => !ZERO_RE.some(([re]) => re.test(a)) && a !== GUESS_NOTE && !(s.overMax && OVER_RE.test(a)));
 const zeroLines = (s: Pick<Spec, "assumptions">) => (s.assumptions || []).filter((a) => ZERO_RE.some(([re]) => re.test(a))).map(assumeForRep);
 const handForRep = (r: string) => r.replace(HAND_RE, (_, n, m) => `הלקוח קבע ${n}${m ? ` (לפי החישוב שלנו: ${m})` : ""}`);
 const whyFor = (r: string, forRep: boolean, w: (t: string) => string) => whiteName(forRep ? handForRep(r) : custWord(r) ? w(custWord(r)) : r.replace(/, לבקשת הלקוח$/, ""));
