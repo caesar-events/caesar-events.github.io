@@ -8,7 +8,7 @@ const lines=h=>[...h.els.chat.innerHTML.matchAll(/<p class="cb(?: wr[^"]*)?">(.*
 (async()=>{let n=0;
  {const h=run('?live=1&chat=script',()=>null);h.ctx.S.guests=30;h.ctx.openChat();await idle(h);await h.ctx.answer("my wife's 40th birthday, actually about 50 people");await idle(h);
   const r=h.ctx.CH.reply[0]||'';assert.ok(/יום הולדת, איזה כיף\./.test(r),'the kind gets its word: '+r);assert.ok(!/50/.test(r),'night 28.12: the count is not said back, the summary shows it: '+r);assert.equal(h.ctx.S.guests,50);n++
-  const back=vm.runInContext("backLine(1,t=>t)",h.ctx);assert.ok(back==='טוב שחזרתם. מה שעניתם שמור, ממשיכים.'&&!/…/.test(back),'UX 28.12 night: the return line names no answers (the summary has them), so nothing is cut: '+back);n++}
+  const back=vm.runInContext("backLine(1,t=>t)",h.ctx);assert.ok(back==='טוב שחזרתם.'&&!/…/.test(back),'UX 28.12 night: the return line names no answers (the summary has them), so nothing is cut: '+back);n++}
  {const h=run('?live=1&chat=script',()=>null);h.ctx.S.guests=30;h.ctx.openChat();await idle(h);await h.ctx.answer('יום הולדת לאמא שלי שחוגגת שבעים בגינה של אחותי בהרצליה');await idle(h);
   const back=vm.runInContext("backLine(1,t=>t)",h.ctx);assert.ok(!/[א-ת]…/.test(back.replace(/ …/g,'')),'no word cut in half: '+back);n++}
  // night 28.12: the rules chat asks the seating only from its line in the summary, which says how many sit (the CEO's 70% rule)

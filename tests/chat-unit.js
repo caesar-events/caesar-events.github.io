@@ -958,7 +958,7 @@ for(const [t,w] of [['מסיבת רווקה לאחותי','bachelorette'],['מס
   assert.equal(bl.length,0,'back at the summary: no "ממשיכים מאיפה שעצרנו" line over the card (UX 27.12 night)');
   {const r2=run('?live=1&chat=script',b=>null);r2.ctx.S.guests=30;r2.ctx.S.sample=true;const sn=JSON.parse(txt);sn.a=sn.a.slice(0,2);r2.ctx.snapIn=sn;assert.equal(ev(r2,'chatLoad(snapIn)'),true);r2.ctx.openChat();await idle(r2);
    const rh2=r2.els.chat.innerHTML,bl2=rh2.match(/<p class="cb">(?:(?!<\/p>).)*טוב שחזרתם[.](?:(?!<\/p>).)*<\/p>/g)||[];
-   assert.equal(bl2.length,1,'mid-chat: one line');assert.ok(/טוב שחזרתם\. מה שעניתם שמור, ממשיכים\./.test(bl2[0].replace(/<[^>]+>/g,''))&&!/יום הולדת ·/.test(bl2[0]),'warm, says nothing was lost, and leaves the answers to the summary (UX 28.12 night): '+bl2[0].replace(/<[^>]+>/g,''));}
+   assert.equal(bl2.length,1,'mid-chat: one line');assert.ok(/טוב שחזרתם\./.test(bl2[0].replace(/<[^>]+>/g,''))&&!/יום הולדת ·|שמור/.test(bl2[0]),'warm and short, the answers left to the chat above (UX 28.12 night): '+bl2[0].replace(/<[^>]+>/g,''));}
   assert.equal(rh.replace(bl[0],'').replace(/<[^>]+>/g,''),before,'and otherwise the same bubbles, so no question is asked again');
   await r.ctx.answer(ev(r,'NOSKIP'));await idle(r);assert.ok(r.ctx.S.event&&r.ctx.S.event.food==='served','and it finishes with the earlier answers');
   assert.equal(ev(r,'chatSnap()'),null,'a finished chat is not kept');
@@ -971,7 +971,7 @@ for(const [t,w] of [['מסיבת רווקה לאחותי','bachelorette'],['מס
   {// closed and opened again in the same visit, twice: a line each time it comes back, never a question asked twice (coordinator 13.12)
    const c=run('?live=1&chat=script',b=>null);c.ctx.S.guests=30;c.ctx.S.sample=true;c.ctx.openChat();await idle(c);await c.ctx.answer('חתונה');await idle(c);
    c.ctx.closeSheet();c.ctx.openChat();await idle(c);const shown=()=>c.ctx.CH.shown.join('').replace(/<[^>]+>/g,'');let h=shown(); // the bubbles of the last drawing (the test page keeps every drawing)
-   assert.equal(h.split('טוב שחזרתם').length,2,'one line after coming back');assert.ok(h.includes('טוב שחזרתם. מה שעניתם שמור, ממשיכים.'),'the warm line (UX 28.12 night)');
+   assert.equal(h.split('טוב שחזרתם').length,2,'one line after coming back');assert.ok(h.includes('טוב שחזרתם.'),'the warm line (UX 28.12 night)');
    c.ctx.closeSheet();c.ctx.openChat();await idle(c);h=shown();assert.equal(h.split('טוב שחזרתם').length,2,'opened again on the same question: still one line');
    await c.ctx.answer('קיץ, בערב');await idle(c);c.ctx.closeSheet();c.ctx.openChat();await idle(c);h=shown();
    assert.equal(h.split('טוב שחזרתם').length,2,'a later return: still one line, where it happened (UX 27.12 night: every refresh added one)');
@@ -979,7 +979,7 @@ for(const [t,w] of [['מסיבת רווקה לאחותי','bachelorette'],['מס
     await d.ctx.answer('חתונה באוגוסט בערב בגינה, 60 איש, מזנון');await idle(d);assert.equal(d.ctx.CH.qs[d.ctx.CH.a.length][2],'wish');
     for(let i=0;i<3;i++){d.ctx.closeSheet();d.ctx.openChat();await idle(d)}assert.ok(!d.ctx.CH.shown.join('').includes('טוב שחזרתם'),'no line over the summary card');}
    for(const q of c.ctx.CH.qs.slice(0,c.ctx.CH.a.length+1).filter(q=>q[2]!=='side'&&!c.ctx.CH.auto[c.ctx.CH.qs.indexOf(q)]))assert.equal(h.split(q[0]).length,2,'asked once: '+q[0]);
-   assert.ok(/^Good to have you back\. Your answers are saved/.test(vm.runInContext("backLine(1,t=>TR[t]?TR[t][0]:t)",c.ctx)),'said in English in an English chat');}
+   assert.ok(/^Good to have you back\.$/.test(vm.runInContext("backLine(1,t=>TR[t]?TR[t][0]:t)",c.ctx)),'said in English in an English chat');}
   ok('a chat left midway comes back after a reload, from the same question');}
  {// messy-input round (13.12): a second "don't know" or empty answer goes on, never a third ask; a bare yes at the wish asks what, once
   const g=run('?live=1&chat=script',b=>null);g.ctx.S.guests=30;g.ctx.openChat();await idle(g);const nx=()=>g.ctx.CH.qs[g.ctx.CH.a.length];
