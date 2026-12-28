@@ -61,5 +61,12 @@ const ok = (name, f) => f().then(() => console.log('ok', name));
     assert.strictEqual(Object.keys(s.orders).length, 2); assert.strictEqual(s.mails, 2); assert.strictEqual(st.getItem(O.STORE), null); });
   await ok('an old single key in the store is still found', async () => {
     const st = mem(); st.setItem(O.STORE, JSON.stringify({ k: 'old-key', g: O.sig(order) })); assert.strictEqual(O.keyFor(order, st), 'old-key'); });
-  console.log('order-send: 12 tests passed');
+  await ok('two events with the same content are two orders; the same event sent again is one (event id, UX 28.12)', async () => {
+    const st = mem(), s = server(['lost', 'net', 'net', 'ok', 'ok']);
+    const a1 = await O.send(s.post, order, { store: st, ev: 'ev-A', wait: () => Promise.resolve() }); assert(!a1.ok);
+    const b = await O.send(s.post, order, { store: st, ev: 'ev-B' }); assert(b.ok && b.d.duplicate === false && b.order_key !== a1.order_key, 'two dinners for 20: a second order');
+    const a2 = await O.send(s.post, order, { store: st, ev: 'ev-A' }); assert(a2.ok && a2.d.duplicate === true && a2.order_key === a1.order_key, 'event A again: the same order');
+    assert.strictEqual(Object.keys(s.orders).length, 2); assert.strictEqual(s.mails, 2); assert.strictEqual(st.getItem(O.STORE), null);
+    assert.notStrictEqual(O.keyFor(order, mem(), 'x'), O.keyFor(order, mem(), 'x'), 'a fresh store, a fresh key'); assert(/^[0-9a-f-]{36}$/.test(O.uuid())); });
+  console.log('order-send: 13 tests passed');
 })().catch(e => { console.error(e); process.exit(1); });

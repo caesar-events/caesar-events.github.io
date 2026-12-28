@@ -733,3 +733,22 @@ console.log(n + ' tests passed');
     assert.equal(name({ guests: 40, chat: { ...chat, a: ['יום הולדת', '40'] } }, 'he'), 'יום הולדת · 40 אורחים');
   });
 }
+// ---- UX 28.12 (coordinator): a way out on the list screen too, a sent event never comes back, each event its own id ----
+{
+  t('"אירוע חדש" on the list screen keeps this event; deleting it is the quiet choice; the demo still says it goes', () => {
+    const ask = cut('function askReset(){', '\n  typeof uiSweep');
+    assert.ok(ask.includes('<button class="btn" onclick="closeSheet();startNew()">כן, אירוע חדש</button>') && ask.includes('האירוע הזה יחכה לכם במסך הפתיחה.') && ask.includes('onclick="closeSheet();resetAll()">למחוק את האירוע הזה</button>'));
+    assert.ok(ask.includes('האירוע שבניתם יימחק.'), 'demo');
+    assert.ok(html.includes("onclick=\"askReset()\">${tu(LIVE?'אירוע חדש':'מהתחלה')}</button>"));
+    assert.ok(line(/function startNew\(\)\{.*\n/).includes('BACK=typeof evLive===\'function\'?evLive('), 'put aside through the same path as the opening screen');
+    for (const k of ['להתחיל אירוע חדש?', 'האירוע הזה יחכה לכם במסך הפתיחה.', 'כן, אירוע חדש', 'למחוק את האירוע הזה']) assert.ok(fs.readFileSync(__dirname + '/../chat/lang.js', 'utf8').includes("'" + k + "':["), 'translated: ' + k);
+  });
+  t('after sending, the tab forgets the screen, so a return within the 20 minutes still lands on the opening screen', () => {
+    assert.ok(html.includes("  try{sessionStorage.removeItem('ks_s')}catch(e){} // a sent event never comes back on return") && html.indexOf("try{sessionStorage.removeItem('ks_s')}catch(e){} // a sent event") < html.indexOf("dropEv();keepSent(S.order);SENT=null;go('done');"));
+  });
+  t('each event has its own id, kept with it, cleared for a new one, and sent with the order key', () => {
+    assert.ok(/var KEEP=\[[^\]]*'evId'/.test(html) && /EV_KEEP=\['evId'/.test(html));
+    assert.ok(cut('function resetAll(){', '\n  if(S.photo)').length > 0 && html.includes("dark:false,evId:''});go('home')}"));
+    assert.ok(html.includes('{ev:S.evId||(S.evId=CaesarOrder.uuid()),onRetry:'));
+  });
+}

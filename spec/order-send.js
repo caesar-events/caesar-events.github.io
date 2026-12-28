@@ -16,13 +16,16 @@
   const KEEP = 5;
   const keys = store => { let o = null; try { o = JSON.parse(store.getItem(STORE) || 'null'); } catch (e) { } return Array.isArray(o) ? o.filter(x => x && x.k && x.g) : o && o.k && o.g ? [o] : []; };
   const put = (store, a) => { try { a.length ? store.setItem(STORE, JSON.stringify(a.slice(0, KEEP))) : store.removeItem(STORE); } catch (e) { } };
-  function keyFor(order, store) {
-    const g = sig(order), a = keys(store), f = a.find(x => x.g === g);
+  // ev: the event's own id (UX 28.12), so two events with the same content (two dinners for 20) are two orders,
+  // while sending the same event again is still one
+  const gOf = (order, ev) => sig(order) + (ev ? '|' + ev : '');
+  function keyFor(order, store, ev) {
+    const g = gOf(order, ev), a = keys(store), f = a.find(x => x.g === g);
     if (f) return f.k;
     const k = uuid(); put(store, [{ k, g }].concat(a)); return k;
   }
   // the server confirmed this order: its key is dropped, the other events' keys stay (no order: all of them)
-  function done(store, order) { if (order === undefined) { try { store.removeItem(STORE); } catch (e) { } return; } const g = sig(order); put(store, keys(store).filter(x => x.g !== g)); }
+  function done(store, order, ev) { if (order === undefined) { try { store.removeItem(STORE); } catch (e) { } return; } const g = gOf(order, ev); put(store, keys(store).filter(x => x.g !== g)); }
   // before a retry: no network, wait for it (up to 90 s); else a short pause (26.12)
   const WAIT_MAX = 90000;
   function netWait(nav, ms) {
@@ -36,19 +39,19 @@
   // an answer from the server, good or bad, is final.
   async function send(post, order, opt) {
     opt = opt || {}; const store = opt.store || localStorage, timeout = opt.timeout || TIMEOUT, retries = opt.retries == null ? RETRIES : opt.retries;
-    const order_key = keyFor(order, store), until = Date.now() + WAIT_MAX; let err = null; // all retries share one 90 s wait for the network
+    const order_key = keyFor(order, store, opt.ev), until = Date.now() + WAIT_MAX; let err = null; // all retries share one 90 s wait for the network
     for (let i = 0; i <= retries; i++) {
       const ac = new AbortController(), t = setTimeout(() => ac.abort(), timeout);
       try {
         const r = await post({ order, order_key }, ac.signal);
-        if (r && r.ok) done(store, order);
+        if (r && r.ok) done(store, order, opt.ev);
         // the server says this key belongs to another customer (e.g. a shared phone): drop it and send once with a new key
-        if (r && r.status === 409 && r.d && r.d.error === 'order_key' && !opt._fresh) { done(store, order); return send(post, order, Object.assign({}, opt, { _fresh: true })); }
+        if (r && r.status === 409 && r.d && r.d.error === 'order_key' && !opt._fresh) { done(store, order, opt.ev); return send(post, order, Object.assign({}, opt, { _fresh: true })); }
         return Object.assign({ tries: i + 1, order_key }, r);
       } catch (e) { err = e; } finally { clearTimeout(t); }
       if (i < retries) { if (opt.onRetry) opt.onRetry(i + 1); await (opt.wait || (() => netWait(typeof navigator !== 'undefined' ? navigator : null, Math.max(0, until - Date.now()))))(i + 1); }
     }
     return { ok: false, status: 0, d: {}, tries: retries + 1, order_key, error: err && (err.name || String(err)) };
   }
-  return { send, keyFor, done, sig, netWait, STORE, TIMEOUT, RETRIES, WAIT_MAX };
+  return { send, keyFor, done, sig, uuid, netWait, STORE, TIMEOUT, RETRIES, WAIT_MAX };
 });
