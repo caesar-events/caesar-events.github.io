@@ -19,8 +19,8 @@ async function talk(say){const h=run('?live=1&chat=script',AI);h.ctx.S.guests=40
   [['יום הולדת','בקיץ, לא רגע, בחורף'],'winter'],[['день рождения','летом, хотя нет, зимой'],'winter'],[['عيد ميلاد','في الصيف، لا، في الشتاء'],'winter'],[['birthday','summer, actually no, winter'],'winter']]){
   const {ev,l}=await talk(say);assert.strictEqual(ev.season,want,say.join(' / '));assert.ok(l.some(x=>x.me&&x.t===say[1]),'the bubble keeps the customer\'s own words: '+say[1]);
   assert.ok(!l.some(x=>/рамках|в каком месяце|في أي شهر|באיזה חודש|which month/.test(x.t)),'the month is not asked again: '+say.join(' / '));n++}
- {const {ev}=await talk(['יום הולדת','בקיץ','בחוץ, בעצם גם בפנים']);assert.strictEqual(ev.setting,'both','"בעצם גם" adds');n++}
- {const {ev}=await talk(['день рождения','в августе','на улице, хотя нет, в зале']);assert.strictEqual(ev.setting,'indoor','a corrected place in Russian');n++}
+ {const {ev}=await talk(['יום הולדת','בקיץ בערב','בחוץ, בעצם גם בפנים']);assert.strictEqual(ev.setting,'both','"בעצם גם" adds');n++}
+ {const {ev}=await talk(['день рождения','в августе','вечером','на улице, хотя нет, в зале']);assert.strictEqual(ev.setting,'indoor','a corrected place in Russian');n++}
  {const r=E(`tr('אוגוסט, רשמתי.','ru')`);assert.strictEqual(r,'Записал: август.','a Russian month in lower case');n++}
  {const {ev,l}=await talk(['عيد ميلاد','١٥ يونيو مساء']);assert.strictEqual(ev.season,'summer','Arabic-Indic date read');assert.ok(l.some(x=>x.me&&x.t==='١٥ يونيو مساء'),'the bubble keeps the customer\'s own digits (UX review of #787)');n++}
  // "don't know, probably X" is X; "don't know if X" stays unknown; spring is said back as spring (chat 25.12)

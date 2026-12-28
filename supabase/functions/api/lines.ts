@@ -70,13 +70,23 @@ export function cleanInput(v: unknown, guests: number, date = ""): Record<string
     guests, event, date: /^\d{4}-\d{2}-\d{2}$/.test(date) ? date : "", table: ID.test(table) ? table : "", chair: ID.test(chair) ? chair : "",
     cloth: i.cloth === true ? true : i.cloth === "style" ? "style" : false,
     tableware: i.tableware === "yes" || i.tableware === "no" ? i.tableware : "ask",
-    off: ids(i.off), want: ids(i.want), mine: ids(i.mine), asked: ids(i.asked), asked_qty: barCounts(i.asked_qty), site: siteLines(i.site),
+    off: ids(i.off), want: ids(i.want), mine: ids(i.mine), asked: ids(i.asked), asked_qty: barCounts(i.asked_qty), hand_qty: handCounts(i.hand_qty), site: siteLines(i.site),
   };
 }
 
 // a number of bars the customer named (engine asked_qty): only drinks-bar ids (never a stool or a high bar table) with a whole
 // number 1 to 100, at most 4 keys; everything else is dropped, so the server's own run gives the same count the page showed
 const DRINKS_BAR = /^bar(-(?!stool)|$)/;
+// a count the customer set with − and + on a card (engine hand_qty, release 10): catalog-shaped ids only, whole numbers 0 to 1000,
+// at most 80 keys; the engine drops an id it doesn't know, so the saved order counts what the phone showed and nothing else
+function handCounts(v: unknown): Record<string, number> {
+  const out: Record<string, number> = {};
+  if (!v || typeof v !== "object" || Array.isArray(v)) return out;
+  for (const [k, n] of Object.entries(v as Record<string, unknown>).slice(0, 80)) {
+    if (ID.test(k) && Number.isInteger(n) && (n as number) >= 0 && (n as number) <= 1000) out[k] = n as number;
+  }
+  return out;
+}
 function barCounts(v: unknown): Record<string, number> {
   const out: Record<string, number> = {};
   if (!v || typeof v !== "object" || Array.isArray(v)) return out;
@@ -93,7 +103,11 @@ export function checkLines(E: Engine | null, input: Record<string, unknown> | nu
   const nameOf = (id: string, fallback: string) => own(SCREEN_NAMES, id) || own(E?.catalog, id)?.name || fallback;
   if (E && input) {
     let out;
-    try { out = E.compute(input); } catch { return { error: "lines" }; }
+    // (28.12, spec) a drinks bar picked from Caesar's site list is the model of the ratio's bars, not a second bar: the engine takes
+    // its app id as bar_pick, and the site piece is then skipped below as that same line (the screen does the same, index.html engineIn)
+    const barPick = ((input.site as { id: string }[] | undefined) || []).flatMap((p) => { const a = own(E.site, p?.id)?.a; return Array.isArray(a) ? a : []; })
+      .find((a) => typeof a === "string" && /^bar(-(?!stool)|$)/.test(a) && own(E.catalog, a));
+    try { out = E.compute(barPick ? { ...input, bar_pick: barPick } : input); } catch { return { error: "lines" }; }
     const lines: CheckedLine[] = [];
     for (const l of out.lines || []) {
       const id = String(l.id), q = Math.round(Number(l.qty ?? l.q));
@@ -161,7 +175,10 @@ export function checkLines(E: Engine | null, input: Record<string, unknown> | nu
     // the season the engine worked out itself (from the event date, or from the holiday when no date or season was said, #344),
     // so the rep and the CRM read the season the list was built for, not the one the chat answer guessed
     const season = (out.season_from === "date" || out.season_from === "holiday") && ["summer", "winter", "mid"].includes(String(out.season)) ? String(out.season) : undefined;
-    return { lines, removed, assumptions: (out.assumptions || []).slice(0, 10).map((a) => str(a, 200)).filter(Boolean), checked: true, season };
+    // the rules file's standing notes ("pending": open questions for Caesar, the same on every order) stay in our own docs, never on
+    // the rep's mail, the desk or the CRM: a rep reads only what is about this order (coordinator, 28.12)
+    const standing = new Set(((E as unknown as { rules?: { pending?: unknown[] } }).rules?.pending || []).map((p) => String(p)));
+    return { lines, removed, assumptions: (out.assumptions || []).filter((a) => !standing.has(String(a))).slice(0, 10).map((a) => str(a, 200)).filter(Boolean), checked: true, season };
   }
   // An older phone: its ids and quantities stand (the rep sees they were not checked), every word is the catalog's.
   const lines: CheckedLine[] = [];

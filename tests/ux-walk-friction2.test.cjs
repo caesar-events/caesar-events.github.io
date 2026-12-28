@@ -33,16 +33,16 @@ assert.ok(/eventType:S\.event&&\(S\.event\.kind_said\|\|S\.event\.kind_name\)\|\
 const base = (kind, wish) => ['walk', 'ai', 30, '', kind, { when: 'בחורף בערב', place: 'בחוץ', food: 'הגשה לשולחנות', wish }];
 (async () => {
   let r = await drive(base('אירוסין', 'إضاءة دافئة ومفارش بيضاء'));
-  assert.deepStrictEqual(r.got.replies, ['مفارش بيضاء: נכנס למפרט.'], 'the tablecloths get their answer, the lighting is not said twice');
+  assert.deepStrictEqual(r.got.replies, ['مفارش بيضاء: נכנס לרשימה.'], 'the tablecloths get their answer, the lighting is not said twice');
   assert.ok(r.h.ctx.S.add.cloth && r.h.ctx.S.col.cloth === 'white');
   r = await drive(base('אירוע חברה', 'белые и розовые скатерти'));
   assert.ok(!r.got.replies.some(x => /^белые:/.test(x)), 'the first colour is not read back alone: ' + r.got.replies.join(' | '));
   r = await drive(base('אירוע חברה', 'زينة ورود على الطاولات ومفارش بيضاء'));
   assert.ok(!r.got.replies.some(x => /^رود/.test(x)), 'ورود keeps its و: ' + r.got.replies.join(' | '));
   r = await drive(base('אירוע חברה', 'a small stage for speeches and white tablecloths'));
-  assert.deepStrictEqual(r.got.replies, ['white tablecloths: נכנס למפרט.'], 'the stage is said once, by the out-of-catalog line');
+  assert.deepStrictEqual(r.got.replies, ['white tablecloths: נכנס לרשימה.'], 'the stage is said once, by the out-of-catalog line');
   r = await drive(base('אירוע חברה', 'מפות לבנות ותאורה חמה'));
-  assert.deepStrictEqual(r.got.replies, ['מפות לבנות: נכנס למפרט.']);
+  assert.deepStrictEqual(r.got.replies, ['מפות לבנות: נכנס לרשימה.']);
   for (const [k, said] of [['خطوبة لابنتي', 'אירוסין'], ['помолвка дочери', 'אירוסין'], ['engagement party', 'אירוסין'], ['חתונה קטנה', ''], ['خطوبة وعرس', '']]) {
     const e = vm.runInContext('eventProfile()', (await drive(base(k, 'לא'))).h.ctx);
     assert.strictEqual(e.kind, 'wedding', k); assert.strictEqual(e.kind_name, 'חתונה קטנה', k); assert.strictEqual(e.kind_said, said, k);
