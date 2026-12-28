@@ -59,6 +59,16 @@ assert.equal(went.at(-1), 'sample', 'the sample place goes on, no photo step');
 assert.ok(S.evId && S.evId !== 'A', 'B gets an id of its own, never A\'s');
 // "מהתחלה" clears the same way
 Object.assign(S, { hq: { x: 1 }, xMine: { y: 1 }, xWish: { z: 1 }, sample: true, mv: { t: 1 } }); api.resetAll(); clean('start over');
+// a reload in the middle of an event keeps its hand counts and own extras too (the tab's KEEP), not only a saved event
+{
+  const keep = eval(html.match(/var KEEP=(\[[^\]]*\])/)[1]), evKeep = eval(html.match(/EV_KEEP=(\[[^\]]*\])/)[1]);
+  for (const k of ['hq', 'xMine']) { assert.ok(keep.includes(k), 'a reload keeps ' + k); assert.ok(evKeep.includes(k), 'a saved event keeps ' + k); }
+  const ss = store(), A = { hq: { c1: 50 }, xMine: { lounge: 1 }, guests: 50 }, B = { guests: 30 };
+  const o = {}; for (const k of keep) o[k] = A[k]; ss.setItem('ks_s', JSON.stringify(o)); // what stash() writes
+  const back = JSON.parse(ss.getItem('ks_s')); for (const k of keep) if (k in back) B[k] = back[k]; // what restoreTab() reads
+  assert.deepEqual(B.hq, { c1: 50 }, 'the − / + counts come back after a reload'); assert.deepEqual(B.xMine, { lounge: 1 });
+  assert.ok(html.includes('for(const k of KEEP)o[k]=S[k];sessionStorage.setItem(\'ks_s\'') && html.includes('for(const k of KEEP)if(k in o)S[k]=o[k];S.guests=Math.min(MAXG'), 'stash and restoreTab go by KEEP');
+}
 // one function, used by all three
 assert.ok(html.includes("function resetAll(){dropEv();clearEvent();go('home')}"));
 assert.ok(html.includes('evsPark();clearEvent();BACK=v.o;resumeEvent()'));
