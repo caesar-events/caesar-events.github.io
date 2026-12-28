@@ -732,12 +732,12 @@ await t('the same event sent again within 3 days reads as an update the rep work
   const now=Date.parse('2026-12-11T10:00:00Z');
   const s={...spec,date:'2026-12-24',createdAt:'2026-12-11T10:00:00Z',repeat:{count:1,no:'K-AAAAAA',at:'2026-12-11T09:40:00Z',eventDate:'2026-12-24'}};
   const m=repEmail(s,'',now), x=repText(s,'',now);
-  assert.ok(m.subject.endsWith('עדכון ל-K-AAAAAA') && !m.subject.includes('לקוח חוזר'), m.subject);
-  const w='עדכון לאותו אירוע: הלקוח שלח ב-11.12.2026 את מפרט K-AAAAAA לאותו תאריך. המפרט הזה חדש יותר, ולפיו כדאי לעבוד';
+  assert.ok(m.subject.endsWith('עוד מפרט לאותו תאריך (K-AAAAAA)') && !m.subject.includes('לקוח חוזר'), m.subject);
+  const w='מפרט נוסף לאותו תאריך: הלקוח שלח ב-11.12.2026 את מפרט K-AAAAAA לאותו יום. לברר איתו אם זה עדכון לאותו אירוע או אירוע נוסף'; // release 9: two events can share a day (UX #1018)
   assert.ok(m.html.includes(w) && x.includes(w));
   // another date, or a spec from a week ago, stays a returning customer
   for (const o of [{...s,date:'2026-12-25'},{...s,repeat:{...s.repeat,at:'2026-12-04T09:00:00Z'}}]) {
-    const e=repEmail(o,'',now); assert.ok(e.subject.endsWith('לקוח חוזר') && e.html.includes('לקוח חוזר: מפרט קודם K-AAAAAA') && !e.html.includes('עדכון לאותו אירוע'));
+    const e=repEmail(o,'',now); assert.ok(e.subject.endsWith('לקוח חוזר') && e.html.includes('לקוח חוזר: מפרט קודם K-AAAAAA') && !e.html.includes('מפרט נוסף לאותו תאריך'));
   }
   assert.ok(!isUpdate({...s,repeat:undefined},now) && isUpdate(s,now));
   assert.equal(crmPayload(s,now).customer.repeat.same_event_update,true);
@@ -851,7 +851,7 @@ await t('rep first screen (25.12): the top block says who, when, where, what is 
   const cases:any[]=[
     [{...b,lines:L.slice(0,1)},[],[ODD_WORDS]],
     [{...b,guests:150,overMax:true,customer:{...b.customer,verified:false}},['מעל 100','לא אומת'],[]],
-    [{...b,customer:{...b.customer,phone:''},createdAt:'2027-01-11T10:00:00Z',repeat:{no:'K-2',at:'2027-01-10T09:00:00Z',eventDate:'2027-01-21',count:1}},['אין טלפון','עדכון לאותו אירוע'],[]],
+    [{...b,customer:{...b.customer,phone:''},createdAt:'2027-01-11T10:00:00Z',repeat:{no:'K-2',at:'2027-01-10T09:00:00Z',eventDate:'2027-01-21',count:1}},['אין טלפון','מפרט נוסף לאותו תאריך'],[]],
     [{...b,unchecked:true,app:{sample:true,nofit:['עמדת קבלה'],tight:['ספה'],more:14},note:'שאלה מהשיחה: אפשר ביום חמישי?'},['מקום לדוגמה','עמדת קבלה','עוד 14 פריטים','לא נבדקה','אפשר ביום חמישי?'],['מסומן']],
     [{...b,date:'2027-01-12'},['מחרתיים','תנור חימום × 3','פריט אחד ברשימה מסומן'],[]],
   ];

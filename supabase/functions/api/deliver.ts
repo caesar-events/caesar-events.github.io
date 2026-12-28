@@ -495,7 +495,9 @@ export const isUpdate = (s: Pick<Spec, "date" | "createdAt" | "repeat">, now = D
 };
 function repeatText(r: Repeat, s?: Pick<Spec, "date" | "createdAt" | "repeat">, now = Date.now()) {
   const more = r.count > 1 ? ` (${r.count} מפרטים קודמים)` : "";
-  if (s && isUpdate({ ...s, repeat: r }, now)) return `עדכון לאותו אירוע: הלקוח שלח ב-${dateText(r.at.slice(0, 10))} את מפרט ${r.no} לאותו תאריך. המפרט הזה חדש יותר, ולפיו כדאי לעבוד${more}`;
+  // release 9 (UX #1018): one customer can now hold two events, so a second spec for the same day may be a second event
+  // and not an edit; the rep asks before dropping the first (spec, 28.12)
+  if (s && isUpdate({ ...s, repeat: r }, now)) return `מפרט נוסף לאותו תאריך: הלקוח שלח ב-${dateText(r.at.slice(0, 10))} את מפרט ${r.no} לאותו יום. לברר איתו אם זה עדכון לאותו אירוע או אירוע נוסף${more}`;
   return `לקוח חוזר: מפרט קודם ${r.no} נשלח ב-${dateText(r.at.slice(0, 10))}, לאירוע ב-${dateText(r.eventDate)}${more}`;
 }
 
@@ -511,7 +513,7 @@ export function repEmail(s: Spec, picture: string, now = Date.now()) {
   const wa = waRep(s);
   const waA = wa ? ` · <a href="${esc(wa)}">וואטסאפ</a>` : "";
   const auto = s.lines.filter((l) => l.origin === "auto").length;
-  const subject = (s.test ? TEST_TAG : "") + [`${s.overMax ? "מעל 100 אורחים · " : ""}מפרט חדש ${s.no}`, s.customer.name, kindText(s), guestsRep(s), dateLabel(s), s.areaName || s.area, s.repeat ? (isUpdate(s, now) ? `עדכון ל-${s.repeat.no}` : "לקוח חוזר") : ""].filter(Boolean).join(" · ");
+  const subject = (s.test ? TEST_TAG : "") + [`${s.overMax ? "מעל 100 אורחים · " : ""}מפרט חדש ${s.no}`, s.customer.name, kindText(s), guestsRep(s), dateLabel(s), s.areaName || s.area, s.repeat ? (isUpdate(s, now) ? `עוד מפרט לאותו תאריך (${s.repeat.no})` : "לקוח חוזר") : ""].filter(Boolean).join(" · ");
   const sum = repSummary(s);
   const tel = s.customer.phone.replace(/[^\d+]/g, ""), mail = isMail(s.customer.email) ? s.customer.email : "";
   // an older profile can lack the phone or the email: the rep reads what to do instead of an empty link (spec 24.12)
