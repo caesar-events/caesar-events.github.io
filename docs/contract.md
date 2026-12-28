@@ -285,7 +285,7 @@ Which set, when the customer named no style:
 - The extras above are on only when the customer chose the style; with no style, only what they asked for or the event needs.
 
 ## A count the customer sets on a card (28.12, release 10, design's shop list)
-- `hand_qty: { id: n }` (optional): the count the customer set with − and + for a catalog id, a whole number 0 to 1000, at most 80 ids. Anything else is dropped, on the page's engine and in the server's cleanInput alike.
+- `hand_qty: { id: n }` (optional): the count the customer set with − and + for a catalog id, a whole number 0 to 5000, at most 80 ids (5000 since 28.12: 1000 left − and + unable to change a line above 1000, like 1,104 plates at 350 guests, where + even dropped it to 1000). Anything else is dropped, on the page's engine and in the server's cleanInput alike.
 - The customer's number wins over every rule. 0 takes the line off (in `removed`, "הלקוח הסיר"). The line gets `origin: 'picked'`, `hand: true` and the reason "N כמו שקבעתם (לפי החישוב שלנו: M)", or "N כמו שקבעתם" for a piece no rule added. `off` still wins over hand_qty.
 - The count stays the customer's when the guest number changes later: the page keeps sending the same `hand_qty`, and the reason still shows our own count beside theirs, so the rep sees it was set by hand.
 - Ids, kinds, holidays and styles are read as the catalog's and the rules' own keys only: "constructor", "__proto__" or "toString" from a page pass as nothing.

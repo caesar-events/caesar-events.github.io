@@ -70,11 +70,11 @@
     // a number of bars the customer named ("בר אחד", "שני ברים"), passed by the chat as asked_qty: { bar: 1 }. Their number wins over the ratio.
     const askedQty = input.asked_qty && typeof input.asked_qty === 'object' ? input.asked_qty : {};
     const barNamed = (() => { for (const [id, n] of Object.entries(askedQty)) if (DRINKS_BAR.test(id) && Number.isInteger(n) && n > 0 && n <= 100) return n; return 0; })();
-    // (release 10, design's shop list) a count the customer set with − and + on a card: hand_qty { id: n }, a whole number 0 to 1000
+    // (release 10, design's shop list) a count the customer set with − and + on a card: hand_qty { id: n }, a whole number 0 to 5000 (28.12: above our own top count, 3150 plates at 1000 guests, so − and + work on every line)
     // for a catalog id. It wins over every rule, 0 takes the line off, and the reason says they set it, with our own number beside it.
     const hand = new Map();
     if (input.hand_qty && typeof input.hand_qty === 'object' && !Array.isArray(input.hand_qty))
-      for (const [id, n] of Object.entries(input.hand_qty).slice(0, 80)) if (inCat(id) && Number.isInteger(n) && n >= 0 && n <= 1000) hand.set(id, n);
+      for (const [id, n] of Object.entries(input.hand_qty).slice(0, 80)) if (inCat(id) && Number.isInteger(n) && n >= 0 && n <= 5000) hand.set(id, n);
     const handSet = new Set();   // ids already placed at the customer's count, so a second rule adds nothing on top
     const seatingRule = rule => /^per_table\./.test(rule || '') || rule === 'spare_pct' || (layout === 'bar' && /^bar_table/.test(rule || ''));
     const add = (id, qty, reason, rule, extra) => {

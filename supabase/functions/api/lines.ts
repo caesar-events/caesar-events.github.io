@@ -77,13 +77,13 @@ export function cleanInput(v: unknown, guests: number, date = ""): Record<string
 // a number of bars the customer named (engine asked_qty): only drinks-bar ids (never a stool or a high bar table) with a whole
 // number 1 to 100, at most 4 keys; everything else is dropped, so the server's own run gives the same count the page showed
 const DRINKS_BAR = /^bar(-(?!stool)|$)/;
-// a count the customer set with − and + on a card (engine hand_qty, release 10): catalog-shaped ids only, whole numbers 0 to 1000,
+// a count the customer set with − and + on a card (engine hand_qty, release 10): catalog-shaped ids only, whole numbers 0 to 5000,
 // at most 80 keys; the engine drops an id it doesn't know, so the saved order counts what the phone showed and nothing else
 function handCounts(v: unknown): Record<string, number> {
   const out: Record<string, number> = {};
   if (!v || typeof v !== "object" || Array.isArray(v)) return out;
   for (const [k, n] of Object.entries(v as Record<string, unknown>).slice(0, 80)) {
-    if (ID.test(k) && Number.isInteger(n) && (n as number) >= 0 && (n as number) <= 1000) out[k] = n as number;
+    if (ID.test(k) && Number.isInteger(n) && (n as number) >= 0 && (n as number) <= 5000) out[k] = n as number;
   }
   return out;
 }
