@@ -44,7 +44,9 @@ export type Spec = {
   downloads?: { count: number; at: string };            // times the customer downloaded the spec in the app, and the last time
   chat?: Turn[];                                        // the chat itself, question and answer (chatbrief.ts cleanChat): the rep gets the brief, the transcript is one tap away
 };
-export type Repeat = { count: number; no: string; at: string; eventDate: string };
+// sameEvent (release 10): true when the earlier spec came from the same event on the page, false from another event,
+// absent when the earlier spec carried no event id
+export type Repeat = { count: number; no: string; at: string; eventDate: string; sameEvent?: boolean };
 export type Details = { season?: string; time?: string; setting?: string; food?: string; seating?: string; lang?: string; callback?: string[]; fallback?: string };
 // The chat's answers in the rep's words (codes from the app's eventProfile; anything else is dropped by the api)
 const DETAIL_NAMES: Record<Exclude<keyof Details, "lang" | "callback" | "fallback">, Record<string, string>> = {
@@ -353,7 +355,7 @@ export function crmPayload(s: Spec, now = Date.now()) {
     schema: "caesar-spec/1", source: "caesar-events-app",
     test: !!s.test, order_no: s.no, order_id: s.orderId, created_at: s.createdAt || new Date().toISOString(), status: "new",
     customer: { name: s.customer.name || null, email: s.customer.email, phone: s.customer.phone, whatsapp: wa || null,
-      repeat: s.repeat ? { previous_specs: s.repeat.count, last_order_no: s.repeat.no, last_sent_at: s.repeat.at, last_event_date: s.repeat.eventDate, same_event_update: isUpdate(s, now) } : null },
+      repeat: s.repeat ? { previous_specs: s.repeat.count, last_order_no: s.repeat.no, last_sent_at: s.repeat.at, last_event_date: s.repeat.eventDate, same_event_update: isUpdate(s, now), same_event: s.repeat.sameEvent ?? null } : null },
     event: { date: s.date, weekday: weekday(s.date) || null, days_until: daysUntil(s.date, now), address: s.address, area: s.area, area_name: s.areaName, guests: s.guests, guests_said: s.app?.big && s.app.big > s.guests ? s.app.big : null, date_soft: softDate(s), date_open: openDate(s), over_max: !!s.overMax, type: s.eventType || null, holiday_name: s.holiday || null, style: s.style, layout: s.layout || "rows", note: s.note,
       details: { season: s.details?.season || null, time: s.details?.time || null, setting: s.details?.setting || null, food: s.details?.food || null, seating: s.details?.seating || null, lang: own(LANG_NAMES, s.details?.lang) ? s.details!.lang! : null, callback: callbackIds(s.details), fallback: own(FALLBACK_NAMES, s.details?.fallback) ? s.details!.fallback! : null },
       // the rep's short summary, as on top of the rep mail: how it runs, the style, what to answer the customer, and the request alone
@@ -489,7 +491,8 @@ function removedHtml(s: Spec, title: string, L: MailLang = "he") {
 // second event: the rep reads which spec to work from, so the two mails make one clear request
 const UPDATE_DAYS = 3;
 export const isUpdate = (s: Pick<Spec, "date" | "createdAt" | "repeat">, now = Date.now()) => {
-  const r = s.repeat; if (!r || !r.eventDate || r.eventDate !== s.date) return false;
+  const r = s.repeat; if (r && r.sameEvent !== undefined) return r.sameEvent; // the event id says it outright
+  if (!r || !r.eventDate || r.eventDate !== s.date) return false;
   const at = Date.parse(s.createdAt || "") || now, was = Date.parse(r.at);
   return was > 0 && at - was >= 0 && at - was <= UPDATE_DAYS * 864e5;
 };
@@ -497,6 +500,8 @@ function repeatText(r: Repeat, s?: Pick<Spec, "date" | "createdAt" | "repeat">, 
   const more = r.count > 1 ? ` (${r.count} מפרטים קודמים)` : "";
   // release 9 (UX #1018): one customer can now hold two events, so a second spec for the same day may be a second event
   // and not an edit; the rep asks before dropping the first (spec, 28.12)
+  if (r.sameEvent === true) return `עדכון לאותו אירוע: המפרט הזה מחליף את מפרט ${r.no} ששלח הלקוח ב-${dateText(r.at.slice(0, 10))}${more}`;
+  if (r.sameEvent === false) return `לקוח חוזר, אירוע אחר: מפרט קודם ${r.no} נשלח ב-${dateText(r.at.slice(0, 10))}, לאירוע ב-${dateText(r.eventDate)}${more}`;
   if (s && isUpdate({ ...s, repeat: r }, now)) return `מפרט נוסף לאותו תאריך: הלקוח שלח ב-${dateText(r.at.slice(0, 10))} את מפרט ${r.no} לאותו יום. לברר איתו אם זה עדכון לאותו אירוע או אירוע נוסף${more}`;
   return `לקוח חוזר: מפרט קודם ${r.no} נשלח ב-${dateText(r.at.slice(0, 10))}, לאירוע ב-${dateText(r.eventDate)}${more}`;
 }
@@ -513,7 +518,7 @@ export function repEmail(s: Spec, picture: string, now = Date.now()) {
   const wa = waRep(s);
   const waA = wa ? ` · <a href="${esc(wa)}">וואטסאפ</a>` : "";
   const auto = s.lines.filter((l) => l.origin === "auto").length;
-  const subject = (s.test ? TEST_TAG : "") + [`${s.overMax ? "מעל 100 אורחים · " : ""}מפרט חדש ${s.no}`, s.customer.name, kindText(s), guestsRep(s), dateLabel(s), s.areaName || s.area, s.repeat ? (isUpdate(s, now) ? `עוד מפרט לאותו תאריך (${s.repeat.no})` : "לקוח חוזר") : ""].filter(Boolean).join(" · ");
+  const subject = (s.test ? TEST_TAG : "") + [`${s.overMax ? "מעל 100 אורחים · " : ""}מפרט חדש ${s.no}`, s.customer.name, kindText(s), guestsRep(s), dateLabel(s), s.areaName || s.area, s.repeat ? (s.repeat.sameEvent === true ? `עדכון למפרט ${s.repeat.no}` : isUpdate(s, now) ? `עוד מפרט לאותו תאריך (${s.repeat.no})` : "לקוח חוזר") : ""].filter(Boolean).join(" · ");
   const sum = repSummary(s);
   const tel = s.customer.phone.replace(/[^\d+]/g, ""), mail = isMail(s.customer.email) ? s.customer.email : "";
   // an older profile can lack the phone or the email: the rep reads what to do instead of an empty link (spec 24.12)
