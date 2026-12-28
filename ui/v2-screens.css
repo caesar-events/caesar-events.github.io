@@ -410,3 +410,5 @@ h3.cat:has(+.rail:not(.v2-open)) small,h3.cat:has(+.rail:not(.v2-open)) .rnav{di
  :root .phone:not(.home) .sheet>#sheetBody.full #chat{flex:1 1 auto}
  #sheetBody.full #chat:not(:has(.cb.me)) .cb:not(.dots){font-size:32px}
 }
+/* a line that scrolls up under the header fades out instead of being cut in half */
+#sheetBody.full:has(#chat) #chat{-webkit-mask-image:linear-gradient(to bottom,transparent 0,#000 18px);mask-image:linear-gradient(to bottom,transparent 0,#000 18px)}
