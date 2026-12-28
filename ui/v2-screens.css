@@ -271,3 +271,5 @@ h3.cat:has(+.rail:not(.v2-open)) small,h3.cat:has(+.rail:not(.v2-open)) .rnav{di
 .soon h2{margin:0 0 var(--v2-4)}
 .soon .sub{font-size:var(--v2-t-body);line-height:1.55;max-width:36ch;margin:0 auto var(--v2-5)}
 @media (min-width:640px){.scr:has(>.soon)>.stack{max-width:360px;margin-inline:auto}}
+/* The "passed to the rep" icon in the chat points forward in left-to-right languages too, not back (UX walk 28.12) */
+[dir=ltr] .cb.wr.rep::before{transform:scaleX(-1)}

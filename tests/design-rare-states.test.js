@@ -24,3 +24,5 @@ console.log(`design-rare-states: ${n} checks passed`);
 const t4 = "document.title=tu('קיסר סטודיו')+' · '+tu('קיסר אירועים');";
 if (!html.includes(t4)) throw new Error('the tab title follows the language');
 console.log('design-rare-states: tab title follows the language');
+if (!scr.includes('[dir=ltr] .cb.wr.rep::before{transform:scaleX(-1)}')) throw new Error('the rep icon points forward in LTR');
+console.log('design-rare-states: the rep icon points forward in LTR');
