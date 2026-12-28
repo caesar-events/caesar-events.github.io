@@ -112,7 +112,7 @@ export function tableAsks(a: string): { uses: string[]; rest: string } {
 // The brief from what the customer typed in the chat (ready answers say nothing new: their meaning is already in the
 // details) and the request box. skip: lines already shown to the rep (the questions they asked), so nothing is quoted twice.
 export function chatBrief(turns: Turn[], wish = "", skip: string[] = []): Brief {
-  const worries: string[] = [], outside: string[] = [], tables: string[] = [], quotes: Quote[] = [], seen = new Set(skip.map((s) => s.replace(/\s+/g, " ").trim()));
+  const worries: string[] = [], outside: string[] = [], tables: string[] = [], quotes: Quote[] = [], seen = new Set([...skip, wish].map((s) => String(s || "").replace(/\s+/g, " ").trim()).filter(Boolean)); // the request is in its own box: its words, typed as the last answer, are never quoted again (five orders, 28.12)
   const said = turns.filter((t) => t.free).map((t) => t.a);
   const take = (a: string, quote: boolean) => {
     let hit = false;
