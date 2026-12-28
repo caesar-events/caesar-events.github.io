@@ -162,7 +162,8 @@
   // o: { guests, tables, chairs, table (product id), layout ('' | 'long'), cloth (colour words or ''), clothFloor,
   //      sofa, arm, coffee (booleans), area ({ t, ch, k } or null) }
   function shortText(o) {
-    const t = o.tables, ch = o.chairs, round = /round/.test(o.table || ''), long = o.layout === 'long';
+    // round tables cannot be joined end to end: with them the 'one long table' choice reads as separate tables (as plan() does)
+    const t = o.tables, ch = o.chairs, round = /round/.test(o.table || ''), long = o.layout === 'long' && !round;
     const at = seatsAt(ch, t);
     const seats = t ? perTableText(at) + '; ' + (long && !round ? 'all the chairs along the two long sides of the long table' : around(Math.max(...at), round, Math.min(...at))) : `at most ${ch} chairs`;
     const area = o.area ? `This picture shows ONE well-set area of a bigger event of ${o.area.t} dining tables and ${o.area.ch} chairs: exactly ${o.area.k} of its tables, each with its chairs, in clear view; the rest is outside the picture, never squeeze more in. ` : '';

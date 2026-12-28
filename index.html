@@ -1284,7 +1284,7 @@ async function guideOf(n,p){
 // steadiest in the night test on the emptied sample, so it is sent instead of the engine's full list; false brings the full list back.
 const VIZ_OLD=true;
 // big events: one well-set area (viz/NOTES-night-28-12.md); VZ.area for the customer's line
-const viewArea=(c,p)=>{const t=c[p.table]||0,ch=c[p.chair]||0,f=S.photo&&S.read&&!S.read.why&&S.read.size||0,k=Math.max(3,Math.min(8,f?Math.round(f/16):6));if(S.layout==='long'||t<=k||!window.CaesarViz)return null;
+const viewArea=(c,p)=>{const t=c[p.table]||0,ch=c[p.chair]||0,f=S.photo&&S.read&&!S.read.why&&S.read.size||0,k=Math.max(3,Math.min(8,f?Math.round(f/16):6));if((S.layout==='long'&&!/round/.test(p.table))||t<=k||!window.CaesarViz)return null;
   const n={...c,[p.table]:k,[p.chair]:CaesarViz.seatsAt(ch,t).slice(0,k).reduce((a,b)=>a+b,0)};for(const x of EXTRAS)if(c[x]>1)n[x]=Math.max(1,Math.ceil(c[x]*k/t));return{c:n,k,t,ch}};
 // the short order text is CaesarViz.shortText (viz/viz.js): counts, layout and cloth first (night 28.12)
 async function vizBody(job){
