@@ -1174,8 +1174,11 @@ for(const [t,w] of [['מסיבת רווקה לאחותי','bachelorette'],['מס
   const t=(x,L)=>Lx(`tr(${JSON.stringify(x)},${JSON.stringify(L)})`);
   assert.equal(t('המקום שצילמתם נראה לי קטן ל-60 אורחים סביב שולחנות רגילים: נכנסים בו בנוחות בערך 40. איך תרצו לסדר?','en'),'The space in your photo looks small for 60 guests at regular tables: about 40 fit comfortably. How would you like to arrange it?');
   assert.ok(t('המקום לדוגמה נראה לי קטן ל-60 אורחים סביב שולחנות רגילים: נכנסים בו בנוחות בערך 40.','ru').startsWith('Место для примера маловато для 60 гостей'));
-  assert.equal(t('בחרנו לכם ביירון עם שולחן עץ אלון ענק.','en'),'We picked ⁨ביירון⁩ with ⁨שולחן עץ אלון ענק⁩ for you.','Hebrew product names are isolated in an English line');
-  assert.equal(t('בחרנו לכם נפוליאון · שחור עם אבירים.','ar'),'اخترنا لكم ⁨נפוליאון · שחור⁩ مع ⁨אבירים⁩.');
+  assert.equal(t('בחרנו לכם כיסא שאינו בקטלוג עם שולחן עץ אלון ענק.','en'),'We picked ⁨כיסא שאינו בקטלוג⁩ with ⁨שולחן עץ אלון ענק⁩ for you.','Hebrew product names are isolated in an English line');
+  assert.equal(t('בחרנו לכם נפוליאון · שחור עם אבירים.','ar'),'اخترنا لكم: ⁨נפוליאון · שחור⁩ مع طاولة بلوط خام بأرجل متينة.','an unknown name stays isolated beside a catalog name');
+  if(Lx("typeof P==='object'&&!!P['ch-napblk']"))assert.equal(t(`בחרנו לכם ${Lx("P['ch-napblk'].n")} עם שולחן שאינו בקטלוג.`,'en'),'We picked for you: Black Napoleon chair and ⁨שולחן שאינו בקטלוג⁩.','a piece with a catalog name is said in the chat\'s language (UX EN walk 28.12)');
+  assert.equal(Lx("tr('כן, בספטמבר','ru')"),'Да, в сентябре','the "yes, in September" chip reads in the chat\'s language');
+  assert.ok(fs.readFileSync(path.join(__dirname,'..','chat','chat.js'),'utf8').includes('|^כן, ב\\S+$/.test(t)&&T(t)'),'the chip goes through the line translator, not only the fixed table');
   assert.equal(t('יום הולדת 40, איזה כיף.','en'),'Turning 40, how fun.');assert.equal(t('יום הולדת 40, איזה כיף.','ru'),'Исполняется 40, как здорово.');
   assert.equal(t('3 במרץ 2025 כבר עבר. אולי התכוונתם לשנה אחרת?','en'),'March 3, 2025 has already passed. Did you mean another year?');
   assert.equal(t('3 במרץ 2025 כבר עבר.','ru'),'3 марта 2025 уже прошло.');
