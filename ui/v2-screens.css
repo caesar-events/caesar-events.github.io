@@ -172,6 +172,9 @@ h3.cat:has(+.rail:not(.v2-open)) small,h3.cat:has(+.rail:not(.v2-open)) .rnav{di
 }
 /* the group tabs keep their height in the computer's two-column result (a scrolling box in a grid row could shrink and clip its pills) */
 .scr:has(>.stick) .ljump{min-height:calc(var(--h-touch,44px) + 20px);flex:none}
+/* the group tabs scroll sideways: their far edge fades, so the row reads as "more this way" instead of a pill cut in half (design polish 28.12) */
+.scr:has(>.stick) .ljump{-webkit-mask-image:linear-gradient(to left,transparent 0,#000 48px);mask-image:linear-gradient(to left,transparent 0,#000 48px)}
+.scr:has(>.stick) .ljump:dir(ltr){-webkit-mask-image:linear-gradient(to right,transparent 0,#000 48px);mask-image:linear-gradient(to right,transparent 0,#000 48px)}
 /* the picture is the hero on a phone: a 3:4 photo fills the width and most of the first screen, a wide one keeps its own shape (never cropped) */
 @media (max-width:639px){.scr:has(>.stick) .stick .shot.vz img{max-height:72cqh}}
 .scr:has(>.stick) .stick .vnote{margin:var(--v2-2) 0 0;text-align:center;color:var(--v2-ink-3);font-size:var(--v2-t-xs)}
