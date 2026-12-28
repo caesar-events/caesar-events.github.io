@@ -1,0 +1,6072 @@
+{
+ "version": 1,
+ "note": "Built by tools/card-picks.py from engine/site-catalog.json (28.12). picks[kind][row]: up to 6 site pieces, most relevant first, each a different piece (not a colour of one already listed). Skip a pick whose id or any id in covers is already on the list. photo: good, faint (a white or clear piece on white), small (under 300 px), none. Our ranking, not the CEO's; no prices.",
+ "shown": 954,
+ "photo_count": {
+  "good": 886,
+  "faint": 29,
+  "small": 34,
+  "none": 5
+ },
+ "rows": [
+  "lounge",
+  "bar",
+  "buffet",
+  "comfort",
+  "decor",
+  "textile",
+  "tableware",
+  "service",
+  "kitchen"
+ ],
+ "kinds": [
+  "wedding",
+  "mitzvah",
+  "brit",
+  "henna",
+  "birthday",
+  "family",
+  "company",
+  "enlist",
+  "bachelorette",
+  "toast",
+  "mimouna",
+  "holiday",
+  "other"
+ ],
+ "picks": {
+  "wedding": {
+   "lounge": [
+    {
+     "id": "site-1145",
+     "name": "סט ספות אולד פאשן (ריפוד פשתן בהיר)",
+     "thumb": "assets/products/site/t/1145.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-648",
+     "name": "ספת בל פשתן שמנת",
+     "thumb": "assets/products/site/t/648.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-4316",
+     "name": "ספת דובאי בוקלה שמנת",
+     "thumb": "assets/products/site/t/4316.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-2050",
+     "name": "ספת ליאון קטיפה אפור",
+     "thumb": "assets/products/site/t/2050.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-1802",
+     "name": "ספת מרסיי זוגית ברזל זהב קטיפה אדום",
+     "thumb": "assets/products/site/t/1802.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-2088",
+     "name": "ספת סהרון ניס בנקט קטיפה אפור",
+     "thumb": "assets/products/site/t/2088.webp",
+     "covers": [],
+     "photo": "good"
+    }
+   ],
+   "bar": [
+    {
+     "id": "site-764",
+     "name": "בר משקאות לבן",
+     "thumb": "assets/products/site/t/764.webp",
+     "covers": [
+      "bar-greek"
+     ],
+     "photo": "good"
+    },
+    {
+     "id": "site-1797",
+     "name": "שולחן בר אביב לבן",
+     "thumb": "assets/products/site/t/1797.webp",
+     "covers": [
+      "bartable-aviv-white"
+     ],
+     "photo": "good"
+    },
+    {
+     "id": "site-811",
+     "name": "שולחן לואי עגול לבן (גובה בית קפה או בר) רגל עץ מפוסלת",
+     "thumb": "assets/products/site/t/811.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-342",
+     "name": "כיסא איקס (קרוס) בר לבן",
+     "thumb": "assets/products/site/t/342.webp",
+     "covers": [
+      "barstool-cross-white"
+     ],
+     "photo": "good"
+    },
+    {
+     "id": "site-1858",
+     "name": "כיסא בר זהב דוכס כרית סקאי שנהב",
+     "thumb": "assets/products/site/t/1858.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-851",
+     "name": "כיסא ברזל בר דורותי לבן",
+     "thumb": "assets/products/site/t/851.webp",
+     "covers": [],
+     "photo": "good"
+    }
+   ],
+   "buffet": [
+    {
+     "id": "site-1565",
+     "name": "מזנון וואש לבן",
+     "thumb": "assets/products/site/t/1565.webp",
+     "covers": [
+      "buffet-wash-white"
+     ],
+     "photo": "good"
+    },
+    {
+     "id": "site-290",
+     "name": "מזנון לבן ים תיכוני",
+     "thumb": "assets/products/site/t/290.webp",
+     "covers": [
+      "buffet-greek"
+     ],
+     "photo": "good"
+    },
+    {
+     "id": "site-531",
+     "name": "מזנון קלאסי לבן",
+     "thumb": "assets/products/site/t/531.webp",
+     "covers": [
+      "buffet-classic-white"
+     ],
+     "photo": "good"
+    },
+    {
+     "id": "site-1144",
+     "name": "מזנון בריקים",
+     "thumb": "assets/products/site/t/1144.webp",
+     "covers": [
+      "buffet-brick"
+     ],
+     "photo": "good"
+    },
+    {
+     "id": "site-283",
+     "name": "מזנון עץ טבעי צבעוני",
+     "thumb": "assets/products/site/t/283.webp",
+     "covers": [
+      "buffet-colorful-wood"
+     ],
+     "photo": "good"
+    },
+    {
+     "id": "site-271",
+     "name": "מזנון פח גלי אורבני חלוד",
+     "thumb": "assets/products/site/t/271.webp",
+     "covers": [
+      "buffet-tin-rusty"
+     ],
+     "photo": "good"
+    }
+   ],
+   "comfort": [
+    {
+     "id": "site-2922",
+     "name": "שמשיה בצבע שמנת קוטר 3 מטר",
+     "thumb": "assets/products/site/t/2922.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-8415",
+     "name": "שמשיה ריביירה שמנת – שוליים אדומים",
+     "thumb": "assets/products/site/t/8415.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-2943",
+     "name": "שמשיה אינדונזית",
+     "thumb": "assets/products/site/t/2943.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-2944",
+     "name": "שמשיה דקורטיבית",
+     "thumb": "assets/products/site/t/2944.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-8336",
+     "name": "שמשיה לבנה – שוליים פרנזים לבנים",
+     "thumb": "assets/products/site/t/8336.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-3504",
+     "name": "שמשיית שלכת עץ טבעי",
+     "thumb": "assets/products/site/t/3504.webp",
+     "covers": [],
+     "photo": "good"
+    }
+   ],
+   "decor": [
+    {
+     "id": "site-3446",
+     "name": "זוג פמוטי זהב רחבים",
+     "thumb": "assets/products/site/t/3446.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-3302",
+     "name": "עששית זכוכית זהב גדולה/קטנה",
+     "thumb": "assets/products/site/t/3302.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-3299",
+     "name": "עששית פח מעוטרת זהב גדול/קטן",
+     "thumb": "assets/products/site/t/3299.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-3396",
+     "name": "פמוט זהב בגדלים שונים",
+     "thumb": "assets/products/site/t/3396.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-3399",
+     "name": "פמוט לבן בגדלים שונים",
+     "thumb": "assets/products/site/t/3399.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-3277",
+     "name": "ואזה אגדיר זהב LS",
+     "thumb": "assets/products/site/t/3277.webp",
+     "covers": [],
+     "photo": "good"
+    }
+   ],
+   "textile": [
+    {
+     "id": "site-3030",
+     "name": "מפה, מפות ומפיות פשתן",
+     "thumb": "assets/products/site/t/3030.webp",
+     "covers": [
+      "tablecloth-linen"
+     ],
+     "photo": "good"
+    },
+    {
+     "id": "site-3029",
+     "name": "מפות ומפיות כותנה",
+     "thumb": "assets/products/site/t/3029.webp",
+     "covers": [
+      "tablecloth",
+      "napkin"
+     ],
+     "photo": "good"
+    },
+    {
+     "id": "site-3025",
+     "name": "שטיח מרוקאי או בדואי",
+     "thumb": "assets/products/site/t/3025.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-3904",
+     "name": "שטיח קש עגול/אובלי/מלבני",
+     "thumb": "assets/products/site/t/3904.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-2983",
+     "name": "שטיחון בדואי או מרוקאי",
+     "thumb": "assets/products/site/t/2983.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-715",
+     "name": "כריות",
+     "thumb": "assets/products/site/t/715.webp",
+     "covers": [],
+     "photo": "good"
+    }
+   ],
+   "tableware": [
+    {
+     "id": "site-2842",
+     "name": "סט צלחות דגם ARCILLA צבע לבן",
+     "thumb": "assets/products/site/t/2842.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-2759",
+     "name": "צלחת מלאמין לבנה",
+     "thumb": "assets/products/site/t/2759.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-2750",
+     "name": "צלחת מרק מיורקה",
+     "thumb": "assets/products/site/t/2750.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-2720",
+     "name": "גביע שמפנייה מהודר סדרת Diony",
+     "thumb": "assets/products/site/t/2720.webp",
+     "covers": [],
+     "photo": "faint"
+    },
+    {
+     "id": "site-2793",
+     "name": "כוס יין ורודה ווינטאג'",
+     "thumb": "assets/products/site/t/2793.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-2583",
+     "name": "סט כוסות קינוח",
+     "thumb": "assets/products/site/t/2583.webp",
+     "covers": [],
+     "photo": "good"
+    }
+   ],
+   "service": [
+    {
+     "id": "site-3031",
+     "name": "דוכן נואמים לבן",
+     "thumb": "assets/products/site/t/3031.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-2937",
+     "name": "כוורת עמדת הטענה לניידים",
+     "thumb": "assets/products/site/t/2937.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-1773",
+     "name": "קרון התארגנות",
+     "thumb": "assets/products/site/t/1773.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-3243",
+     "name": "קרון שירותים VIP",
+     "thumb": "assets/products/site/t/3243.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-2975",
+     "name": "מעמד לדגלים",
+     "thumb": "assets/products/site/t/2975.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-2974",
+     "name": "מעמד למעילים",
+     "thumb": "assets/products/site/t/2974.webp",
+     "covers": [],
+     "photo": "good"
+    }
+   ],
+   "kitchen": [
+    {
+     "id": "site-2348",
+     "name": "מעמד/רגל מוזהב לסיר גבוה/נמוך",
+     "thumb": "assets/products/site/t/2348.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-2343",
+     "name": "סיר שחור עם ידיות מוזהבות – גלאקסי",
+     "thumb": "assets/products/site/t/2343.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-2345",
+     "name": "שפינג מלבני לבן",
+     "thumb": "assets/products/site/t/2345.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-2346",
+     "name": "שפינג עגול לבן",
+     "thumb": "assets/products/site/t/2346.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-2645",
+     "name": "טאבון גז",
+     "thumb": "assets/products/site/t/2645.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-2576",
+     "name": "תנור מטבח מקצועי – 4 תאים",
+     "thumb": "assets/products/site/t/2576.webp",
+     "covers": [],
+     "photo": "good"
+    }
+   ]
+  },
+  "mitzvah": {
+   "lounge": [
+    {
+     "id": "site-1145",
+     "name": "סט ספות אולד פאשן (ריפוד פשתן בהיר)",
+     "thumb": "assets/products/site/t/1145.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-648",
+     "name": "ספת בל פשתן שמנת",
+     "thumb": "assets/products/site/t/648.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-4316",
+     "name": "ספת דובאי בוקלה שמנת",
+     "thumb": "assets/products/site/t/4316.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-6602",
+     "name": "ספת סהרון ניס בנקט קטיפה שמנת",
+     "thumb": "assets/products/site/t/6602.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-8265",
+     "name": "כורסא מיס M – בוקלה שמנת",
+     "thumb": "assets/products/site/t/8265.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-2238",
+     "name": "כורסת oasis שמנת",
+     "thumb": "assets/products/site/t/2238.webp",
+     "covers": [],
+     "photo": "good"
+    }
+   ],
+   "bar": [
+    {
+     "id": "site-764",
+     "name": "בר משקאות לבן",
+     "thumb": "assets/products/site/t/764.webp",
+     "covers": [
+      "bar-greek"
+     ],
+     "photo": "good"
+    },
+    {
+     "id": "site-1797",
+     "name": "שולחן בר אביב לבן",
+     "thumb": "assets/products/site/t/1797.webp",
+     "covers": [
+      "bartable-aviv-white"
+     ],
+     "photo": "good"
+    },
+    {
+     "id": "site-811",
+     "name": "שולחן לואי עגול לבן (גובה בית קפה או בר) רגל עץ מפוסלת",
+     "thumb": "assets/products/site/t/811.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-1858",
+     "name": "כיסא בר זהב דוכס כרית סקאי שנהב",
+     "thumb": "assets/products/site/t/1858.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-342",
+     "name": "כיסא איקס (קרוס) בר לבן",
+     "thumb": "assets/products/site/t/342.webp",
+     "covers": [
+      "barstool-cross-white"
+     ],
+     "photo": "good"
+    },
+    {
+     "id": "site-851",
+     "name": "כיסא ברזל בר דורותי לבן",
+     "thumb": "assets/products/site/t/851.webp",
+     "covers": [],
+     "photo": "good"
+    }
+   ],
+   "buffet": [
+    {
+     "id": "site-1565",
+     "name": "מזנון וואש לבן",
+     "thumb": "assets/products/site/t/1565.webp",
+     "covers": [
+      "buffet-wash-white"
+     ],
+     "photo": "good"
+    },
+    {
+     "id": "site-290",
+     "name": "מזנון לבן ים תיכוני",
+     "thumb": "assets/products/site/t/290.webp",
+     "covers": [
+      "buffet-greek"
+     ],
+     "photo": "good"
+    },
+    {
+     "id": "site-531",
+     "name": "מזנון קלאסי לבן",
+     "thumb": "assets/products/site/t/531.webp",
+     "covers": [
+      "buffet-classic-white"
+     ],
+     "photo": "good"
+    },
+    {
+     "id": "site-1144",
+     "name": "מזנון בריקים",
+     "thumb": "assets/products/site/t/1144.webp",
+     "covers": [
+      "buffet-brick"
+     ],
+     "photo": "good"
+    },
+    {
+     "id": "site-283",
+     "name": "מזנון עץ טבעי צבעוני",
+     "thumb": "assets/products/site/t/283.webp",
+     "covers": [
+      "buffet-colorful-wood"
+     ],
+     "photo": "good"
+    },
+    {
+     "id": "site-271",
+     "name": "מזנון פח גלי אורבני חלוד",
+     "thumb": "assets/products/site/t/271.webp",
+     "covers": [
+      "buffet-tin-rusty"
+     ],
+     "photo": "good"
+    }
+   ],
+   "comfort": [
+    {
+     "id": "site-2922",
+     "name": "שמשיה בצבע שמנת קוטר 3 מטר",
+     "thumb": "assets/products/site/t/2922.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-8415",
+     "name": "שמשיה ריביירה שמנת – שוליים אדומים",
+     "thumb": "assets/products/site/t/8415.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-2943",
+     "name": "שמשיה אינדונזית",
+     "thumb": "assets/products/site/t/2943.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-2944",
+     "name": "שמשיה דקורטיבית",
+     "thumb": "assets/products/site/t/2944.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-8336",
+     "name": "שמשיה לבנה – שוליים פרנזים לבנים",
+     "thumb": "assets/products/site/t/8336.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-3504",
+     "name": "שמשיית שלכת עץ טבעי",
+     "thumb": "assets/products/site/t/3504.webp",
+     "covers": [],
+     "photo": "good"
+    }
+   ],
+   "decor": [
+    {
+     "id": "site-3371",
+     "name": "מגש מתכת טורקיז/כד חלב טורקיז עם ידיות",
+     "thumb": "assets/products/site/t/3371.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-3213",
+     "name": "סט כדי חלב מפח",
+     "thumb": "assets/products/site/t/3213.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-3399",
+     "name": "פמוט לבן בגדלים שונים",
+     "thumb": "assets/products/site/t/3399.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-3196",
+     "name": "ואזה אובלית משובצת לבן",
+     "thumb": "assets/products/site/t/3196.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-3242",
+     "name": "כד אריאל לבן",
+     "thumb": "assets/products/site/t/3242.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-3446",
+     "name": "זוג פמוטי זהב רחבים",
+     "thumb": "assets/products/site/t/3446.webp",
+     "covers": [],
+     "photo": "good"
+    }
+   ],
+   "textile": [
+    {
+     "id": "site-3030",
+     "name": "מפה, מפות ומפיות פשתן",
+     "thumb": "assets/products/site/t/3030.webp",
+     "covers": [
+      "tablecloth-linen"
+     ],
+     "photo": "good"
+    },
+    {
+     "id": "site-3029",
+     "name": "מפות ומפיות כותנה",
+     "thumb": "assets/products/site/t/3029.webp",
+     "covers": [
+      "tablecloth",
+      "napkin"
+     ],
+     "photo": "good"
+    },
+    {
+     "id": "site-3025",
+     "name": "שטיח מרוקאי או בדואי",
+     "thumb": "assets/products/site/t/3025.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-3904",
+     "name": "שטיח קש עגול/אובלי/מלבני",
+     "thumb": "assets/products/site/t/3904.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-2983",
+     "name": "שטיחון בדואי או מרוקאי",
+     "thumb": "assets/products/site/t/2983.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-715",
+     "name": "כריות",
+     "thumb": "assets/products/site/t/715.webp",
+     "covers": [],
+     "photo": "good"
+    }
+   ],
+   "tableware": [
+    {
+     "id": "site-2842",
+     "name": "סט צלחות דגם ARCILLA צבע לבן",
+     "thumb": "assets/products/site/t/2842.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-2759",
+     "name": "צלחת מלאמין לבנה",
+     "thumb": "assets/products/site/t/2759.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-2750",
+     "name": "צלחת מרק מיורקה",
+     "thumb": "assets/products/site/t/2750.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-2793",
+     "name": "כוס יין ורודה ווינטאג'",
+     "thumb": "assets/products/site/t/2793.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-2583",
+     "name": "סט כוסות קינוח",
+     "thumb": "assets/products/site/t/2583.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-6542",
+     "name": "כף הגשה",
+     "thumb": "assets/products/site/t/6542.webp",
+     "covers": [],
+     "photo": "good"
+    }
+   ],
+   "service": [
+    {
+     "id": "site-3031",
+     "name": "דוכן נואמים לבן",
+     "thumb": "assets/products/site/t/3031.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-2937",
+     "name": "כוורת עמדת הטענה לניידים",
+     "thumb": "assets/products/site/t/2937.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-1773",
+     "name": "קרון התארגנות",
+     "thumb": "assets/products/site/t/1773.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-3243",
+     "name": "קרון שירותים VIP",
+     "thumb": "assets/products/site/t/3243.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-2975",
+     "name": "מעמד לדגלים",
+     "thumb": "assets/products/site/t/2975.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-2974",
+     "name": "מעמד למעילים",
+     "thumb": "assets/products/site/t/2974.webp",
+     "covers": [],
+     "photo": "good"
+    }
+   ],
+   "kitchen": [
+    {
+     "id": "site-2645",
+     "name": "טאבון גז",
+     "thumb": "assets/products/site/t/2645.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-2345",
+     "name": "שפינג מלבני לבן",
+     "thumb": "assets/products/site/t/2345.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-2346",
+     "name": "שפינג עגול לבן",
+     "thumb": "assets/products/site/t/2346.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-2576",
+     "name": "תנור מטבח מקצועי – 4 תאים",
+     "thumb": "assets/products/site/t/2576.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-2577",
+     "name": "תנור מקצועי 8 תאים",
+     "thumb": "assets/products/site/t/2577.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-2578",
+     "name": "תנור פיצה",
+     "thumb": "assets/products/site/t/2578.webp",
+     "covers": [],
+     "photo": "good"
+    }
+   ]
+  },
+  "brit": {
+   "lounge": [
+    {
+     "id": "site-1145",
+     "name": "סט ספות אולד פאשן (ריפוד פשתן בהיר)",
+     "thumb": "assets/products/site/t/1145.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-648",
+     "name": "ספת בל פשתן שמנת",
+     "thumb": "assets/products/site/t/648.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-4316",
+     "name": "ספת דובאי בוקלה שמנת",
+     "thumb": "assets/products/site/t/4316.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-6602",
+     "name": "ספת סהרון ניס בנקט קטיפה שמנת",
+     "thumb": "assets/products/site/t/6602.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-8265",
+     "name": "כורסא מיס M – בוקלה שמנת",
+     "thumb": "assets/products/site/t/8265.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-2238",
+     "name": "כורסת oasis שמנת",
+     "thumb": "assets/products/site/t/2238.webp",
+     "covers": [],
+     "photo": "good"
+    }
+   ],
+   "bar": [
+    {
+     "id": "site-764",
+     "name": "בר משקאות לבן",
+     "thumb": "assets/products/site/t/764.webp",
+     "covers": [
+      "bar-greek"
+     ],
+     "photo": "good"
+    },
+    {
+     "id": "site-1797",
+     "name": "שולחן בר אביב לבן",
+     "thumb": "assets/products/site/t/1797.webp",
+     "covers": [
+      "bartable-aviv-white"
+     ],
+     "photo": "good"
+    },
+    {
+     "id": "site-811",
+     "name": "שולחן לואי עגול לבן (גובה בית קפה או בר) רגל עץ מפוסלת",
+     "thumb": "assets/products/site/t/811.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-342",
+     "name": "כיסא איקס (קרוס) בר לבן",
+     "thumb": "assets/products/site/t/342.webp",
+     "covers": [
+      "barstool-cross-white"
+     ],
+     "photo": "good"
+    },
+    {
+     "id": "site-6569",
+     "name": "כיסא בר זהב דוכס קטיפה שמנת",
+     "thumb": "assets/products/site/t/6569.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-851",
+     "name": "כיסא ברזל בר דורותי לבן",
+     "thumb": "assets/products/site/t/851.webp",
+     "covers": [],
+     "photo": "good"
+    }
+   ],
+   "buffet": [
+    {
+     "id": "site-1565",
+     "name": "מזנון וואש לבן",
+     "thumb": "assets/products/site/t/1565.webp",
+     "covers": [
+      "buffet-wash-white"
+     ],
+     "photo": "good"
+    },
+    {
+     "id": "site-290",
+     "name": "מזנון לבן ים תיכוני",
+     "thumb": "assets/products/site/t/290.webp",
+     "covers": [
+      "buffet-greek"
+     ],
+     "photo": "good"
+    },
+    {
+     "id": "site-531",
+     "name": "מזנון קלאסי לבן",
+     "thumb": "assets/products/site/t/531.webp",
+     "covers": [
+      "buffet-classic-white"
+     ],
+     "photo": "good"
+    },
+    {
+     "id": "site-1144",
+     "name": "מזנון בריקים",
+     "thumb": "assets/products/site/t/1144.webp",
+     "covers": [
+      "buffet-brick"
+     ],
+     "photo": "good"
+    },
+    {
+     "id": "site-283",
+     "name": "מזנון עץ טבעי צבעוני",
+     "thumb": "assets/products/site/t/283.webp",
+     "covers": [
+      "buffet-colorful-wood"
+     ],
+     "photo": "good"
+    },
+    {
+     "id": "site-271",
+     "name": "מזנון פח גלי אורבני חלוד",
+     "thumb": "assets/products/site/t/271.webp",
+     "covers": [
+      "buffet-tin-rusty"
+     ],
+     "photo": "good"
+    }
+   ],
+   "comfort": [
+    {
+     "id": "site-2922",
+     "name": "שמשיה בצבע שמנת קוטר 3 מטר",
+     "thumb": "assets/products/site/t/2922.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-8415",
+     "name": "שמשיה ריביירה שמנת – שוליים אדומים",
+     "thumb": "assets/products/site/t/8415.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-2943",
+     "name": "שמשיה אינדונזית",
+     "thumb": "assets/products/site/t/2943.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-2944",
+     "name": "שמשיה דקורטיבית",
+     "thumb": "assets/products/site/t/2944.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-8336",
+     "name": "שמשיה לבנה – שוליים פרנזים לבנים",
+     "thumb": "assets/products/site/t/8336.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-3504",
+     "name": "שמשיית שלכת עץ טבעי",
+     "thumb": "assets/products/site/t/3504.webp",
+     "covers": [],
+     "photo": "good"
+    }
+   ],
+   "decor": [
+    {
+     "id": "site-3371",
+     "name": "מגש מתכת טורקיז/כד חלב טורקיז עם ידיות",
+     "thumb": "assets/products/site/t/3371.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-3161",
+     "name": "מגש מלבן זהב חלק",
+     "thumb": "assets/products/site/t/3161.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-3399",
+     "name": "פמוט לבן בגדלים שונים",
+     "thumb": "assets/products/site/t/3399.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-3196",
+     "name": "ואזה אובלית משובצת לבן",
+     "thumb": "assets/products/site/t/3196.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-3242",
+     "name": "כד אריאל לבן",
+     "thumb": "assets/products/site/t/3242.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-3213",
+     "name": "סט כדי חלב מפח",
+     "thumb": "assets/products/site/t/3213.webp",
+     "covers": [],
+     "photo": "good"
+    }
+   ],
+   "textile": [
+    {
+     "id": "site-3030",
+     "name": "מפה, מפות ומפיות פשתן",
+     "thumb": "assets/products/site/t/3030.webp",
+     "covers": [
+      "tablecloth-linen"
+     ],
+     "photo": "good"
+    },
+    {
+     "id": "site-3029",
+     "name": "מפות ומפיות כותנה",
+     "thumb": "assets/products/site/t/3029.webp",
+     "covers": [
+      "tablecloth",
+      "napkin"
+     ],
+     "photo": "good"
+    },
+    {
+     "id": "site-3025",
+     "name": "שטיח מרוקאי או בדואי",
+     "thumb": "assets/products/site/t/3025.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-3904",
+     "name": "שטיח קש עגול/אובלי/מלבני",
+     "thumb": "assets/products/site/t/3904.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-2983",
+     "name": "שטיחון בדואי או מרוקאי",
+     "thumb": "assets/products/site/t/2983.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-715",
+     "name": "כריות",
+     "thumb": "assets/products/site/t/715.webp",
+     "covers": [],
+     "photo": "good"
+    }
+   ],
+   "tableware": [
+    {
+     "id": "site-2842",
+     "name": "סט צלחות דגם ARCILLA צבע לבן",
+     "thumb": "assets/products/site/t/2842.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-2759",
+     "name": "צלחת מלאמין לבנה",
+     "thumb": "assets/products/site/t/2759.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-2750",
+     "name": "צלחת מרק מיורקה",
+     "thumb": "assets/products/site/t/2750.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-9259",
+     "name": "מגש מלבן מלאמין לבן 40/12",
+     "thumb": "assets/products/site/t/9259.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-2793",
+     "name": "כוס יין ורודה ווינטאג'",
+     "thumb": "assets/products/site/t/2793.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-9267",
+     "name": "מגש לבן – עגול 30 – פורצלן",
+     "thumb": "assets/products/site/t/9267.webp",
+     "covers": [],
+     "photo": "good"
+    }
+   ],
+   "service": [
+    {
+     "id": "site-3031",
+     "name": "דוכן נואמים לבן",
+     "thumb": "assets/products/site/t/3031.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-2937",
+     "name": "כוורת עמדת הטענה לניידים",
+     "thumb": "assets/products/site/t/2937.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-1773",
+     "name": "קרון התארגנות",
+     "thumb": "assets/products/site/t/1773.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-3243",
+     "name": "קרון שירותים VIP",
+     "thumb": "assets/products/site/t/3243.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-2975",
+     "name": "מעמד לדגלים",
+     "thumb": "assets/products/site/t/2975.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-2974",
+     "name": "מעמד למעילים",
+     "thumb": "assets/products/site/t/2974.webp",
+     "covers": [],
+     "photo": "good"
+    }
+   ],
+   "kitchen": [
+    {
+     "id": "site-2345",
+     "name": "שפינג מלבני לבן",
+     "thumb": "assets/products/site/t/2345.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-2346",
+     "name": "שפינג עגול לבן",
+     "thumb": "assets/products/site/t/2346.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-2645",
+     "name": "טאבון גז",
+     "thumb": "assets/products/site/t/2645.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-2576",
+     "name": "תנור מטבח מקצועי – 4 תאים",
+     "thumb": "assets/products/site/t/2576.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-2577",
+     "name": "תנור מקצועי 8 תאים",
+     "thumb": "assets/products/site/t/2577.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-2578",
+     "name": "תנור פיצה",
+     "thumb": "assets/products/site/t/2578.webp",
+     "covers": [],
+     "photo": "good"
+    }
+   ]
+  },
+  "henna": {
+   "lounge": [
+    {
+     "id": "site-2050",
+     "name": "ספת ליאון קטיפה אפור",
+     "thumb": "assets/products/site/t/2050.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-1802",
+     "name": "ספת מרסיי זוגית ברזל זהב קטיפה אדום",
+     "thumb": "assets/products/site/t/1802.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-2088",
+     "name": "ספת סהרון ניס בנקט קטיפה אפור",
+     "thumb": "assets/products/site/t/2088.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-2060",
+     "name": "ספת סן טרופה קנט זהב קטיפה אפור",
+     "thumb": "assets/products/site/t/2060.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-1852",
+     "name": "כורסא מרסיי ברזל זהב קטיפה אדום",
+     "thumb": "assets/products/site/t/1852.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-2055",
+     "name": "כורסת סן טרופה קנט זהב קטיפה אפור",
+     "thumb": "assets/products/site/t/2055.webp",
+     "covers": [],
+     "photo": "good"
+    }
+   ],
+   "bar": [
+    {
+     "id": "site-6570",
+     "name": "כיסא בר זהב דוכס קטיפה אדום",
+     "thumb": "assets/products/site/t/6570.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-758",
+     "name": "בר משקאות כפרי",
+     "thumb": "assets/products/site/t/758.webp",
+     "covers": [
+      "bar"
+     ],
+     "photo": "good"
+    },
+    {
+     "id": "site-1797",
+     "name": "שולחן בר אביב לבן",
+     "thumb": "assets/products/site/t/1797.webp",
+     "covers": [
+      "bartable-aviv-white"
+     ],
+     "photo": "good"
+    },
+    {
+     "id": "site-1657",
+     "name": "שולחן חרוט בר טופ אלון",
+     "thumb": "assets/products/site/t/1657.webp",
+     "covers": [
+      "bartable-cone-oak"
+     ],
+     "photo": "good"
+    },
+    {
+     "id": "site-811",
+     "name": "שולחן לואי עגול לבן (גובה בית קפה או בר) רגל עץ מפוסלת",
+     "thumb": "assets/products/site/t/811.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-8236",
+     "name": "שולחן מילאנו בר אלון כהה",
+     "thumb": "assets/products/site/t/8236.webp",
+     "covers": [
+      "bartable-milano"
+     ],
+     "photo": "good"
+    }
+   ],
+   "buffet": [
+    {
+     "id": "site-1144",
+     "name": "מזנון בריקים",
+     "thumb": "assets/products/site/t/1144.webp",
+     "covers": [
+      "buffet-brick"
+     ],
+     "photo": "good"
+    },
+    {
+     "id": "site-1565",
+     "name": "מזנון וואש לבן",
+     "thumb": "assets/products/site/t/1565.webp",
+     "covers": [
+      "buffet-wash-white"
+     ],
+     "photo": "good"
+    },
+    {
+     "id": "site-290",
+     "name": "מזנון לבן ים תיכוני",
+     "thumb": "assets/products/site/t/290.webp",
+     "covers": [
+      "buffet-greek"
+     ],
+     "photo": "good"
+    },
+    {
+     "id": "site-283",
+     "name": "מזנון עץ טבעי צבעוני",
+     "thumb": "assets/products/site/t/283.webp",
+     "covers": [
+      "buffet-colorful-wood"
+     ],
+     "photo": "good"
+    },
+    {
+     "id": "site-271",
+     "name": "מזנון פח גלי אורבני חלוד",
+     "thumb": "assets/products/site/t/271.webp",
+     "covers": [
+      "buffet-tin-rusty"
+     ],
+     "photo": "good"
+    },
+    {
+     "id": "site-531",
+     "name": "מזנון קלאסי לבן",
+     "thumb": "assets/products/site/t/531.webp",
+     "covers": [
+      "buffet-classic-white"
+     ],
+     "photo": "good"
+    }
+   ],
+   "comfort": [
+    {
+     "id": "site-2921",
+     "name": "שמשיה בצבע טורקיז קוטר 3 מטר",
+     "thumb": "assets/products/site/t/2921.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-2943",
+     "name": "שמשיה אינדונזית",
+     "thumb": "assets/products/site/t/2943.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-2944",
+     "name": "שמשיה דקורטיבית",
+     "thumb": "assets/products/site/t/2944.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-8336",
+     "name": "שמשיה לבנה – שוליים פרנזים לבנים",
+     "thumb": "assets/products/site/t/8336.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-8415",
+     "name": "שמשיה ריביירה שמנת – שוליים אדומים",
+     "thumb": "assets/products/site/t/8415.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-3504",
+     "name": "שמשיית שלכת עץ טבעי",
+     "thumb": "assets/products/site/t/3504.webp",
+     "covers": [],
+     "photo": "good"
+    }
+   ],
+   "decor": [
+    {
+     "id": "site-3086",
+     "name": "עששית אנגלית",
+     "thumb": "assets/products/site/t/3086.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-3089",
+     "name": "עששית בינונית",
+     "thumb": "assets/products/site/t/3089.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-3241",
+     "name": "עששית במבוק אפור וואש",
+     "thumb": "assets/products/site/t/3241.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-3301",
+     "name": "עששית ברונזה",
+     "thumb": "assets/products/site/t/3301.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-3302",
+     "name": "עששית זכוכית זהב גדולה/קטנה",
+     "thumb": "assets/products/site/t/3302.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-3087",
+     "name": "עששית מתכת כחולה",
+     "thumb": "assets/products/site/t/3087.webp",
+     "covers": [],
+     "photo": "good"
+    }
+   ],
+   "textile": [
+    {
+     "id": "site-3025",
+     "name": "שטיח מרוקאי או בדואי",
+     "thumb": "assets/products/site/t/3025.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-3904",
+     "name": "שטיח קש עגול/אובלי/מלבני",
+     "thumb": "assets/products/site/t/3904.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-2983",
+     "name": "שטיחון בדואי או מרוקאי",
+     "thumb": "assets/products/site/t/2983.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-715",
+     "name": "כריות",
+     "thumb": "assets/products/site/t/715.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-1335",
+     "name": "כריות מעוצבות",
+     "thumb": "assets/products/site/t/1335.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-719",
+     "name": "כריות פישתן",
+     "thumb": "assets/products/site/t/719.webp",
+     "covers": [],
+     "photo": "good"
+    }
+   ],
+   "tableware": [
+    {
+     "id": "site-2328",
+     "name": "סט צלחות אפריקאי",
+     "thumb": "assets/products/site/t/2328.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-2759",
+     "name": "צלחת מלאמין לבנה",
+     "thumb": "assets/products/site/t/2759.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-2750",
+     "name": "צלחת מרק מיורקה",
+     "thumb": "assets/products/site/t/2750.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-2793",
+     "name": "כוס יין ורודה ווינטאג'",
+     "thumb": "assets/products/site/t/2793.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-2583",
+     "name": "סט כוסות קינוח",
+     "thumb": "assets/products/site/t/2583.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-6542",
+     "name": "כף הגשה",
+     "thumb": "assets/products/site/t/6542.webp",
+     "covers": [],
+     "photo": "good"
+    }
+   ],
+   "service": [
+    {
+     "id": "site-3031",
+     "name": "דוכן נואמים לבן",
+     "thumb": "assets/products/site/t/3031.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-2937",
+     "name": "כוורת עמדת הטענה לניידים",
+     "thumb": "assets/products/site/t/2937.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-1773",
+     "name": "קרון התארגנות",
+     "thumb": "assets/products/site/t/1773.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-3243",
+     "name": "קרון שירותים VIP",
+     "thumb": "assets/products/site/t/3243.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-2975",
+     "name": "מעמד לדגלים",
+     "thumb": "assets/products/site/t/2975.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-2974",
+     "name": "מעמד למעילים",
+     "thumb": "assets/products/site/t/2974.webp",
+     "covers": [],
+     "photo": "good"
+    }
+   ],
+   "kitchen": [
+    {
+     "id": "site-2645",
+     "name": "טאבון גז",
+     "thumb": "assets/products/site/t/2645.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-2576",
+     "name": "תנור מטבח מקצועי – 4 תאים",
+     "thumb": "assets/products/site/t/2576.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-2577",
+     "name": "תנור מקצועי 8 תאים",
+     "thumb": "assets/products/site/t/2577.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-2578",
+     "name": "תנור פיצה",
+     "thumb": "assets/products/site/t/2578.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-2610",
+     "name": "גסטרונום מלבני",
+     "thumb": "assets/products/site/t/2610.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-9300",
+     "name": "טאג'ין מרוקאי עם מכסה שחור",
+     "thumb": "assets/products/site/t/9300.webp",
+     "covers": [],
+     "photo": "good"
+    }
+   ]
+  },
+  "birthday": {
+   "lounge": [
+    {
+     "id": "site-1145",
+     "name": "סט ספות אולד פאשן (ריפוד פשתן בהיר)",
+     "thumb": "assets/products/site/t/1145.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-4722",
+     "name": "ספת ברנדי אפורה",
+     "thumb": "assets/products/site/t/4722.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-1802",
+     "name": "ספת מרסיי זוגית ברזל זהב קטיפה אדום",
+     "thumb": "assets/products/site/t/1802.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-1852",
+     "name": "כורסא מרסיי ברזל זהב קטיפה אדום",
+     "thumb": "assets/products/site/t/1852.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-4734",
+     "name": "כורסה בריכה לבנה לונה",
+     "thumb": "assets/products/site/t/4734.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-4725",
+     "name": "כורסת ברנדי ירוקה",
+     "thumb": "assets/products/site/t/4725.webp",
+     "covers": [],
+     "photo": "good"
+    }
+   ],
+   "bar": [
+    {
+     "id": "site-758",
+     "name": "בר משקאות כפרי",
+     "thumb": "assets/products/site/t/758.webp",
+     "covers": [
+      "bar"
+     ],
+     "photo": "good"
+    },
+    {
+     "id": "site-1858",
+     "name": "כיסא בר זהב דוכס כרית סקאי שנהב",
+     "thumb": "assets/products/site/t/1858.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-1797",
+     "name": "שולחן בר אביב לבן",
+     "thumb": "assets/products/site/t/1797.webp",
+     "covers": [
+      "bartable-aviv-white"
+     ],
+     "photo": "good"
+    },
+    {
+     "id": "site-1657",
+     "name": "שולחן חרוט בר טופ אלון",
+     "thumb": "assets/products/site/t/1657.webp",
+     "covers": [
+      "bartable-cone-oak"
+     ],
+     "photo": "good"
+    },
+    {
+     "id": "site-811",
+     "name": "שולחן לואי עגול לבן (גובה בית קפה או בר) רגל עץ מפוסלת",
+     "thumb": "assets/products/site/t/811.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-8236",
+     "name": "שולחן מילאנו בר אלון כהה",
+     "thumb": "assets/products/site/t/8236.webp",
+     "covers": [
+      "bartable-milano"
+     ],
+     "photo": "good"
+    }
+   ],
+   "buffet": [
+    {
+     "id": "site-1144",
+     "name": "מזנון בריקים",
+     "thumb": "assets/products/site/t/1144.webp",
+     "covers": [
+      "buffet-brick"
+     ],
+     "photo": "good"
+    },
+    {
+     "id": "site-284",
+     "name": "מזנון עץ צבעוני עם קונסטרוקציית ברזל ומדפי עץ",
+     "thumb": "assets/products/site/t/284.webp",
+     "covers": [
+      "buffet-colorful-shelves"
+     ],
+     "photo": "good"
+    },
+    {
+     "id": "site-1565",
+     "name": "מזנון וואש לבן",
+     "thumb": "assets/products/site/t/1565.webp",
+     "covers": [
+      "buffet-wash-white"
+     ],
+     "photo": "good"
+    },
+    {
+     "id": "site-290",
+     "name": "מזנון לבן ים תיכוני",
+     "thumb": "assets/products/site/t/290.webp",
+     "covers": [
+      "buffet-greek"
+     ],
+     "photo": "good"
+    },
+    {
+     "id": "site-271",
+     "name": "מזנון פח גלי אורבני חלוד",
+     "thumb": "assets/products/site/t/271.webp",
+     "covers": [
+      "buffet-tin-rusty"
+     ],
+     "photo": "good"
+    },
+    {
+     "id": "site-531",
+     "name": "מזנון קלאסי לבן",
+     "thumb": "assets/products/site/t/531.webp",
+     "covers": [
+      "buffet-classic-white"
+     ],
+     "photo": "good"
+    }
+   ],
+   "comfort": [
+    {
+     "id": "site-2921",
+     "name": "שמשיה בצבע טורקיז קוטר 3 מטר",
+     "thumb": "assets/products/site/t/2921.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-2943",
+     "name": "שמשיה אינדונזית",
+     "thumb": "assets/products/site/t/2943.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-2944",
+     "name": "שמשיה דקורטיבית",
+     "thumb": "assets/products/site/t/2944.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-8336",
+     "name": "שמשיה לבנה – שוליים פרנזים לבנים",
+     "thumb": "assets/products/site/t/8336.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-8415",
+     "name": "שמשיה ריביירה שמנת – שוליים אדומים",
+     "thumb": "assets/products/site/t/8415.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-3504",
+     "name": "שמשיית שלכת עץ טבעי",
+     "thumb": "assets/products/site/t/3504.webp",
+     "covers": [],
+     "photo": "good"
+    }
+   ],
+   "decor": [
+    {
+     "id": "site-3371",
+     "name": "מגש מתכת טורקיז/כד חלב טורקיז עם ידיות",
+     "thumb": "assets/products/site/t/3371.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-3213",
+     "name": "סט כדי חלב מפח",
+     "thumb": "assets/products/site/t/3213.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-3301",
+     "name": "עששית ברונזה",
+     "thumb": "assets/products/site/t/3301.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-3060",
+     "name": "עששית עץ וברזל",
+     "thumb": "assets/products/site/t/3060.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-3446",
+     "name": "זוג פמוטי זהב רחבים",
+     "thumb": "assets/products/site/t/3446.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-3197",
+     "name": "כד ברונזה",
+     "thumb": "assets/products/site/t/3197.webp",
+     "covers": [],
+     "photo": "good"
+    }
+   ],
+   "textile": [
+    {
+     "id": "site-3030",
+     "name": "מפה, מפות ומפיות פשתן",
+     "thumb": "assets/products/site/t/3030.webp",
+     "covers": [
+      "tablecloth-linen"
+     ],
+     "photo": "good"
+    },
+    {
+     "id": "site-3029",
+     "name": "מפות ומפיות כותנה",
+     "thumb": "assets/products/site/t/3029.webp",
+     "covers": [
+      "tablecloth",
+      "napkin"
+     ],
+     "photo": "good"
+    },
+    {
+     "id": "site-3025",
+     "name": "שטיח מרוקאי או בדואי",
+     "thumb": "assets/products/site/t/3025.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-3904",
+     "name": "שטיח קש עגול/אובלי/מלבני",
+     "thumb": "assets/products/site/t/3904.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-2983",
+     "name": "שטיחון בדואי או מרוקאי",
+     "thumb": "assets/products/site/t/2983.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-715",
+     "name": "כריות",
+     "thumb": "assets/products/site/t/715.webp",
+     "covers": [],
+     "photo": "good"
+    }
+   ],
+   "tableware": [
+    {
+     "id": "site-2328",
+     "name": "סט צלחות אפריקאי",
+     "thumb": "assets/products/site/t/2328.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-2759",
+     "name": "צלחת מלאמין לבנה",
+     "thumb": "assets/products/site/t/2759.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-2750",
+     "name": "צלחת מרק מיורקה",
+     "thumb": "assets/products/site/t/2750.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-2793",
+     "name": "כוס יין ורודה ווינטאג'",
+     "thumb": "assets/products/site/t/2793.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-2583",
+     "name": "סט כוסות קינוח",
+     "thumb": "assets/products/site/t/2583.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-6542",
+     "name": "כף הגשה",
+     "thumb": "assets/products/site/t/6542.webp",
+     "covers": [],
+     "photo": "good"
+    }
+   ],
+   "service": [
+    {
+     "id": "site-3031",
+     "name": "דוכן נואמים לבן",
+     "thumb": "assets/products/site/t/3031.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-2937",
+     "name": "כוורת עמדת הטענה לניידים",
+     "thumb": "assets/products/site/t/2937.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-1773",
+     "name": "קרון התארגנות",
+     "thumb": "assets/products/site/t/1773.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-3243",
+     "name": "קרון שירותים VIP",
+     "thumb": "assets/products/site/t/3243.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-2975",
+     "name": "מעמד לדגלים",
+     "thumb": "assets/products/site/t/2975.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-2974",
+     "name": "מעמד למעילים",
+     "thumb": "assets/products/site/t/2974.webp",
+     "covers": [],
+     "photo": "good"
+    }
+   ],
+   "kitchen": [
+    {
+     "id": "site-2645",
+     "name": "טאבון גז",
+     "thumb": "assets/products/site/t/2645.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-2576",
+     "name": "תנור מטבח מקצועי – 4 תאים",
+     "thumb": "assets/products/site/t/2576.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-2577",
+     "name": "תנור מקצועי 8 תאים",
+     "thumb": "assets/products/site/t/2577.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-2578",
+     "name": "תנור פיצה",
+     "thumb": "assets/products/site/t/2578.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-2610",
+     "name": "גסטרונום מלבני",
+     "thumb": "assets/products/site/t/2610.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-2611",
+     "name": "מקרר עומד",
+     "thumb": "assets/products/site/t/2611.webp",
+     "covers": [],
+     "photo": "good"
+    }
+   ]
+  },
+  "family": {
+   "lounge": [
+    {
+     "id": "site-1145",
+     "name": "סט ספות אולד פאשן (ריפוד פשתן בהיר)",
+     "thumb": "assets/products/site/t/1145.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-4325",
+     "name": "ספת עץ טיפי זוגי Jakarta",
+     "thumb": "assets/products/site/t/4325.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-4326",
+     "name": "כורסא עץ טיפי יחיד Jakarta",
+     "thumb": "assets/products/site/t/4326.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-8301",
+     "name": "סט שולחנות אורן סלוני עגול עץ",
+     "thumb": "assets/products/site/t/8301.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-8575",
+     "name": "מערכת ישיבה מודולארית באסטר – בז",
+     "thumb": "assets/products/site/t/8575.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-1250",
+     "name": "ספה זוגית קמפן",
+     "thumb": "assets/products/site/t/1250.webp",
+     "covers": [],
+     "photo": "good"
+    }
+   ],
+   "bar": [
+    {
+     "id": "site-758",
+     "name": "בר משקאות כפרי",
+     "thumb": "assets/products/site/t/758.webp",
+     "covers": [
+      "bar"
+     ],
+     "photo": "good"
+    },
+    {
+     "id": "site-1515",
+     "name": "שולחן בר אלון טבעי",
+     "thumb": "assets/products/site/t/1515.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-1657",
+     "name": "שולחן חרוט בר טופ אלון",
+     "thumb": "assets/products/site/t/1657.webp",
+     "covers": [
+      "bartable-cone-oak"
+     ],
+     "photo": "good"
+    },
+    {
+     "id": "site-811",
+     "name": "שולחן לואי עגול לבן (גובה בית קפה או בר) רגל עץ מפוסלת",
+     "thumb": "assets/products/site/t/811.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-8236",
+     "name": "שולחן מילאנו בר אלון כהה",
+     "thumb": "assets/products/site/t/8236.webp",
+     "covers": [
+      "bartable-milano"
+     ],
+     "photo": "good"
+    },
+    {
+     "id": "site-341",
+     "name": "כיסא איקס (קרוס) בר וואש עץ טבעי",
+     "thumb": "assets/products/site/t/341.webp",
+     "covers": [
+      "barstool-cross"
+     ],
+     "photo": "good"
+    }
+   ],
+   "buffet": [
+    {
+     "id": "site-283",
+     "name": "מזנון עץ טבעי צבעוני",
+     "thumb": "assets/products/site/t/283.webp",
+     "covers": [
+      "buffet-colorful-wood"
+     ],
+     "photo": "good"
+    },
+    {
+     "id": "site-431",
+     "name": "מזנון שוק כפרי עם גגון",
+     "thumb": "assets/products/site/t/431.webp",
+     "covers": [
+      "buffet-rustic-market-canopy"
+     ],
+     "photo": "good"
+    },
+    {
+     "id": "site-1566",
+     "name": "דלפק אלון אמורפי",
+     "thumb": "assets/products/site/t/1566.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-806",
+     "name": "דלפק עץ וברזל",
+     "thumb": "assets/products/site/t/806.webp",
+     "covers": [
+      "counter-wood-iron"
+     ],
+     "photo": "good"
+    },
+    {
+     "id": "site-1144",
+     "name": "מזנון בריקים",
+     "thumb": "assets/products/site/t/1144.webp",
+     "covers": [
+      "buffet-brick"
+     ],
+     "photo": "good"
+    },
+    {
+     "id": "site-1565",
+     "name": "מזנון וואש לבן",
+     "thumb": "assets/products/site/t/1565.webp",
+     "covers": [
+      "buffet-wash-white"
+     ],
+     "photo": "good"
+    }
+   ],
+   "comfort": [
+    {
+     "id": "site-3504",
+     "name": "שמשיית שלכת עץ טבעי",
+     "thumb": "assets/products/site/t/3504.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-2921",
+     "name": "שמשיה בצבע טורקיז קוטר 3 מטר",
+     "thumb": "assets/products/site/t/2921.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-2943",
+     "name": "שמשיה אינדונזית",
+     "thumb": "assets/products/site/t/2943.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-2944",
+     "name": "שמשיה דקורטיבית",
+     "thumb": "assets/products/site/t/2944.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-8336",
+     "name": "שמשיה לבנה – שוליים פרנזים לבנים",
+     "thumb": "assets/products/site/t/8336.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-8415",
+     "name": "שמשיה ריביירה שמנת – שוליים אדומים",
+     "thumb": "assets/products/site/t/8415.webp",
+     "covers": [],
+     "photo": "good"
+    }
+   ],
+   "decor": [
+    {
+     "id": "site-3060",
+     "name": "עששית עץ וברזל",
+     "thumb": "assets/products/site/t/3060.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-3398",
+     "name": "פמוט עץ גדול/ביינוני/קטן",
+     "thumb": "assets/products/site/t/3398.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-3271",
+     "name": "ואזה עץ אורגניק גדול/ואזה עץ אורגניק קטן",
+     "thumb": "assets/products/site/t/3271.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-3371",
+     "name": "מגש מתכת טורקיז/כד חלב טורקיז עם ידיות",
+     "thumb": "assets/products/site/t/3371.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-3213",
+     "name": "סט כדי חלב מפח",
+     "thumb": "assets/products/site/t/3213.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-3372",
+     "name": "מגש עץ מרובע עם ידיות",
+     "thumb": "assets/products/site/t/3372.webp",
+     "covers": [],
+     "photo": "good"
+    }
+   ],
+   "textile": [
+    {
+     "id": "site-3030",
+     "name": "מפה, מפות ומפיות פשתן",
+     "thumb": "assets/products/site/t/3030.webp",
+     "covers": [
+      "tablecloth-linen"
+     ],
+     "photo": "good"
+    },
+    {
+     "id": "site-3029",
+     "name": "מפות ומפיות כותנה",
+     "thumb": "assets/products/site/t/3029.webp",
+     "covers": [
+      "tablecloth",
+      "napkin"
+     ],
+     "photo": "good"
+    },
+    {
+     "id": "site-3025",
+     "name": "שטיח מרוקאי או בדואי",
+     "thumb": "assets/products/site/t/3025.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-3904",
+     "name": "שטיח קש עגול/אובלי/מלבני",
+     "thumb": "assets/products/site/t/3904.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-2983",
+     "name": "שטיחון בדואי או מרוקאי",
+     "thumb": "assets/products/site/t/2983.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-715",
+     "name": "כריות",
+     "thumb": "assets/products/site/t/715.webp",
+     "covers": [],
+     "photo": "good"
+    }
+   ],
+   "tableware": [
+    {
+     "id": "site-2328",
+     "name": "סט צלחות אפריקאי",
+     "thumb": "assets/products/site/t/2328.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-2759",
+     "name": "צלחת מלאמין לבנה",
+     "thumb": "assets/products/site/t/2759.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-2750",
+     "name": "צלחת מרק מיורקה",
+     "thumb": "assets/products/site/t/2750.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-2793",
+     "name": "כוס יין ורודה ווינטאג'",
+     "thumb": "assets/products/site/t/2793.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-2583",
+     "name": "סט כוסות קינוח",
+     "thumb": "assets/products/site/t/2583.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-6542",
+     "name": "כף הגשה",
+     "thumb": "assets/products/site/t/6542.webp",
+     "covers": [],
+     "photo": "good"
+    }
+   ],
+   "service": [
+    {
+     "id": "site-3031",
+     "name": "דוכן נואמים לבן",
+     "thumb": "assets/products/site/t/3031.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-2937",
+     "name": "כוורת עמדת הטענה לניידים",
+     "thumb": "assets/products/site/t/2937.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-1773",
+     "name": "קרון התארגנות",
+     "thumb": "assets/products/site/t/1773.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-3243",
+     "name": "קרון שירותים VIP",
+     "thumb": "assets/products/site/t/3243.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-2975",
+     "name": "מעמד לדגלים",
+     "thumb": "assets/products/site/t/2975.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-2974",
+     "name": "מעמד למעילים",
+     "thumb": "assets/products/site/t/2974.webp",
+     "covers": [],
+     "photo": "good"
+    }
+   ],
+   "kitchen": [
+    {
+     "id": "site-2536",
+     "name": "סירת עץ לבקבוקי שתיה/בירה",
+     "thumb": "assets/products/site/t/2536.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-2645",
+     "name": "טאבון גז",
+     "thumb": "assets/products/site/t/2645.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-2576",
+     "name": "תנור מטבח מקצועי – 4 תאים",
+     "thumb": "assets/products/site/t/2576.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-2577",
+     "name": "תנור מקצועי 8 תאים",
+     "thumb": "assets/products/site/t/2577.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-2578",
+     "name": "תנור פיצה",
+     "thumb": "assets/products/site/t/2578.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-2610",
+     "name": "גסטרונום מלבני",
+     "thumb": "assets/products/site/t/2610.webp",
+     "covers": [],
+     "photo": "good"
+    }
+   ]
+  },
+  "company": {
+   "lounge": [
+    {
+     "id": "site-681",
+     "name": "כורסת מונקו",
+     "thumb": "assets/products/site/t/681.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-1145",
+     "name": "סט ספות אולד פאשן (ריפוד פשתן בהיר)",
+     "thumb": "assets/products/site/t/1145.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-8482",
+     "name": "מערכת ישיבה מודולארית באסטר – שחור",
+     "thumb": "assets/products/site/t/8482.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-6556",
+     "name": "ספה עגולה מפוארת פישתן שחור",
+     "thumb": "assets/products/site/t/6556.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-1607",
+     "name": "ספת בל שחורה",
+     "thumb": "assets/products/site/t/1607.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-2054",
+     "name": "ספת ליאון קטיפה שחור",
+     "thumb": "assets/products/site/t/2054.webp",
+     "covers": [],
+     "photo": "good"
+    }
+   ],
+   "bar": [
+    {
+     "id": "site-1256",
+     "name": "שולחן בר עץ אלון עם רגל מפוסלת שחורה",
+     "thumb": "assets/products/site/t/1256.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-811",
+     "name": "שולחן לואי עגול לבן (גובה בית קפה או בר) רגל עץ מפוסלת",
+     "thumb": "assets/products/site/t/811.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-1657",
+     "name": "שולחן חרוט בר טופ אלון",
+     "thumb": "assets/products/site/t/1657.webp",
+     "covers": [
+      "bartable-cone-oak"
+     ],
+     "photo": "good"
+    },
+    {
+     "id": "site-8236",
+     "name": "שולחן מילאנו בר אלון כהה",
+     "thumb": "assets/products/site/t/8236.webp",
+     "covers": [
+      "bartable-milano"
+     ],
+     "photo": "good"
+    },
+    {
+     "id": "site-764",
+     "name": "בר משקאות לבן",
+     "thumb": "assets/products/site/t/764.webp",
+     "covers": [
+      "bar-greek"
+     ],
+     "photo": "good"
+    },
+    {
+     "id": "site-572",
+     "name": "כיסא בר (סטול) שחור מושב עץ",
+     "thumb": "assets/products/site/t/572.webp",
+     "covers": [],
+     "photo": "good"
+    }
+   ],
+   "buffet": [
+    {
+     "id": "site-1566",
+     "name": "דלפק אלון אמורפי",
+     "thumb": "assets/products/site/t/1566.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-1565",
+     "name": "מזנון וואש לבן",
+     "thumb": "assets/products/site/t/1565.webp",
+     "covers": [
+      "buffet-wash-white"
+     ],
+     "photo": "good"
+    },
+    {
+     "id": "site-290",
+     "name": "מזנון לבן ים תיכוני",
+     "thumb": "assets/products/site/t/290.webp",
+     "covers": [
+      "buffet-greek"
+     ],
+     "photo": "good"
+    },
+    {
+     "id": "site-679",
+     "name": "מזנון עץ שחור",
+     "thumb": "assets/products/site/t/679.webp",
+     "covers": [
+      "buffet-black-wood"
+     ],
+     "photo": "good"
+    },
+    {
+     "id": "site-531",
+     "name": "מזנון קלאסי לבן",
+     "thumb": "assets/products/site/t/531.webp",
+     "covers": [
+      "buffet-classic-white"
+     ],
+     "photo": "good"
+    },
+    {
+     "id": "site-1144",
+     "name": "מזנון בריקים",
+     "thumb": "assets/products/site/t/1144.webp",
+     "covers": [
+      "buffet-brick"
+     ],
+     "photo": "good"
+    }
+   ],
+   "comfort": [
+    {
+     "id": "site-2921",
+     "name": "שמשיה בצבע טורקיז קוטר 3 מטר",
+     "thumb": "assets/products/site/t/2921.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-2943",
+     "name": "שמשיה אינדונזית",
+     "thumb": "assets/products/site/t/2943.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-2944",
+     "name": "שמשיה דקורטיבית",
+     "thumb": "assets/products/site/t/2944.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-8336",
+     "name": "שמשיה לבנה – שוליים פרנזים לבנים",
+     "thumb": "assets/products/site/t/8336.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-8415",
+     "name": "שמשיה ריביירה שמנת – שוליים אדומים",
+     "thumb": "assets/products/site/t/8415.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-3504",
+     "name": "שמשיית שלכת עץ טבעי",
+     "thumb": "assets/products/site/t/3504.webp",
+     "covers": [],
+     "photo": "good"
+    }
+   ],
+   "decor": [
+    {
+     "id": "site-3371",
+     "name": "מגש מתכת טורקיז/כד חלב טורקיז עם ידיות",
+     "thumb": "assets/products/site/t/3371.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-3213",
+     "name": "סט כדי חלב מפח",
+     "thumb": "assets/products/site/t/3213.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-1664",
+     "name": "פינת בית קפה לדוגמא",
+     "thumb": "assets/products/site/t/1664.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-3399",
+     "name": "פמוט לבן בגדלים שונים",
+     "thumb": "assets/products/site/t/3399.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-3196",
+     "name": "ואזה אובלית משובצת לבן",
+     "thumb": "assets/products/site/t/3196.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-3275",
+     "name": "ואזה מרוקאית זהב/ואזה מרוקאית שחורה",
+     "thumb": "assets/products/site/t/3275.webp",
+     "covers": [],
+     "photo": "good"
+    }
+   ],
+   "textile": [
+    {
+     "id": "site-3030",
+     "name": "מפה, מפות ומפיות פשתן",
+     "thumb": "assets/products/site/t/3030.webp",
+     "covers": [
+      "tablecloth-linen"
+     ],
+     "photo": "good"
+    },
+    {
+     "id": "site-3029",
+     "name": "מפות ומפיות כותנה",
+     "thumb": "assets/products/site/t/3029.webp",
+     "covers": [
+      "tablecloth",
+      "napkin"
+     ],
+     "photo": "good"
+    },
+    {
+     "id": "site-3025",
+     "name": "שטיח מרוקאי או בדואי",
+     "thumb": "assets/products/site/t/3025.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-3904",
+     "name": "שטיח קש עגול/אובלי/מלבני",
+     "thumb": "assets/products/site/t/3904.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-2983",
+     "name": "שטיחון בדואי או מרוקאי",
+     "thumb": "assets/products/site/t/2983.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-715",
+     "name": "כריות",
+     "thumb": "assets/products/site/t/715.webp",
+     "covers": [],
+     "photo": "good"
+    }
+   ],
+   "tableware": [
+    {
+     "id": "site-2842",
+     "name": "סט צלחות דגם ARCILLA צבע לבן",
+     "thumb": "assets/products/site/t/2842.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-2759",
+     "name": "צלחת מלאמין לבנה",
+     "thumb": "assets/products/site/t/2759.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-2750",
+     "name": "צלחת מרק מיורקה",
+     "thumb": "assets/products/site/t/2750.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-2793",
+     "name": "כוס יין ורודה ווינטאג'",
+     "thumb": "assets/products/site/t/2793.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-2583",
+     "name": "סט כוסות קינוח",
+     "thumb": "assets/products/site/t/2583.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-6542",
+     "name": "כף הגשה",
+     "thumb": "assets/products/site/t/6542.webp",
+     "covers": [],
+     "photo": "good"
+    }
+   ],
+   "service": [
+    {
+     "id": "site-3031",
+     "name": "דוכן נואמים לבן",
+     "thumb": "assets/products/site/t/3031.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-2937",
+     "name": "כוורת עמדת הטענה לניידים",
+     "thumb": "assets/products/site/t/2937.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-1773",
+     "name": "קרון התארגנות",
+     "thumb": "assets/products/site/t/1773.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-3243",
+     "name": "קרון שירותים VIP",
+     "thumb": "assets/products/site/t/3243.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-2975",
+     "name": "מעמד לדגלים",
+     "thumb": "assets/products/site/t/2975.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-2974",
+     "name": "מעמד למעילים",
+     "thumb": "assets/products/site/t/2974.webp",
+     "covers": [],
+     "photo": "good"
+    }
+   ],
+   "kitchen": [
+    {
+     "id": "site-2645",
+     "name": "טאבון גז",
+     "thumb": "assets/products/site/t/2645.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-2576",
+     "name": "תנור מטבח מקצועי – 4 תאים",
+     "thumb": "assets/products/site/t/2576.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-2577",
+     "name": "תנור מקצועי 8 תאים",
+     "thumb": "assets/products/site/t/2577.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-2578",
+     "name": "תנור פיצה",
+     "thumb": "assets/products/site/t/2578.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-2610",
+     "name": "גסטרונום מלבני",
+     "thumb": "assets/products/site/t/2610.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-2611",
+     "name": "מקרר עומד",
+     "thumb": "assets/products/site/t/2611.webp",
+     "covers": [],
+     "photo": "good"
+    }
+   ]
+  },
+  "enlist": {
+   "lounge": [
+    {
+     "id": "site-1145",
+     "name": "סט ספות אולד פאשן (ריפוד פשתן בהיר)",
+     "thumb": "assets/products/site/t/1145.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-8575",
+     "name": "מערכת ישיבה מודולארית באסטר – בז",
+     "thumb": "assets/products/site/t/8575.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-1250",
+     "name": "ספה זוגית קמפן",
+     "thumb": "assets/products/site/t/1250.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-9589",
+     "name": "ספה מודולרית מייזי – ירוק",
+     "thumb": "assets/products/site/t/9589.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-8282",
+     "name": "ספה מלודי פשתן מוקה",
+     "thumb": "assets/products/site/t/8282.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-4317",
+     "name": "ספה עגולה מפוארת פישתן",
+     "thumb": "assets/products/site/t/4317.webp",
+     "covers": [],
+     "photo": "good"
+    }
+   ],
+   "bar": [
+    {
+     "id": "site-1797",
+     "name": "שולחן בר אביב לבן",
+     "thumb": "assets/products/site/t/1797.webp",
+     "covers": [
+      "bartable-aviv-white"
+     ],
+     "photo": "good"
+    },
+    {
+     "id": "site-758",
+     "name": "בר משקאות כפרי",
+     "thumb": "assets/products/site/t/758.webp",
+     "covers": [
+      "bar"
+     ],
+     "photo": "good"
+    },
+    {
+     "id": "site-572",
+     "name": "כיסא בר (סטול) שחור מושב עץ",
+     "thumb": "assets/products/site/t/572.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-611",
+     "name": "כיסא ברזל בר דורותי ורוד",
+     "thumb": "assets/products/site/t/611.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-1657",
+     "name": "שולחן חרוט בר טופ אלון",
+     "thumb": "assets/products/site/t/1657.webp",
+     "covers": [
+      "bartable-cone-oak"
+     ],
+     "photo": "good"
+    },
+    {
+     "id": "site-811",
+     "name": "שולחן לואי עגול לבן (גובה בית קפה או בר) רגל עץ מפוסלת",
+     "thumb": "assets/products/site/t/811.webp",
+     "covers": [],
+     "photo": "good"
+    }
+   ],
+   "buffet": [
+    {
+     "id": "site-1144",
+     "name": "מזנון בריקים",
+     "thumb": "assets/products/site/t/1144.webp",
+     "covers": [
+      "buffet-brick"
+     ],
+     "photo": "good"
+    },
+    {
+     "id": "site-1565",
+     "name": "מזנון וואש לבן",
+     "thumb": "assets/products/site/t/1565.webp",
+     "covers": [
+      "buffet-wash-white"
+     ],
+     "photo": "good"
+    },
+    {
+     "id": "site-290",
+     "name": "מזנון לבן ים תיכוני",
+     "thumb": "assets/products/site/t/290.webp",
+     "covers": [
+      "buffet-greek"
+     ],
+     "photo": "good"
+    },
+    {
+     "id": "site-283",
+     "name": "מזנון עץ טבעי צבעוני",
+     "thumb": "assets/products/site/t/283.webp",
+     "covers": [
+      "buffet-colorful-wood"
+     ],
+     "photo": "good"
+    },
+    {
+     "id": "site-271",
+     "name": "מזנון פח גלי אורבני חלוד",
+     "thumb": "assets/products/site/t/271.webp",
+     "covers": [
+      "buffet-tin-rusty"
+     ],
+     "photo": "good"
+    },
+    {
+     "id": "site-531",
+     "name": "מזנון קלאסי לבן",
+     "thumb": "assets/products/site/t/531.webp",
+     "covers": [
+      "buffet-classic-white"
+     ],
+     "photo": "good"
+    }
+   ],
+   "comfort": [
+    {
+     "id": "site-2921",
+     "name": "שמשיה בצבע טורקיז קוטר 3 מטר",
+     "thumb": "assets/products/site/t/2921.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-2943",
+     "name": "שמשיה אינדונזית",
+     "thumb": "assets/products/site/t/2943.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-2944",
+     "name": "שמשיה דקורטיבית",
+     "thumb": "assets/products/site/t/2944.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-8336",
+     "name": "שמשיה לבנה – שוליים פרנזים לבנים",
+     "thumb": "assets/products/site/t/8336.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-8415",
+     "name": "שמשיה ריביירה שמנת – שוליים אדומים",
+     "thumb": "assets/products/site/t/8415.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-3504",
+     "name": "שמשיית שלכת עץ טבעי",
+     "thumb": "assets/products/site/t/3504.webp",
+     "covers": [],
+     "photo": "good"
+    }
+   ],
+   "decor": [
+    {
+     "id": "site-3371",
+     "name": "מגש מתכת טורקיז/כד חלב טורקיז עם ידיות",
+     "thumb": "assets/products/site/t/3371.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-3213",
+     "name": "סט כדי חלב מפח",
+     "thumb": "assets/products/site/t/3213.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-3446",
+     "name": "זוג פמוטי זהב רחבים",
+     "thumb": "assets/products/site/t/3446.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-3086",
+     "name": "עששית אנגלית",
+     "thumb": "assets/products/site/t/3086.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-3089",
+     "name": "עששית בינונית",
+     "thumb": "assets/products/site/t/3089.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-3241",
+     "name": "עששית במבוק אפור וואש",
+     "thumb": "assets/products/site/t/3241.webp",
+     "covers": [],
+     "photo": "good"
+    }
+   ],
+   "textile": [
+    {
+     "id": "site-3030",
+     "name": "מפה, מפות ומפיות פשתן",
+     "thumb": "assets/products/site/t/3030.webp",
+     "covers": [
+      "tablecloth-linen"
+     ],
+     "photo": "good"
+    },
+    {
+     "id": "site-3029",
+     "name": "מפות ומפיות כותנה",
+     "thumb": "assets/products/site/t/3029.webp",
+     "covers": [
+      "tablecloth",
+      "napkin"
+     ],
+     "photo": "good"
+    },
+    {
+     "id": "site-3025",
+     "name": "שטיח מרוקאי או בדואי",
+     "thumb": "assets/products/site/t/3025.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-3904",
+     "name": "שטיח קש עגול/אובלי/מלבני",
+     "thumb": "assets/products/site/t/3904.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-2983",
+     "name": "שטיחון בדואי או מרוקאי",
+     "thumb": "assets/products/site/t/2983.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-715",
+     "name": "כריות",
+     "thumb": "assets/products/site/t/715.webp",
+     "covers": [],
+     "photo": "good"
+    }
+   ],
+   "tableware": [
+    {
+     "id": "site-2328",
+     "name": "סט צלחות אפריקאי",
+     "thumb": "assets/products/site/t/2328.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-2759",
+     "name": "צלחת מלאמין לבנה",
+     "thumb": "assets/products/site/t/2759.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-2750",
+     "name": "צלחת מרק מיורקה",
+     "thumb": "assets/products/site/t/2750.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-2793",
+     "name": "כוס יין ורודה ווינטאג'",
+     "thumb": "assets/products/site/t/2793.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-2583",
+     "name": "סט כוסות קינוח",
+     "thumb": "assets/products/site/t/2583.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-6542",
+     "name": "כף הגשה",
+     "thumb": "assets/products/site/t/6542.webp",
+     "covers": [],
+     "photo": "good"
+    }
+   ],
+   "service": [
+    {
+     "id": "site-3031",
+     "name": "דוכן נואמים לבן",
+     "thumb": "assets/products/site/t/3031.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-2937",
+     "name": "כוורת עמדת הטענה לניידים",
+     "thumb": "assets/products/site/t/2937.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-1773",
+     "name": "קרון התארגנות",
+     "thumb": "assets/products/site/t/1773.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-3243",
+     "name": "קרון שירותים VIP",
+     "thumb": "assets/products/site/t/3243.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-2975",
+     "name": "מעמד לדגלים",
+     "thumb": "assets/products/site/t/2975.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-2974",
+     "name": "מעמד למעילים",
+     "thumb": "assets/products/site/t/2974.webp",
+     "covers": [],
+     "photo": "good"
+    }
+   ],
+   "kitchen": [
+    {
+     "id": "site-2645",
+     "name": "טאבון גז",
+     "thumb": "assets/products/site/t/2645.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-2576",
+     "name": "תנור מטבח מקצועי – 4 תאים",
+     "thumb": "assets/products/site/t/2576.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-2577",
+     "name": "תנור מקצועי 8 תאים",
+     "thumb": "assets/products/site/t/2577.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-2578",
+     "name": "תנור פיצה",
+     "thumb": "assets/products/site/t/2578.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-2610",
+     "name": "גסטרונום מלבני",
+     "thumb": "assets/products/site/t/2610.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-2611",
+     "name": "מקרר עומד",
+     "thumb": "assets/products/site/t/2611.webp",
+     "covers": [],
+     "photo": "good"
+    }
+   ]
+  },
+  "bachelorette": {
+   "lounge": [
+    {
+     "id": "site-1145",
+     "name": "סט ספות אולד פאשן (ריפוד פשתן בהיר)",
+     "thumb": "assets/products/site/t/1145.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-2050",
+     "name": "ספת ליאון קטיפה אפור",
+     "thumb": "assets/products/site/t/2050.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-1802",
+     "name": "ספת מרסיי זוגית ברזל זהב קטיפה אדום",
+     "thumb": "assets/products/site/t/1802.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-2088",
+     "name": "ספת סהרון ניס בנקט קטיפה אפור",
+     "thumb": "assets/products/site/t/2088.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-2060",
+     "name": "ספת סן טרופה קנט זהב קטיפה אפור",
+     "thumb": "assets/products/site/t/2060.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-1852",
+     "name": "כורסא מרסיי ברזל זהב קטיפה אדום",
+     "thumb": "assets/products/site/t/1852.webp",
+     "covers": [],
+     "photo": "good"
+    }
+   ],
+   "bar": [
+    {
+     "id": "site-1857",
+     "name": "שולחן בר זהב דגם דוכס",
+     "thumb": "assets/products/site/t/1857.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-758",
+     "name": "בר משקאות כפרי",
+     "thumb": "assets/products/site/t/758.webp",
+     "covers": [
+      "bar"
+     ],
+     "photo": "good"
+    },
+    {
+     "id": "site-1858",
+     "name": "כיסא בר זהב דוכס כרית סקאי שנהב",
+     "thumb": "assets/products/site/t/1858.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-611",
+     "name": "כיסא ברזל בר דורותי ורוד",
+     "thumb": "assets/products/site/t/611.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-1657",
+     "name": "שולחן חרוט בר טופ אלון",
+     "thumb": "assets/products/site/t/1657.webp",
+     "covers": [
+      "bartable-cone-oak"
+     ],
+     "photo": "good"
+    },
+    {
+     "id": "site-811",
+     "name": "שולחן לואי עגול לבן (גובה בית קפה או בר) רגל עץ מפוסלת",
+     "thumb": "assets/products/site/t/811.webp",
+     "covers": [],
+     "photo": "good"
+    }
+   ],
+   "buffet": [
+    {
+     "id": "site-1144",
+     "name": "מזנון בריקים",
+     "thumb": "assets/products/site/t/1144.webp",
+     "covers": [
+      "buffet-brick"
+     ],
+     "photo": "good"
+    },
+    {
+     "id": "site-1565",
+     "name": "מזנון וואש לבן",
+     "thumb": "assets/products/site/t/1565.webp",
+     "covers": [
+      "buffet-wash-white"
+     ],
+     "photo": "good"
+    },
+    {
+     "id": "site-290",
+     "name": "מזנון לבן ים תיכוני",
+     "thumb": "assets/products/site/t/290.webp",
+     "covers": [
+      "buffet-greek"
+     ],
+     "photo": "good"
+    },
+    {
+     "id": "site-283",
+     "name": "מזנון עץ טבעי צבעוני",
+     "thumb": "assets/products/site/t/283.webp",
+     "covers": [
+      "buffet-colorful-wood"
+     ],
+     "photo": "good"
+    },
+    {
+     "id": "site-271",
+     "name": "מזנון פח גלי אורבני חלוד",
+     "thumb": "assets/products/site/t/271.webp",
+     "covers": [
+      "buffet-tin-rusty"
+     ],
+     "photo": "good"
+    },
+    {
+     "id": "site-531",
+     "name": "מזנון קלאסי לבן",
+     "thumb": "assets/products/site/t/531.webp",
+     "covers": [
+      "buffet-classic-white"
+     ],
+     "photo": "good"
+    }
+   ],
+   "comfort": [
+    {
+     "id": "site-2921",
+     "name": "שמשיה בצבע טורקיז קוטר 3 מטר",
+     "thumb": "assets/products/site/t/2921.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-2943",
+     "name": "שמשיה אינדונזית",
+     "thumb": "assets/products/site/t/2943.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-2944",
+     "name": "שמשיה דקורטיבית",
+     "thumb": "assets/products/site/t/2944.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-8336",
+     "name": "שמשיה לבנה – שוליים פרנזים לבנים",
+     "thumb": "assets/products/site/t/8336.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-8415",
+     "name": "שמשיה ריביירה שמנת – שוליים אדומים",
+     "thumb": "assets/products/site/t/8415.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-3504",
+     "name": "שמשיית שלכת עץ טבעי",
+     "thumb": "assets/products/site/t/3504.webp",
+     "covers": [],
+     "photo": "good"
+    }
+   ],
+   "decor": [
+    {
+     "id": "site-3446",
+     "name": "זוג פמוטי זהב רחבים",
+     "thumb": "assets/products/site/t/3446.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-3302",
+     "name": "עששית זכוכית זהב גדולה/קטנה",
+     "thumb": "assets/products/site/t/3302.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-3299",
+     "name": "עששית פח מעוטרת זהב גדול/קטן",
+     "thumb": "assets/products/site/t/3299.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-3396",
+     "name": "פמוט זהב בגדלים שונים",
+     "thumb": "assets/products/site/t/3396.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-3277",
+     "name": "ואזה אגדיר זהב LS",
+     "thumb": "assets/products/site/t/3277.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-3160",
+     "name": "ואזה ג'ורג'יו זהב מט",
+     "thumb": "assets/products/site/t/3160.webp",
+     "covers": [],
+     "photo": "good"
+    }
+   ],
+   "textile": [
+    {
+     "id": "site-3030",
+     "name": "מפה, מפות ומפיות פשתן",
+     "thumb": "assets/products/site/t/3030.webp",
+     "covers": [
+      "tablecloth-linen"
+     ],
+     "photo": "good"
+    },
+    {
+     "id": "site-3029",
+     "name": "מפות ומפיות כותנה",
+     "thumb": "assets/products/site/t/3029.webp",
+     "covers": [
+      "tablecloth",
+      "napkin"
+     ],
+     "photo": "good"
+    },
+    {
+     "id": "site-3025",
+     "name": "שטיח מרוקאי או בדואי",
+     "thumb": "assets/products/site/t/3025.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-3904",
+     "name": "שטיח קש עגול/אובלי/מלבני",
+     "thumb": "assets/products/site/t/3904.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-2983",
+     "name": "שטיחון בדואי או מרוקאי",
+     "thumb": "assets/products/site/t/2983.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-715",
+     "name": "כריות",
+     "thumb": "assets/products/site/t/715.webp",
+     "covers": [],
+     "photo": "good"
+    }
+   ],
+   "tableware": [
+    {
+     "id": "site-2793",
+     "name": "כוס יין ורודה ווינטאג'",
+     "thumb": "assets/products/site/t/2793.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-2328",
+     "name": "סט צלחות אפריקאי",
+     "thumb": "assets/products/site/t/2328.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-2759",
+     "name": "צלחת מלאמין לבנה",
+     "thumb": "assets/products/site/t/2759.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-2750",
+     "name": "צלחת מרק מיורקה",
+     "thumb": "assets/products/site/t/2750.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-2583",
+     "name": "סט כוסות קינוח",
+     "thumb": "assets/products/site/t/2583.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-6542",
+     "name": "כף הגשה",
+     "thumb": "assets/products/site/t/6542.webp",
+     "covers": [],
+     "photo": "good"
+    }
+   ],
+   "service": [
+    {
+     "id": "site-3031",
+     "name": "דוכן נואמים לבן",
+     "thumb": "assets/products/site/t/3031.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-2937",
+     "name": "כוורת עמדת הטענה לניידים",
+     "thumb": "assets/products/site/t/2937.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-1773",
+     "name": "קרון התארגנות",
+     "thumb": "assets/products/site/t/1773.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-3243",
+     "name": "קרון שירותים VIP",
+     "thumb": "assets/products/site/t/3243.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-2975",
+     "name": "מעמד לדגלים",
+     "thumb": "assets/products/site/t/2975.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-2974",
+     "name": "מעמד למעילים",
+     "thumb": "assets/products/site/t/2974.webp",
+     "covers": [],
+     "photo": "good"
+    }
+   ],
+   "kitchen": [
+    {
+     "id": "site-2348",
+     "name": "מעמד/רגל מוזהב לסיר גבוה/נמוך",
+     "thumb": "assets/products/site/t/2348.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-2343",
+     "name": "סיר שחור עם ידיות מוזהבות – גלאקסי",
+     "thumb": "assets/products/site/t/2343.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-2645",
+     "name": "טאבון גז",
+     "thumb": "assets/products/site/t/2645.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-2576",
+     "name": "תנור מטבח מקצועי – 4 תאים",
+     "thumb": "assets/products/site/t/2576.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-2577",
+     "name": "תנור מקצועי 8 תאים",
+     "thumb": "assets/products/site/t/2577.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-2578",
+     "name": "תנור פיצה",
+     "thumb": "assets/products/site/t/2578.webp",
+     "covers": [],
+     "photo": "good"
+    }
+   ]
+  },
+  "toast": {
+   "lounge": [
+    {
+     "id": "site-1145",
+     "name": "סט ספות אולד פאשן (ריפוד פשתן בהיר)",
+     "thumb": "assets/products/site/t/1145.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-8575",
+     "name": "מערכת ישיבה מודולארית באסטר – בז",
+     "thumb": "assets/products/site/t/8575.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-1250",
+     "name": "ספה זוגית קמפן",
+     "thumb": "assets/products/site/t/1250.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-9589",
+     "name": "ספה מודולרית מייזי – ירוק",
+     "thumb": "assets/products/site/t/9589.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-8282",
+     "name": "ספה מלודי פשתן מוקה",
+     "thumb": "assets/products/site/t/8282.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-4317",
+     "name": "ספה עגולה מפוארת פישתן",
+     "thumb": "assets/products/site/t/4317.webp",
+     "covers": [],
+     "photo": "good"
+    }
+   ],
+   "bar": [
+    {
+     "id": "site-1797",
+     "name": "שולחן בר אביב לבן",
+     "thumb": "assets/products/site/t/1797.webp",
+     "covers": [
+      "bartable-aviv-white"
+     ],
+     "photo": "good"
+    },
+    {
+     "id": "site-758",
+     "name": "בר משקאות כפרי",
+     "thumb": "assets/products/site/t/758.webp",
+     "covers": [
+      "bar"
+     ],
+     "photo": "good"
+    },
+    {
+     "id": "site-572",
+     "name": "כיסא בר (סטול) שחור מושב עץ",
+     "thumb": "assets/products/site/t/572.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-611",
+     "name": "כיסא ברזל בר דורותי ורוד",
+     "thumb": "assets/products/site/t/611.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-1657",
+     "name": "שולחן חרוט בר טופ אלון",
+     "thumb": "assets/products/site/t/1657.webp",
+     "covers": [
+      "bartable-cone-oak"
+     ],
+     "photo": "good"
+    },
+    {
+     "id": "site-811",
+     "name": "שולחן לואי עגול לבן (גובה בית קפה או בר) רגל עץ מפוסלת",
+     "thumb": "assets/products/site/t/811.webp",
+     "covers": [],
+     "photo": "good"
+    }
+   ],
+   "buffet": [
+    {
+     "id": "site-1144",
+     "name": "מזנון בריקים",
+     "thumb": "assets/products/site/t/1144.webp",
+     "covers": [
+      "buffet-brick"
+     ],
+     "photo": "good"
+    },
+    {
+     "id": "site-1565",
+     "name": "מזנון וואש לבן",
+     "thumb": "assets/products/site/t/1565.webp",
+     "covers": [
+      "buffet-wash-white"
+     ],
+     "photo": "good"
+    },
+    {
+     "id": "site-290",
+     "name": "מזנון לבן ים תיכוני",
+     "thumb": "assets/products/site/t/290.webp",
+     "covers": [
+      "buffet-greek"
+     ],
+     "photo": "good"
+    },
+    {
+     "id": "site-283",
+     "name": "מזנון עץ טבעי צבעוני",
+     "thumb": "assets/products/site/t/283.webp",
+     "covers": [
+      "buffet-colorful-wood"
+     ],
+     "photo": "good"
+    },
+    {
+     "id": "site-271",
+     "name": "מזנון פח גלי אורבני חלוד",
+     "thumb": "assets/products/site/t/271.webp",
+     "covers": [
+      "buffet-tin-rusty"
+     ],
+     "photo": "good"
+    },
+    {
+     "id": "site-531",
+     "name": "מזנון קלאסי לבן",
+     "thumb": "assets/products/site/t/531.webp",
+     "covers": [
+      "buffet-classic-white"
+     ],
+     "photo": "good"
+    }
+   ],
+   "comfort": [
+    {
+     "id": "site-2921",
+     "name": "שמשיה בצבע טורקיז קוטר 3 מטר",
+     "thumb": "assets/products/site/t/2921.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-2943",
+     "name": "שמשיה אינדונזית",
+     "thumb": "assets/products/site/t/2943.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-2944",
+     "name": "שמשיה דקורטיבית",
+     "thumb": "assets/products/site/t/2944.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-8336",
+     "name": "שמשיה לבנה – שוליים פרנזים לבנים",
+     "thumb": "assets/products/site/t/8336.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-8415",
+     "name": "שמשיה ריביירה שמנת – שוליים אדומים",
+     "thumb": "assets/products/site/t/8415.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-3504",
+     "name": "שמשיית שלכת עץ טבעי",
+     "thumb": "assets/products/site/t/3504.webp",
+     "covers": [],
+     "photo": "good"
+    }
+   ],
+   "decor": [
+    {
+     "id": "site-3371",
+     "name": "מגש מתכת טורקיז/כד חלב טורקיז עם ידיות",
+     "thumb": "assets/products/site/t/3371.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-3213",
+     "name": "סט כדי חלב מפח",
+     "thumb": "assets/products/site/t/3213.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-3131",
+     "name": "סט כוסות זהב",
+     "thumb": "assets/products/site/t/3131.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-3446",
+     "name": "זוג פמוטי זהב רחבים",
+     "thumb": "assets/products/site/t/3446.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-3086",
+     "name": "עששית אנגלית",
+     "thumb": "assets/products/site/t/3086.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-3089",
+     "name": "עששית בינונית",
+     "thumb": "assets/products/site/t/3089.webp",
+     "covers": [],
+     "photo": "good"
+    }
+   ],
+   "textile": [
+    {
+     "id": "site-3030",
+     "name": "מפה, מפות ומפיות פשתן",
+     "thumb": "assets/products/site/t/3030.webp",
+     "covers": [
+      "tablecloth-linen"
+     ],
+     "photo": "good"
+    },
+    {
+     "id": "site-3029",
+     "name": "מפות ומפיות כותנה",
+     "thumb": "assets/products/site/t/3029.webp",
+     "covers": [
+      "tablecloth",
+      "napkin"
+     ],
+     "photo": "good"
+    },
+    {
+     "id": "site-3025",
+     "name": "שטיח מרוקאי או בדואי",
+     "thumb": "assets/products/site/t/3025.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-3904",
+     "name": "שטיח קש עגול/אובלי/מלבני",
+     "thumb": "assets/products/site/t/3904.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-2983",
+     "name": "שטיחון בדואי או מרוקאי",
+     "thumb": "assets/products/site/t/2983.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-715",
+     "name": "כריות",
+     "thumb": "assets/products/site/t/715.webp",
+     "covers": [],
+     "photo": "good"
+    }
+   ],
+   "tableware": [
+    {
+     "id": "site-2793",
+     "name": "כוס יין ורודה ווינטאג'",
+     "thumb": "assets/products/site/t/2793.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-2583",
+     "name": "סט כוסות קינוח",
+     "thumb": "assets/products/site/t/2583.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-2720",
+     "name": "גביע שמפנייה מהודר סדרת Diony",
+     "thumb": "assets/products/site/t/2720.webp",
+     "covers": [],
+     "photo": "faint"
+    },
+    {
+     "id": "site-2328",
+     "name": "סט צלחות אפריקאי",
+     "thumb": "assets/products/site/t/2328.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-2759",
+     "name": "צלחת מלאמין לבנה",
+     "thumb": "assets/products/site/t/2759.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-2750",
+     "name": "צלחת מרק מיורקה",
+     "thumb": "assets/products/site/t/2750.webp",
+     "covers": [],
+     "photo": "good"
+    }
+   ],
+   "service": [
+    {
+     "id": "site-3031",
+     "name": "דוכן נואמים לבן",
+     "thumb": "assets/products/site/t/3031.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-2937",
+     "name": "כוורת עמדת הטענה לניידים",
+     "thumb": "assets/products/site/t/2937.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-1773",
+     "name": "קרון התארגנות",
+     "thumb": "assets/products/site/t/1773.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-3243",
+     "name": "קרון שירותים VIP",
+     "thumb": "assets/products/site/t/3243.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-2975",
+     "name": "מעמד לדגלים",
+     "thumb": "assets/products/site/t/2975.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-2974",
+     "name": "מעמד למעילים",
+     "thumb": "assets/products/site/t/2974.webp",
+     "covers": [],
+     "photo": "good"
+    }
+   ],
+   "kitchen": [
+    {
+     "id": "site-2645",
+     "name": "טאבון גז",
+     "thumb": "assets/products/site/t/2645.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-2576",
+     "name": "תנור מטבח מקצועי – 4 תאים",
+     "thumb": "assets/products/site/t/2576.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-2577",
+     "name": "תנור מקצועי 8 תאים",
+     "thumb": "assets/products/site/t/2577.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-2578",
+     "name": "תנור פיצה",
+     "thumb": "assets/products/site/t/2578.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-2610",
+     "name": "גסטרונום מלבני",
+     "thumb": "assets/products/site/t/2610.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-2611",
+     "name": "מקרר עומד",
+     "thumb": "assets/products/site/t/2611.webp",
+     "covers": [],
+     "photo": "good"
+    }
+   ]
+  },
+  "mimouna": {
+   "lounge": [
+    {
+     "id": "site-1145",
+     "name": "סט ספות אולד פאשן (ריפוד פשתן בהיר)",
+     "thumb": "assets/products/site/t/1145.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-767",
+     "name": "סט מזרון מרוקאי",
+     "thumb": "assets/products/site/t/767.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-8575",
+     "name": "מערכת ישיבה מודולארית באסטר – בז",
+     "thumb": "assets/products/site/t/8575.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-1250",
+     "name": "ספה זוגית קמפן",
+     "thumb": "assets/products/site/t/1250.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-9589",
+     "name": "ספה מודולרית מייזי – ירוק",
+     "thumb": "assets/products/site/t/9589.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-8282",
+     "name": "ספה מלודי פשתן מוקה",
+     "thumb": "assets/products/site/t/8282.webp",
+     "covers": [],
+     "photo": "good"
+    }
+   ],
+   "bar": [
+    {
+     "id": "site-758",
+     "name": "בר משקאות כפרי",
+     "thumb": "assets/products/site/t/758.webp",
+     "covers": [
+      "bar"
+     ],
+     "photo": "good"
+    },
+    {
+     "id": "site-1797",
+     "name": "שולחן בר אביב לבן",
+     "thumb": "assets/products/site/t/1797.webp",
+     "covers": [
+      "bartable-aviv-white"
+     ],
+     "photo": "good"
+    },
+    {
+     "id": "site-1657",
+     "name": "שולחן חרוט בר טופ אלון",
+     "thumb": "assets/products/site/t/1657.webp",
+     "covers": [
+      "bartable-cone-oak"
+     ],
+     "photo": "good"
+    },
+    {
+     "id": "site-811",
+     "name": "שולחן לואי עגול לבן (גובה בית קפה או בר) רגל עץ מפוסלת",
+     "thumb": "assets/products/site/t/811.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-8236",
+     "name": "שולחן מילאנו בר אלון כהה",
+     "thumb": "assets/products/site/t/8236.webp",
+     "covers": [
+      "bartable-milano"
+     ],
+     "photo": "good"
+    },
+    {
+     "id": "site-341",
+     "name": "כיסא איקס (קרוס) בר וואש עץ טבעי",
+     "thumb": "assets/products/site/t/341.webp",
+     "covers": [
+      "barstool-cross"
+     ],
+     "photo": "good"
+    }
+   ],
+   "buffet": [
+    {
+     "id": "site-1144",
+     "name": "מזנון בריקים",
+     "thumb": "assets/products/site/t/1144.webp",
+     "covers": [
+      "buffet-brick"
+     ],
+     "photo": "good"
+    },
+    {
+     "id": "site-1565",
+     "name": "מזנון וואש לבן",
+     "thumb": "assets/products/site/t/1565.webp",
+     "covers": [
+      "buffet-wash-white"
+     ],
+     "photo": "good"
+    },
+    {
+     "id": "site-290",
+     "name": "מזנון לבן ים תיכוני",
+     "thumb": "assets/products/site/t/290.webp",
+     "covers": [
+      "buffet-greek"
+     ],
+     "photo": "good"
+    },
+    {
+     "id": "site-283",
+     "name": "מזנון עץ טבעי צבעוני",
+     "thumb": "assets/products/site/t/283.webp",
+     "covers": [
+      "buffet-colorful-wood"
+     ],
+     "photo": "good"
+    },
+    {
+     "id": "site-271",
+     "name": "מזנון פח גלי אורבני חלוד",
+     "thumb": "assets/products/site/t/271.webp",
+     "covers": [
+      "buffet-tin-rusty"
+     ],
+     "photo": "good"
+    },
+    {
+     "id": "site-531",
+     "name": "מזנון קלאסי לבן",
+     "thumb": "assets/products/site/t/531.webp",
+     "covers": [
+      "buffet-classic-white"
+     ],
+     "photo": "good"
+    }
+   ],
+   "comfort": [
+    {
+     "id": "site-2921",
+     "name": "שמשיה בצבע טורקיז קוטר 3 מטר",
+     "thumb": "assets/products/site/t/2921.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-2943",
+     "name": "שמשיה אינדונזית",
+     "thumb": "assets/products/site/t/2943.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-2944",
+     "name": "שמשיה דקורטיבית",
+     "thumb": "assets/products/site/t/2944.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-8336",
+     "name": "שמשיה לבנה – שוליים פרנזים לבנים",
+     "thumb": "assets/products/site/t/8336.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-8415",
+     "name": "שמשיה ריביירה שמנת – שוליים אדומים",
+     "thumb": "assets/products/site/t/8415.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-3504",
+     "name": "שמשיית שלכת עץ טבעי",
+     "thumb": "assets/products/site/t/3504.webp",
+     "covers": [],
+     "photo": "good"
+    }
+   ],
+   "decor": [
+    {
+     "id": "site-3371",
+     "name": "מגש מתכת טורקיז/כד חלב טורקיז עם ידיות",
+     "thumb": "assets/products/site/t/3371.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-3086",
+     "name": "עששית אנגלית",
+     "thumb": "assets/products/site/t/3086.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-3089",
+     "name": "עששית בינונית",
+     "thumb": "assets/products/site/t/3089.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-3241",
+     "name": "עששית במבוק אפור וואש",
+     "thumb": "assets/products/site/t/3241.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-3301",
+     "name": "עששית ברונזה",
+     "thumb": "assets/products/site/t/3301.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-3302",
+     "name": "עששית זכוכית זהב גדולה/קטנה",
+     "thumb": "assets/products/site/t/3302.webp",
+     "covers": [],
+     "photo": "good"
+    }
+   ],
+   "textile": [
+    {
+     "id": "site-3025",
+     "name": "שטיח מרוקאי או בדואי",
+     "thumb": "assets/products/site/t/3025.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-2983",
+     "name": "שטיחון בדואי או מרוקאי",
+     "thumb": "assets/products/site/t/2983.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-3030",
+     "name": "מפה, מפות ומפיות פשתן",
+     "thumb": "assets/products/site/t/3030.webp",
+     "covers": [
+      "tablecloth-linen"
+     ],
+     "photo": "good"
+    },
+    {
+     "id": "site-3029",
+     "name": "מפות ומפיות כותנה",
+     "thumb": "assets/products/site/t/3029.webp",
+     "covers": [
+      "tablecloth",
+      "napkin"
+     ],
+     "photo": "good"
+    },
+    {
+     "id": "site-3904",
+     "name": "שטיח קש עגול/אובלי/מלבני",
+     "thumb": "assets/products/site/t/3904.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-715",
+     "name": "כריות",
+     "thumb": "assets/products/site/t/715.webp",
+     "covers": [],
+     "photo": "good"
+    }
+   ],
+   "tableware": [
+    {
+     "id": "site-2328",
+     "name": "סט צלחות אפריקאי",
+     "thumb": "assets/products/site/t/2328.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-2759",
+     "name": "צלחת מלאמין לבנה",
+     "thumb": "assets/products/site/t/2759.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-2750",
+     "name": "צלחת מרק מיורקה",
+     "thumb": "assets/products/site/t/2750.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-2793",
+     "name": "כוס יין ורודה ווינטאג'",
+     "thumb": "assets/products/site/t/2793.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-2583",
+     "name": "סט כוסות קינוח",
+     "thumb": "assets/products/site/t/2583.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-9259",
+     "name": "מגש מלבן מלאמין לבן 40/12",
+     "thumb": "assets/products/site/t/9259.webp",
+     "covers": [],
+     "photo": "good"
+    }
+   ],
+   "service": [
+    {
+     "id": "site-3031",
+     "name": "דוכן נואמים לבן",
+     "thumb": "assets/products/site/t/3031.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-2937",
+     "name": "כוורת עמדת הטענה לניידים",
+     "thumb": "assets/products/site/t/2937.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-1773",
+     "name": "קרון התארגנות",
+     "thumb": "assets/products/site/t/1773.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-3243",
+     "name": "קרון שירותים VIP",
+     "thumb": "assets/products/site/t/3243.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-2975",
+     "name": "מעמד לדגלים",
+     "thumb": "assets/products/site/t/2975.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-2974",
+     "name": "מעמד למעילים",
+     "thumb": "assets/products/site/t/2974.webp",
+     "covers": [],
+     "photo": "good"
+    }
+   ],
+   "kitchen": [
+    {
+     "id": "site-2645",
+     "name": "טאבון גז",
+     "thumb": "assets/products/site/t/2645.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-2576",
+     "name": "תנור מטבח מקצועי – 4 תאים",
+     "thumb": "assets/products/site/t/2576.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-2577",
+     "name": "תנור מקצועי 8 תאים",
+     "thumb": "assets/products/site/t/2577.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-2578",
+     "name": "תנור פיצה",
+     "thumb": "assets/products/site/t/2578.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-2610",
+     "name": "גסטרונום מלבני",
+     "thumb": "assets/products/site/t/2610.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-9300",
+     "name": "טאג'ין מרוקאי עם מכסה שחור",
+     "thumb": "assets/products/site/t/9300.webp",
+     "covers": [],
+     "photo": "good"
+    }
+   ]
+  },
+  "holiday": {
+   "lounge": [
+    {
+     "id": "site-1145",
+     "name": "סט ספות אולד פאשן (ריפוד פשתן בהיר)",
+     "thumb": "assets/products/site/t/1145.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-4325",
+     "name": "ספת עץ טיפי זוגי Jakarta",
+     "thumb": "assets/products/site/t/4325.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-4326",
+     "name": "כורסא עץ טיפי יחיד Jakarta",
+     "thumb": "assets/products/site/t/4326.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-530",
+     "name": "כורסת ראטן מפוארת טבעית ריפוד לבן -מודול אמצע",
+     "thumb": "assets/products/site/t/530.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-8575",
+     "name": "מערכת ישיבה מודולארית באסטר – בז",
+     "thumb": "assets/products/site/t/8575.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-1250",
+     "name": "ספה זוגית קמפן",
+     "thumb": "assets/products/site/t/1250.webp",
+     "covers": [],
+     "photo": "good"
+    }
+   ],
+   "bar": [
+    {
+     "id": "site-758",
+     "name": "בר משקאות כפרי",
+     "thumb": "assets/products/site/t/758.webp",
+     "covers": [
+      "bar"
+     ],
+     "photo": "good"
+    },
+    {
+     "id": "site-1797",
+     "name": "שולחן בר אביב לבן",
+     "thumb": "assets/products/site/t/1797.webp",
+     "covers": [
+      "bartable-aviv-white"
+     ],
+     "photo": "good"
+    },
+    {
+     "id": "site-1657",
+     "name": "שולחן חרוט בר טופ אלון",
+     "thumb": "assets/products/site/t/1657.webp",
+     "covers": [
+      "bartable-cone-oak"
+     ],
+     "photo": "good"
+    },
+    {
+     "id": "site-811",
+     "name": "שולחן לואי עגול לבן (גובה בית קפה או בר) רגל עץ מפוסלת",
+     "thumb": "assets/products/site/t/811.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-8236",
+     "name": "שולחן מילאנו בר אלון כהה",
+     "thumb": "assets/products/site/t/8236.webp",
+     "covers": [
+      "bartable-milano"
+     ],
+     "photo": "good"
+    },
+    {
+     "id": "site-341",
+     "name": "כיסא איקס (קרוס) בר וואש עץ טבעי",
+     "thumb": "assets/products/site/t/341.webp",
+     "covers": [
+      "barstool-cross"
+     ],
+     "photo": "good"
+    }
+   ],
+   "buffet": [
+    {
+     "id": "site-1565",
+     "name": "מזנון וואש לבן",
+     "thumb": "assets/products/site/t/1565.webp",
+     "covers": [
+      "buffet-wash-white"
+     ],
+     "photo": "good"
+    },
+    {
+     "id": "site-290",
+     "name": "מזנון לבן ים תיכוני",
+     "thumb": "assets/products/site/t/290.webp",
+     "covers": [
+      "buffet-greek"
+     ],
+     "photo": "good"
+    },
+    {
+     "id": "site-283",
+     "name": "מזנון עץ טבעי צבעוני",
+     "thumb": "assets/products/site/t/283.webp",
+     "covers": [
+      "buffet-colorful-wood"
+     ],
+     "photo": "good"
+    },
+    {
+     "id": "site-531",
+     "name": "מזנון קלאסי לבן",
+     "thumb": "assets/products/site/t/531.webp",
+     "covers": [
+      "buffet-classic-white"
+     ],
+     "photo": "good"
+    },
+    {
+     "id": "site-431",
+     "name": "מזנון שוק כפרי עם גגון",
+     "thumb": "assets/products/site/t/431.webp",
+     "covers": [
+      "buffet-rustic-market-canopy"
+     ],
+     "photo": "good"
+    },
+    {
+     "id": "site-1144",
+     "name": "מזנון בריקים",
+     "thumb": "assets/products/site/t/1144.webp",
+     "covers": [
+      "buffet-brick"
+     ],
+     "photo": "good"
+    }
+   ],
+   "comfort": [
+    {
+     "id": "site-3504",
+     "name": "שמשיית שלכת עץ טבעי",
+     "thumb": "assets/products/site/t/3504.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-2921",
+     "name": "שמשיה בצבע טורקיז קוטר 3 מטר",
+     "thumb": "assets/products/site/t/2921.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-2943",
+     "name": "שמשיה אינדונזית",
+     "thumb": "assets/products/site/t/2943.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-2944",
+     "name": "שמשיה דקורטיבית",
+     "thumb": "assets/products/site/t/2944.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-8336",
+     "name": "שמשיה לבנה – שוליים פרנזים לבנים",
+     "thumb": "assets/products/site/t/8336.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-8415",
+     "name": "שמשיה ריביירה שמנת – שוליים אדומים",
+     "thumb": "assets/products/site/t/8415.webp",
+     "covers": [],
+     "photo": "good"
+    }
+   ],
+   "decor": [
+    {
+     "id": "site-3371",
+     "name": "מגש מתכת טורקיז/כד חלב טורקיז עם ידיות",
+     "thumb": "assets/products/site/t/3371.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-3213",
+     "name": "סט כדי חלב מפח",
+     "thumb": "assets/products/site/t/3213.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-3060",
+     "name": "עששית עץ וברזל",
+     "thumb": "assets/products/site/t/3060.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-3399",
+     "name": "פמוט לבן בגדלים שונים",
+     "thumb": "assets/products/site/t/3399.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-3398",
+     "name": "פמוט עץ גדול/ביינוני/קטן",
+     "thumb": "assets/products/site/t/3398.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-3196",
+     "name": "ואזה אובלית משובצת לבן",
+     "thumb": "assets/products/site/t/3196.webp",
+     "covers": [],
+     "photo": "good"
+    }
+   ],
+   "textile": [
+    {
+     "id": "site-3030",
+     "name": "מפה, מפות ומפיות פשתן",
+     "thumb": "assets/products/site/t/3030.webp",
+     "covers": [
+      "tablecloth-linen"
+     ],
+     "photo": "good"
+    },
+    {
+     "id": "site-3029",
+     "name": "מפות ומפיות כותנה",
+     "thumb": "assets/products/site/t/3029.webp",
+     "covers": [
+      "tablecloth",
+      "napkin"
+     ],
+     "photo": "good"
+    },
+    {
+     "id": "site-3025",
+     "name": "שטיח מרוקאי או בדואי",
+     "thumb": "assets/products/site/t/3025.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-3904",
+     "name": "שטיח קש עגול/אובלי/מלבני",
+     "thumb": "assets/products/site/t/3904.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-2983",
+     "name": "שטיחון בדואי או מרוקאי",
+     "thumb": "assets/products/site/t/2983.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-715",
+     "name": "כריות",
+     "thumb": "assets/products/site/t/715.webp",
+     "covers": [],
+     "photo": "good"
+    }
+   ],
+   "tableware": [
+    {
+     "id": "site-2842",
+     "name": "סט צלחות דגם ARCILLA צבע לבן",
+     "thumb": "assets/products/site/t/2842.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-2759",
+     "name": "צלחת מלאמין לבנה",
+     "thumb": "assets/products/site/t/2759.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-2750",
+     "name": "צלחת מרק מיורקה",
+     "thumb": "assets/products/site/t/2750.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-2793",
+     "name": "כוס יין ורודה ווינטאג'",
+     "thumb": "assets/products/site/t/2793.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-2583",
+     "name": "סט כוסות קינוח",
+     "thumb": "assets/products/site/t/2583.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-6542",
+     "name": "כף הגשה",
+     "thumb": "assets/products/site/t/6542.webp",
+     "covers": [],
+     "photo": "good"
+    }
+   ],
+   "service": [
+    {
+     "id": "site-3031",
+     "name": "דוכן נואמים לבן",
+     "thumb": "assets/products/site/t/3031.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-2937",
+     "name": "כוורת עמדת הטענה לניידים",
+     "thumb": "assets/products/site/t/2937.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-1773",
+     "name": "קרון התארגנות",
+     "thumb": "assets/products/site/t/1773.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-3243",
+     "name": "קרון שירותים VIP",
+     "thumb": "assets/products/site/t/3243.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-2975",
+     "name": "מעמד לדגלים",
+     "thumb": "assets/products/site/t/2975.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-2974",
+     "name": "מעמד למעילים",
+     "thumb": "assets/products/site/t/2974.webp",
+     "covers": [],
+     "photo": "good"
+    }
+   ],
+   "kitchen": [
+    {
+     "id": "site-2645",
+     "name": "טאבון גז",
+     "thumb": "assets/products/site/t/2645.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-2536",
+     "name": "סירת עץ לבקבוקי שתיה/בירה",
+     "thumb": "assets/products/site/t/2536.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-2345",
+     "name": "שפינג מלבני לבן",
+     "thumb": "assets/products/site/t/2345.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-2346",
+     "name": "שפינג עגול לבן",
+     "thumb": "assets/products/site/t/2346.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-2576",
+     "name": "תנור מטבח מקצועי – 4 תאים",
+     "thumb": "assets/products/site/t/2576.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-2577",
+     "name": "תנור מקצועי 8 תאים",
+     "thumb": "assets/products/site/t/2577.webp",
+     "covers": [],
+     "photo": "good"
+    }
+   ]
+  },
+  "other": {
+   "lounge": [
+    {
+     "id": "site-1145",
+     "name": "סט ספות אולד פאשן (ריפוד פשתן בהיר)",
+     "thumb": "assets/products/site/t/1145.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-8575",
+     "name": "מערכת ישיבה מודולארית באסטר – בז",
+     "thumb": "assets/products/site/t/8575.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-1250",
+     "name": "ספה זוגית קמפן",
+     "thumb": "assets/products/site/t/1250.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-9589",
+     "name": "ספה מודולרית מייזי – ירוק",
+     "thumb": "assets/products/site/t/9589.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-8282",
+     "name": "ספה מלודי פשתן מוקה",
+     "thumb": "assets/products/site/t/8282.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-4317",
+     "name": "ספה עגולה מפוארת פישתן",
+     "thumb": "assets/products/site/t/4317.webp",
+     "covers": [],
+     "photo": "good"
+    }
+   ],
+   "bar": [
+    {
+     "id": "site-758",
+     "name": "בר משקאות כפרי",
+     "thumb": "assets/products/site/t/758.webp",
+     "covers": [
+      "bar"
+     ],
+     "photo": "good"
+    },
+    {
+     "id": "site-1797",
+     "name": "שולחן בר אביב לבן",
+     "thumb": "assets/products/site/t/1797.webp",
+     "covers": [
+      "bartable-aviv-white"
+     ],
+     "photo": "good"
+    },
+    {
+     "id": "site-1657",
+     "name": "שולחן חרוט בר טופ אלון",
+     "thumb": "assets/products/site/t/1657.webp",
+     "covers": [
+      "bartable-cone-oak"
+     ],
+     "photo": "good"
+    },
+    {
+     "id": "site-811",
+     "name": "שולחן לואי עגול לבן (גובה בית קפה או בר) רגל עץ מפוסלת",
+     "thumb": "assets/products/site/t/811.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-8236",
+     "name": "שולחן מילאנו בר אלון כהה",
+     "thumb": "assets/products/site/t/8236.webp",
+     "covers": [
+      "bartable-milano"
+     ],
+     "photo": "good"
+    },
+    {
+     "id": "site-341",
+     "name": "כיסא איקס (קרוס) בר וואש עץ טבעי",
+     "thumb": "assets/products/site/t/341.webp",
+     "covers": [
+      "barstool-cross"
+     ],
+     "photo": "good"
+    }
+   ],
+   "buffet": [
+    {
+     "id": "site-1144",
+     "name": "מזנון בריקים",
+     "thumb": "assets/products/site/t/1144.webp",
+     "covers": [
+      "buffet-brick"
+     ],
+     "photo": "good"
+    },
+    {
+     "id": "site-1565",
+     "name": "מזנון וואש לבן",
+     "thumb": "assets/products/site/t/1565.webp",
+     "covers": [
+      "buffet-wash-white"
+     ],
+     "photo": "good"
+    },
+    {
+     "id": "site-290",
+     "name": "מזנון לבן ים תיכוני",
+     "thumb": "assets/products/site/t/290.webp",
+     "covers": [
+      "buffet-greek"
+     ],
+     "photo": "good"
+    },
+    {
+     "id": "site-283",
+     "name": "מזנון עץ טבעי צבעוני",
+     "thumb": "assets/products/site/t/283.webp",
+     "covers": [
+      "buffet-colorful-wood"
+     ],
+     "photo": "good"
+    },
+    {
+     "id": "site-271",
+     "name": "מזנון פח גלי אורבני חלוד",
+     "thumb": "assets/products/site/t/271.webp",
+     "covers": [
+      "buffet-tin-rusty"
+     ],
+     "photo": "good"
+    },
+    {
+     "id": "site-531",
+     "name": "מזנון קלאסי לבן",
+     "thumb": "assets/products/site/t/531.webp",
+     "covers": [
+      "buffet-classic-white"
+     ],
+     "photo": "good"
+    }
+   ],
+   "comfort": [
+    {
+     "id": "site-2921",
+     "name": "שמשיה בצבע טורקיז קוטר 3 מטר",
+     "thumb": "assets/products/site/t/2921.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-2943",
+     "name": "שמשיה אינדונזית",
+     "thumb": "assets/products/site/t/2943.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-2944",
+     "name": "שמשיה דקורטיבית",
+     "thumb": "assets/products/site/t/2944.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-8336",
+     "name": "שמשיה לבנה – שוליים פרנזים לבנים",
+     "thumb": "assets/products/site/t/8336.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-8415",
+     "name": "שמשיה ריביירה שמנת – שוליים אדומים",
+     "thumb": "assets/products/site/t/8415.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-3504",
+     "name": "שמשיית שלכת עץ טבעי",
+     "thumb": "assets/products/site/t/3504.webp",
+     "covers": [],
+     "photo": "good"
+    }
+   ],
+   "decor": [
+    {
+     "id": "site-3371",
+     "name": "מגש מתכת טורקיז/כד חלב טורקיז עם ידיות",
+     "thumb": "assets/products/site/t/3371.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-3213",
+     "name": "סט כדי חלב מפח",
+     "thumb": "assets/products/site/t/3213.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-3446",
+     "name": "זוג פמוטי זהב רחבים",
+     "thumb": "assets/products/site/t/3446.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-3086",
+     "name": "עששית אנגלית",
+     "thumb": "assets/products/site/t/3086.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-3089",
+     "name": "עששית בינונית",
+     "thumb": "assets/products/site/t/3089.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-3241",
+     "name": "עששית במבוק אפור וואש",
+     "thumb": "assets/products/site/t/3241.webp",
+     "covers": [],
+     "photo": "good"
+    }
+   ],
+   "textile": [
+    {
+     "id": "site-3030",
+     "name": "מפה, מפות ומפיות פשתן",
+     "thumb": "assets/products/site/t/3030.webp",
+     "covers": [
+      "tablecloth-linen"
+     ],
+     "photo": "good"
+    },
+    {
+     "id": "site-3029",
+     "name": "מפות ומפיות כותנה",
+     "thumb": "assets/products/site/t/3029.webp",
+     "covers": [
+      "tablecloth",
+      "napkin"
+     ],
+     "photo": "good"
+    },
+    {
+     "id": "site-3025",
+     "name": "שטיח מרוקאי או בדואי",
+     "thumb": "assets/products/site/t/3025.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-3904",
+     "name": "שטיח קש עגול/אובלי/מלבני",
+     "thumb": "assets/products/site/t/3904.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-2983",
+     "name": "שטיחון בדואי או מרוקאי",
+     "thumb": "assets/products/site/t/2983.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-715",
+     "name": "כריות",
+     "thumb": "assets/products/site/t/715.webp",
+     "covers": [],
+     "photo": "good"
+    }
+   ],
+   "tableware": [
+    {
+     "id": "site-2328",
+     "name": "סט צלחות אפריקאי",
+     "thumb": "assets/products/site/t/2328.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-2759",
+     "name": "צלחת מלאמין לבנה",
+     "thumb": "assets/products/site/t/2759.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-2750",
+     "name": "צלחת מרק מיורקה",
+     "thumb": "assets/products/site/t/2750.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-2793",
+     "name": "כוס יין ורודה ווינטאג'",
+     "thumb": "assets/products/site/t/2793.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-2583",
+     "name": "סט כוסות קינוח",
+     "thumb": "assets/products/site/t/2583.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-6542",
+     "name": "כף הגשה",
+     "thumb": "assets/products/site/t/6542.webp",
+     "covers": [],
+     "photo": "good"
+    }
+   ],
+   "service": [
+    {
+     "id": "site-3031",
+     "name": "דוכן נואמים לבן",
+     "thumb": "assets/products/site/t/3031.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-2937",
+     "name": "כוורת עמדת הטענה לניידים",
+     "thumb": "assets/products/site/t/2937.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-1773",
+     "name": "קרון התארגנות",
+     "thumb": "assets/products/site/t/1773.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-3243",
+     "name": "קרון שירותים VIP",
+     "thumb": "assets/products/site/t/3243.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-2975",
+     "name": "מעמד לדגלים",
+     "thumb": "assets/products/site/t/2975.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-2974",
+     "name": "מעמד למעילים",
+     "thumb": "assets/products/site/t/2974.webp",
+     "covers": [],
+     "photo": "good"
+    }
+   ],
+   "kitchen": [
+    {
+     "id": "site-2645",
+     "name": "טאבון גז",
+     "thumb": "assets/products/site/t/2645.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-2576",
+     "name": "תנור מטבח מקצועי – 4 תאים",
+     "thumb": "assets/products/site/t/2576.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-2577",
+     "name": "תנור מקצועי 8 תאים",
+     "thumb": "assets/products/site/t/2577.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-2578",
+     "name": "תנור פיצה",
+     "thumb": "assets/products/site/t/2578.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-2610",
+     "name": "גסטרונום מלבני",
+     "thumb": "assets/products/site/t/2610.webp",
+     "covers": [],
+     "photo": "good"
+    },
+    {
+     "id": "site-2611",
+     "name": "מקרר עומד",
+     "thumb": "assets/products/site/t/2611.webp",
+     "covers": [],
+     "photo": "good"
+    }
+   ]
+  }
+ },
+ "photo_check": [
+  {
+   "id": "site-2192",
+   "name": "כיסא זהב דוכס קטיפה אדום",
+   "row": null,
+   "photo": "none"
+  },
+  {
+   "id": "site-2194",
+   "name": "כיסא זהב דוכס קטיפה כחול",
+   "row": null,
+   "photo": "none"
+  },
+  {
+   "id": "site-1859",
+   "name": "כיסא זהב דוכס קטיפה שמנת",
+   "row": null,
+   "photo": "none"
+  },
+  {
+   "id": "site-1556",
+   "name": "כורסת (כיסא) פאנל פשתן אפור כהה",
+   "row": null,
+   "photo": "good",
+   "size": "480x480",
+   "same_photo_as": [
+    "site-1557"
+   ]
+  },
+  {
+   "id": "site-1519",
+   "name": "כורסת (כיסא) פאנל פשתן בהיר",
+   "row": null,
+   "photo": "good",
+   "size": "480x480",
+   "same_photo_as": [
+    "site-1558"
+   ]
+  },
+  {
+   "id": "site-1518",
+   "name": "כורסת (כיסא) פאנל חום",
+   "row": null,
+   "photo": "good",
+   "size": "480x480",
+   "same_photo_as": [
+    "site-1559"
+   ]
+  },
+  {
+   "id": "site-389",
+   "name": "כיסא עץ צ'יברי לבן",
+   "row": null,
+   "photo": "faint",
+   "size": "480x320"
+  },
+  {
+   "id": "site-346",
+   "name": "כיסא בר קלאסי לבן",
+   "row": "bar",
+   "photo": "faint",
+   "size": "480x307"
+  },
+  {
+   "id": "site-1749",
+   "name": "שולחן/מקטע מעוגלים – קוטר 4מ'",
+   "row": null,
+   "photo": "small",
+   "size": "480x272"
+  },
+  {
+   "id": "site-1748",
+   "name": "שולחן/מקטע מעוגלים – קוטר 6מ'",
+   "row": null,
+   "photo": "small",
+   "size": "480x272"
+  },
+  {
+   "id": "site-1747",
+   "name": "שולחן/מקטע מעוגלים – קוטר 5מ'",
+   "row": null,
+   "photo": "small",
+   "size": "480x272"
+  },
+  {
+   "id": "site-1477",
+   "name": "שולחן עץ לבן מלבני (120/60) לפינת פוטון/סלון",
+   "row": "lounge",
+   "photo": "good",
+   "size": "480x319",
+   "same_photo_as": [
+    "site-1288"
+   ]
+  },
+  {
+   "id": "site-1288",
+   "name": "שולחן עץ לבן מלבני (120/60)",
+   "row": null,
+   "photo": "good",
+   "size": "480x319",
+   "same_photo_as": [
+    "site-1477"
+   ]
+  },
+  {
+   "id": "site-1142",
+   "name": "שולחן פלטת עץ 120/120 מדוגם",
+   "row": null,
+   "photo": "small",
+   "size": "480x272"
+  },
+  {
+   "id": "site-1111",
+   "name": "שולחן עבודה/שטח לקייטרינג",
+   "row": null,
+   "photo": "small",
+   "size": "480x264"
+  },
+  {
+   "id": "site-1110",
+   "name": "שולחן פלטת עץ עגולה 180ס״מ 11-12 מבוגרים",
+   "row": null,
+   "photo": "small",
+   "size": "480x272"
+  },
+  {
+   "id": "site-933",
+   "name": "שולחן עץ אלון פראי מבוקע עם רגל עץ מפוסלת (2.2/1.0מ)",
+   "row": null,
+   "photo": "small",
+   "size": "480x297"
+  },
+  {
+   "id": "site-850",
+   "name": "שולחן פלטת עץ מרובע 160/160ס״מ",
+   "row": null,
+   "photo": "small",
+   "size": "480x272"
+  },
+  {
+   "id": "site-849",
+   "name": "שולחן פלטת עץ עגולה 120 ס״מ 6-7 מבוגרים",
+   "row": null,
+   "photo": "small",
+   "size": "480x272"
+  },
+  {
+   "id": "site-847",
+   "name": "שולחן פלטת עץ מלבנית 240/100 ס״מ",
+   "row": null,
+   "photo": "small",
+   "size": "480x272"
+  },
+  {
+   "id": "site-846",
+   "name": "שולחן פלטת עץ מלבנית 240/120 ס״מ",
+   "row": null,
+   "photo": "small",
+   "size": "480x272"
+  },
+  {
+   "id": "site-286",
+   "name": "שולחן פלטת עץ מלבנית 200/80 ס״מ",
+   "row": null,
+   "photo": "small",
+   "size": "480x272"
+  },
+  {
+   "id": "site-1800",
+   "name": "שולחן צד שקוף צר",
+   "row": "lounge",
+   "photo": "faint",
+   "size": "480x480"
+  },
+  {
+   "id": "site-1799",
+   "name": "שולחן צד שקוף רחב",
+   "row": "lounge",
+   "photo": "faint",
+   "size": "480x480"
+  },
+  {
+   "id": "site-1795",
+   "name": "שולחן בית קפה אביב לבן",
+   "row": null,
+   "photo": "faint",
+   "size": "480x480"
+  },
+  {
+   "id": "site-1771",
+   "name": "שולחן סלון אביב לבן",
+   "row": "lounge",
+   "photo": "faint",
+   "size": "480x480"
+  },
+  {
+   "id": "site-1510",
+   "name": "שולחן סלון אדריאן מלבני",
+   "row": "lounge",
+   "photo": "small",
+   "size": "480x239"
+  },
+  {
+   "id": "site-1030",
+   "name": "שולחן סלון מלבני עץ אלון (160/60)",
+   "row": "lounge",
+   "photo": "small",
+   "size": "480x254"
+  },
+  {
+   "id": "site-3448",
+   "name": "מחצלת טבעית",
+   "row": "textile",
+   "photo": "none"
+  },
+  {
+   "id": "site-3447",
+   "name": "חבית יין מעץ",
+   "row": "decor",
+   "photo": "small",
+   "size": "299x371"
+  },
+  {
+   "id": "site-3037",
+   "name": "קוביות ומעמדים",
+   "row": "service",
+   "photo": "small",
+   "size": "480x270"
+  },
+  {
+   "id": "site-3036",
+   "name": "פוף",
+   "row": "lounge",
+   "photo": "small",
+   "size": "480x299"
+  },
+  {
+   "id": "site-2976",
+   "name": "דוכן נואמים שקוף",
+   "row": "service",
+   "photo": "faint",
+   "size": "480x480"
+  },
+  {
+   "id": "site-4735",
+   "name": "הדום ביצה בריכה לבן לונה",
+   "row": "lounge",
+   "photo": "faint",
+   "size": "480x480"
+  },
+  {
+   "id": "site-2757",
+   "name": "צלחת מלאמין מוזייקה",
+   "row": "tableware",
+   "photo": "small",
+   "size": "480x299"
+  },
+  {
+   "id": "site-2755",
+   "name": "כוס וויסקי מהודרת סדרת Diony",
+   "row": "tableware",
+   "photo": "faint",
+   "size": "480x480"
+  },
+  {
+   "id": "site-2721",
+   "name": "כוס שתייה קלה מהודרת סדרת Diony",
+   "row": "tableware",
+   "photo": "faint",
+   "size": "480x480"
+  },
+  {
+   "id": "site-2720",
+   "name": "גביע שמפנייה מהודר סדרת Diony",
+   "row": "tableware",
+   "photo": "faint",
+   "size": "480x480"
+  },
+  {
+   "id": "site-2719",
+   "name": "כוס יין קטנה מהודרת סדרת Diony",
+   "row": "tableware",
+   "photo": "faint",
+   "size": "480x480"
+  },
+  {
+   "id": "site-2718",
+   "name": "כוס יין מהודרת סדרת Diony",
+   "row": "tableware",
+   "photo": "faint",
+   "size": "480x320"
+  },
+  {
+   "id": "site-2647",
+   "name": "כוס תה",
+   "row": "tableware",
+   "photo": "faint",
+   "size": "480x320"
+  },
+  {
+   "id": "site-2606",
+   "name": "ספל אספרסו זכוכית עם ידית",
+   "row": "tableware",
+   "photo": "faint",
+   "size": "480x480"
+  },
+  {
+   "id": "site-2581",
+   "name": "כוס טקילה",
+   "row": "tableware",
+   "photo": "faint",
+   "size": "480x320"
+  },
+  {
+   "id": "site-2451",
+   "name": "מילחיות ופילפליות פורצלן",
+   "row": "tableware",
+   "photo": "faint",
+   "size": "480x320"
+  },
+  {
+   "id": "site-2450",
+   "name": "כף סינית פורצלן",
+   "row": "tableware",
+   "photo": "faint",
+   "size": "480x320"
+  },
+  {
+   "id": "site-2449",
+   "name": "צלוחית עלה",
+   "row": "tableware",
+   "photo": "faint",
+   "size": "480x320"
+  },
+  {
+   "id": "site-2444",
+   "name": "קערית פורצלן 4 פינות",
+   "row": "tableware",
+   "photo": "faint",
+   "size": "480x320"
+  },
+  {
+   "id": "site-2443",
+   "name": "צלוחית אובלית קטנטנה",
+   "row": "tableware",
+   "photo": "faint",
+   "size": "480x320"
+  },
+  {
+   "id": "site-2442",
+   "name": "צלוחית פורצלן מלבנית",
+   "row": "tableware",
+   "photo": "faint",
+   "size": "480x320"
+  },
+  {
+   "id": "site-2441",
+   "name": "צלוחית/קערית ביצה",
+   "row": "tableware",
+   "photo": "faint",
+   "size": "480x320"
+  },
+  {
+   "id": "site-2440",
+   "name": "צלוחית זכוכית 4 פינות קטנה",
+   "row": "tableware",
+   "photo": "faint",
+   "size": "480x320"
+  },
+  {
+   "id": "site-2399",
+   "name": "כוס צ'ייסר",
+   "row": "tableware",
+   "photo": "faint",
+   "size": "480x320"
+  },
+  {
+   "id": "site-2397",
+   "name": "כוס שתייה קלה מהודרת",
+   "row": "tableware",
+   "photo": "faint",
+   "size": "480x480"
+  },
+  {
+   "id": "site-2395",
+   "name": "כוס לונג דרינק",
+   "row": "tableware",
+   "photo": "faint",
+   "size": "480x480"
+  },
+  {
+   "id": "site-2681",
+   "name": "פיילה עמוקה מאמייל (ללא ידיות)",
+   "row": "tableware",
+   "photo": "small",
+   "size": "480x208"
+  },
+  {
+   "id": "site-2579",
+   "name": "מרית",
+   "row": "tableware",
+   "photo": "faint",
+   "size": "480x480"
+  },
+  {
+   "id": "site-1559",
+   "name": "כורסת (כיסא) פאנל חום",
+   "row": "lounge",
+   "photo": "good",
+   "size": "480x480",
+   "same_photo_as": [
+    "site-1518"
+   ]
+  },
+  {
+   "id": "site-1558",
+   "name": "כורסת (כיסא) פאנל פשתן בהיר",
+   "row": "lounge",
+   "photo": "good",
+   "size": "480x480",
+   "same_photo_as": [
+    "site-1519"
+   ]
+  },
+  {
+   "id": "site-1557",
+   "name": "כורסת (כיסא) פאנל פשתן אפור כהה",
+   "row": "lounge",
+   "photo": "good",
+   "size": "480x480",
+   "same_photo_as": [
+    "site-1556"
+   ]
+  },
+  {
+   "id": "site-1376",
+   "name": "ספת באלי",
+   "row": "lounge",
+   "photo": "small",
+   "size": "480x270"
+  },
+  {
+   "id": "site-1179",
+   "name": "ספת שרלוט",
+   "row": "lounge",
+   "photo": "small",
+   "size": "480x297"
+  },
+  {
+   "id": "site-680",
+   "name": "ספת מונקו",
+   "row": "lounge",
+   "photo": "small",
+   "size": "480x285"
+  },
+  {
+   "id": "site-4318",
+   "name": "סט ספות מודולאריות ויקטוריה",
+   "row": "lounge",
+   "photo": "none"
+  },
+  {
+   "id": "site-1377",
+   "name": "הדום אתני קטיפה כחול",
+   "row": "lounge",
+   "photo": "small",
+   "size": "480x258"
+  },
+  {
+   "id": "site-474",
+   "name": "פוטון יחיד צבע לבן",
+   "row": "lounge",
+   "photo": "faint",
+   "size": "480x320"
+  },
+  {
+   "id": "site-1116",
+   "name": "שרפרף אינדונזי Niko",
+   "row": "lounge",
+   "photo": "small",
+   "size": "480x277"
+  },
+  {
+   "id": "site-1742",
+   "name": "The Lounge",
+   "row": "decor",
+   "photo": "small",
+   "size": "480x222"
+  },
+  {
+   "id": "site-1705",
+   "name": "אירוח ביתי משודרג",
+   "row": "decor",
+   "photo": "small",
+   "size": "480x233"
+  },
+  {
+   "id": "site-1079",
+   "name": "שולחן עץ שלבים גובה בר עם כיסאות קרוס בר (איקס) טבעי",
+   "row": null,
+   "photo": "small",
+   "size": "480x294"
+  },
+  {
+   "id": "site-1029",
+   "name": "כיסא במבוק אינדונזי עם שולחנות קש",
+   "row": "lounge",
+   "photo": "small",
+   "size": "480x266"
+  },
+  {
+   "id": "site-3219",
+   "name": "צנצנות לעוגיות",
+   "row": "decor",
+   "photo": "small",
+   "size": "213x213"
+  },
+  {
+   "id": "site-5501",
+   "name": "קוליסות ושילוטים",
+   "row": null,
+   "photo": "small",
+   "size": "480x222"
+  },
+  {
+   "id": "site-3450",
+   "name": "ריג לבמות הופעות",
+   "row": null,
+   "photo": "small",
+   "size": "480x270"
+  },
+  {
+   "id": "site-3246",
+   "name": "במות לייר להופעות",
+   "row": null,
+   "photo": "small",
+   "size": "480x285"
+  },
+  {
+   "id": "site-5767",
+   "name": "קרון התארגנות VIP",
+   "row": "service",
+   "photo": "small",
+   "size": "480x268"
+  },
+  {
+   "id": "site-3244",
+   "name": "קרון שירותים 3 תאים",
+   "row": "service",
+   "photo": "small",
+   "size": "480x270"
+  }
+ ]
+}
