@@ -8,7 +8,7 @@ const walk=async(first,q,lang)=>{const c=await start(q);if(lang)c.ctx.S.lang=lan
 (async()=>{
  // 1. every kind: six bubbles, one question in each, no bubble that asks nothing
  for(const k of ['חתונה','בר / בת מצווה','יום הולדת','אירוע חברה','ברית / בריתה','אירוח משפחתי']){const {b}=await walk(k);
-  assert.equal(b.length,6,k+': '+b.join(' | '));assert.ok(b.slice(1).every(x=>/\?$/.test(x)),k+': every bubble asks: '+b.join(' | '));assert.ok(b[0].startsWith('היי! ')&&!b.some(x=>/רשמתי/.test(x)),k)}ok();
+  assert.equal(b.length,6,k+': '+b.join(' | '));assert.ok(b.slice(1).every(x=>/\?$/.test(x)),k+': every bubble asks: '+b.join(' | '));assert.ok(b[0]==='ספרו לי על האירוע שלכם מה חוגגים, כמה אורחים ומתי בערך.'&&!b.some(x=>/רשמתי/.test(x)),k+': '+b[0])}ok();
  // 2. the old separate lines are still there behind ?chat=lines
  {const {b}=await walk('חתונה','?live=1&chat=script&chat=lines');assert.ok(b.length>6&&b.includes('מזל טוב!')&&b.includes('15 באוגוסט, רשמתי.'),b.join(' | '))}ok();
  // 3. while the studio types, the reply waits for its question: a bubble never grows on screen
@@ -33,12 +33,10 @@ const walk=async(first,q,lang)=>{const c=await start(q);if(lang)c.ctx.S.lang=lan
   const c=await start('?live=1&chat=script',{window:{webkitSpeechRecognition:SR}});await c.ctx.answer('יום הולדת');await idle(c);vm.runInContext('drawChat()',c.ctx);assert.ok(c.els.chctl.innerHTML.includes('id="cmic" class="mic" aria-pressed="false" aria-label="לדבר במקום להקליד"'),'the button shows, as design drew it');
   vm.runInContext('chatMic()',c.ctx);assert.equal(inst.lang,'he-IL');inst.onresult({results:[[{transcript:'בערך חמישים'}]]});assert.equal(c.els.cti.value,'בערך חמישים','the words go into the field');assert.equal(c.ctx.CH.a.length,1,'nothing is sent by itself');
   await c.ctx.answer(c.els.cti.value);assert.equal(inst.ab,1,'sending stops the dictation');assert.equal(c.ctx.CH.mic,null)}ok();
- // 10. what the chat chose by itself is marked (spec #1052), and a guessed outdoors adds no heaters or umbrellas (coordinator 28.12)
+ // 10. what the chat chose by itself is marked (spec #1052); engine's own PR leaves heaters and umbrellas off for a guessed outdoors
  {const g=async(t,pl)=>{const c=await start();Object.assign(c.ctx.S,pl);c.ctx.openChat();await idle(c);await c.ctx.answer(t);await idle(c);for(let i=0;i<8;i++){const x=c.ctx.CH.qs[c.ctx.CH.a.length];if(!x||x[2]==='wish')break;await c.ctx.answer((x[1]||[])[0]||'לא יודע');await idle(c)}return vm.runInContext('eventProfile()',c.ctx)};
   assert.deepEqual([...(await g('יום הולדת',{photo:'x.jpg',sample:false})).guessed],['setting','seating'],'no words, a photo that said nothing');
   assert.deepEqual([...(await g('יום הולדת',{sample:true})).guessed],['seating'],'the sample place is known');
   assert.equal((await g('יום הולדת בחצר, כולם יושבים',{photo:'x.jpg',sample:false})).guessed,undefined,'both said');
-  const E=require('../engine/engine.js'),ev={kind:'birthday',season:'winter',time:'day',setting:'outdoor',food:'buffet',seating:'full'},ids=o=>o.lines.filter(l=>l.qty>0).map(l=>l.id.split('-')[0]);
-  assert.ok(ids(E.compute({guests:40,event:ev})).includes('heater'),'said outdoors in winter: heaters');
-  const o=E.compute({guests:40,event:{...ev,guessed:['setting']}});assert.ok(!ids(o).some(x=>x==='heater'||x==='umb'),'guessed outdoors: none');assert.ok(o.assumptions.some(a=>/לא נשאל אם האירוע בפנים או בחוץ/.test(a)),'and the rep is told why')}ok();
+}ok();
  console.log(`chat one turn: ${n} checks passed`)})().catch(e=>{console.error(e);process.exit(1)});
