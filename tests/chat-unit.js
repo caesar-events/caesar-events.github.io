@@ -1331,7 +1331,14 @@ for(const [t,w] of [['מסיבת רווקה לאחותי','bachelorette'],['מס
    for(const [f,v,t] of [['kind','family','אה כן אז זה יהיה ככה בגינה אולי שבעים איש נגיד אוכל שכל אחד לוקח'],['time','evening','אירוע חברה על הדשא באביב, בערך 120 עובדים'],['seating','full',"We're doing a bat mitzvah in a hall, with a served dinner"],['time','day','יומולדת 40 לאישתי'],['season','summer','מסיבת רווקות לחברה שלי']])
     assert.ok(!shown(f,v,t),`a guess kept: ${f}=${v} in "${t}"`);
    h=await go(P({kind:'family',food:'buffet',setting:'outdoor'},70),['אה כן אז זה יהיה ככה בגינה אולי שבעים איש נגיד אוכל שכל אחד לוקח']);
-   assert.notEqual(vm.runInContext('eventProfile().kind',h.ctx),'family','the guessed kind is not taken');}
+   assert.notEqual(vm.runInContext('eventProfile().kind',h.ctx),'family','the guessed kind is not taken');
+   // what was dropped is asked instead: "a company event on the lawn" read with a made-up evening still asks "ביום או בערב?"
+   h=await go(P({kind:'company',time:'evening',season:'mid',setting:'outdoor'},120),['אירוע חברה על הדשא באביב, בערך 120 עובדים']);
+   const at=h.ctx.CH.qs.findIndex((q,j)=>q[2]==='when'&&!h.ctx.CH.auto[j]);assert.ok(at>=0,'the when question is asked');assert.equal(h.ctx.CH.qs[at][0],'ביום או בערב?','only the time, which the words did not give');
+   assert.notEqual(vm.runInContext('eventProfile().time',h.ctx),'evening','the made-up evening is not taken');
+   // a served dinner says nothing about seating: no seating comes from the model
+   h=await go(P({kind:'mitzvah',setting:'indoor',food:'served',seating:'full'}),["We're doing a bat mitzvah in a hall, with a served dinner"]);
+   assert.ok(!/כולם יושבים/.test(String(h.ctx.CH.a[0])),'the gloss has no seating: '+h.ctx.CH.a[0]);}
   ok('the model reads typed words before sign-up: it fills only what the rules could not read, nothing invented, and the rules go on without it');}
  // UX's walk, 27.12 night: a tapped 100 shows 100 when the count comes back; a quiet general-list link under the first question only;
  // no "מכין לכם את המפרט…" while sign-up is still ahead
