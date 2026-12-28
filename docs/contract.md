@@ -290,7 +290,7 @@ Which set, when the customer named no style:
 - The count stays the customer's when the guest number changes later: the page keeps sending the same `hand_qty`, and the reason still shows our own count beside theirs, so the rep sees it was set by hand.
 - Ids, kinds, holidays and styles are read as the catalog's and the rules' own keys only: "constructor", "__proto__" or "toString" from a page pass as nothing.
 - Tables or chairs below what the seated guests need still go through. The rep reads an assumption line ("נבחרו 4 שולחנות, שמושיבים עד 40 מתוך 60 היושבים..."), and the cloths follow the tables the customer set.
-- The dining tables and their chairs keep at least 1 (the same rule as the page's − button): a 0 for them reads as 1, so `tables` and `chairs` are always numbers of at least 1 at a seated event. To have no tables, the customer picks a standing event. Any other piece at 0 is removed.
+- (release 10) A 0 takes the line off, the dining tables and chairs too: `tables` and `chairs` then read 0 (a number, never missing, so the page and the picture order never fall back to a default count), no cloth follows, and the rep reads a line ("בחרתם בלי שולחנות אוכל…" / "בחרתם בלי כיסאות…"). One table or one chair reads in the singular.
 
 ## A drinks bar picked from Caesar's list (bar_pick, 28.12)
 
