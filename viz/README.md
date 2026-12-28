@@ -29,6 +29,7 @@ The customer's venue photo and their equipment list go in. One picture comes out
 | Part | File | What it holds |
 |---|---|---|
 | Request builder | `viz/viz.js` | Which pieces are pictured, from the engine's `pictured` lines. Dining tables with the guests who really sit there, chairs per table. At most 12 product photos, ranked big pieces first, and 690 characters of order text. Pure, no DOM. |
+| Room check | `viz/room.js` | Is the list big for the photographed room? Floor the furniture takes (`engine/floor-sizes.json` plus room to sit and walk) against the photo check's floor; above 0.9 of it the customer reads a quiet line, the rep gets both rough numbers and the request asks for tables and chairs first. Loaded late, only once a floor is measured. Section 10 has ten hard rooms (`tools/viz-hard-rooms.js`). |
 | Seating diagram | `viz/seatplan.js` | SVG sketch of tables, buffets, bars and lounge. No AI, no quota. It also goes to the rep as a PNG. |
 | 3D tables | `viz/model-viewer.min.js`, `viz/models/` (`m-*.glb`, `m-*.usdz`) | Product preview, not part of the picture. Vendored Google model-viewer 4.4.0 (BSD-3), byte for byte the npm package's `dist/model-viewer.min.js` (sha256 `18b2e711…5ed5`, checked by `tests/deps-pinned.test.mjs`); it holds three.js r183 and Lit 3. It loads nothing from outside unless a model uses Draco or KTX2 compression, which none of ours do (the same test checks). |
 | Phone side | `index.html`, the functions below | Everything that talks to the server and shows the result. |
@@ -44,6 +45,7 @@ Phone-side functions in `index.html`, in the order a run uses them:
 - `pullViz(id)` / `recover(id,key,tries)`: fetch a stored picture by its name. Used after a dropped connection, a locked phone or a reload, because the server goes on and stores the picture anyway.
 - `shot('toggle')`: draws the result frame: waiting box, picture, compare with the photo, save or share, another take, 360°, and the notices.
 - `vizFails()`: counts failures in a row that another try could fix. After 2, "continue without a picture" is offered beside "try again".
+- `roomNeed()`: the m² the list takes when it is big for the measured floor, else 0 (loads `viz/room.js`); it drives the line under the picture, the room note on tables and chairs, `app_notes.room` and the request's `full`.
 - `pano()` / `panoOk()`: the 360° view, only for a picture the live server stored.
 
 ## 3. How one picture is made (server)
