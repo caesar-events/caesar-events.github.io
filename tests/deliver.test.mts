@@ -459,7 +459,7 @@ await t('rep day: weekday and days to go, a WhatsApp link, a repeat customer and
   const c=crmPayload(s,now);
   assert.equal(c.event.weekday,"יום ה'"); assert.equal(c.event.days_until,13);
   assert.equal(c.customer.whatsapp,'https://wa.me/972501234567');
-  assert.deepEqual(c.customer.repeat,{previous_specs:2,last_order_no:'K-AAAAAA',last_sent_at:'2026-12-01T08:00:00Z',last_event_date:'2026-12-24',same_event_update:false});
+  assert.deepEqual(c.customer.repeat,{previous_specs:2,last_order_no:'K-AAAAAA',last_sent_at:'2026-12-01T08:00:00Z',last_event_date:'2026-12-24',same_event_update:false,same_event:null});
   assert.deepEqual(c.downloads,{count:1,last_at:'2026-12-10T08:00:00Z'});
   const c0=crmPayload(spec,now); assert.equal(c0.customer.repeat,null); assert.deepEqual(c0.downloads,{count:0,last_at:null});
   // deliver uses the clock it is given for the email and the spec.json

@@ -56,6 +56,8 @@ h2{letter-spacing:-.015em}
   :root .hero.dark.plain .say{grid-row:5;margin:var(--v2-5) 0 0;text-align:start;max-width:38ch;font-size:clamp(17px,.4vw + 15.5px,20px)}
   :root .hero.dark.plain .cta{grid-row:6;width:auto;min-width:280px;justify-self:start;margin:var(--v2-6) 0 var(--v2-3)}
   :root .hero.dark.plain .fine{grid-row:7;justify-content:flex-start;text-align:start}
+  :root .hero.dark.plain .evs{grid-row:8;align-self:start;text-align:start;margin:var(--v2-4) 0 0} /* the saved events sit under the start, not above the headline (UX walk 28.12, 1440) */
+  :root .hero.dark.plain .evs li{justify-content:flex-start}
   :root .hero.dark.plain .v2-scene{grid-column:2;grid-row:2 / 9;align-self:center;height:auto;aspect-ratio:4/5;max-height:min(76vh,700px);margin:0}
   :root .hero.dark.plain .langs{grid-row:9;grid-column:1 / -1;justify-self:center;margin:var(--v2-5) 0 0}
 }

@@ -187,14 +187,26 @@ async function keepName(uid: string, name: string) {
 
 // What the rep should know about the customer's past: specs sent before this one from the same email (one account per
 // email) or the same phone, and how often they downloaded their spec. Test orders don't count on the live site.
-async function historyOf(uid: string, phone: string, before: string, orderId: string): Promise<{ repeat?: Repeat; downloads?: { count: number; at: string } }> {
+// release 10 (spec): the page sends its event's id with each order (ev, a random uuid kept with that event only), and the
+// order event keeps it in props. So a second spec from the same event is an update, one from another event is a new event,
+// and an order with no id (sent before release 10) keeps the date rule.
+export const EV_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+export const evIdOf = (v: unknown) => (typeof v === "string" && EV_ID.test(v) ? v.toLowerCase() : "");
+async function historyOf(uid: string, phone: string, before: string, orderId: string, evId = ""): Promise<{ repeat?: Repeat; downloads?: { count: number; at: string } }> {
   const ids = new Set([uid]);
   if (phone) { const p = await db.from("profiles").select("id").eq("phone", phone).limit(20); for (const x of (p.data || []) as { id: string }[]) ids.add(x.id); }
   const o = await db.from("orders").select("id,created_at,event_date,note").in("user_id", [...ids]).lt("created_at", before).neq("id", orderId).order("created_at", { ascending: false }).limit(50);
   const prev = ((o.data || []) as { id: string; created_at: string; event_date: string | null; note: string | null }[]).filter((x) => isNext || !String(x.note || "").startsWith(TEST_NOTE));
+  let ref = prev[0], sameEvent: boolean | undefined;
+  if (prev.length && evId) {
+    const e = await db.from("events").select("props").eq("name", N("order")).in("props->>order_id", prev.map((x) => x.id)).limit(50);
+    const evOf = new Map(((e.data || []) as { props: Record<string, unknown> | null }[]).map((x) => [String(x.props?.order_id || ""), evIdOf(x.props?.ev)]));
+    const hit = prev.find((x) => evOf.get(x.id) === evId);
+    if (hit) { ref = hit; sameEvent = true; } else if (evOf.get(prev[0].id)) sameEvent = false;
+  }
   const d = await db.from("events").select("at").eq("name", "spec_download").eq("user_id", uid).order("at", { ascending: false }).limit(50);
   return {
-    repeat: prev.length ? { count: prev.length, no: orderNo(prev[0].id), at: String(prev[0].created_at), eventDate: String(prev[0].event_date) } : undefined,
+    repeat: prev.length ? { count: prev.length, no: orderNo(ref.id), at: String(ref.created_at), eventDate: String(ref.event_date), ...(sameEvent === undefined ? {} : { sameEvent }) } : undefined,
     downloads: d.data?.length ? { count: d.data.length, at: String(d.data[0].at) } : undefined,
   };
 }
@@ -213,7 +225,7 @@ async function specOf(orderId: string): Promise<Spec | null> {
   // the chat's answers, kept on the order's own event row (orders has no column for them)
   const evr = await db.from("events").select("props").eq("name", N("order")).eq("props->>order_id", r.id).limit(1);
   const pr = (evr.data?.[0]?.props || {}) as Record<string, unknown>;
-  const past = await historyOf(r.user_id, who.data?.[0]?.phone || "", r.created_at, r.id).catch(() => ({}));
+  const past = await historyOf(r.user_id, who.data?.[0]?.phone || "", r.created_at, r.id, evIdOf(pr.ev)).catch(() => ({}));
   return {
     ...past,
     orderId: r.id, no: orderNo(r.id), createdAt: r.created_at, guests: r.guests, date: String(r.event_date), address: r.address || "",
@@ -504,13 +516,13 @@ async function order(b: Record<string, unknown>, source: string) {
     const up = await db.storage.from("viz").upload(pp, planBytes(plan), { contentType: "image/png", upsert: false, cacheControl: PIC_CACHE });
     if (up.error) console.error("plan not kept", cleanErr(up.error.message));
   }
-  await db.from("events").insert({ session: text(b.session, 40) || "-", user_id: uid, name: N("order"), source, props: { guests, layout: layout || "rows", order_id: ins.data.id, test: isNext || undefined, from, place, place_photo, kind: eventType || undefined, kind_said: kindSaid || undefined, holiday: holiday || undefined, details, app: Object.keys(app).length ? app : undefined, app_names: flaggedNames(app), chat: chat.length ? chat : undefined, brief: chat.length || note ? briefFor(chat, note) : undefined } });
+  await db.from("events").insert({ session: text(b.session, 40) || "-", user_id: uid, name: N("order"), source, props: { guests, layout: layout || "rows", order_id: ins.data.id, test: isNext || undefined, from, place, place_photo, ev: evIdOf(b.ev ?? o.ev) || undefined, kind: eventType || undefined, kind_said: kindSaid || undefined, holiday: holiday || undefined, details, app: Object.keys(app).length ? app : undefined, app_names: flaggedNames(app), chat: chat.length ? chat : undefined, brief: chat.length || note ? briefFor(chat, note) : undefined } });
   // the chat's answers are kept with the order event, so sending again (back office) shows the rep the same details
   const who = await db.from("profiles").select("email,phone,verified").eq("id", uid).limit(1);
   const email = who.data?.[0]?.email || "", phone = who.data?.[0]?.phone || "", verified = who.data?.[0]?.verified === true;
   if (name) await keepName(uid, name).catch((e) => console.error("keep name", cleanErr(e)));
   const customerName = name || (await nameOf(uid).catch(() => ""));
-  const past = await historyOf(uid, phone, ins.data.created_at, ins.data.id).catch((e) => { console.error("history", cleanErr(e)); return {}; });
+  const past = await historyOf(uid, phone, ins.data.created_at, ins.data.id, evIdOf(b.ev ?? o.ev)).catch((e) => { console.error("history", cleanErr(e)); return {}; });
   const sent = await deliver(deps, {
     orderId: ins.data.id, no, createdAt: ins.data.created_at, guests, date, address, area, areaName: AREA_NAMES[area],
     style, layout, note, lines: lines as Spec["lines"], unchecked: !checked || undefined, viz, customer: { email, phone, verified, name: customerName || undefined }, userId: uid, eventType, kindSaid: kindSaid || undefined, removed, assumptions, overMax, details, holiday: holiday || undefined, plan: plan || undefined, test: isNext || undefined, app: appNames(app), chat: chat.length ? chat : undefined, ...past,
