@@ -236,4 +236,23 @@ t('a site piece that is one of the engine\'s own pieces, picked while the engine
   assert.equal(sw.lines.find((l: any) => l.id === cz).q, E.compute(cleanInput(input({ off: ['ch-louis'] }), 40)!).chairs);
 });
 
+// (next release, #988) a number of bars the customer named reaches the server's own run, so the spec, the rep mail and the stored
+// order show the same count as the page; anything but a drinks-bar id with a whole number 1 to 100 is dropped
+t('asked_qty: the named bar count is kept on the server, everything else is dropped', () => {
+  const bars = (c: any) => c.lines.filter((l: any) => /^bar(-(?!stool)|$)/.test(l.id)).reduce((a: number, l: any) => a + l.q, 0);
+  const ev = { kind: 'wedding', food: 'buffet', style: 'קלאסי' };
+  const one: any = checkLines(E, cleanInput(input({ guests: 60, event: ev, want: ['bar'], asked: ['bar'], asked_qty: { bar: 1 } }), 60)!, []);
+  assert.equal(bars(one), 1);
+  assert.ok(one.lines.some((l: any) => /כמו שביקשתם/.test(l.reason || '')));
+  const ratio: any = checkLines(E, cleanInput(input({ guests: 60, event: ev }), 60)!, []);
+  assert.equal(bars(ratio), 3);
+  assert.deepEqual(cleanInput(input({ asked_qty: { bar: 2, 'barstool-cross': 5, hibar: 3, 'tb-oak': 9, '<b>': 1, 'bar-white': 2.5, 'bar-greek': '4', 'bar-black': 1000 } }), 40)!.asked_qty, { bar: 2 });
+  for (const bad of [null, [], 'bar', 7, { bar: -1 }]) assert.deepEqual(cleanInput(input({ asked_qty: bad }), 40)!.asked_qty, {});
+  const many: Record<string, number> = { bar: 1, 'bar-white': 1, 'bar-greek': 1, 'bar-black': 1, 'bar-x': 1, 'bar-y': 1 };
+  assert.ok(Object.keys(cleanInput(input({ asked_qty: many }), 40)!.asked_qty as object).length <= 4);
+  // from chat's #990: a named model keeps its count, the ends of the range are dropped
+  assert.deepEqual(cleanInput(input({ asked_qty: { 'bar-white': 1 } }), 40)!.asked_qty, { 'bar-white': 1 });
+  for (const v of [{ bar: 0 }, { bar: 101 }, { barstool: 4 }, { heater: 9 }]) assert.deepEqual(cleanInput(input({ asked_qty: v }), 40)!.asked_qty, {}, JSON.stringify(v));
+});
+
 console.log(`${n} server list tests passed`);

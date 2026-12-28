@@ -57,6 +57,7 @@ export const saidText = (v: unknown) => str(typeof v === "string" ? v.replace(/[
 // The engine input, cut down to what the engine reads. Strings are bounded; nothing here is ever shown to the rep:
 // the engine writes its reasons from rules.json and catalog.json, with numbers only.
 // date: the order's own event date (YYYY-MM-DD); the engine takes the season from it (rules.season_by_month).
+
 export function cleanInput(v: unknown, guests: number, date = ""): Record<string, unknown> | null {
   if (!v || typeof v !== "object") return null;
   const i = v as Record<string, unknown>, ev0 = (i.event && typeof i.event === "object" ? i.event : {}) as Record<string, unknown>;
@@ -69,8 +70,20 @@ export function cleanInput(v: unknown, guests: number, date = ""): Record<string
     guests, event, date: /^\d{4}-\d{2}-\d{2}$/.test(date) ? date : "", table: ID.test(table) ? table : "", chair: ID.test(chair) ? chair : "",
     cloth: i.cloth === true ? true : i.cloth === "style" ? "style" : false,
     tableware: i.tableware === "yes" || i.tableware === "no" ? i.tableware : "ask",
-    off: ids(i.off), want: ids(i.want), mine: ids(i.mine), asked: ids(i.asked), site: siteLines(i.site),
+    off: ids(i.off), want: ids(i.want), mine: ids(i.mine), asked: ids(i.asked), asked_qty: barCounts(i.asked_qty), site: siteLines(i.site),
   };
+}
+
+// a number of bars the customer named (engine asked_qty): only drinks-bar ids (never a stool or a high bar table) with a whole
+// number 1 to 100, at most 4 keys; everything else is dropped, so the server's own run gives the same count the page showed
+const DRINKS_BAR = /^bar(-(?!stool)|$)/;
+function barCounts(v: unknown): Record<string, number> {
+  const out: Record<string, number> = {};
+  if (!v || typeof v !== "object" || Array.isArray(v)) return out;
+  for (const [k, n] of Object.entries(v as Record<string, unknown>).slice(0, 4)) {
+    if (ID.test(k) && DRINKS_BAR.test(k) && Number.isInteger(n) && (n as number) >= 1 && (n as number) <= 100) out[k] = n as number;
+  }
+  return out;
 }
 
 // asked: the lines the phone sent (used for colours only, and for the old-phone path).
