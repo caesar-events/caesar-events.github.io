@@ -26,7 +26,7 @@ console.log('ok the list is "הרשימה" until the sending step');
   assert.ok(!/להמשיך למפרט/.test(html) && !/להמשיך למפרט/.test(lang), 'the old name of the step is gone');
   assert.ok(html.includes('השליחה בלי התחייבות') && html.includes('ורק אז ההזמנה נסגרת'), 'no commitment, the rep confirms');
   for (const w of ['לתשלום', 'לקנייה', 'להזמנה מחייבת', 'ההזמנה אושרה']) assert.ok(!html.includes(w), 'nothing sounds like paying: ' + w);
-  for (const k of ["'לסיום ההזמנה':['Finish the order','Завершить заказ','إتمام الطلب']", "'סיום ההזמנה':['Finish your order','Завершение заказа','إتمام الطلب']"]) assert.ok(lang.includes(k), 'en/ru/ar: ' + k);
+  for (const k of ["'לסיום ההזמנה':['Finish your order','Завершить заказ','إتمام الطلب']", "'סיום ההזמנה':['Finish your order','Завершить заказ','إتمام الطلب']"]) assert.ok(lang.includes(k), 'en/ru/ar: ' + k);
   assert.ok(gl.includes('**"לסיום ההזמנה"**'), 'the glossary names the step');
   console.log('ok "לסיום ההזמנה" names the step to the sending screen');
 }

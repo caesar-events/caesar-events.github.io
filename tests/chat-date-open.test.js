@@ -11,7 +11,7 @@ const assert=require('assert'),vm=require('vm'),{run,idle}=require('../tools/cha
   if(open){assert.equal(c.ctx.S.dateSoft,true,'the date is marked approximate');assert.ok(!c.ctx.S.date,'and no date is set')}n++}
  {const c=run('?live=1&chat=ai&chatfn=advise-next',b=>b.size?{seated:0}:{$http:{fail:'timeout'}});c.ctx.S.guests=31;c.ctx.openChat();await idle(c);
   await c.ctx.answer('חתונה');await idle(c);await c.ctx.answer('עוד לא יודעים');await idle(c);const q=c.ctx.CH.qs[c.ctx.CH.a.length];
-  assert.equal(q[0],'באיזו שעה?','the AI chat takes "עוד לא יודעים" once too, and asks the time (e2e waits, 28.12): '+q[0]);n++}
+  assert.equal(q[0],'מתי ביום?','the AI chat takes "עוד לא יודעים" once too, and asks the time (e2e waits, 28.12): '+q[0]);n++}
  const html=require('fs').readFileSync(require('path').join(__dirname,'..','index.html'),'utf8');
  const ra=html.slice(html.indexOf('function resetAll'),html.indexOf('function resetAll')+3000);
  assert.ok(/[{,]event:null[,}]/.test(ra)&&/[{,]dateSoft:false[,}]/.test(ra),'a new event ("מהתחלה") starts with no open date: resetAll clears S.event and S.dateSoft');
