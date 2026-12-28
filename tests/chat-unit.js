@@ -1034,9 +1034,9 @@ for(const [t,w] of [['מסיבת רווקה לאחותי','bachelorette'],['מס
    for(const a of ['מזנון'])await g.ctx.answer(a),await idle(g);while(nx())await g.ctx.answer(vm.runInContext('NOSKIP',g.ctx)),await idle(g);
    assert.equal(g.ctx.S.date,'2027-08-15','the order form gets the date');assert.equal(g.ctx.S.event.season,'summer');assert.equal(g.ctx.S.event.time,'evening');
    assert.equal(vm.runInContext("dateText('2026-12-20','day')",g.ctx),'20 בדצמבר, ביום','this year\'s date needs no year');
-   for(const [L,w] of [['en','January 22, 2027, in the evening'],['ru','22 января 2027, вечером'],['ar','22 يناير 2027، في المساء']])assert.equal(vm.runInContext(`tr('22 בינואר 2027, בערב','${L}')`,g.ctx),w,'the picked date reads in the chat\'s language ('+L+')');
+   for(const [L,w] of [['en','January 22, 2027, in the evening'],['ru','22 января 2027, вечером'],['ar','22 كانون الثاني 2027، في المساء']])assert.equal(vm.runInContext(`tr('22 בינואר 2027, בערב','${L}')`,g.ctx),w,'the picked date reads in the chat\'s language ('+L+')');
    assert.equal(vm.runInContext("tr('20 בדצמבר, ביום','en')",g.ctx),'December 20, during the day','without a year too');
-   for(const [L,w] of [['en','Noted: August 15, in the evening.'],['ru','Записал: 15 августа, вечером.'],['ar','سجّلت: 15 أغسطس، في المساء.']])assert.equal(vm.runInContext(`tr('15 באוגוסט, בערב, רשמתי.','${L}')`,g.ctx),w,'the date echo starts with the word for noted ('+L+')');
+   for(const [L,w] of [['en','Noted: August 15, in the evening.'],['ru','Записал: 15 августа, вечером.'],['ar','سجّلت: 15 آب، في المساء.']])assert.equal(vm.runInContext(`tr('15 באוגוסט, בערב, רשמתי.','${L}')`,g.ctx),w,'the date echo starts with the word for noted ('+L+')');
    const ai=run('?live=1&chat=ai&chatfn=advise-next',b=>null);ai.ctx.S.guests=30;ai.ctx.openChat();await idle(ai);await ai.ctx.answer('ברית');await idle(ai);assert.ok(ai.els.chctl.innerHTML.includes('יש לי תאריך'),'the live chat offers it too');}
   ok('dates: every common way of writing one gives a date, a season, or one calm question');}
  // Robustness round (13.12): 45 customers across every event kind; what they found
@@ -1174,12 +1174,15 @@ for(const [t,w] of [['מסיבת רווקה לאחותי','bachelorette'],['מס
   const t=(x,L)=>Lx(`tr(${JSON.stringify(x)},${JSON.stringify(L)})`);
   assert.equal(t('המקום שצילמתם נראה לי קטן ל-60 אורחים סביב שולחנות רגילים: נכנסים בו בנוחות בערך 40. איך תרצו לסדר?','en'),'The space in your photo looks small for 60 guests at regular tables: about 40 fit comfortably. How would you like to arrange it?');
   assert.ok(t('המקום לדוגמה נראה לי קטן ל-60 אורחים סביב שולחנות רגילים: נכנסים בו בנוחות בערך 40.','ru').startsWith('Место для примера маловато для 60 гостей'));
-  assert.equal(t('בחרנו לכם ביירון עם שולחן עץ אלון ענק.','en'),'We picked ⁨ביירון⁩ with ⁨שולחן עץ אלון ענק⁩ for you.','Hebrew product names are isolated in an English line');
-  assert.equal(t('בחרנו לכם נפוליאון · שחור עם אבירים.','ar'),'اخترنا لكم ⁨נפוליאון · שחור⁩ مع ⁨אבירים⁩.');
+  assert.equal(t('בחרנו לכם כיסא שאינו בקטלוג עם שולחן עץ אלון ענק.','en'),'We picked ⁨כיסא שאינו בקטלוג⁩ with ⁨שולחן עץ אלון ענק⁩ for you.','Hebrew product names are isolated in an English line');
+  assert.equal(t('בחרנו לכם נפוליאון · שחור עם אבירים.','ar'),'اخترنا لكم: ⁨נפוליאון · שחור⁩ مع طاولة بلوط خام بأرجل متينة.','an unknown name stays isolated beside a catalog name');
+  if(Lx("typeof P==='object'&&!!P['ch-napblk']"))assert.equal(t(`בחרנו לכם ${Lx("P['ch-napblk'].n")} עם שולחן שאינו בקטלוג.`,'en'),'We picked for you: Black Napoleon chair and ⁨שולחן שאינו בקטלוג⁩.','a piece with a catalog name is said in the chat\'s language (UX EN walk 28.12)');
+  assert.equal(Lx("tr('כן, בספטמבר','ru')"),'Да, в сентябре','the "yes, in September" chip reads in the chat\'s language');
+  assert.ok(fs.readFileSync(path.join(__dirname,'..','chat','chat.js'),'utf8').includes('|^כן, ב\\S+$/.test(t)&&T(t)'),'the chip goes through the line translator, not only the fixed table');
   assert.equal(t('יום הולדת 40, איזה כיף.','en'),'Turning 40, how fun.');assert.equal(t('יום הולדת 40, איזה כיף.','ru'),'Исполняется 40, как здорово.');
   assert.equal(t('3 במרץ 2025 כבר עבר. אולי התכוונתם לשנה אחרת?','en'),'March 3, 2025 has already passed. Did you mean another year?');
   assert.equal(t('3 במרץ 2025 כבר עבר.','ru'),'3 марта 2025 уже прошло.');
-  assert.equal(t('3 במרץ 2030 רחוק יותר משנתיים, ואת התאריך תסגרו עם הנציג.','ar'),'3 مارس 2030 بعد أكثر من سنتين، لذا ستحددون التاريخ مع المندوب.');
+  assert.equal(t('3 במרץ 2030 רחוק יותר משנתיים, ואת התאריך תסגרו עם הנציג.','ar'),'3 آذار 2030 بعد أكثر من سنتين، لذا ستحددون التاريخ مع المندوب.');
   assert.equal(t('העברתי לנציג את השאלה: do you deliver on Friday? הוא יחזור אליכם על זה.','en'),"I've passed your question to the representative: ⁨do you deliver on Friday?⁩ They will get back to you about it.");
   assert.equal(t('בחרו תאריך ואז ביום או בערב.','ru'),'Выберите дату, а потом «днём» или «вечером».');
   // a done line in an English chat sits in <bdi lang="en">, the customer's words in their own <bdi>; a Hebrew chat keeps its plain line
@@ -1199,9 +1202,9 @@ for(const [t,w] of [['מסיבת רווקה לאחותי','bachelorette'],['מס
    ['השמשיות והמאווררים כבר לא ברשימה. אפשר להחזיר אותם ברשימת הציוד.',['The umbrellas and the fans are no longer on the list. You can put them back in the equipment list.','Зонтов и вентиляторов в списке больше нет. Их можно вернуть в списке оборудования.','لم تعد المظلات والمراوح في القائمة. يمكن إرجاعها في قائمة المعدات.']],
    ['הבנתי שהאירוע בחורף, בפנים, ועדכנתי את זה.',['Got it, the event is in winter, indoors. I updated it.','Понял, мероприятие зимой, в помещении, обновил.','فهمت، المناسبة في الشتاء، في الداخل. حدّثت ذلك.']],
    ['הבנתי שמדובר בחתונה, ועדכנתי את זה.',["Got it, it's a wedding. I updated it.",'Понял, это свадьба, обновил.','فهمت، المناسبة عرس. حدّثت ذلك.']],
-   ['רק לוודא: האירוע ב-15 בדצמבר? זה בחורף, וכתבתם קיץ.',["Just to check: is the event on December 15? That's in winter, and you wrote summer.",'Уточню: мероприятие 15 декабря? Это зима, а вы написали «лето».','للتأكد فقط: هل المناسبة في 15 ديسمبر؟ هذا في الشتاء، وقد كتبتم الصيف.']],
-   ['רק לוודא: האירוע ביולי? זה חודש בקיץ, וכתבתם חורף.',["Just to check: is the event in July? That's a summer month, and you wrote winter.",'Уточню: мероприятие в июле? Это летний месяц, а вы написали «зима».','للتأكد فقط: هل المناسبة في يوليو؟ هذا شهر صيفي، وقد كتبتم الشتاء.']],
-   ['כן, ביולי',['Yes, in July','Да, в июле','نعم، في يوليو']],
+   ['רק לוודא: האירוע ב-15 בדצמבר? זה בחורף, וכתבתם קיץ.',["Just to check: is the event on December 15? That's in winter, and you wrote summer.",'Уточню: мероприятие 15 декабря? Это зима, а вы написали «лето».','للتأكد فقط: هل المناسبة في 15 كانون الأول؟ هذا في الشتاء، وقد كتبتم الصيف.']],
+   ['רק לוודא: האירוע ביולי? זה חודש בקיץ, וכתבתם חורף.',["Just to check: is the event in July? That's a summer month, and you wrote winter.",'Уточню: мероприятие в июле? Это летний месяц, а вы написали «зима».','للتأكد فقط: هل المناسبة في تموز؟ هذا شهر صيفي، وقد كتبتم الشتاء.']],
+   ['כן, ביולי',['Yes, in July','Да, в июле','نعم، في تموز']],
    ['אין בעיה, נרשום קיץ. את התאריך תבחרו במסך המפרט.',["No problem, we'll put down summer. You'll choose the date on the list screen.",'Без проблем, запишем: лето. Дату вы выберете на экране списка.','لا مشكلة، سنسجّل الصيف. ستختارون التاريخ في شاشة القائمة.']],
    ['המקום קטן לישיבה מלאה, אז הלכנו על אירוע קליל: 12 שולחנות בר, לכל אחד שני כיסאות בר.',['The space is too small to seat everyone, so we went for a lighter event: 12 bar tables, each with two bar stools.','Места мало, чтобы рассадить всех, поэтому мы выбрали лёгкий формат: 12 барных столов, у каждого по два барных стула.','المكان صغير لجلوس الجميع، لذا اخترنا مناسبة خفيفة: 12 من طاولات البار، ولكل طاولة كرسيّا بار.']]];
   for(const [he,out] of cases)['en','ru','ar'].forEach((L,i)=>assert.equal(t(he,L),out[i],L+': '+he));

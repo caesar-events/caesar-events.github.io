@@ -245,10 +245,10 @@ await t('rep email: the customer\'s request appears once, in its own block; the 
 await t('rep summary: questions from the chat go on top for the rep to answer, the request alone stays in the customer block', ()=>{
   // the note as chat/chat.js joins it: the request, each question asked in the chat, a guest count under the minimum
   const note='שולחן אבירים במרכז. שאלה מהשיחה: כמה עולה המשלוח? שאלה מהשיחה: אפשר להביא ביום שישי? מספר האורחים שנכתב בשיחה: 8';
-  assert.deepEqual(noteParts(note),{wish:'שולחן אבירים במרכז',asks:['כמה עולה המשלוח?','אפשר להביא ביום שישי?'],few:8});
-  assert.deepEqual(noteParts('שאלה מהשיחה: יש גם אוהלים?'),{wish:'',asks:['יש גם אוהלים?'],few:0});
-  assert.deepEqual(noteParts('רק בקשה רגילה.'),{wish:'רק בקשה רגילה.',asks:[],few:0});
-  assert.deepEqual(noteParts(''),{wish:'',asks:[],few:0});
+  assert.deepEqual(noteParts(note),{wish:'שולחן אבירים במרכז',asks:['כמה עולה המשלוח?','אפשר להביא ביום שישי?'],few:8,over:false});
+  assert.deepEqual(noteParts('שאלה מהשיחה: יש גם אוהלים?'),{wish:'',asks:['יש גם אוהלים?'],few:0,over:false});
+  assert.deepEqual(noteParts('רק בקשה רגילה.'),{wish:'רק בקשה רגילה.',asks:[],few:0,over:false});
+  assert.deepEqual(noteParts(''),{wish:'',asks:[],few:0,over:false});
   const s={...spec,guests:10,style:'בוהו',layout:'long',note,details:{season:'summer',time:'evening',setting:'outdoor',food:'buffet',seating:'mixed'}};
   const sum=repSummary(s);
   assert.equal(sum.how,'קיץ, בערב · בחוץ · מזנון · חלק יושבים וחלק עומדים · שולחן אחד ארוך');
