@@ -22,7 +22,7 @@ ok(f.nTables() === 3 && f.nChairs() === 30, 'with no engine, the guests decide')
 f = mk({ guests: 30, layout: 'bar', pick: { table: 't1', chair: 'c1' }, hq: { t1: 0 } }, { tables: 0, chairs: 0 });
 ok(f.nTables() === 3 && f.nChairs() === 30, 'bar layout is not touched');
 // 5. the minus reaches 0 for a seat, with an undo that gives the count back; the picture gets the page's numbers
-ok(/n=Math\.max\(0,Math\.min\(1000,cur\+d\)\),seat=CHAIRS\.includes\(id\)\|\|TABLES\.includes\(id\);/.test(html), 'the minus floor is 0');
+ok(/n=Math\.max\(0,Math\.min\(5000,cur\+d\)\),seat=CHAIRS\.includes\(id\)\|\|TABLES\.includes\(id\);/.test(html), 'the minus floor is 0');
 ok(html.includes("if(!n&&seat){keep();undoToast(id,k=>{delete S.hq[k];keep()});return}"), 'the last one off offers "להחזיר"');
 ok(html.includes("b.onclick=()=>{hideToast();(back||choose)(id)}"), 'the undo runs the given way back');
 ok(html.includes("CaesarViz.plan({...eo,lines,...(S.layout!=='bar'&&typeof nTables==='function'?{tables:nTables(),chairs:nChairs()}:{})}"), 'the picture is ordered with the page\'s counts');
