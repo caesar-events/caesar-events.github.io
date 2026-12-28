@@ -740,12 +740,15 @@ function evsPark(){const c=evCur();if(c&&(c.advised||c.chat||c.made||c.advice)){
 function newEvent(){evsPark();resetAll();go('photo')} // the one before is put aside first, so resetAll's dropEv no longer reaches it
 function evsResume(i){const a=evsLoad(),v=a[i];if(!v)return;a.splice(i,1);evsSave(a);evsPark();BACK=v.o;resumeEvent()}
 function evsRemove(i){const a=evsLoad();a.splice(i,1);evsSave(a);render()}
+// a chat left midway: the answer it already has to one question ('kind', 'guests'), or ''
+const evSaid=(o,q)=>{const c=o&&o.chat;if(!c||!Array.isArray(c.qs)||!Array.isArray(c.a))return '';const i=c.qs.findIndex(x=>x&&x[2]===q);return i>=0&&i<c.a.length?String(c.a[i]):''};
+const evGuests=o=>{const g=Math.round(+o.guests)||0;return g&&(o.advised||!o.chat||evSaid(o,'guests'))?g:0}; // no guest count before it was answered
 const EV_KIND={wedding:'חתונה',mitzvah:'בר / בת מצווה',birthday:'יום הולדת',company:'אירוע חברה',brit:'ברית / בריתה',family:'אירוח משפחתי'};
 const evShort=o=>{const g=Math.round(+o.guests)||0,d=/^\d{4}-\d{2}-\d{2}$/.test(o.date||'')&&o.date>=today()?o.date.split('-'):null,L=typeof UID==='function'?UID():'he',T=typeof tu==='function'?tu:(x=>x),
-  c=o.chat&&Array.isArray(o.chat.qs)&&Array.isArray(o.chat.a)?o.chat:null,said=q=>{const i=c?c.qs.findIndex(x=>x&&x[2]===q):-1;return i>=0&&i<c.a.length?String(c.a[i]):''}, // a chat left midway: what was already answered
+  c=o.chat&&Array.isArray(o.chat.qs)&&Array.isArray(o.chat.a)?o.chat:null,said=q=>evSaid(o,q),
   id=o.event&&o.event.kind,k=EV_KIND[id]||(typeof KINDS==='object'&&(KINDS.find(x=>x.id===id)||{}).n)||(Object.values(EV_KIND).includes(said('kind'))?said('kind'):''),
   gw=L==='en'?`${g} guests`:L==='ru'?`${g} ${typeof ruN==='function'?ruN(g,'гость','гостя','гостей'):'гостей'}`:L==='ar'?`${g} ${g%100>=3&&g%100<=10?'ضيوف':'ضيفًا'}`:`${g} אורחים`;
-  return [k?T(k):'',g&&(o.advised||!c||said('guests'))?gw:'',d?`${+d[2]}.${+d[1]}`:''].filter(Boolean).join(' · ')||T('אירוע')}; // "יום הולדת · 40 אורחים · 20.3", so two saved events can be told apart
+  return [k?T(k):'',evGuests(o)?gw:'',d?`${+d[2]}.${+d[1]}`:''].filter(Boolean).join(' · ')||T('אירוע')}; // "יום הולדת · 40 אורחים · 20.3", so two saved events can be told apart
 const evsHtml=()=>{const a=LIVE?evsLoad():[];if(!a.length)return '';const T=typeof tu==='function'?tu:(x=>x);
   return `<div class="evs"><p class="fine">${esc(T('אירועים ששמרתם'))}</p><ul>${a.map((v,i)=>`<li><span>${esc(evShort(v.o))}</span> <button class="lnk inl" onclick="evsResume(${i})">${esc(T('להמשיך'))}</button> · <button class="lnk inl" onclick="evsRemove(${i})" aria-label="${esc(T('להסיר')+': '+evShort(v.o))}">${esc(T('להסיר'))}</button></li>`).join('')}</ul></div>`};
 // A sent spec is remembered for 30 days (only its request number and the event date, never the address), so a customer who
@@ -755,7 +758,7 @@ function keepSent(o){if(!LIVE||!o||!o.saved||!o.no)return;try{localStorage.setIt
 function dropSent(){SENT=null;try{localStorage.removeItem('ks_sent')}catch(e){}}
 function loadSent(now){try{const v=JSON.parse(localStorage.getItem('ks_sent')||'null');if(!v||!v.no||!(now-v.t>=0&&now-v.t<SENT_DAYS*864e5)||(v.d&&v.d<today())){dropSent();return null}return v}catch(e){dropSent();return null}} // an event that has passed needs no reminder
 const sentLine=v=>`המפרט שלכם (בקשה ${esc(v.no)}) כבר אצל הנציג.`;
-const evLine=o=>{const g=Math.round(+o.guests)||0,d=/^\d{4}-\d{2}-\d{2}$/.test(o.date||'')&&o.date>=today()?o.date.split('-'):null;return `האירוע שלכם${g?` ל־${g} אורחים`:''}${d?`, ב־${+d[2]}.${+d[1]}`:''} שמור במכשיר הזה.`};
+const evLine=o=>{const g=typeof evGuests==='function'?evGuests(o):Math.round(+o.guests)||0,d=/^\d{4}-\d{2}-\d{2}$/.test(o.date||'')&&o.date>=today()?o.date.split('-'):null;return `האירוע שלכם${g?` ל־${g} אורחים`:''}${d?`, ב־${+d[2]}.${+d[1]}`:''} שמור במכשיר הזה.`};
 function stashPhoto(){if(!LIVE)return;const u=S.photo;try{sessionStorage.removeItem('ks_ph')}catch(e){}if(!u)return;jpegOf(u,1400).then(d=>{if(S.photo===u)try{sessionStorage.setItem('ks_ph',d)}catch(e){}}).catch(()=>{})}
 // UX 28.12 (Noam: "אני נכנס וזה מחזיר אותי להזמנה שכבר עשיתי"): a reload, a step back, or a return within 20 minutes (the camera, the mail app
 // for the code) goes on in place as before; coming back later lands on the opening screen, which offers this event and a new one.
