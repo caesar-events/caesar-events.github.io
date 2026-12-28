@@ -276,6 +276,7 @@ h3.cat:has(+.rail:not(.v2-open)) small,h3.cat:has(+.rail:not(.v2-open)) .rnav{di
 .shs.ro{justify-content:center;min-height:48px;background:none;margin-top:0}.shs.ro b{font-size:var(--v2-t-sm);font-weight:600;color:var(--v2-ink-2)}
 .shadd{margin:var(--v2-6) 0 0;font-size:var(--v2-t-h2);font-weight:800;letter-spacing:-.015em}
 .shr{margin:var(--v2-5) 0 var(--v2-3);font-size:var(--v2-t-body);font-weight:700}
+.shop h3.shr::first-letter{text-transform:uppercase} /* "more equipment", "tableware": a row title starts with a capital in English and Russian (release 10 language walk) */
 .shrow{display:flex;gap:var(--v2-3);overflow-x:auto;scroll-snap-type:x mandatory;margin-inline:calc(-1 * var(--v2-gutter,20px));padding:0 var(--v2-gutter,20px) var(--v2-1);scrollbar-width:none}
 .shrow::-webkit-scrollbar{display:none}
 .shm{position:relative;flex:0 0 136px;scroll-snap-align:start}
