@@ -5,7 +5,7 @@ const fs = require('fs'), path = require('path'), assert = require('assert/stric
 const J = fs.readFileSync(path.join(__dirname, '..', 'ui', 'join.js'), 'utf8');
 const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
 const S = { back: 'start', lang: '' };
-const JOIN_LANGS = new Function('S', J.match(/^JOIN_LANGS=(\(\)=>\{[\s\S]*?\});$/m)[1].replace(/^\(\)=>\{/, '').replace(/\}$/, ''));
+const JOIN_LANGS = new Function('S', J.match(/^var JOIN_LANGS=(\(\)=>\{[\s\S]*?\});$/m)[1].replace(/^\(\)=>\{/, '').replace(/\}$/, ''));
 let row = JOIN_LANGS(S);
 assert.ok(/<p class="langs jlangs" role="group" aria-label="שפה · Language">/.test(row), 'the row, labelled like the opening screen in Hebrew');
 for (const k of ['he', 'en', 'ru', 'ar']) assert.ok(row.includes(`onclick="window.setLang&&setLang('${k}')"`), 'a button for ' + k);
@@ -18,3 +18,10 @@ assert.ok(J.includes("${JOIN_LANGS()}</div>`;"), 'drawn at the end of the sign-u
 assert.ok(/'\.brand,\.langs,bdi'/.test(html), 'the names are never translated (uiSweep skips .langs)');
 assert.ok(J.includes('oninput="joinOk(this);S.mail=this.value.trim();stash()"') && J.includes('S.phone=this.value.trim();stash()'), 'what was typed is kept, so the redraw keeps it');
 console.log('ok release 12: the language row under the first sign-up');
+// the file itself runs (it is 'use strict': a helper assigned without a declaration throws and the sign-up screen stays blank)
+{
+  const vm = require('vm'), ctx = { S: { back: 'start', lang: '' }, LIVE: false, esc: (x) => x, backBtn: () => '', joinBackName: () => '', JOIN_T: null };
+  vm.createContext(ctx); vm.runInContext(J, ctx);
+  assert.ok(typeof ctx.JOIN_T === 'function' && ctx.JOIN_T().includes('class="langs jlangs"'), 'ui/join.js runs and draws the row');
+}
+console.log('ok ui/join.js runs in strict mode');
