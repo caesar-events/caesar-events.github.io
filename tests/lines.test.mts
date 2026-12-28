@@ -255,4 +255,12 @@ t('asked_qty: the named bar count is kept on the server, everything else is drop
   for (const v of [{ bar: 0 }, { bar: 101 }, { barstool: 4 }, { heater: 9 }]) assert.deepEqual(cleanInput(input({ asked_qty: v }), 40)!.asked_qty, {}, JSON.stringify(v));
 });
 
+// (release 10) a count the customer set on a card reaches the server's own run; nothing else rides on hand_qty
+t('hand_qty: whole numbers 0 to 1000 on catalog-shaped ids are kept, the rest dropped', () => {
+  assert.deepEqual(cleanInput(input({ hand_qty: { 'tb-oak': 4, umb: 0, '<b>': 2, fan: 2.5, heater: '3', 'ch-byron': 1001, x: -1 } }), 40)!.hand_qty, { 'tb-oak': 4, umb: 0 });
+  for (const bad of [null, [], 'tb-oak', 7]) assert.deepEqual(cleanInput(input({ hand_qty: bad }), 40)!.hand_qty, {});
+  const c: any = checkLines(E, cleanInput(input({ table: 'tb-oak', hand_qty: { 'tb-oak': 2 } }), 40)!, []);
+  assert.equal(c.lines.find((l: any) => l.id === 'tb-oak').q, 2);
+});
+
 console.log(`${n} server list tests passed`);
