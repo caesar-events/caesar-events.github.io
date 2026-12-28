@@ -81,6 +81,7 @@ const siteView=i=>{const n=String(i.name||''),g=String(i.group||''),sc=String(i.
   return null};
 // a site picture only from our own copy of Caesar's pictures (assets/products/site/), for models and add-ons alike: models showed a box (Noam 26.12, "למה אין תמונות כאן?")
 const sImg=v=>/^assets\/products\/site\/[\w-]+\.(?:jpe?g|png|webp)$/.test(v||'')?v:'',sTh=v=>/^assets\/products\/site\/t\/[\w-]+\.webp$/.test(v||'')?v:'';
+// sk on an add-on: the event kinds where it is not offered (engine/site/event-kinds.tsv, UX 28.12: a canopy's poles at a birthday)
 function siteFill(){return fetch('engine/site-catalog.json').then(r=>r.ok?r.json():null).then(c=>{const it=c&&(Array.isArray(c.items)?c.items:Object.values(c.items||{}));if(!it)return;let n=0;const late=[],moved=[];
     it.forEach(i=>{const a=Array.isArray(i&&i.app_ids)?i.app_ids.filter(x=>typeof x==='string'):[];if(!i||!/^site-\d{1,6}$/.test(i.id)||P[i.id]||a.some(x=>P[x]))return; // a piece the app shows as its own stays the app's; one linked only to an engine piece (כיסא קיסר, a heater) is a site piece too, so all 972 can be found (coordinator 26.12)
       const pt=Math.round(+i.per_table||0);
@@ -90,7 +91,7 @@ function siteFill(){return fetch('engine/site-catalog.json').then(r=>r.ok?r.json
       // chair) is an ordinary add-on under "ציוד נוסף", so every site piece can be picked (23.12)
       if((i.group==='seating'&&/כיסא גובה רגיל/.test(i.site_category||'')&&!/^(הדום|שרפרף|פוף)/.test(i.name||''))||(i.group==='tables'&&pt>0&&pt<=40&&!i.with_chairs)){
         P[i.id]={n:siteNm(siteTidy(i.name)),d:i.size?siteTidy(String(i.size)).slice(0,80):'',g:i.group,sc:String(i.site_category||'').slice(0,80),p:0,img:sImg(i.img),th:sTh(i.thumb),pt:i.group==='tables'?pt:0,...(a.length?{a}:{})};(i.group==='tables'?SITE_TB:SITE_CH).push(i.id);n++;return}
-      P[i.id]={n:siteNm(siteTidy(i.name)),d:i.size?siteTidy(String(i.size)).slice(0,80):'',g:String(i.group||''),sc:String(i.site_category||'').slice(0,80),p:0,img:sImg(i.img),th:sTh(i.thumb),...siteView(i),...(a.length?{a}:{})};(P[i.id].late?late:P[i.id].dg?moved:ADDS).push(i.id);n++});ADDS.push(...moved,...late); // a piece shown in another group joins after that group's own, so the group's headings keep the site's order
+      P[i.id]={n:siteNm(siteTidy(i.name)),d:i.size?siteTidy(String(i.size)).slice(0,80):'',g:String(i.group||''),sc:String(i.site_category||'').slice(0,80),p:0,img:sImg(i.img),th:sTh(i.thumb),...siteView(i),...(a.length?{a}:{}),...(Array.isArray(i.skip_kinds)&&i.skip_kinds.length?{sk:i.skip_kinds.filter(x=>typeof x==='string')}:{})};(P[i.id].late?late:P[i.id].dg?moved:ADDS).push(i.id);n++});ADDS.push(...moved,...late); // a piece shown in another group joins after that group's own, so the group's headings keep the site's order
     if(n&&['result','checkout'].includes(S.scr))keep()})}
 // search that forgives: no niqqud, ״ and " alike, ׳ and ' alike, final letters alike (שולחן, שולחנות), "יווני" finds the white piece, a plural finds the single word
 // "יווני" becomes "לבן" first, then final letters are folded, so the search word and the piece's name meet (23.12: it found nothing)

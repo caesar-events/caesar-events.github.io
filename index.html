@@ -1720,11 +1720,13 @@ function lgFind(v){LGQ=String(v||'').trim();const q=LGQ.toLowerCase(),sc=$('scr'
 let LGIO=null;function lgWatch(){if(LGIO){LGIO.disconnect();LGIO=null}const sc=$('scr'),j=sc&&sc.querySelector('.ljump');if(LGQ)lgFind(LGQ);if(!j||typeof IntersectionObserver!=='function')return;
   LGIO=new IntersectionObserver(es=>{for(const e of es)if(e.isIntersecting){const k=e.target.dataset.g;j.querySelectorAll('button').forEach(b=>{const c=b.dataset.g===k;b.toggleAttribute('aria-current',c);if(c){const r=b.getBoundingClientRect(),q=j.getBoundingClientRect();if(r.left<q.left+14||r.right>q.right-14)j.scrollBy({left:(r.left+r.right-q.left-q.right)/2,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})}})}},{root:sc,rootMargin:'-30% 0px -60% 0px'});
   sc.querySelectorAll('.glist .lg').forEach(s=>LGIO.observe(s))}
-const addIds=()=>{const p=S.pick;return (L=>{const i=L.indexOf('cloth');L.splice(i<0?L.length:i,0,...ENG_X.filter(engShow));return L})(ADDS.filter(id=>!(id==='cloth'&&P[p.table].cl)&&(eventFits(id)||isOn(id))))};
+// a site piece that is the same thing as an engine piece shown in the list (the wooden bin, a fan, a heater) is left out, or the customer sees one name twice (UX 28.12); one they picked stays
+const addIds=()=>{const p=S.pick,ex=ENG_X.filter(engShow),twin=id=>(P[id]&&P[id].a||[]).some(x=>ex.includes(x))&&!isOn(id);return (L=>{const i=L.indexOf('cloth');L.splice(i<0?L.length:i,0,...ENG_X.filter(engShow));return L})(ADDS.filter(id=>!(id==='cloth'&&P[p.table].cl)&&!twin(id)&&(eventFits(id)||isOn(id))))};
 const ITEM_PRICES=false; // prices per product are hidden; the order still shows its totals
 const cheap=g=>g.reduce((a,b)=>P[a].p<=P[b].p?a:b);
 // which optional extras suit this event (rules.json extra_fit, our assumption until Caesar answers ceo-questions item 20): a pool lounger only outdoors, by a pool the customer named or the photo shows, and not at a bar/bat mitzvah, a brit, a memorial or a shiva; a sun umbrella not indoors. A piece the customer or the engine chose always stays.
-const eventFits=id=>{const R=window.CaesarEngine&&CaesarEngine.rules,f=R&&R.extra_fit&&R.extra_fit[id];if(!f)return true;const e=S.event||{};
+const eventFits=id=>{const R=window.CaesarEngine&&CaesarEngine.rules,f=R&&R.extra_fit&&R.extra_fit[id],sk=typeof P==='object'&&P&&P[id]&&P[id].sk,e=S.event||{};if(Array.isArray(sk)&&e.kind&&sk.includes(e.kind))return false; // a site piece for another kind of event: a canopy's poles at a birthday (site-catalog.json skip_kinds, UX 28.12)
+  if(!f)return true;
   if(f.setting&&!f.setting.includes(e.setting||''))return false;
   if(f.skip_kinds&&f.skip_kinds.includes(e.kind))return false;
   if(f.skip_text&&new RegExp(f.skip_text,'i').test(String(e.kind_text||'')+' '+String(e.kind_name||'')))return false; // a memorial or shiva has no kind of its own: the customer's own words for the event

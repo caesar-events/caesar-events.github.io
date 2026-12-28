@@ -711,7 +711,33 @@ t('engDate skips a chat date the customer called wrong (date_off)', () => {
   });
   t('every other extra is offered for every event, and a piece the customer or the engine chose always stays in the list', () => {
     for (const id of ['sofa', 'bar', 'hibar', 'sofam', 'arm', 'coffee', 'pouf', 'counter', 'cloth', 'dish', 'crew']) assert.equal(fitsFor({ kind: 'mitzvah', setting: 'indoor' })(id), true, id);
-    assert.ok(html.includes("ADDS.filter(id=>!(id==='cloth'&&P[p.table].cl)&&(eventFits(id)||isOn(id)))"));
+    assert.ok(html.includes("ADDS.filter(id=>!(id==='cloth'&&P[p.table].cl)&&!twin(id)&&(eventFits(id)||isOn(id)))"));
+  });
+  t('a wedding canopy\'s pieces show only at a wedding or an "other" event, and the Torah ark not at a birthday (UX 28.12)', () => {
+    const site = JSON.parse(fs.readFileSync(__dirname + '/../engine/site-catalog.json', 'utf8')).items;
+    const P = Object.fromEntries(site.filter((i) => i.skip_kinds).map((i) => [i.id, { sk: i.skip_kinds }]));
+    const fitsP = (event) => new Function('S', 'window', 'CaesarEngine', 'plan', 'P', src + '\nreturn eventFits;')({ event }, { CaesarEngine: { rules } }, { rules }, () => null, P);
+    assert.deepEqual(Object.keys(P).sort(), ['site-1662', 'site-1740', 'site-3033', 'site-3265', 'site-3473', 'site-4807']);
+    for (const id of ['site-4807', 'site-3033', 'site-1740']) {
+      for (const kind of ['birthday', 'company', 'brit', 'mitzvah', 'henna']) assert.equal(fitsP({ kind, setting: 'outdoor' })(id), false, id + ' at ' + kind);
+      for (const kind of ['wedding', 'other']) assert.equal(fitsP({ kind })(id), true, id + ' at ' + kind);
+      assert.equal(fitsP({})(id), true, id + ' before the kind is known');
+    }
+    for (const id of ['site-3473', 'site-3265', 'site-1662']) {
+      for (const kind of ['birthday', 'company', 'wedding', 'henna', 'toast']) assert.equal(fitsP({ kind })(id), false, id + ' at ' + kind);
+      for (const kind of ['mitzvah', 'brit', 'holiday', 'family', 'other']) assert.equal(fitsP({ kind })(id), true, id + ' at ' + kind);
+    }
+    assert.equal(fitsP({ kind: 'birthday' })('site-999'), true, 'any other site piece shows');
+    assert.ok(/sk:i\.skip_kinds\.filter/.test(fs.readFileSync(__dirname + '/../ui/catalog.js', 'utf8')), 'the screen keeps skip_kinds from the site list');
+  });
+  t('a site piece that is the same as an engine piece in the list is left out, unless the customer picked it (UX 28.12, the wooden bin twice)', () => {
+    const src = cut('const addIds=', '\nconst ITEM_PRICES=');
+    const run = (shown, on = []) => new Function('S', 'P', 'ADDS', 'ENG_X', 'engShow', 'eventFits', 'isOn', src + '\nreturn addIds();')(
+      { pick: { table: 't1' } }, { t1: {}, 'site-3267': { a: ['bin'] }, 'site-2941': { a: ['fan'] }, 'site-999': {}, cloth: {} },
+      ['site-3267', 'site-2941', 'site-999', 'cloth'], ['fan', 'heater', 'bin'], id => shown.includes(id), () => true, id => on.includes(id));
+    assert.deepEqual(run(['bin']), ['site-2941', 'site-999', 'bin', 'cloth'], 'the bin shows once, as the engine piece');
+    assert.deepEqual(run([]), ['site-3267', 'site-2941', 'site-999', 'cloth'], 'with no engine bin, the site bin can still be added');
+    assert.deepEqual(run(['bin'], ['site-3267']), ['site-3267', 'site-2941', 'site-999', 'bin', 'cloth'], 'a site bin the customer picked stays');
   });
   t('before the rules load, nothing is hidden', () => {
     const f = new Function('S', 'window', 'CaesarEngine', 'plan', src + '\nreturn eventFits;')({ event: { kind: 'mitzvah', setting: 'indoor' } }, {}, undefined, () => null);
