@@ -88,9 +88,9 @@
       if (hand.has(id)) {
         if (handSet.has(id)) return;
         handSet.add(id);
-        // (28.12, code + viz) the dining tables and their chairs keep at least 1, the same rule as the page's − button: 0 would leave
-        // seated guests with no table, and "בלי שולחנות" is a standing event, not a count. Other pieces at 0 are removed.
-        const n = seatingRule(rule) ? Math.max(1, hand.get(id)) : hand.get(id);
+        // (release 10, design + viz) a 0 the customer set takes the line off, the dining tables and chairs too: tables and chairs then
+        // read 0 (never missing, so nothing falls back to a default count), and the rep reads a line about it (section 2 below)
+        const n = hand.get(id);
         if (n === 0) { removed.push({ id, name: c.name, reason: 'הלקוח הסיר' }); return; }
         reason = rule === 'hand' ? `${n} כמו שקבעתם` : `${n} כמו שקבעתם (לפי החישוב שלנו: ${qty})`;
         qty = n;
@@ -157,8 +157,8 @@
       add(chair, chairs, `כיסא לכל אחד מ-${seated} היושבים ליד שולחן, ועוד ${R.spare_pct}% רזרבה`, 'spare_pct');
       // a count the customer set is what goes out: the cloths follow it, and the rep reads a line when it seats fewer than we would
       const tq = (lines.find(l => l.id === table) || { qty: 0 }).qty, cq = (lines.find(l => l.id === chair) || { qty: 0 }).qty;
-      if (hand.has(table)) { if (tq * per < seated) assumptions.push(`${tq === 1 ? 'נבחר שולחן אחד, שמושיב' : `נבחרו ${tq} שולחנות, שמושיבים`} עד ${tq * per} מתוך ${seated} היושבים. הנציג יעבור על זה איתכם.`); tables = tq; }
-      if (hand.has(chair)) { if (cq < seated) assumptions.push(`${cq === 1 ? 'נבחר כיסא אחד' : `נבחרו ${cq} כיסאות`} ל-${seated} היושבים. הנציג יעבור על זה איתכם.`); chairs = cq; }
+      if (hand.has(table)) { if (tq === 0) assumptions.push(`בחרתם בלי שולחנות אוכל, אז ${seated} היושבים לא מקבלים שולחן. הנציג יעבור על זה איתכם.`); else if (tq * per < seated) assumptions.push(`${tq === 1 ? 'נבחר שולחן אחד, שמושיב' : `נבחרו ${tq} שולחנות, שמושיבים`} עד ${tq * per} מתוך ${seated} היושבים. הנציג יעבור על זה איתכם.`); tables = tq; }
+      if (hand.has(chair)) { if (cq === 0) assumptions.push(`בחרתם בלי כיסאות ליד השולחנות. הנציג יעבור על זה איתכם.`); else if (cq < seated) assumptions.push(`${cq === 1 ? 'נבחר כיסא אחד' : `נבחרו ${cq} כיסאות`} ל-${seated} היושבים. הנציג יעבור על זה איתכם.`); chairs = cq; }
       // round tables can't be joined end to end (rules.round_tables): with a long-table request they stay in regular rows, and the note says so
       const round = (R.round_tables || []).includes(table), tl = lines.find(l => l.id === table);
       if (layout === 'long' && tl && !round) tl.reason += ', מחוברים לשולחן ארוך אחד';
