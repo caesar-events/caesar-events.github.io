@@ -5911,10 +5911,11 @@
   }
  },
  "messy dont know twice ai": {
-  "path": "kind side when when side place side food ai ai wish",
+  "path": "kind when side when side place side food ai ai wish",
   "said": [],
   "event": {
    "v": 1,
+   "date_open": true,
    "kind": "birthday",
    "kind_name": "יום הולדת",
    "kind_text": "יום הולדת",

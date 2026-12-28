@@ -9,6 +9,9 @@ const assert=require('assert'),vm=require('vm'),{run,idle}=require('../tools/cha
   assert.ok(c.ctx.S.event,steps.join(' / ')+': the chat finished');
   assert.equal(!!c.ctx.S.dateOpen,open,steps.join(' / ')+': S.dateOpen');assert.equal(!!c.ctx.S.event.date_open,open,steps.join(' / ')+': S.event.date_open');
   if(open){assert.equal(c.ctx.S.dateSoft,true,'the date is marked approximate');assert.ok(!c.ctx.S.date,'and no date is set')}n++}
+ {const c=run('?live=1&chat=ai&chatfn=advise-next',b=>b.size?{seated:0}:{$http:{fail:'timeout'}});c.ctx.S.guests=31;c.ctx.openChat();await idle(c);
+  await c.ctx.answer('חתונה');await idle(c);await c.ctx.answer('עוד לא יודעים');await idle(c);const q=c.ctx.CH.qs[c.ctx.CH.a.length];
+  assert.equal(q[0],'באיזו שעה?','the AI chat takes "עוד לא יודעים" once too, and asks the time (e2e waits, 28.12): '+q[0]);n++}
  const html=require('fs').readFileSync(require('path').join(__dirname,'..','index.html'),'utf8');
  assert.equal((html.match(/'date','dateSoft','dateOpen','dateTried'/g)||[]).length,2,'dateOpen survives a reload (KEEP and EV_KEEP)');n++;
  console.log(`date open: ${n} checks passed`)})().catch(e=>{console.error('FAIL '+e.message);process.exit(1)});
