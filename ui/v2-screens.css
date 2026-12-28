@@ -377,7 +377,7 @@ h3.cat:has(+.rail:not(.v2-open)) small,h3.cat:has(+.rail:not(.v2-open)) .rnav{di
 #sheetBody.full #chat::before{content:none} /* the old spacer kept lines at the bottom (ui.css); now they start at the top, so a row of answers or the dots coming and going under the chat moves nothing above */
 #sheetBody.full:has(#chat) #chat{flex:1 1 auto;justify-content:flex-start}
 /* the opening: one big question in the middle, one quiet line under it; the kinds and the field wait at the bottom */
-#sheetBody.full #chat:not(:has(.cb.me)){justify-content:center}
+#sheetBody.full:has(#chat) #chat:not(:has(.cb.me)){justify-content:center}
 #sheetBody.full #chat:not(:has(.cb.me)) .cb:not(.dots){align-self:center;max-width:24ch;text-align:center;font:600 26px/1.25 var(--v2-font);letter-spacing:-.3px}
 #sheetBody.full #chat:not(:has(.cb.me)) .cb .cj{display:block;height:10px}
 #sheetBody.full #chat .cb .csub{display:block;font:400 16px/1.5 var(--v2-font);letter-spacing:0;color:var(--v2-ink-2)}
