@@ -768,9 +768,10 @@ await t('outgoing words match the screens: rough date, over 100, event in the cu
   const now=Date.parse('2026-12-11T10:00:00Z');
   const s:any={...spec,note:'התאריך משוער, עוד לא סגרנו יום. פינת ישיבה ליד הבר',eventType:'יום הולדת',customer:{...spec.customer,name:'דנה',verified:true}};
   const r=repEmail(s,'',now), c=customerEmail(s,'');
-  assert.ok(r.subject.includes("יום ה' 24.12.2026 (משוער)") && c.subject.startsWith('קיבלנו את המפרט ליום הולדת ב-24.12.2026 (משוער)'));
-  assert.ok(r.html.includes('משוער, עוד לא סגור, בעוד 13 ימים'));
-  assert.ok(!c.html.includes('עוד לא סגרנו יום') && c.html.includes('פינת ישיבה ליד הבר') && c.text.includes('תאריך: יום ה\' 24.12.2026 (משוער)'));
+  // release 9: an approximate day reads "בערך", with no weekday (it isn't fixed)
+  assert.ok(r.subject.includes('בערך 24.12.2026') && !r.subject.includes("יום ה'") && c.subject.startsWith('קיבלנו את המפרט ליום הולדת בערך ב-24.12.2026'), r.subject + ' | ' + c.subject);
+  assert.ok(r.html.includes('בערך 24.12.2026 (בעוד 13 ימים)'));
+  assert.ok(!c.html.includes('עוד לא סגרנו יום') && c.html.includes('פינת ישיבה ליד הבר') && c.text.includes('תאריך: בערך 24.12.2026'));
   assert.equal(repSummary(s).wish,'פינת ישיבה ליד הבר');
   assert.equal(crmPayload(s,now).event.date_soft,true); assert.equal(crmPayload(spec,now).event.date_soft,false);
   assert.equal(waHello(s),'שלום דנה, כאן קיסר אירועים, לגבי המפרט ששלחתם ליום הולדת (בקשה K-111111).');

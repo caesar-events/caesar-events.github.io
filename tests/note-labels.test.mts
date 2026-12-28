@@ -33,7 +33,7 @@ for (const lang of ['he', 'en', 'ru', 'ar']) t(`${lang}: the customer's mail kee
   }
 });
 for (const lang of ['he', 'en', 'ru', 'ar']) t(`${lang}: the downloaded file keeps their words once and none of the app's labels`, () => {
-  const tr: Record<string, string[]> = { 'התאריך משוער, עוד לא סגרנו יום.': ['The date is a rough one; you haven\'t fixed a day yet.', 'Дата примерная, день ещё не выбран.', 'التاريخ تقريبي، لم تحددوا يومًا بعد.'] };
+  const tr: Record<string, string[]> = { 'בערך': ['about', 'примерно', 'حوالي'], 'התאריך משוער, עוד לא סגרנו יום.': ['The date is a rough one; you haven\'t fixed a day yet.', 'Дата примерная, день ещё не выбран.', 'التاريخ تقريبي، لم تحددوا يومًا بعد.'] };
   const i = ({ en: 0, ru: 1, ar: 2 } as any)[lang];
   S.setLang(lang === 'he' ? null : (x: string) => (tr[x] ? tr[x][i] : x));
   const h = S.documentHTML({ lang, no: 'K-222222', lines: [{ id: 'tb-oak', name: 'שולחן', qty: 10, group: 'tables' }], guests: 100, dateText: '15.6.2027', note });
@@ -41,7 +41,8 @@ for (const lang of ['he', 'en', 'ru', 'ar']) t(`${lang}: the downloaded file kee
   assert.equal(h.split('שולחן לעוגה ליד הבריכה').length - 1, 1, 'the request once');
   assert.equal(h.split('אפשר לשלם באשראי?').length - 1, 1, 'the question once');
   for (const w of ['שאלה מהשיחה', 'יותר מ-100 אורחים', 'מספר האורחים שנכתב בשיחה']) assert.ok(!h.includes(w), w);
-  assert.ok(lang === 'he' ? h.includes('התאריך משוער') : !h.includes('התאריך משוער') && h.includes(tr['התאריך משוער, עוד לא סגרנו יום.'][i]), 'the rough-date line, in the language');
+  const about: Record<string, string> = { he: 'בערך', en: 'about', ru: 'примерно', ar: 'حوالي' };
+  assert.ok(h.includes(`${about[lang]} 15.6.2027`) && !h.includes('התאריך משוער'), 'the rough date reads "בערך 15.6.2027", in the language (release 9)');
 });
 t('a note that is only the app\'s labels leaves no request section in the file', () => {
   assert.equal(S.noteShown('מספר האורחים שנכתב בשיחה: 6'), ''); assert.equal(S.noteShown('יותר מ-100 אורחים'), '');
