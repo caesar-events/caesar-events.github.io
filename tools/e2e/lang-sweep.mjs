@@ -114,9 +114,9 @@ async function customer(browser, lang, i) {
       if (!joined && await vis(join)) { // the sign-up after the last question
         await page.waitForTimeout(600); await look(page, lang, who, "sign-up");
         await join.fill(`sweep${i}@example.com`); await page.locator("#scr .jn #ph").fill("050-0000000");
-        await page.locator("#scr .jn .v2-dock button").click(); joined = true; continue;
+        joined = await page.locator("#scr .jn .v2-dock button").click({ timeout: 4000 }).then(() => true, () => false); continue; // drawn again before the click: looked for again, not waited on for 30 s (ru#7 on #1033)
       }
-      if (await vis(goOn)) { await look(page, lang, who, "chat, done"); await goOn.first().click(); continue; }
+      if (await vis(goOn)) { await look(page, lang, who, "chat, done"); await goOn.first().click({ timeout: 4000 }).catch(() => {}); continue; }
       if (await vis(bar)) break;
       if (await vis(page.locator("#chctl:not(.wait) #cdt"))) { // the date step's open field (Noam 28.12; not while the studio types: it then stays faded and inactive). A full date answers on change; the button is the fallback
         await page.locator("#cdt").fill(new Date(Date.now() + (30 + i) * 864e5).toISOString().slice(0, 10));
