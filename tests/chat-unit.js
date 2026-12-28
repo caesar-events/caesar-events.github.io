@@ -647,7 +647,7 @@ for(const [t,w] of [['מסיבת רווקה לאחותי','bachelorette'],['מס
   let h=await go('חינה',{food:'קייטרינג'});
   assert.ok(h.els.chat.innerHTML.includes('הבנתי שיש קייטרינג. איך הם מגישים?'),'"קייטרינג" is asked once more, in its own words');assert.equal(h.els.chat.innerHTML.split('איך מגישים את האוכל?').length-1,1,'and the plain food question is not asked right after it');assert.ok(h.ctx.S.event.food,'and then answered');
   h=await go('חינה',{food:'דלג'});
-  assert.ok(h.els.chat.innerHTML.includes('אין בעיה, נמשיך'),'"skip" gets a kind word');assert.ok(h.ctx.CH.fin||h.ctx.CH.done,'and the chat goes on to the end');
+  assert.ok(/(?:אין בעיה|בסדר), נמשיך/.test(h.els.chat.innerHTML),'"skip" gets a kind word ("בסדר" when the line before said "אין בעיה", walk 20)');assert.ok(h.ctx.CH.fin||h.ctx.CH.done,'and the chat goes on to the end');
   assert.ok(!h.els.chat.innerHTML.includes('לא הבנתי עד הסוף'),'"skip" is not asked again');
   // no style question since 21.12 (Noam): the chat never shows furniture styles, we pick the set
   h=await go('בר מצווה',{});{const v=h.els.chat.innerHTML,x=h.ctx.S.pick.x;assert.ok(!v.includes('איזה סגנון אתם רוצים?'),'no style question');assert.equal(h.ctx.S.style,'לבן','a bar mitzvah gets the white set');assert.ok(!x.sofa&&!x.arm&&!x.coffee,'and no lounge corner of its own: '+Object.keys(x).join(','))}
@@ -793,7 +793,7 @@ for(const [t,w] of [['מסיבת רווקה לאחותי','bachelorette'],['מס
   assert.equal(W.foodOf('רק עוגה וקינוחים'),'light');assert.equal(W.foodOf('מנות לשולחן, ובר קינוחים'),'served');
   assert.equal(W.seatingOf('רובם יושבים'),'full');assert.equal(W.seatingOf('רוב האורחים יושבים, חלק עומדים'),'mixed');
   assert.deepEqual(['בגנה','בגנה ובסלון','בגינה','מגנה את זה','צריך הגנה מהשמש','הגנה מגשם','לגנה'].map(W.settingOf),['outdoor','both','outdoor','','','','outdoor'],'the typo "בגנה" is a garden; "מגנה" and "הגנה" (protection) are not');
-  assert.deepEqual(['יום הולדת','יום הולדת בערב','במהלך היום','ביום שישי','ביום ההולדת של הבת','יום-הולדת','יום הכיפורים','ביום הזכרון','ארוחת שישי משפחתית בחצר','קבלת שבת לחברים'].map(W.timeOf),['','evening','day','day','','','','','evening','evening'],'"יום הולדת" names the event, it is no hour');
+  assert.deepEqual(['יום הולדת','יום הולדת בערב','במהלך היום','ביום שישי','ביום ההולדת של הבת','יום-הולדת','יום הכיפורים','ביום הזכרון','ארוחת שישי משפחתית בחצר','קבלת שבת לחברים'].map(W.timeOf),['','evening','day','','','','','','evening','evening'],'"יום הולדת" names the event, it is no hour; "ביום שישי" is a weekday, so the time is asked (walk 20, 28.12)');
   assert.deepEqual(['המבורגרים','טאקו ונאצ׳וס','גריל בחצר','שיפודים ונקניקיות','burgers and hot dogs','מנות המבורגר לשולחן'].map(W.foodOf),['buffet','buffet','buffet','buffet','buffet','served'],'burgers, tacos and a grill are self-serve food, unless brought to the tables');
   assert.equal(W.kindOf('חינא').id,'henna');assert.equal(W.dateIn('שולחן 2.2 מטר'),'','"2.2 מטר" is still no date');}
   {const W=require(path.join(__dirname,'..','chat','words.js')),now=new Date(2026,11,12,12);assert.deepEqual(['חתונה ב-15.8, 120 איש','בתאריך 3.9','שולחן ב-2.2 מטר','נגיע ב-7.10 בערב','מחיר 15.8','ב-2.5 km מהבית','ב-1.5 ק"מ מהים','ב-1.5 ק״מ','ב-3.5 קילומטר'].map(t=>W.dateIn(t,now)),['2027-08-15','2027-09-03','','','','','','',''],'"ב-15.8" is a date; a length, an hour or a bare number is not')
