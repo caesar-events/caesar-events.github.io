@@ -11,7 +11,8 @@
 // Back-office actions (delivery log, send again) need the ADMIN_CODE secret in the x-admin-code header.
 import "jsr:@supabase/functions-js@2.120.0/edge-runtime.d.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2.120.0";
-import { briefFor, CALLBACK_IDS, type Channel, FALLBACK_IDS, checkPlanPng, type Deps, deliver, planB64, planBytes, planPath, type Repeat, QUOTA_NAMES, repList, SAME_KEY, type Line, type Spec } from "./deliver.ts";
+import { briefFor, CALLBACK_IDS, type Channel, FALLBACK_IDS, checkPlanPng, type Deps, deliver, planB64, planBytes, planPath, type Repeat, QUOTA_NAMES, repList, SAME_KEY, type Spec } from "./deliver.ts";
+import type { Line } from "./deliver.ts"; // own line, so it merges beside #1052's change to the line above
 import { type AppNotes, checkLines, cleanAppNotes, cleanInput, COLORS, customerNote, type Engine, holidayName, kindName, own, saidText, TEST_NOTE } from "./lines.ts";
 import { cleanKey, type Found, placeOnce } from "./once.ts";
 import { cleanChat } from "./chatbrief.ts";
