@@ -39,4 +39,11 @@ const walk=async(first,q,lang)=>{const c=await start(q);if(lang)c.ctx.S.lang=lan
   assert.deepEqual([...(await g('יום הולדת',{sample:true})).guessed],['seating'],'the sample place is known');
   assert.equal((await g('יום הולדת בחצר, כולם יושבים',{photo:'x.jpg',sample:false})).guessed,undefined,'both said');
 }ok();
+ // 11. a photo still being read never brings the place question (a fast first sentence); a late reading replaces the guess quietly. A brit is named as said.
+ {const c=await start();Object.assign(c.ctx.S,{sample:false,photo:'own.jpg'});c.ctx.CH.capWait='own.jpg';c.ctx.openChat();await idle(c);vm.runInContext("CH.capWait=S.photo",c.ctx);
+  await c.ctx.answer('ברית בחורף 40 איש');await idle(c);await c.ctx.answer('בוקר');await idle(c);assert.equal(c.ctx.CH.qs[c.ctx.CH.a.length][2],'food','no place question while the photo is read');
+  vm.runInContext("CH.capWait='';S.capFor=S.photo;S.capSet='indoor';seenNow()",c.ctx);const e=vm.runInContext('eventProfile()',c.ctx);assert.equal(e.setting,'indoor','the reading replaces the guess');assert.ok(!(e.guessed||[]).includes('setting'));
+  await c.ctx.answer('מזנון');await idle(c);const sm=vm.runInContext('sumRows(t=>t,t=>t)',c.ctx);assert.ok(sm.includes('<em class="csl">סוג האירוע</em><span>ברית</span>'),'the summary says "ברית", not the button\'s "ברית / בריתה"')}ok();
+ // 12. the chat's own outside-catalog words agree with the rep brief: a bare "במה" in a list is a stage; "קוקטייל" alone is no alcohol (spec 28.12 night)
+ {const c=await start(),O=k=>vm.runInContext("OUT.find(o=>o.he==="+JSON.stringify(k)+").r",c.ctx);assert.ok(O('אוהל, במה או חופה').test('עם בר, במה, רחבת ריקודים')&&!O('אוהל, במה או חופה').test('במה מדובר?'));assert.ok(!O('ברמן ואלכוהול').test('קבלת פנים, קוקטייל')&&O('ברמן ואלכוהול').test('ערב קוקטיילים'))}ok();
  console.log(`chat one turn: ${n} checks passed`)})().catch(e=>{console.error(e);process.exit(1)});
