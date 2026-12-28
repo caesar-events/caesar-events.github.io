@@ -21,7 +21,7 @@ t('the list is the engine run on the server, whatever the phone wrote in its lin
   const text = JSON.stringify(c);
   for (const w of ['מחיר מאושר', 'דיסקאונט', 'מתנה', 'system', 'free-gift']) assert.ok(!text.includes(w), w);
   for (const l of c.lines) assert.equal(l.name, SCREEN_NAMES[l.id] || E.catalog[l.id].name);
-  assert.deepEqual(c.assumptions, truth.assumptions.slice(0, 10));
+  assert.deepEqual(c.assumptions, truth.assumptions.filter((a: string) => !(E.rules.pending || []).includes(a)).slice(0, 10)); // the rules file's standing notes stay off the order (28.12)
 });
 
 t('colours come from the phone only when they are known colours', () => {
