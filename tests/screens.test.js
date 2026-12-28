@@ -147,7 +147,8 @@ t('a photo that takes over 0.6 s to open says it is opening; a quick one or a fa
 });
 // ---- UX round 49: a reload on the code screen (the customer went to copy the code from mail) keeps them there ----
 {
-  const keepSrc = cut('var KEEP=', '\n// UX round 49'), restoreSrc = cut('  try{const o=JSON.parse(SAVED', '\n},0)}');
+  const keepSrc = cut('var KEEP=', '\n// UX round 49'), restoreSrc = 'let BACK=null,SENT=null;const loadEv=()=>null,loadSent=()=>null,evsLoad=()=>[],render=()=>{},tabReload=()=>true;\n'
+    + cut('function restoreTab(o,ph){', '\nif(LIVE){document') + '\n' + cut('  try{const o=JSON.parse(SAVED', '\n},0)}'); // a reload goes on in place (UX 28.12)
   const store = () => { const m = {}; return { m, getItem: k => k in m ? m[k] : null, setItem: (k, v) => { m[k] = String(v); }, removeItem: k => { delete m[k]; } }; };
   const stashOf = (S, ss) => new Function('S', 'LIVE', 'sessionStorage', 'saveEv', keepSrc + '\nstash();')(S, true, ss, () => {});
   const restoreOf = (S, ss, signed) => { const went = []; new Function('S', 'SAVED', 'sessionStorage', 'go', 'signedUp', 'recover', 'CHAIRS', 'TABLES', 'MING', 'MAXG', 'KEEP', restoreSrc)(S, ss.getItem('ks_s'), ss, s => { went.push(s); S.scr = s; }, () => signed, () => {}, ['c1'], ['t1'], 10, 100, new Function(keepSrc + '\nreturn KEEP;')()); return went; };
@@ -206,7 +207,7 @@ t('no customer copy speaks to one person ("ראה אצלך", "צור הדמיה"
     const store = () => ({ m: {}, getItem(k) { return k in this.m ? this.m[k] : null; }, setItem(k, v) { this.m[k] = String(v); }, removeItem(k) { delete this.m[k]; } });
     const ls = store(), ss = store(), went = [], me = { on: signed };
     const api = new Function('S', 'LIVE', 'localStorage', 'go', 'render', 'CHAIRS', 'TABLES', 'clampG', 'fresh', 'today', 'esc', 'signedUp', 'sessionStorage',
-      evSrc + '\nreturn {saveEv,dropEv,loadEv,resumeEvent,newEvent,evLine,get BACK(){return BACK},set BACK(v){BACK=v}};')(
+      'const resetAll=()=>{BACK=null;go("reset")};\n' + evSrc + '\nreturn {saveEv,dropEv,loadEv,resumeEvent,newEvent,evsResume,evsRemove,evsLoad,evLine,get BACK(){return BACK},set BACK(v){BACK=v}};')(
       S, live, ls, x => went.push(x), () => went.push('render'), ['c1', 'c2'], ['t1'], n => Math.min(100, Math.max(10, n)), () => ({ chair: 'c1', table: 't1' }), () => '2027-01-10', x => String(x), () => me.on, ss);
     return { api, ls, ss, went, me };
   };
@@ -233,17 +234,31 @@ t('no customer copy speaks to one person ("ראה אצלך", "צור הדמיה"
     assert.deepEqual(went, ['photo']); assert.equal(S.guests, 40); assert.equal(S.advised, true); assert.deepEqual(S.pick, { chair: 'c2', table: 't1' });
     assert.equal(S.date, '', 'the date passed since'); assert.equal(api.BACK, null);
   });
-  t('"start a new event" forgets the kept event', () => {
-    const { api, ls, went } = mk(ev()); api.saveEv(); api.BACK = { guests: 40 }; api.newEvent();
-    assert.ok(!ls.m.ks_ev); assert.equal(api.BACK, null); assert.deepEqual(went, ['render']);
+  t('"start a new event" puts the kept event aside on this phone and starts clean (UX 28.12: "ולא לשנות את הקיים")', () => {
+    const { api, ls, went } = mk(ev()); api.saveEv(); api.BACK = api.loadEv(Date.now()); api.newEvent();
+    assert.ok(!ls.m.ks_ev, 'no longer the event in progress'); assert.equal(api.BACK, null);
+    const kept = JSON.parse(ls.m.ks_evs); assert.equal(kept.length, 1); assert.equal(kept[0].o.guests, 40); assert.equal(kept[0].o.style, 'עסקי נקי');
+    for (const k of ['addr', 'phone', 'mail', 'photo', 'job', 'vid']) assert.ok(!(k in kept[0].o), 'not kept: ' + k);
+    assert.deepEqual(went, ['reset', 'photo'], 'the new event starts on the photo');
+  });
+  t('a saved event comes back with one tap, and the one in progress is put aside in its place; three at most', () => {
+    const S = { guests: 30, pick: { chair: 'c1', table: 't1' } }, r = mk(S);
+    r.ls.m.ks_evs = JSON.stringify([{ t: Date.now(), o: { guests: 80, advised: true, pick: { chair: 'c2', table: 't1' } } }]);
+    r.api.BACK = { guests: 50, advised: true }; r.api.evsResume(0);
+    assert.equal(S.guests, 80); assert.deepEqual(r.went, ['photo']);
+    const kept = JSON.parse(r.ls.m.ks_evs); assert.deepEqual(kept.map(v => v.o.guests), [50], 'the other one waits in the list');
+    r.ls.m.ks_evs = JSON.stringify([1, 2, 3, 4].map(g => ({ t: Date.now(), o: { guests: g, advised: true } }))); assert.equal(r.api.evsLoad().length, 3);
+    r.ls.m.ks_evs = JSON.stringify([{ t: Date.now() - 8 * 864e5, o: { guests: 9, advised: true } }]); assert.equal(r.api.evsLoad().length, 0, 'gone after 7 days');
+    r.api.evsRemove(0); r.me.on = false; assert.equal(r.api.evsLoad().length, 0, 'before sign-up the list is in this tab only');
+    assert.ok(line(/function notMe\(\)\{.*\n/).includes("typeof evsDrop==='function'&&evsDrop();"), '"לא אתם?" forgets the list too');
   });
   t('the home screen offers the kept event in plain words, with a way to start a new one', () => {
     const { api } = mk({});
     assert.equal(api.evLine({ guests: 40, date: '2027-03-20' }), 'האירוע שלכם ל־40 אורחים, ב־20.3 שמור במכשיר הזה.');
     assert.equal(api.evLine({ guests: 40, date: '2026-12-01' }), 'האירוע שלכם ל־40 אורחים שמור במכשיר הזה.', 'a passed date is not shown');
     const home = cut('home:()=>', ',\njoin:');
-    assert.ok(home.includes('onclick="resumeEvent()">להמשיך את האירוע</button>') && home.includes('onclick="newEvent()">להתחיל אירוע חדש</button>'));
-    assert.ok(home.includes('התמונה לא נשמרת במכשיר, אז נבקש אותה שוב.'));
+    assert.ok(home.includes('onclick="resumeEvent()">להמשיך באירוע שלכם</button>') && home.includes('onclick="newEvent()">להתחיל אירוע חדש</button>'));
+    assert.ok(home.includes("${BACK.pic?'':'התמונה לא נשמרת במכשיר, אז נבקש אותה שוב. '}"), 'the photo line only when the photo is not kept (another day)');
   });
   t('after "לא אתם?" (no sign-up any more) the event is not written back, until the next person signs up', () => {
     let r = mk({ ...ev(), meOff: true }, true, false); r.api.saveEv(); assert.ok(!r.ls.m.ks_ev, 'nothing kept after "לא אתם?" until a sign-up');
@@ -288,7 +303,7 @@ t('no customer copy speaks to one person ("ראה אצלך", "צור הדמיה"
     assert.ok(cut('function resetAll(){', '\n').startsWith('function resetAll(){dropEv();'));
     assert.ok(line(/function notMe\(\)\{.*\n/).includes('dropEv();'));
     assert.ok(html.includes("dropEv();keepSent(S.order);SENT=null;go('done');"));
-    assert.ok(html.includes("if(S.scr==='home'&&((BACK=loadEv(Date.now()))||(SENT=loadSent(Date.now()))))render();"), 'a kept event comes first; only without one does the home screen recall a sent spec');
+    assert.ok(html.includes("if(S.scr==='home'&&(BACK||(BACK=loadEv(Date.now()))||(SENT=loadSent(Date.now()))||evsLoad().length))render();"), 'a kept event comes first; only without one does the home screen recall a sent spec');
     assert.ok(html.includes('והתשובות בשיחה, 7 ימים,'), 'the privacy notice says so');
   });
 }

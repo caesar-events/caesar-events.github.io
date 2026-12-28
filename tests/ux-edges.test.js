@@ -61,7 +61,7 @@ ok('coming back after sending: the home screen says the spec is with the rep and
 });
 ok('a kept event that is not sent yet comes first', () => {
   const h = home({ no: 'K-9' }, { guests: 40 });
-  assert.ok(h.includes('האירוע שלכם שמור במכשיר הזה.') && !h.includes('כבר אצל הנציג') && h.includes('להמשיך את האירוע'));
+  assert.ok(h.includes('האירוע שלכם שמור במכשיר הזה.') && !h.includes('כבר אצל הנציג') && h.includes('להמשיך באירוע שלכם'));
 });
 ok('a first visit is unchanged', () => {
   const h = home(null);

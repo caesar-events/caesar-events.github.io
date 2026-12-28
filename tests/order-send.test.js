@@ -53,5 +53,13 @@ const ok = (name, f) => f().then(() => console.log('ok', name));
     assert(r.ok && s.seen.length === 2 && s.seen[0] !== s.seen[1] && r.order_key === s.seen[1]); assert(!st.getItem(O.STORE));
     const s2 = server(['e409', 'e409', 'ok']); const r2 = await O.send(s2.post, order, { store: mem() });
     assert(!r2.ok && r2.status === 409 && s2.seen.length === 2); });
-  console.log('order-send: 10 tests passed');
+  await ok('two events on one phone: the first, sent with its answer lost, keeps its own key after the second is sent (UX 28.12)', async () => {
+    const st = mem(), s = server(['lost', 'net', 'net', 'ok', 'ok']), e2 = { ...order, guests: 80, address: 'הגפן 3, חדרה' };
+    const r1 = await O.send(s.post, order, { store: st, wait: () => Promise.resolve() }); assert(!r1.ok && r1.status === 0);
+    const r2 = await O.send(s.post, e2, { store: st }); assert(r2.ok && r2.d.duplicate === false && r2.order_key !== r1.order_key);
+    const r3 = await O.send(s.post, order, { store: st }); assert(r3.ok && r3.d.duplicate === true && r3.order_key === r1.order_key, 'the first event is not sent a second time');
+    assert.strictEqual(Object.keys(s.orders).length, 2); assert.strictEqual(s.mails, 2); assert.strictEqual(st.getItem(O.STORE), null); });
+  await ok('an old single key in the store is still found', async () => {
+    const st = mem(); st.setItem(O.STORE, JSON.stringify({ k: 'old-key', g: O.sig(order) })); assert.strictEqual(O.keyFor(order, st), 'old-key'); });
+  console.log('order-send: 12 tests passed');
 })().catch(e => { console.error(e); process.exit(1); });
