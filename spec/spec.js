@@ -227,6 +227,79 @@
       `@font-face{font-family:'Heebo';font-style:normal;font-weight:400 800;font-display:swap;src:url("${new URL('assets/fonts/' + f + '.woff2', base).href}") format('woff2');unicode-range:${range}}`).join('\n');
   }
 
+  // (27.12) a small picture beside each line of the downloaded page: the app's own small copy for its own products (assets/products/t/),
+  // the catalog picture on Caesar's own site for the rest. Absolute, like the fonts, so the printable window and the saved file both find it;
+  // with no web address to build on (tests, a page opened from disk) a relative picture is left out.
+  // the site's root, from this file's own address (spec/spec.js), so a page that loads it from elsewhere (tools/preview) finds the pictures too
+  const ROOT = (() => { try { const c = typeof document !== 'undefined' && document.currentScript; return c && /^https?:/.test(c.src) ? new URL('../', c.src).href : null; } catch (e) { return null; } })();
+  const THUMB_WAIT = 2500; // how long the print sheet waits for the small pictures; past it the page prints without any of them
+  // LIGHT start: made by tools/spec-thumbs.mjs, do not edit by hand
+  const LIGHT = {
+    "2025/08/%D7%93%D7%9C%D7%A4%D7%A7-COUNTER-%D7%A2%D7%A5-4-scaled-1.jpg": "assets/products/site/t/806.webp",
+    "2025/08/%D7%9E%D7%96%D7%A0%D7%95%D7%9F-%D7%91%D7%A8%D7%99%D7%A7%D7%99%D7%9D-scaled-1.jpg": "assets/products/site/t/1144.webp",
+    "2025/08/%D7%9E%D7%96%D7%A0%D7%95%D7%9F-%D7%9B%D7%A4%D7%A8%D7%99-%D7%A2%D7%9D-%D7%92%D7%92%D7%95%D7%9F-1.jpg": "assets/products/site/t/431.webp",
+    "2025/08/%D7%9E%D7%96%D7%A0%D7%95%D7%9F-%D7%9C%D7%91%D7%9F-scaled-1.jpg": "assets/products/site/t/531.webp",
+    "2025/08/%D7%9E%D7%96%D7%A0%D7%95%D7%9F-%D7%A9%D7%97%D7%95%D7%A8-2-scaled-1.jpg": "assets/products/site/t/679.webp",
+    "2025/08/%D7%A7%D7%99%D7%A1%D7%A8-2022-6830-scaled-1.jpg": "assets/products/site/t/1253.webp",
+    "2025/08/%D7%A7%D7%99%D7%A1%D7%A8-2022-6836-scaled-1.jpg": "assets/products/site/t/1254.webp",
+    "2025/08/%D7%A7%D7%99%D7%A1%D7%A8-2022-6867-scaled-1.jpg": "assets/products/site/t/1286.webp",
+    "2025/08/%D7%A7%D7%99%D7%A1%D7%A8-2022-6986-1-scaled-1.jpg": "assets/products/site/t/1287.webp",
+    "2025/08/2024-04-13CEASAREVENTS-18-scaled-1.jpg": "assets/products/site/t/1181.webp",
+    "2025/08/2024-04-13CEASAREVENTS-187-scaled-1.jpg": "assets/products/site/t/1565.webp",
+    "2025/08/2024-04-13CEASAREVENTS-191-scaled-1.jpg": "assets/products/site/t/1606.webp",
+    "2025/08/2024-04-13CEASAREVENTS-22-scaled-1.jpg": "assets/products/site/t/1486.webp",
+    "2025/08/2024-04-13CEASAREVENTS-51-scaled-1.jpg": "assets/products/site/t/1516.webp",
+    "2025/08/2024-04-13CEASAREVENTS-75-scaled-1.jpg": "assets/products/site/t/1495.webp",
+    "2025/08/Antique-style-tin-buffet-tin_1.jpg": "assets/products/site/t/271.webp",
+    "2025/08/Antique-style-tin-buffet-with-attachable-tin-awning-tin-roof_1-1.jpg": "assets/products/site/t/272.webp",
+    "2025/08/Black-wooden-buffet-wood_1-1.jpg": "assets/products/site/t/276.webp",
+    "2025/08/Color-washed-buffet-with-attachable-shelves-buffet_1.jpg": "assets/products/site/t/284.webp",
+    "2025/08/Color-washed-wooden-chest-buffet_1-1.jpg": "assets/products/site/t/283.webp",
+    "2025/08/D821792-2.jpg": "assets/products/site/t/1656.webp",
+    "2025/08/D821823-1.jpg": "assets/products/site/t/1657.webp",
+    "2025/08/D821824-1.jpg": "assets/products/site/t/1797.webp",
+    "2025/08/Forrest-buffet-buffet_1.jpg": "assets/products/site/t/287.webp",
+    "2025/08/Greek-style-buffet-buffet_1.jpg": "assets/products/site/t/290.webp",
+    "2025/08/Greek-style-buffet-with-attachable-shelves-buffet_1.jpg": "assets/products/site/t/332.webp",
+    "2025/08/Natural-cross-back-chair-chair_1.jpg": "assets/products/site/t/335.webp",
+    "2025/08/Natural-wooden-buffet-buffet_1.jpg": "assets/products/site/t/338.webp",
+    "2025/08/Rattan-cross-back-bar-stool-chair-chair_1-3-scaled-1.jpg": "assets/products/site/t/341.webp",
+    "2025/08/Rattan-cross-back-white-bar-stool-chair-chair_1-4-scaled-1.jpg": "assets/products/site/t/342.webp",
+    "2025/08/Stainless-steel-buffet-with-wooden-base-buffet_1-scaled-1.jpg": "assets/products/site/t/343.webp",
+    "2025/08/White-cross-back-chair-ceasar-4094-scaled-1.jpg": "assets/products/site/t/385.webp",
+    "2025/08/White-wooden-bar-counter-counter_1-scaled-1.jpg": "assets/products/site/t/387.webp",
+    "2025/08/White-wooden-buffet-with-attachable-striped-canopy-ceasar-4856-scaled-1.jpg": "assets/products/site/t/388.webp",
+    "2025/08/Wooden-buffet-with-attachable-shelves-buffet_1-scaled-1.jpg": "assets/products/site/t/428.webp",
+    "2025/08/Wooden-country-buffet-buffet_1-scaled-1.jpg": "assets/products/site/t/430.webp",
+    "2025/08/untitled-6_2-scaled-1.jpg": "assets/products/site/t/764.webp",
+    "2025/09/%D7%9E%D7%90%D7%95%D7%95%D7%A8%D7%A8.jpg": "assets/products/site/t/2941.webp",
+    "2025/09/%D7%9E%D7%A0%D7%95%D7%A8%D7%AA-%D7%97%D7%99%D7%9E%D7%95%D7%9D.jpg": "assets/products/site/t/2938.webp",
+    "2025/09/%D7%9E%D7%A6%D7%A0%D7%9F-2.jpg": "assets/products/site/t/3445.webp",
+    "2025/09/%D7%A4%D7%97-%D7%96%D7%91%D7%9C-%D7%A4%D7%9C%D7%A1%D7%98%D7%99%D7%A7-%D7%A9%D7%97%D7%95%D7%A8-1-scaled-1.jpeg": "assets/products/site/t/3035.webp",
+    "2025/09/%D7%A4%D7%98%D7%A8%D7%99%D7%99%D7%AA-%D7%97%D7%99%D7%9E%D7%95%D7%9D-%D7%92%D7%96.png": "assets/products/site/t/2940.webp",
+    "2025/09/%D7%A4%D7%99%D7%A9%D7%AA%D7%9F-1.jpg": "assets/products/site/t/3030.webp",
+    "2025/09/%D7%A7%D7%99%D7%A1%D7%A8-2022-6964-scaled-1.jpg": "assets/products/site/t/3267.webp",
+    "2025/09/D821948-1.jpg": "assets/products/site/t/3477.webp",
+    "2025/09/D852556-1.jpg": "assets/products/site/t/2400.webp",
+    "2025/09/D852599-1.jpg": "assets/products/site/t/2397.webp",
+    "2025/09/D852695.jpg": "assets/products/site/t/5235.webp",
+    "2025/09/D852827.jpg": "assets/products/site/t/2686.webp",
+    "2025/09/D852925.jpg": "assets/products/site/t/6562.webp",
+    "2025/09/DSC_7593-scaled-1.jpg": "assets/products/site/t/3029.webp",
+    "2026/07/D858102.jpg": "assets/products/site/t/8236.webp",
+  };
+  // LIGHT end
+  // (release 11) every picture is a small one, so a 25-line list stays light on a phone: the app's own small copy (assets/products/t/),
+  // the site list's 160 px WebP for a site piece (assets/products/site/t/) and for an engine piece whose only picture is the big one on
+  // Caesar's site (LIGHT). A big picture with no small copy is left out rather than loaded.
+  function thumbSrc(img) {
+    const s = String(img || ''), own = s.match(/^assets\/products\/(f-[\w-]+\.webp)$/), site = s.match(/^assets\/products\/site\/(\d+)\.jpe?g$/);
+    const far = s.match(/^https:\/\/caesarevents\.com\/wp-content\/uploads\/([^\s"'<>()\\]+)$/), light = far && Object.prototype.hasOwnProperty.call(LIGHT, far[1]) ? LIGHT[far[1]] : '';
+    const rel = own ? 'assets/products/t/' + own[1] : site ? 'assets/products/site/t/' + site[1] + '.webp' : light || (/^assets\/products\/[\w/.-]+\.(?:webp|jpe?g|png)$/.test(s) && !s.includes('..') ? s : '');
+    if (rel) { const base = ROOT || (typeof location !== 'undefined' && /^https?:/.test(location.href) ? location.href : null); try { return base ? new URL(rel, base).href : ''; } catch (e) { return ''; } }
+    return ''; // a big picture on Caesar's site with no small copy, or any other host: no picture (the line keeps its name)
+  }
+
   // A text inside a CSS string in the page's <style>: no quote, backslash or line break can end the string, and no "<" can end the style.
   const cssText = (v) => String(v == null ? '' : v).replace(/[\\"]/g, '\\$&').replace(/[\r\n\f]+/g, ' ').replace(/</g, '\\3c ');
   // Printed or saved as PDF the list fits one A4 page up to the biggest event the engine makes (600 guests, 17 lines, a picture
@@ -304,7 +377,7 @@ function file(){try{var h='<!DOCTYPE html>'+document.documentElement.outerHTML,f
 if(!navigator.share||(navigator.canShare&&!navigator.canShare({files:[f]})))return false;navigator.share({files:[f],title:document.title}).catch(function(e){if(!e||e.name!=='AbortError')note(false)});return true}catch(e){return false}}
 function canFile(){try{return !!(navigator.share&&typeof File==='function'&&(!navigator.canShare||navigator.canShare({files:[new File(['x'],'x.html',{type:'text/html'})]})))}catch(e){return false}}
 window.czShare=function(){if(!file())note(false)};
-window.czSave=function(){var seen=false,mark=function(){seen=true};
+window.czSave=function(){var seen=false,mark=function(){seen=true};try{var t=document.querySelectorAll('img.th');for(var k=0;k<t.length;k++)if(!(t[k].complete&&t[k].naturalWidth>0)){document.body.classList.add('nth');break}}catch(e){}
 if(IN.test(navigator.userAgent||'')||typeof window.print!=='function'){if(!file())note(false);return 'share'}
 try{addEventListener('beforeprint',mark);addEventListener('blur',mark);var q=window.matchMedia&&matchMedia('print');if(q&&q.addListener)q.addListener(function(e){if(e.matches)seen=true})}catch(e){}
 try{window.print()}catch(e){}
@@ -328,13 +401,16 @@ setTimeout(function(){removeEventListener('beforeprint',mark);removeEventListene
     // the group's place, new groups last and kept together (design's note on #681, 22.12)
     const byGroup = forCustomerLines(spec.lines).map((l, n) => ({ l, n })).sort((a, b) => gi(groupOf(a.l.group)) - gi(groupOf(b.l.group))
       || (gi(groupOf(a.l.group)) === GROUPS.length ? String(a.l.group || '').localeCompare(String(b.l.group || '')) : 0) || a.n - b.n).map((x) => x.l);
-    const rows = byGroup.map((l) => {
-      const head = headOf(l.group) !== last ? `<tr><th colspan="2">${esc(up(T(headOf(l.group))))}</th></tr>` : '';
+    // a picture cell only when some line has a picture, so a list with none reads exactly as before
+    const pics = byGroup.map((l) => thumbSrc(l.img)), anyPic = pics.some(Boolean);
+    const rows = byGroup.map((l, i) => {
+      const head = headOf(l.group) !== last ? `<tr><th colspan="${anyPic ? 3 : 2}">${esc(up(T(headOf(l.group))))}</th></tr>` : '';
+      const ph = anyPic ? `<td class="ph">${pics[i] ? `<img class="th" src="${esc(pics[i])}" alt="" loading="eager" decoding="async">` : ''}</td>` : '';
       last = headOf(l.group);
       // the name in the page's language with the Hebrew small under it, as on the screens (spec QA 8, 9): the app's name hook,
       // else the line's Hebrew name through the translator (the tableware set); with neither, the Hebrew name alone
       const he = nameText(l), tn = L === 'he' ? '' : (N && N(l)) || (T(l.name) !== l.name ? T(l.name) : '');
-      return `${head}<tr><td>${tn ? `<b dir="auto">${esc(tn)}</b><small class="hn" lang="he" dir="rtl">${esc(he)}</small>` : `<b dir="auto">${esc(he)}</b>`} ${badges(l, 'b', T)}${sizeText(l) ? `<div class="r"${L === 'he' ? '' : ' lang="he" dir="rtl"'}>${esc(sizeText(l))}</div>` : ''}<div class="r" dir="auto">${esc(T(forCustomer(l.reason)))}</div>${l.room ? `<div class="r">${T(roomNote(l))}</div>` : ''}</td><td class="q">${esc(T(qtyText(l)))}</td></tr>`;
+      return `${head}<tr>${ph}<td>${tn ? `<b dir="auto">${esc(tn)}</b><small class="hn" lang="he" dir="rtl">${esc(he)}</small>` : `<b dir="auto">${esc(he)}</b>`} ${badges(l, 'b', T)}${sizeText(l) ? `<div class="r"${L === 'he' ? '' : ' lang="he" dir="rtl"'}>${esc(sizeText(l))}</div>` : ''}<div class="r" dir="auto">${esc(T(forCustomer(l.reason)))}</div>${l.room ? `<div class="r">${T(roomNote(l))}</div>` : ''}</td><td class="q">${esc(T(qtyText(l)))}</td></tr>`;
     }).join('');
     const gone = (spec.removed || []).length
       // in another language each removed piece by the app's name hook, as on the screens; with none, its Hebrew name marked lang="he"
@@ -343,18 +419,18 @@ setTimeout(function(){removeEventListener('beforeprint',mark);removeEventListene
     const TV = new Set(['סוג האירוע', 'סגנון', 'מתי', 'איפה', 'אוכל']);
     const facts = [
       spec.no && ['מספר בקשה', spec.no],
-      spec.dateText && ['תאריך', spec.dateText],
+      (spec.dateText || spec.date_open || NOTE_OPEN_RE.test(spec.note || '')) && ['תאריך', whenLine(spec, (x) => (L === 'he' ? x : T(x)), L)],
       spec.address && ['כתובת', spec.address + (spec.areaName ? ` (${spec.areaName})` : '')],
       // more guests than the app's list: the same words as the customer's mail (deliver.ts guestsCustomer), so the copy never reads as a smaller event
       ['אורחים', spec.big > spec.guests ? ({ he: `${spec.guests} מתוך כ-${spec.big}`, en: `${spec.guests} of about ${spec.big}`, ru: `${spec.guests} из примерно ${spec.big}`, ar: `${spec.guests} من نحو ${spec.big}` })[L] : String(spec.guests)],
-      spec.eventType && ['סוג האירוע', spec.eventType],
+      spec.eventType && ['סוג האירוע', kindShown(spec.eventType)],
       spec.style && ['סגנון', whiteName(spec.style)], // "לבן", as the mails' whiteStyle, whatever word the style came in with (Noam, 21.12)
       spec.whenText && ['מתי', spec.whenText],
       spec.placeText && ['איפה', spec.placeText],
       spec.foodText && ['אוכל', spec.foodText],
     ].filter(Boolean).map(([k, v]) => `<div${k === 'כתובת' ? ' class="fw"' : (k === 'תאריך' || k === 'סוג האירוע' || (k === 'אורחים' && !(spec.big > spec.guests))) ? ' class="fs"' : ''}><span>${esc(T(k))}</span><b dir="auto">${esc(TV.has(k) ? up(T(String(v))) : v)}</b></div>`).join('');
     // what, when and how many under the title, as a document's subject line (the facts box below keeps every detail)
-    const sub = [spec.eventType && esc(up(T(String(spec.eventType)))), spec.dateText && `<bdi>${esc(spec.dateText)}</bdi>`, spec.guests > 0 && esc(guestsIn(spec.guests, L))].filter(Boolean).join(' · ');
+    const sub = [spec.eventType && esc(up(T(kindShown(spec.eventType)))), whenLine(spec, (x) => (L === 'he' ? x : T(x)), L) && `<bdi>${esc(whenLine(spec, (x) => (L === 'he' ? x : T(x)), L))}</bdi>`, spec.guests > 0 && esc(guestsIn(spec.guests, L))].filter(Boolean).join(' · ');
     return `<!DOCTYPE html><html lang="${L}" dir="${L === 'he' || L === 'ar' ? 'rtl' : 'ltr'}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${esc(T('המפרט לאירוע'))}${spec.no ? ' · ' + esc(spec.no) : ''} · ${esc(T('קיסר אירועים'))}</title>
 <style>
@@ -367,12 +443,13 @@ h1{font-size:34px;font-weight:750;line-height:1.18;margin:28px 0 6px;letter-spac
 @media screen{body{display:flex;flex-direction:column}body>*{flex:none}.k,h1,.sub{order:-2}body>img,.cap{order:-1}.sub+.f .fs{display:none}.f .fw{order:-1;grid-column:1/-1}}
 img{width:100%;max-height:460px;object-fit:cover;border-radius:22px;display:block;margin:0 0 8px}.cap{color:#6E6962;font-size:12.5px;margin:0 0 18px}
 .lnote{color:#6E6962;font-size:12.5px;margin:4px 0 8px;width:auto}
+td.ph{width:56px;padding-inline-end:12px}img.th{width:44px;height:44px;max-height:none;object-fit:contain;border-radius:8px;background:#FBF9F5;margin:0;display:block}.nth td.ph{display:none}
 table{width:100%;border-collapse:collapse;margin:0 0 18px}td{padding:12px 0;border-bottom:1px solid #EBE8E3;vertical-align:top}td b{font-weight:600}
 th{text-align:start;font-size:18px;font-weight:700;letter-spacing:-.01em;color:#161513;padding:26px 0 4px;border-bottom:0}td.q{text-align:end;white-space:nowrap;padding-inline-start:16px;font-weight:700;font-variant-numeric:tabular-nums}.hn{display:block;color:#6E6962;font-size:12px}.r{color:#6E6962;font-size:13px}html[dir=ltr] td [dir=rtl],html[dir=ltr] td [dir=auto]{text-align:left}
 .b{display:inline-block;font-size:12px;color:#7A5B35;font-weight:600;letter-spacing:.02em}.b.spec-opt{text-decoration:underline;text-underline-offset:3px}
 h2{font-size:22px;font-weight:700;letter-spacing:-.01em;margin:8px 0 10px;position:relative}h2::after{content:none}
 .st{list-style:none;padding:0;margin:0 0 18px;display:grid;gap:8px;counter-reset:st}.st li{counter-increment:st;display:flex;gap:10px;align-items:baseline}.st li::before{content:counter(st);flex:none;width:22px;height:22px;border-radius:50%;background:#F3ECE2;color:#7E6039;font-weight:800;font-size:12.5px;display:inline-flex;align-items:center;justify-content:center}.s{color:#6E6962;font-size:12.5px;margin-top:22px}
-.p{margin:0 0 18px;overflow-wrap:anywhere}td:first-child{overflow-wrap:anywhere}button{font:inherit;font-weight:bold;border:0;border-radius:18px;min-height:56px;padding:0 28px;background:#B18E66;color:#1C150D;cursor:pointer;box-shadow:none}
+.p{margin:0 0 18px;overflow-wrap:anywhere}td:first-child,td.ph+td{overflow-wrap:anywhere}button{font:inherit;font-weight:bold;border:0;border-radius:18px;min-height:56px;padding:0 28px;background:#B18E66;color:#1C150D;cursor:pointer;box-shadow:none}
 .czn{background:#F3ECE1;border-radius:18px;padding:14px 16px}.czn button{display:block;margin-top:10px}button.alt{background:transparent;color:#161513;border:0;box-shadow:inset 0 0 0 1.5px rgba(22,21,19,.16)}
 @media (max-width:480px){body{margin:0;border:0;border-radius:0;box-shadow:none;padding:20px 16px}h1{font-size:23px}td.q{padding-inline-start:10px}.k i{font-size:11.5px}}
 @media (max-width:560px){.f{grid-template-columns:1fr;gap:0;padding:10px 14px}}
@@ -393,6 +470,7 @@ table,table>tbody{display:block}table{margin:0 0 8px}table>tbody{columns:2;colum
 tr{display:flex;align-items:baseline;gap:10px;border-bottom:1px solid #ccc;break-inside:avoid;page-break-inside:avoid}tr:has(th){border:0;break-after:avoid;page-break-after:avoid}
 td{display:block;padding:3px 0;border:0}td:first-child{flex:1;min-width:0}th{display:block;width:100%;color:#000;font-size:9pt;font-weight:800;padding:6px 0 1px;border-bottom:1px solid #000}
 td.q{font-weight:700;font-variant-numeric:tabular-nums;padding-inline-start:0}.r{color:#444;font-size:8pt;line-height:1.25}
+tr:has(td.ph){align-items:flex-start}td.ph{flex:none;width:9mm;padding:3px 0}td.ph+td{flex:1;min-width:0}img.th{width:9mm;height:9mm;max-width:none;max-height:none;margin:0;border:0;border-radius:2px;background:none}
 .b{background:none;color:#000;border:1px solid #000;padding:0 5px;font-size:7.5pt}.b.spec-opt{border-style:dashed;border-color:#000}
 .p{margin:0 0 6px}.s{color:#444;font-size:8pt;margin-top:8px;padding-top:5px;border-top:1px solid #bbb}
 }
@@ -403,7 +481,7 @@ ${spec.picture ? `<img src="${esc(spec.picture)}" alt="${esc(T('הדמיה של 
 <h2>${esc(T('הציוד'))}</h2>${bigLine(spec, L) ? `<p class="lnote">${esc(bigLine(spec, L))}</p>` : ''}${L === 'he' ? '' : `<p class="lnote">${esc(T('חלק מהשמות וההסברים ברשימה כתובים בעברית. הנציג יעבור איתכם על הרשימה.'))}</p>`}<table>${rows}</table>
 ${spec.largeNote ? `<p class="p">${esc(largeNoteText(spec.largeNote, L))}</p>` : ''}
 ${spec.siteMore ? `<p class="p">${esc(T(SITE_MORE_NOTE))}</p>` : ''}
-${gone}${spec.note ? `<h2>${esc(T('הבקשה שלכם'))}</h2><p class="p" dir="auto">${esc(spec.note)}</p>` : ''}
+${gone}${noteShown(spec.note) ? `<h2>${esc(T('הבקשה שלכם'))}</h2><p class="p" dir="auto">${esc(noteShown(spec.note))}</p>` : ''}
 <h2>${esc(T('מה קורה עכשיו'))}</h2><p class="p">${esc(T('זו בקשה לנציג, לא הזמנה.'))}</p><ol class="st">${DOC_STEPS.map((x) => `<li>${esc(T(x))}</li>`).join('')}</ol>
 <button onclick="czSave()">${esc(T('שמירה כ-PDF או הדפסה'))}</button>
 <p class="p czn" id="czn" role="status" hidden>${esc(T(PAGE_HELP))} <button id="czs" class="alt" onclick="czShare()" hidden>${esc(T(SHARE_WORDS))}</button></p>
@@ -427,9 +505,16 @@ ${gone}${spec.note ? `<h2>${esc(T('הבקשה שלכם'))}</h2><p class="p" dir=
       w.document.open(); w.document.write(html); w.document.close();
       // the page's own save (SAVE_JS): the print sheet where it opens, else its share button and help line show on the page
       const go = () => { try { w.focus(); if (typeof w.czSave === 'function') w.czSave(); else w.print(); } catch (e) {} };
-      const imgs = [...w.document.images];
+      // the event picture is waited for as before; the small pictures for THUMB_WAIT at most, and if any of them hasn't come
+      // by then (or failed), the page prints with none of them (class nth), so a slow catalog never spoils a list that works
+      const imgs = [...w.document.images], isTh = (i) => /(^|\s)th(\s|$)/.test(i.className || ''), pic = imgs.filter((i) => !isTh(i)), th = imgs.filter(isTh);
+      const done = (i) => (i.complete ? 1 : new Promise((r) => { const f = () => r(); if (i.addEventListener) { i.addEventListener('load', f); i.addEventListener('error', f); } else i.onload = i.onerror = f; }));
+      const shown = (i) => i.complete && i.naturalWidth > 0;
       if (!imgs.length) setTimeout(go, 300);
-      else Promise.all(imgs.map((i) => i.complete ? 1 : new Promise((r) => { i.onload = i.onerror = r; }))).then(() => setTimeout(go, 200));
+      else Promise.all(pic.map(done)).then(() => (th.length ? Promise.race([Promise.all(th.map(done)), new Promise((r) => setTimeout(r, THUMB_WAIT))]) : 0)).then(() => {
+        if (th.some((i) => !shown(i))) try { w.document.body.classList.add('nth'); } catch (e) {}
+        setTimeout(go, 200);
+      });
       return 'print';
     }
     // no new page: the share sheet if the phone has one, else the page as a file
@@ -467,7 +552,9 @@ ${gone}${spec.note ? `<h2>${esc(T('הבקשה שלכם'))}</h2><p class="p" dir=
 
   // A date typed in the chat ("15 במאי", "ה-15 למאי 2027", "15.5", "15/05/27") as YYYY-MM-DD, or "" when there is none.
   // No year: the next 15 May from today. A date already past, or more than two years ahead, is not used.
-  const MONTHS = [['ינואר', 'january', 'jan'], ['פברואר', 'february', 'feb'], ['מרץ', 'מרס', 'march', 'mar'], ['אפריל', 'april', 'apr'], ['מאי', 'may'],
+  // a wedding of any size reads "חתונה" on what the customer and the rep see; the event's kind_name keeps "חתונה קטנה" for the rules (coordinator 27.12 night)
+const kindShown = (t) => String(t || '').replace(/^חתונה קטנה/, 'חתונה');
+const MONTHS = [['ינואר', 'january', 'jan'], ['פברואר', 'february', 'feb'], ['מרץ', 'מרס', 'march', 'mar'], ['אפריל', 'april', 'apr'], ['מאי', 'may'],
     ['יוני', 'june', 'jun'], ['יולי', 'july', 'jul'], ['אוגוסט', 'august', 'aug'], ['ספטמבר', 'september', 'sep', 'sept'], ['אוקטובר', 'october', 'oct'],
     ['נובמבר', 'november', 'nov'], ['דצמבר', 'december', 'dec']];
   const MONTH_RE = MONTHS.flat().sort((a, b) => b.length - a.length).join('|');
@@ -492,7 +579,7 @@ ${gone}${spec.note ? `<h2>${esc(T('הבקשה שלכם'))}</h2><p class="p" dir=
   }
   // The line under the spec page's title: the event type, the day and the time of day ("בת מצווה · 20 בינואר · ערב").
   // s: { eventType, date (YYYY-MM-DD), time ('morning'|'day'|'evening') }; any of them may be missing.
-  const TIME_HE = { morning: 'בוקר', day: 'שעות היום', evening: 'ערב' };
+  const TIME_HE = { morning: 'בוקר', day: 'צהריים', noon: 'צהריים', evening: 'ערב' }; // the chat asks בוקר, צהריים or ערב and keeps צהריים as day (release 9)
   // whenText is eventFacts' "בחורף, בערב": its first part is the season unless the customer gave only a time of day
   const seasonWord = w => { const f = String(w || '').split(', ')[0].trim(); return f && !/^(בבוקר|ביום|בערב)$/.test(f) ? txt(f, 20) : ''; };
   // the season as a plain noun, like the time of day beside it ("אירוע חברה · חורף · ערב", UX RU/AR walk 26.12)
@@ -503,7 +590,27 @@ ${gone}${spec.note ? `<h2>${esc(T('הבקשה שלכם'))}</h2><p class="p" dir=
     const d = /^\d{4}-(\d{2})-(\d{2})$/.exec(s.date || ''), m = d ? +d[1] : 0;
     const mo = +s.month >= 1 && +s.month <= 12 ? MONTHS[s.month - 1][0] : ''; // the month the customer told the chat ("בתחילת נובמבר"), UX night 27.12
     const day = m >= 1 && m <= 12 ? `${+d[2]} ב${MONTHS[m - 1][0]}` : mo || SEASON_NOUN[seasonWord(s.whenText)] || seasonWord(s.whenText); // no day picked yet: the season the customer told the chat ("בחורף")
-    return [txt(s.eventType, 60), day, TIME_HE[s.time] || ''].filter(Boolean).map((p) => (t ? t(p) : p)).join(' · ');
+    return [txt(s.eventType && kindShown(s.eventType), 60), day, TIME_HE[s.time] || ''].filter(Boolean).map((p) => (t ? t(p) : p)).join(' · ');
+  }
+  // The order's note joins the customer's own words with the app's labels (chat/chat.js finishChat: "שאלה מהשיחה:", the
+  // count typed below the minimum, "יותר מ-100 אורחים"; index.html SOFT_NOTE). On the downloaded file the customer reads
+  // their own words once and none of the labels; the rough-date sentence gets a line of its own, in their language. The
+  // rep mail keeps the labels (deliver.ts noteParts) to put the questions on top. Spec, 28.12.
+  const NOTE_SOFT = 'התאריך משוער, עוד לא סגרנו יום.', NOTE_SOFT_RE = /^\s*התאריך משוער, עוד לא סגרנו יום\.?\s*/, NOTE_OPEN_RE = /^\s*התאריך עוד פתוח\.?\s*/;
+  // When, as the chat asks it (release 9): "בערך 12.6.2027, בצהריים", "12.6.2027, בערב" or "התאריך עוד פתוח" (the same words as the
+  // mails, deliver.ts dateLabel). s: { dateText, time, note, dateSoft, date_open }; t translates each word, the date stays as it is.
+  const WHEN_TIME = { morning: 'בבוקר', day: 'בצהריים', noon: 'בצהריים', evening: 'בערב' };
+  function whenLine(s, t, L) {
+    s = s || {}; t = t || ((x) => x);
+    if (s.date_open || NOTE_OPEN_RE.test(s.note || '')) return t('התאריך עוד פתוח');
+    if (!s.dateText) return '';
+    const tm = Object.prototype.hasOwnProperty.call(WHEN_TIME, s.time) ? t(WHEN_TIME[s.time]) : '', d = s.dateSoft || NOTE_SOFT_RE.test(s.note || '') ? `${t('בערך')} ${s.dateText}` : s.dateText;
+    return [d, tm].filter(Boolean).join(L === 'ar' ? '، ' : ', ');
+  }
+  function noteShown(note) {
+    return String(note || '').replace(NOTE_OPEN_RE, '').replace(NOTE_SOFT_RE, '').replace(NOTE_OPEN_RE, '').split(/\s*(?=שאלה מהשיחה:|מספר האורחים שנכתב בשיחה:|יותר מ-100 אורחים)/)
+      .map((p) => p.trim()).filter((p) => p && !/^מספר האורחים שנכתב בשיחה:/.test(p) && !/^יותר מ-100 אורחים[.\s]*$/.test(p))
+      .map((p) => p.replace(/^שאלה מהשיחה:\s*/, '')).filter(Boolean).join(' ');
   }
   // The newest answer in the chat that names a date wins ("בעצם ב-20 במאי").
   function dateFromAnswers(answers, todayIso) {
@@ -512,7 +619,7 @@ ${gone}${spec.note ? `<h2>${esc(T('הבקשה שלכם'))}</h2><p class="p" dir=
     return '';
   }
 
-  const api = { joinNames, SAVE_HELP, PAGE_HELP, SHARE_WORDS, DOC_STEPS, guestsIn, SAVE_JS, inApp, shareFile, fileName, whiteName, unitNb, sizeText, largeNoteText, setLang, setUiLang, setName, ROOM_NOTE, ROOM_NOTE_SAMPLE, headline, nameText, SAME_AS_SCREEN, COLOR_HE, dateOf, dateFromAnswers, setsOf, annotate, forCustomer, forCustomerLines, fromEngine, GROUPS, GROUP_NAMES, reasonFor, listHTML, rowHTML, documentHTML, download, qtyText, css, DL_ICON, SITE_MORE_NOTE };
+  const api = { thumbSrc, THUMB_WAIT, whenLine, noteShown, joinNames, SAVE_HELP, PAGE_HELP, SHARE_WORDS, DOC_STEPS, guestsIn, SAVE_JS, inApp, shareFile, fileName, whiteName, unitNb, sizeText, largeNoteText, setLang, setUiLang, setName, ROOM_NOTE, ROOM_NOTE_SAMPLE, headline, nameText, SAME_AS_SCREEN, COLOR_HE, dateOf, dateFromAnswers, setsOf, annotate, forCustomer, forCustomerLines, fromEngine, GROUPS, GROUP_NAMES, reasonFor, listHTML, rowHTML, documentHTML, download, qtyText, css, DL_ICON, SITE_MORE_NOTE };
   if (typeof window !== 'undefined') { window.CaesarSpec = api; if (document.readyState !== 'loading') css(); else document.addEventListener('DOMContentLoaded', css); }
   if (typeof module !== 'undefined') module.exports = api;
 })();

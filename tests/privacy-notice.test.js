@@ -18,8 +18,11 @@ for (const w of ['כתובת החברה תתווסף כאן בקרוב.', 'מי�
 // The address and a privacy email are still to come, so no other number or address is written in.
 const COMPANY = 'קיסר אחזקות - השכרה לאירועים בע"מ', COMPANY_NO = '516545639';
 if (!body.includes(`${COMPANY}, ח.פ. ${COMPANY_NO}.`)) fail('the "who we are" part names the company and its number');
-const short = html.slice(html.indexOf('PRIVACY_SHORT='), html.indexOf('PRIVACY_SHORT=') + 9000);
-for (const L of ['en:[', 'ru:[', 'ar:[']) { const part = short.slice(short.indexOf(L)); if (!part.includes('\u2068' + COMPANY + '\u2069') || !part.slice(0, part.indexOf('],')).includes(COMPANY_NO)) fail(`the ${L.slice(0, 2)} summary names the company and its number, the name kept in Hebrew`); }
+// UX 28.12: the notice in English, Russian and Arabic (chat/lang.js), the Hebrew text under it as the binding one
+const vm = require('vm'), lctx = {}; vm.createContext(lctx);
+vm.runInContext(fs.readFileSync(path.join(root, 'chat', 'lang.js'), 'utf8') + ';this.PRIVACY_TR=PRIVACY_TR', lctx);
+const PTR = JSON.parse(JSON.stringify(lctx.PRIVACY_TR));
+for (const L of ['en', 'ru', 'ar']) { const who = PTR[L].s[0][1]; if (!who.includes('\u2068' + COMPANY + '\u2069') || !who.includes(COMPANY_NO)) fail(`the ${L} notice names the company and its number, the name kept in Hebrew`); }
 if (/\d{9}|@[a-z]/i.test(body.split(COMPANY_NO).join('').replace(/Supabase|Google|Resend|Cloudflare/g, ''))) fail('no other number or address is written in until Caesar gives it');
 
 const sweep = fs.readFileSync(path.join(root, 'supabase/functions/admin/sweep.ts'), 'utf8');
@@ -46,7 +49,7 @@ console.log('ok privacy notice (no slots, periods match the code)');
 // UX round 64: each step that hands something over says so in a line, with the privacy link, and matches what the code does
 {
   const need = (s, m) => { if (!html.includes(s)) fail(m); };
-  need("${LIVE?'התמונה נשארת רק במכשיר הזה עד שתמסרו מייל וטלפון.':'בדמו התמונה לא יוצאת מהמכשיר הזה.'} <button class=\"lnk inl\" onclick=\"openPrivacy()\">פרטיות</button>", 'the photo screen says the photo stays on the phone until sign-up');
+  need("${LIVE?(signedUp()?'התמונה עוברת לקיסר אירועים רק כדי להכין לכם את ההדמיה ואת המפרט.':'התמונה נשארת רק במכשיר הזה עד שתמסרו מייל וטלפון.'):'בדמו התמונה לא יוצאת מהמכשיר הזה.'} <button class=\"lnk inl\" onclick=\"openPrivacy()\">פרטיות</button>", 'the photo screen says the photo stays on the phone until sign-up');
   if (!/function startClear\(\)\{\n  if\(!LIVE\|\|!S\.photo\|\|!TICKET\|\|photoStop\(\)\)return;/.test(html)) fail('the photo must not leave the phone before sign-up (startClear needs a ticket), as the photo screen says');
   need('מכאן התמונה, המייל והטלפון עוברים לקיסר אירועים, כדי להכין לכם הדמיה ולחזור אליכם עם הפרטים. המייל והטלפון נשמרים גם במכשיר הזה', 'sign-up says what it hands over and what the phone keeps');
   need("${tu('המפרט, הכתובת וההדמיה נשמרים אצל קיסר אירועים.')} <button class=\"lnk inl\" onclick=\"openPrivacy()\">${tu('פרטיות')}</button>", 'the spec says what sending keeps');
@@ -71,13 +74,21 @@ console.log('ok privacy notice (no slots, periods match the code)');
   const bk = fs.readFileSync(path.join(root, '.github/workflows/backup.yml'), 'utf8');
   if (!/retention-days: 30\b/.test(bk) || !body.includes('גיבוי מוצפן של המאגר נשמר עד 30 יום')) fail('the backup period should say 30 days, as backup.yml keeps it');
   has('אחרי הפעם האחרונה שהשתמשתם באפליקציה', 'the keeping period starts from last use or the event, as admin/expire.ts counts it');
-  const s = html.slice(html.indexOf('const PRIVACY_SHORT={'), html.indexOf('const privacyLang='));
+  // the full notice in each language: the same parts and lines as the Hebrew, the same periods, no [..] slot, every line through esc()
+  const heSecs = [...body.matchAll(/\$\{sec\('([^']+)',(\[[\s\S]*?\]|'[^']*')\)\}/g)];
+  if (heSecs.length !== 8) fail('eight Hebrew parts, found ' + heSecs.length);
   for (const L of ['en', 'ru', 'ar']) {
-    const m2 = s.match(new RegExp(`\\n ${L}:\\[(.*)\\]`));
-    if (!m2) fail(`no ${L} summary`);
-    if (!m2[1].includes('30') || !m2[1].includes('12')) fail(`the ${L} summary should give the 30-day and 12-month picture periods`);
-    if (/\[[^\]]*\]/.test(m2[1].replace(/^'|'$/g, '').split("','").join(''))) fail(`the ${L} summary should have no [..] slot`);
+    const P = PTR[L];
+    if (P.s.length !== heSecs.length) fail(`the ${L} notice has ${P.s.length} parts, the Hebrew ${heSecs.length}`);
+    P.s.forEach(([, x], i) => { const n = Array.isArray(x) ? x.length : 0; const he = heSecs[i][2].startsWith('[') ? (heSecs[i][2].match(/'[^']*'(?=[,\]])/g) || []).length : 0; if (n !== he) fail(`${L} part ${i + 1}: ${n} lines, the Hebrew ${he}`); });
+    const all = JSON.stringify(P);
+    for (const w of ['30', '12', '13', '7', '90', '516545639', 'Supabase', 'Google', 'Resend', L === 'ar' ? 'واتساب' : 'WhatsApp']) if (!all.includes(w)) fail(`the ${L} notice should say ${w}`);
+    if (/\[[^\]]*\]/.test(P.s.map(([t, x]) => [t].concat(x).join(' ')).join(' '))) fail(`the ${L} notice should have no [..] slot`);
+    if (!P.bind || !P.he || !P.cf.startsWith('Cloudflare')) fail(`the ${L} notice says the Hebrew text binds, and names Cloudflare for the human check`);
   }
-  if (!/\$\{esc\(l\)\}/.test(html.slice(a, b))) fail('the summary lines go through esc()');
-  console.log('ok privacy pass 14.12 (chat language, route, rep notes, Cloudflare, deletion record, backup, 3 summaries)');
+  const op = html.slice(a, b);
+  if (!op.includes("l==='CF'?(window.HumanCheck&&HumanCheck.on()?P.cf:''):l")) fail('Cloudflare is named in every language exactly when the human check is on');
+  if (!op.includes('<details class="prv-he">') || !/\$\{he\}<\/details>/.test(op)) fail('the Hebrew notice stays under a translation');
+  if (!op.includes('${esc(l)}') || !op.includes('${esc(x)}') || !op.includes('${esc(P.bind)}')) fail('the translated lines go through esc()');
+  console.log('ok privacy pass 14.12 + UX 28.12 (chat language, route, rep notes, Cloudflare, deletion record, backup, notice in 3 languages)');
 }

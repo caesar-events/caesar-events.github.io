@@ -185,16 +185,42 @@ async function keepName(uid: string, name: string) {
   if (r.error) console.error("keep name", cleanErr(r.error.message));
 }
 
+// Release 10 (spec): what the server's engine took off at the customer's word and its notes (a 0 for tables or chairs, #1034)
+// ride on the order event, so a spec sent again from the back office still says "מה שהלקוח הוריד" and why there are no tables.
+// Both are the server's own words (checkLines), never the browser's; capped so a row stays small.
+export function keptNotes(removed: { id: string; name: string; reason: string }[], assumptions: string[]) {
+  const r = (removed || []).slice(0, 30).map((x) => ({ id: String(x.id).slice(0, 40), name: String(x.name).slice(0, 120), reason: String(x.reason || "").slice(0, 160) }));
+  const a = (assumptions || []).slice(0, 20).map((x) => String(x).slice(0, 300));
+  return { ...(r.length ? { removed: r } : {}), ...(a.length ? { assumptions: a } : {}) };
+}
+export function notesBack(pr: Record<string, unknown>): { removed?: { id: string; name: string; reason: string }[]; assumptions?: string[] } {
+  const r = Array.isArray(pr.removed) ? (pr.removed as Record<string, unknown>[]).filter((x) => x && typeof x.id === "string" && typeof x.name === "string").map((x) => ({ id: String(x.id), name: String(x.name), reason: typeof x.reason === "string" ? x.reason : "" })) : [];
+  const a = Array.isArray(pr.assumptions) ? (pr.assumptions as unknown[]).filter((x): x is string => typeof x === "string") : [];
+  return { ...(r.length ? { removed: r } : {}), ...(a.length ? { assumptions: a } : {}) };
+}
+
 // What the rep should know about the customer's past: specs sent before this one from the same email (one account per
 // email) or the same phone, and how often they downloaded their spec. Test orders don't count on the live site.
-async function historyOf(uid: string, phone: string, before: string, orderId: string): Promise<{ repeat?: Repeat; downloads?: { count: number; at: string } }> {
+// release 10 (spec): the page sends its event's id with each order (ev, a random uuid kept with that event only), and the
+// order event keeps it in props. So a second spec from the same event is an update, one from another event is a new event,
+// and an order with no id (sent before release 10) keeps the date rule.
+export const EV_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+export const evIdOf = (v: unknown) => (typeof v === "string" && EV_ID.test(v) ? v.toLowerCase() : "");
+async function historyOf(uid: string, phone: string, before: string, orderId: string, evId = ""): Promise<{ repeat?: Repeat; downloads?: { count: number; at: string } }> {
   const ids = new Set([uid]);
   if (phone) { const p = await db.from("profiles").select("id").eq("phone", phone).limit(20); for (const x of (p.data || []) as { id: string }[]) ids.add(x.id); }
   const o = await db.from("orders").select("id,created_at,event_date,note").in("user_id", [...ids]).lt("created_at", before).neq("id", orderId).order("created_at", { ascending: false }).limit(50);
   const prev = ((o.data || []) as { id: string; created_at: string; event_date: string | null; note: string | null }[]).filter((x) => isNext || !String(x.note || "").startsWith(TEST_NOTE));
+  let ref = prev[0], sameEvent: boolean | undefined;
+  if (prev.length && evId) {
+    const e = await db.from("events").select("props").eq("name", N("order")).in("props->>order_id", prev.map((x) => x.id)).limit(50);
+    const evOf = new Map(((e.data || []) as { props: Record<string, unknown> | null }[]).map((x) => [String(x.props?.order_id || ""), evIdOf(x.props?.ev)]));
+    const hit = prev.find((x) => evOf.get(x.id) === evId);
+    if (hit) { ref = hit; sameEvent = true; } else if (evOf.get(prev[0].id)) sameEvent = false;
+  }
   const d = await db.from("events").select("at").eq("name", "spec_download").eq("user_id", uid).order("at", { ascending: false }).limit(50);
   return {
-    repeat: prev.length ? { count: prev.length, no: orderNo(prev[0].id), at: String(prev[0].created_at), eventDate: String(prev[0].event_date) } : undefined,
+    repeat: prev.length ? { count: prev.length, no: orderNo(ref.id), at: String(ref.created_at), eventDate: String(ref.event_date), ...(sameEvent === undefined ? {} : { sameEvent }) } : undefined,
     downloads: d.data?.length ? { count: d.data.length, at: String(d.data[0].at) } : undefined,
   };
 }
@@ -213,14 +239,14 @@ async function specOf(orderId: string): Promise<Spec | null> {
   // the chat's answers, kept on the order's own event row (orders has no column for them)
   const evr = await db.from("events").select("props").eq("name", N("order")).eq("props->>order_id", r.id).limit(1);
   const pr = (evr.data?.[0]?.props || {}) as Record<string, unknown>;
-  const past = await historyOf(r.user_id, who.data?.[0]?.phone || "", r.created_at, r.id).catch(() => ({}));
+  const past = await historyOf(r.user_id, who.data?.[0]?.phone || "", r.created_at, r.id, evIdOf(pr.ev)).catch(() => ({}));
   return {
     ...past,
     orderId: r.id, no: orderNo(r.id), createdAt: r.created_at, guests: r.guests, date: String(r.event_date), address: r.address || "",
     area: r.area || "", areaName: AREA_NAMES[r.area] || r.area || "", style: style || null,
     layout: /שולחנות בר/.test(style) ? "bar" : /שולחן אחד ארוך/.test(style) ? "long" : "", note: String(r.note || "").replace(TEST_NOTE, "").trim(),
     lines: Array.isArray(r.lines) ? r.lines : [], unchecked: !(Array.isArray(r.lines) && r.lines.length && r.lines.every((l: Record<string, unknown>) => l?.checked === true)) || undefined, viz: r.visualization_url || "", vizLegacy: Date.parse(r.created_at) < Date.parse(LEGACY_BEFORE), plan: plan || undefined,
-    app: appNames(cleanAppNotes(pr.app, r.guests, ENGINE.catalog)),
+    app: appNames(cleanAppNotes(pr.app, r.guests, ENGINE.catalog)), ...notesBack(pr),
     eventType: kindName(pr.kind) || undefined, kindSaid: kindName(pr.kind) ? undefined : saidText(pr.kind_said) || undefined, holiday: holidayName(pr.holiday) || undefined, details: (pr.details && typeof pr.details === "object" ? pr.details : undefined) as Spec["details"],
     chat: cleanChat(pr.chat).length ? cleanChat(pr.chat) : undefined,
     customer: { email: who.data?.[0]?.email || "", phone: who.data?.[0]?.phone || "", verified: who.data?.[0]?.verified === true, name: (await nameOf(r.user_id).catch(() => "")) || undefined }, userId: r.user_id,
@@ -464,7 +490,7 @@ async function order(b: Record<string, unknown>, source: string) {
   // what the customer asked a rep to call back about (chat, 13.12): known ids only, each once
   const callback = Array.isArray(ev.callback) ? [...new Set(ev.callback.filter((c): c is string => typeof c === "string" && CALLBACK_IDS.includes(c)))].slice(0, 5) : [];
   // the event date decides the season, as in the engine (13.12); the chat's word only when no date reached the engine
-  const details = { season: pick(dateSeason || ev.season, ["summer", "mid", "winter"]), time: pick(ev.time, ["morning", "day", "evening"]), setting: pick(ev.setting, ["outdoor", "indoor", "both"]), food: pick(ev.food, ["buffet", "served", "light", "none"]), seating: pick(ev.seating, ["full", "mixed", "standing"]), lang: pick(ev.lang, ["en", "ru", "ar"]), ...(callback.length ? { callback } : {}), fallback: pick(ev.fallback, FALLBACK_IDS) };
+  const details = { season: pick(dateSeason || ev.season, ["summer", "mid", "winter"]), time: pick(ev.time, ["morning", "noon", "day", "evening"]), setting: pick(ev.setting, ["outdoor", "indoor", "both"]), food: pick(ev.food, ["buffet", "served", "light", "none"]), seating: pick(ev.seating, ["full", "mixed", "standing"]), lang: pick(ev.lang, ["en", "ru", "ar"]), ...(callback.length ? { callback } : {}), fallback: pick(ev.fallback, FALLBACK_IDS) };
   // the chat itself (chatbrief.ts): plain text, short, at most 40 turns; the rep reads a brief, and the whole chat in the back office
   const chat = cleanChat(ev.answers);
   const pay = o.pay_method === "visa" ? "visa" : "apple";
@@ -504,13 +530,13 @@ async function order(b: Record<string, unknown>, source: string) {
     const up = await db.storage.from("viz").upload(pp, planBytes(plan), { contentType: "image/png", upsert: false, cacheControl: PIC_CACHE });
     if (up.error) console.error("plan not kept", cleanErr(up.error.message));
   }
-  await db.from("events").insert({ session: text(b.session, 40) || "-", user_id: uid, name: N("order"), source, props: { guests, layout: layout || "rows", order_id: ins.data.id, test: isNext || undefined, from, place, place_photo, kind: eventType || undefined, kind_said: kindSaid || undefined, holiday: holiday || undefined, details, app: Object.keys(app).length ? app : undefined, app_names: flaggedNames(app), chat: chat.length ? chat : undefined, brief: chat.length || note ? briefFor(chat, note) : undefined } });
+  await db.from("events").insert({ session: text(b.session, 40) || "-", user_id: uid, name: N("order"), source, props: { guests, layout: layout || "rows", order_id: ins.data.id, test: isNext || undefined, from, place, place_photo, ev: evIdOf(b.ev ?? o.ev) || undefined, kind: eventType || undefined, kind_said: kindSaid || undefined, holiday: holiday || undefined, details, app: Object.keys(app).length ? app : undefined, app_names: flaggedNames(app), chat: chat.length ? chat : undefined, brief: chat.length || note ? briefFor(chat, note) : undefined, ...keptNotes(removed, assumptions) } });
   // the chat's answers are kept with the order event, so sending again (back office) shows the rep the same details
   const who = await db.from("profiles").select("email,phone,verified").eq("id", uid).limit(1);
   const email = who.data?.[0]?.email || "", phone = who.data?.[0]?.phone || "", verified = who.data?.[0]?.verified === true;
   if (name) await keepName(uid, name).catch((e) => console.error("keep name", cleanErr(e)));
   const customerName = name || (await nameOf(uid).catch(() => ""));
-  const past = await historyOf(uid, phone, ins.data.created_at, ins.data.id).catch((e) => { console.error("history", cleanErr(e)); return {}; });
+  const past = await historyOf(uid, phone, ins.data.created_at, ins.data.id, evIdOf(b.ev ?? o.ev)).catch((e) => { console.error("history", cleanErr(e)); return {}; });
   const sent = await deliver(deps, {
     orderId: ins.data.id, no, createdAt: ins.data.created_at, guests, date, address, area, areaName: AREA_NAMES[area],
     style, layout, note, lines: lines as Spec["lines"], unchecked: !checked || undefined, viz, customer: { email, phone, verified, name: customerName || undefined }, userId: uid, eventType, kindSaid: kindSaid || undefined, removed, assumptions, overMax, details, holiday: holiday || undefined, plan: plan || undefined, test: isNext || undefined, app: appNames(app), chat: chat.length ? chat : undefined, ...past,

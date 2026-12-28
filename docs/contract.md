@@ -256,3 +256,46 @@ because it takes the app piece's place.
 - `engine/sizes.json`, written by `node tools/sizes.mjs` from `engine/site-catalog.json` (Caesar's own site, nothing guessed): for 26 of the app's pieces, the size in meters (`length_m`/`width_m` for long tables, `diameter_m` for round ones, `width_m`/`depth_m`/`height_m` for chairs where the site gives them) and, for tables, `seats` and `arrangement`.
 - `arrangement` for a long table: `{shape:"long", per_side:[a,b], ends, seats}`, e.g. tb-oak 10 = 4 a side and 1 at each end; tb-x 12 = 5 a side and 1 at each end. For a round table: `{shape:"round", around}`. A part-filled last table: `arrange(size, n)` in tools/sizes.mjs (ends only from 6 seats, the odd seat on the camera's side).
 - Seats per table match rules.json `per_table` (tests/engine-sizes.test.mjs), so the list and the picture never disagree. A piece with no size on Caesar's site has none here; the picture keeps its own default for it. No prices.
+
+## A bar the customer asks for (28.12, next release)
+- `asked: ['bar']` (or a tap) at an event whose rule adds no bar (a family meal, no food): one bar per `rules.ratios.bar.per` guests (20), in the style's model. Never on top of the ratio's own bars.
+- `asked_qty: { bar: n }` (new, optional, from the chat): the number the customer named wins over the ratio, whatever the event. Only a whole number 1 to 100 counts; anything else is ignored.
+- `off: ['bar']` (any drinks-bar id): every drinks-bar model is off, and the ratio brings none back. High bar tables and bar stools at a standing event are seating and stay. Bins stay per guest.
+
+## The default furniture set (28.12, coordinator: one source for the demo picker and the server's chat)
+When the customer taps no style, the page starts from one of these sets (index.html STYLES; chat.js ruleAdvice() and the
+advise function must agree with this table). The engine only counts what the page sends as `table` and `chair`.
+
+| Set (STYLES key, name shown) | Chair | Table | Cloth | Extras on |
+|---|---|---|---|---|
+| greek, "לבן" (the default) | ch-nap, כיסא נפוליאון לבן | tb-oval, שולחן עץ אובלי מתקפל | yes | bar, high bar tables, umbrellas |
+| business, "עסקי נקי" | ch-napblk, כיסא נפוליאון שחור | tb-round, שולחן עגול 1.6 מ׳ עם מפה | yes | bar, high bar tables |
+| classic, "קלאסי" | ch-louis, כיסא לואי פשתן שמנת | tb-knight, שולחן אלון פראי רגלי אבירים | yes | bar, lounge sofa and armchairs |
+| boho, "בוהו שיק" | ch-zigi, כיסא מתקפל זיגי | tb-oak, שולחן עץ אלון ענק | no | sofa, high bar tables, armchair, coffee table |
+| rustic, "כפרי" | ch-rio, כיסא ריו | tb-x, שולחן אלון רגלי איקס שחור | no | bar, high bar tables |
+| modern, "מודרני" | ch-napblk, כיסא נפוליאון שחור | tb-x, שולחן אלון רגלי איקס שחור | no | bar, high bar tables, lounge |
+
+Which set, when the customer named no style:
+- Company event (kind company, or the words חברה / עובדים / צוות): business.
+- Wedding (kind wedding, or the word חתונה): classic.
+- Every other kind, birthday included (coordinator 28.12, option a): the white set. Not the business set, even though rules.json
+  kind_profile maps birthday to the company profile: that profile covers seating share only, and it is our assumption
+  (kind_profile_assumed), not the CEO's.
+- A style the customer tapped or named always wins. A table they named ("עגול", "אבירים") replaces the set's table.
+- The extras above are on only when the customer chose the style; with no style, only what they asked for or the event needs.
+
+## A count the customer sets on a card (28.12, release 10, design's shop list)
+- `hand_qty: { id: n }` (optional): the count the customer set with − and + for a catalog id, a whole number 0 to 1000, at most 80 ids. Anything else is dropped, on the page's engine and in the server's cleanInput alike.
+- The customer's number wins over every rule. 0 takes the line off (in `removed`, "הלקוח הסיר"). The line gets `origin: 'picked'`, `hand: true` and the reason "N כמו שקבעתם (לפי החישוב שלנו: M)", or "N כמו שקבעתם" for a piece no rule added. `off` still wins over hand_qty.
+- The count stays the customer's when the guest number changes later: the page keeps sending the same `hand_qty`, and the reason still shows our own count beside theirs, so the rep sees it was set by hand.
+- Ids, kinds, holidays and styles are read as the catalog's and the rules' own keys only: "constructor", "__proto__" or "toString" from a page pass as nothing.
+- Tables or chairs below what the seated guests need still go through. The rep reads an assumption line ("נבחרו 4 שולחנות, שמושיבים עד 40 מתוך 60 היושבים..."), and the cloths follow the tables the customer set.
+- (release 10) A 0 takes the line off, the dining tables and chairs too: `tables` and `chairs` then read 0 (a number, never missing, so the page and the picture order never fall back to a default count), no cloth follows, and the rep reads a line ("בחרתם בלי שולחנות אוכל…" / "בחרתם בלי כיסאות…"). One table or one chair reads in the singular.
+
+## A drinks bar picked from Caesar's list (bar_pick, 28.12)
+
+- `bar_pick` (optional): the engine id of a drinks bar (`bar`, `bar-white`, `bar-black`, …) that the customer picked from Caesar's site list. Bar stools and ids not in the catalog pass as nothing.
+- At an event where the CEO's ratio adds bars, the ratio's bars come in that model, at the ratio's count (3 for 60 guests), with `origin: 'picked'`. It is never a bar on top of them. A count named in the chat (`asked_qty`) or set on the card (`hand_qty`) still wins over the ratio, and "בלי בר" still removes every bar.
+- The screen (index.html engineIn) and the server (lines.ts checkLines) work it out themselves from the site list: the first site piece whose app ids hold a drinks bar. The site piece is then dropped as that same line, by the rule that a site piece with an app id already on the list is not a second line.
+- At an event with no ratio bar, `bar_pick` changes nothing, and the site piece stays as the customer's own line.
+- In `want`, a specific bar model the customer picked or asked for wins over the generic `bar` that is on by default, wherever it sits in the list.

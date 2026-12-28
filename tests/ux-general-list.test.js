@@ -22,9 +22,10 @@ ok('skipped() is about the questions only, so it holds on the live site too', ()
 
 ok('the result screen and the list screen both carry the card with its button', () => {
   const cards = html.split("skipped()?'<div class=\"gencard\"><p>'+tu('" + CARD + "')").length - 1;
-  assert.equal(cards, 2, 'expected the card on the result screen and on the list screen');
-  assert.equal(html.split("onclick=\"afterJoin(\\'chat\\')\">'+tu('" + BTN + "')").length - 1, 2);
-  const ck = html.indexOf("tu('המפרט שלכם')"), card2 = html.lastIndexOf(CARD);
+  assert.equal(cards, 2, 'expected the card on the result screen (old list) and on the list screen');
+  assert.equal(html.split("onclick=\"afterJoin(\\'chat\\')\">'+tu('" + BTN + "')").length - 1, 3, 'the shop says it in one line, with the same button as a link (coordinator 28.12)');
+  assert.ok(html.includes("skipped()?'<p class=\"shgen\">'+tu('זו רשימה כללית.')+' <button class=\"lnk inl\""), 'the shop\'s one line');
+  const ck = html.indexOf("tu('סיום ההזמנה')"), card2 = html.lastIndexOf(CARD);
   assert.ok(ck > 0 && card2 > ck, 'the second card sits on the list screen');
 });
 

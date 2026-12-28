@@ -67,7 +67,7 @@ function env({ answers = [], key = 'K', S = {}, VZ = {} } = {}) {
     assert.ok(/visibilitychange',\(\)=>\{if\(document\.visibilityState==='hidden'\)stash\(\);else lostCheck\(\)\}/.test(html));
     assert.ok(/addEventListener\('online',\(\)=>\{[^\n]*lostCheck\(\)\}\)/.test(html));
     assert.ok(html.includes('else if(o.vid)recover(o.vid,o.vidKey,1);else lostCheck()'));
-    assert.ok(/var KEEP=\[[^\]]*'lost'\]/.test(html), 'the name survives a reload of the tab');
+    assert.ok(/var KEEP=\[[^\]]*'lost'[,\]]/.test(html), 'the name survives a reload of the tab');
     assert.ok(html.includes("${VZ.back?`<b>${tu('בודקים אם ההדמיה כבר מוכנה…')}</b><small>${tu('זה לוקח כמה שניות.')}</small>`:`<b>${tu('מכינים את ההדמיה')}</b>"), 'a quiet look: its own line, no making steps or making time');
     assert.ok(!html.includes('חזרתם.'), 'not "you are back": the same box shows on online and after a reload');
   });

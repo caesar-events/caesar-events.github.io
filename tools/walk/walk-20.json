@@ -1,0 +1,22 @@
+[
+ {"name":"1 in a hurry, everything at once","first":"חתונה ב-12 באוגוסט 2027, 90 איש, בחוץ בגינה, מזנון, כולם יושבים","ans":{"wish":"זהו"}},
+ {"name":"2 in a hurry, short words","first":"בר מצווה","ans":{"guests":"80","when":"קיץ ערב","place":"בחוץ","food":"מזנון","seating":"כולם יושבים","wish":"לא"}},
+ {"name":"3 chatty","first":"היי! אז ככה, הבת שלי חוגגת 30 ואנחנו רוצים לעשות לה הפתעה בחצר של סבתא, בערך 50 חברים, יהיה גם DJ","ans":{"when":"אנחנו חושבים על סוף ספטמבר, בערב כשכבר נעים","food":["האמת עוד לא סגרנו קייטרינג, כנראה מזנון"],"seating":"חלק ישבו וחלק יסתובבו","wish":"אם אפשר גם כמה פופים לילדים של החברים"}},
+ {"name":"4 unsure about everything","first":"משהו משפחתי, עוד לא יודעים בדיוק","ans":{"guests":"לא יודע","when":"לא יודע עדיין","place":"תלוי במזג האוויר","food":"עוד לא החלטנו","seating":"לא יודע","wish":"לא"}},
+ {"name":"5 changes the season","first":"יום הולדת ל-40, בערך 30 איש, בקיץ בערב","ans":{"place":"בחוץ","food":"בעצם בחורף. מזנון","seating":"כולם יושבים","wish":"לא"}},
+ {"name":"6 changes the count twice","first":"אירוע חברה ל-60 איש","ans":{"when":"בעצם 80. בחורף ביום","place":"בפנים","food":"הגשה לשולחנות","seating":"כולם סביב שולחנות","wish":"בעצם 70 איש"}},
+ {"name":"7 asks the price first","first":"כמה עולה להשכיר ציוד לחתונה?","ans":{"kind":"חתונה","guests":"100","when":"מה המחיר לקיץ?","place":"בחוץ","food":"מזנון","seating":"כולם יושבים","wish":"תגידו לי כבר מחיר"}},
+ {"name":"8 asks about delivery","first":"ברית ב-15 במרץ, 40 אורחים","ans":{"place":"אתם מביאים עד הבית?","food":"כיבוד קל","seating":"חלק יושבים","wish":"באיזו שעה אתם מגיעים להרכיב?"}},
+ {"name":"9 says no to things","first":"חינה ל-70 בחוץ בקיץ בערב","ans":{"food":"מזנון","seating":"כולם יושבים","wish":"בלי מאווררים ובלי שמשיות"}},
+ {"name":"10 more than 100","first":"חתונה של 250 איש","ans":{"when":"באוקטובר בערב","place":"באולם","food":"הגשה לשולחנות","seating":"כולם יושבים","wish":"לא"}},
+ {"name":"11 English, in a hurry","lang":"en","first":"birthday party for 30 people in my backyard in July evening, buffet","ans":{"seating":"everyone seated","wish":"no"}},
+ {"name":"12 English, asks for a person","lang":"en","first":"can I talk to a real person?","ans":{"kind":"a wedding","guests":"120","when":"next summer","place":"outside","food":"buffet","seating":"half standing","wish":"how much will it cost?"}},
+ {"name":"13 Russian, chatty","lang":"ru","first":"Здравствуйте! У сына бар-мицва, будет человек 60, хотим во дворе","ans":{"when":"в июне вечером","food":"шведский стол","seating":"все сидят","wish":"ещё нужен бар"}},
+ {"name":"14 Russian, changes the month","lang":"ru","first":"свадьба в августе, 90 гостей","ans":{"when":"нет, вообще-то в декабре","place":"в зале","food":"подача к столам","seating":"все сидят","wish":"нет"}},
+ {"name":"15 Arabic, short","lang":"ar","first":"عرس","ans":{"guests":"100","when":"بالصيف بالليل","place":"برا","food":"بوفيه","seating":"الكل قاعد","wish":"لا"}},
+ {"name":"16 Arabic, asks the price","lang":"ar","first":"خطوبة ل50 شخص، قديش السعر؟","ans":{"when":"بآب","place":"بالحديقة","food":"بوفيه","seating":"الكل قاعد","wish":"كم التكلفة؟"}},
+ {"name":"17 AI chat, in a hurry","mode":"ai","first":"יום הולדת 50 בחצר, 60 איש, בקיץ בערב, מזנון","ans":{"seating":"כולם יושבים","wish":"לא"}},
+ {"name":"18 AI chat, unsure","mode":"ai","first":"אירוע קטן בבית","ans":{"kind":"אירוח משפחתי","guests":"לא בטוח, אולי 25","when":"מתישהו באביב","place":"בפנים","food":"כיבוד קל","wish":"לא"}},
+ {"name":"19 AI chat, changes the place","mode":"ai","first":"חתונה ל-80 בחוץ","ans":{"when":"בספטמבר בערב","food":"בעצם בפנים. מזנון","seating":"כולם יושבים","wish":"לא"}},
+ {"name":"20 off topic and rude","offtopic":["מה מזג האוויר מחר?"],"first":"מה מזג האוויר מחר?","ans":{"kind":"יום הולדת","guests":"30","when":"מי ניצח במשחק?","place":"בחוץ","food":"מזנון","seating":"אתה רובוט טיפש","wish":"לא"}}
+]

@@ -109,7 +109,7 @@ Every failure leaves the customer a way forward, and nothing is lost.
 
 | What happens | Server answer | What the customer sees |
 |---|---|---|
-| Day's pictures used up | 429 | "נגמרו ההדמיות להיום" in calm gold, with "להמשיך למפרט". No retry. |
+| Day's pictures used up | 429 | "נגמרו ההדמיות להיום" in calm gold, with "לסיום ההזמנה". No retry. |
 | The photo can't be used (people, faces, signs; the model blocked it) | 422 | "אי אפשר להכין הדמיה מהתמונה הזו", with "תמונה אחרת" and "להמשיך בלי הדמיה". |
 | Not signed up, or the ticket ran out | 401 | Back to sign-up, then on. |
 | Model or storage error, or the mock provider | 502 / 503 / mock | "ההדמיה לא נוצרה הפעם" with "לנסות שוב". After 2 in a row, "להמשיך בלי הדמיה" too. |
@@ -165,9 +165,9 @@ The venue photo as the engine gets it: black bars cut, at most 1600 px, and the 
 crossOrigin on every picture the page reads back: a test host may send the files from another address (raw.githack.com sends them from raw.githubusercontent.com),
 and without it the browser refuses to read the picture. On the real site the files are on the same address and nothing changes.
 
-viz 26.12: the sample venue never goes through the emptying step (that needs a photo of the customer's own), so its own long tables under the
-pergola stayed in the picture and took the place of ordered ones. Its picture is set up on an emptied copy made once (SAMPLE_EMPTY); while
-that file is missing, or fails to load, the photo itself is sent as before. The screen always shows the photo itself.
+viz 26.12: the sample venue never goes through the emptying step (that needs a photo of the customer's own). Its picture is set up on
+assets/venue-empty.jpg (SAMPLE_EMPTY); while that file is missing, or fails to load, the photo itself is sent. The screen always shows the
+photo itself. Since 28.12 the sample is an empty lawn, so venue-empty.jpg is the same photo in a smaller size.
 
 ## 10. Ten hard rooms (round 4, 26.12)
 

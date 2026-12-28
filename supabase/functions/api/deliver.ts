@@ -13,7 +13,7 @@
 
 import { mailBox, mailButton, mailHeader, mailShell, mailTitle, mailFacts, mailPicture } from "./mail.ts";
 import { type Brief, type Turn, briefLines, chatBrief, CHAT_LINK_WORDS, quoteText } from "./chatbrief.ts";
-import { type MailLang, mailLang, mailWords, qtyIn, dateIn, guestsIn, bigLineIn, subjectIn, hiIn, warmIn, styleIn, mailDir } from "./mail-lang.ts";
+import { type MailLang, mailLang, mailWords, qtyIn, whenIn, TIME_WORDS, guestsIn, bigLineIn, subjectIn, hiIn, warmIn, styleIn, mailDir } from "./mail-lang.ts";
 
 export type Line = {
   id: string; name: string; q: number; color?: string | null; reason?: string | null; origin?: string | null;
@@ -44,12 +44,14 @@ export type Spec = {
   downloads?: { count: number; at: string };            // times the customer downloaded the spec in the app, and the last time
   chat?: Turn[];                                        // the chat itself, question and answer (chatbrief.ts cleanChat): the rep gets the brief, the transcript is one tap away
 };
-export type Repeat = { count: number; no: string; at: string; eventDate: string };
+// sameEvent (release 10): true when the earlier spec came from the same event on the page, false from another event,
+// absent when the earlier spec carried no event id
+export type Repeat = { count: number; no: string; at: string; eventDate: string; sameEvent?: boolean };
 export type Details = { season?: string; time?: string; setting?: string; food?: string; seating?: string; lang?: string; callback?: string[]; fallback?: string };
 // The chat's answers in the rep's words (codes from the app's eventProfile; anything else is dropped by the api)
 const DETAIL_NAMES: Record<Exclude<keyof Details, "lang" | "callback" | "fallback">, Record<string, string>> = {
   season: { summer: "קיץ", mid: "אביב או סתיו", winter: "חורף" },
-  time: { morning: "בבוקר", day: "ביום", evening: "בערב" },
+  time: { morning: "בבוקר", noon: "בצהריים", day: "בצהריים", evening: "בערב" }, // the chat keeps "צהריים" as day (release 9)
   setting: { outdoor: "בחוץ", indoor: "בפנים", both: "בחוץ ובפנים" },
   food: { buffet: "מזנון", served: "הגשה לשולחנות", light: "כיבוד קל", none: "בלי אוכל" },
   seating: { full: "כולם יושבים ליד שולחנות", mixed: "חלק יושבים וחלק עומדים", standing: "רובם עומדים" },
@@ -131,16 +133,21 @@ export const qtyText = (l: Pick<Line, "id" | "q" | "unit">) =>
   l.id === "crew" ? "כלול" : l.q === 1 && (!l.unit || l.unit === "יחידות") ? "יחידה אחת" : l.q === 1 && l.unit === "זוגות" ? "זוג אחד" : `${l.q} ${l.unit || "יחידות"}`;
 // The event kind as the rep reads it: "חג פסח" when the chat named the holiday, else the kind alone.
 export const kindText = (s: Pick<Spec, "eventType" | "holiday">) => {
-  const h = (s.holiday || "").replace(/^חג\s+/, "").trim();
-  return h ? `${s.eventType || "חג"} ${h}` : s.eventType || "";
+  const h = (s.holiday || "").replace(/^חג\s+/, "").trim(), k = (s.eventType || "").replace(/^חתונה קטנה/, "חתונה"); // a wedding is never called small on what people read; the stored kind keeps it for the rules
+  return h ? `${k || "חג"} ${h}` : k;
 };
 // (26.12, rep read) an event with no kind of its own (a memorial, an engagement, a farewell) reached the rep with no event
 // type at all, so a rep could call a family about a memorial without knowing it. The rep reads the customer's own answer,
 // in quotes and marked as theirs, never as the system's word. Not in the subject or the customer's copy.
 export const SAID_WORDS = "(במילים של הלקוח)";
 export const kindOrSaid = (s: Pick<Spec, "eventType" | "holiday" | "kindSaid">) => kindText(s) || (s.kindSaid ? `"${oneLine(s.kindSaid)}" ${SAID_WORDS}` : "");
-// The date as the app showed it: "(משוער)" when the customer tapped "עוד לא סגרנו יום".
-export const dateLabel = (s: Pick<Spec, "date" | "note">) => (String(s.date || "").trim() ? dayText(s.date) : "תאריך לא נמסר") + (softDate(s) ? " (משוער)" : "");
+// When, as the chat asks it (release 9): "יום ו' 12.6.2027, בערב"; an approximate day has no weekday, since it isn't fixed
+// ("בערך 12.6.2027, בצהריים"); and "התאריך עוד פתוח" when the customer doesn't know yet (the rep asks, see repSummary).
+export const dateLabel = (s: Pick<Spec, "date" | "note"> & { details?: Details }) => {
+  if (openDate(s)) return OPEN_WORDS;
+  const d = String(s.date || "").trim(), t = Object.hasOwn(TIME_WORDS, s.details?.time || "") ? TIME_WORDS[s.details?.time || ""] : ""; // own keys only (code review 13.12)
+  return [d ? (softDate(s) ? `בערך ${dateText(d)}` : dayText(d)) : "תאריך לא נמסר", t].filter(Boolean).join(", ");
+};
 export const customerNote = (s: Pick<Spec, "note">) => noSoft(s.note);
 // The guest count as the app showed it: over the counter's 100 the list is for 100 of the customer's own number.
 export const guestsRep = (s: Pick<Spec, "guests" | "app">) => s.app?.big && s.app.big > s.guests ? `כ-${s.app.big} אורחים (מפרט ל-${s.guests})` : `${s.guests} אורחים`;
@@ -163,24 +170,29 @@ const nameText = (l: Line) => unitNb(whiteName(l.name)) + (l.color && Object.has
 // The app joins three things into the order's note (chat/chat.js): the customer's own request, each question they asked
 // during the chat ("שאלה מהשיחה: ..."), and a guest count they typed below the app's minimum. The rep mail shows the
 // questions on top, where the rep sees what to answer, and the request alone in the customer's block below.
-const ASKED = "שאלה מהשיחה:", FEW = "מספר האורחים שנכתב בשיחה:";
+const ASKED = "שאלה מהשיחה:", FEW = "מספר האורחים שנכתב בשיחה:", OVER = "יותר מ-100 אורחים"; // OVER: the chat's "יותר מ-100" chip with no number (chat.js finishChat), the app's words and not the customer's
 // The app's "עוד לא סגרנו יום" (index.html SOFT_NOTE) puts this sentence first in the note: the date is a rough one.
 export const SOFT_WORDS = "התאריך משוער, עוד לא סגרנו יום";
 const SOFT_RE = /^\s*התאריך משוער, עוד לא סגרנו יום\.?\s*/;
 export const softDate = (s: Pick<Spec, "note">) => SOFT_RE.test(String(s.note || ""));
+// "עוד לא יודעים" (release 9): the app puts this sentence first in the note, and the date it sends only fills the column
+export const OPEN_WORDS = "התאריך עוד פתוח";
+const OPEN_RE = /^\s*התאריך עוד פתוח\.?\s*/;
+export const openDate = (s: Pick<Spec, "note">) => OPEN_RE.test(String(s.note || ""));
 // The note without the app's date sentence: the date lines already say it, and the customer did not type it.
-export const noSoft = (note: string) => String(note || "").replace(SOFT_RE, "");
+export const noSoft = (note: string) => String(note || "").replace(OPEN_RE, "").replace(SOFT_RE, "").replace(OPEN_RE, "");
 export function noteParts(note: string) {
-  const parts = String(note || "").split(/\s*(?=שאלה מהשיחה:|מספר האורחים שנכתב בשיחה:)/);
+  const parts = String(note || "").split(/\s*(?=שאלה מהשיחה:|מספר האורחים שנכתב בשיחה:|יותר מ-100 אורחים)/);
   const wish: string[] = [], asks: string[] = [];
-  let few = 0;
+  let few = 0, over = false;
   parts.forEach((p, i) => {
     const t = (i < parts.length - 1 ? p.trim().replace(/\.$/, "") : p).trim(); // the app put ". " between parts
     if (t.startsWith(ASKED)) { const q = t.slice(ASKED.length).trim(); if (q && !asks.includes(q)) asks.push(q); }
     else if (t.startsWith(FEW)) { const n = parseInt(t.slice(FEW.length).trim(), 10); if (n > 0) few = n; }
+    else if (/^יותר מ-100 אורחים[.\s]*$/.test(t)) over = true;
     else if (t) wish.push(t);
   });
-  return { wish: wish.join(" "), asks, few };
+  return { wish: wish.join(" "), asks, few, over };
 }
 // How the tables stand, when the customer chose something other than the usual rows.
 const LAYOUT_NAMES: Record<string, string> = { long: "שולחן אחד ארוך", bar: "שולחנות בר גבוהים" };
@@ -208,6 +220,8 @@ export function repSummary(s: Spec) {
   const how = [detailsText(s.details), LAYOUT_NAMES[s.layout] || ""].filter(Boolean).join(" · ");
   const asks = n.asks.map((q) => `"${q.replace(/\s+/g, " ")}"`);
   if (n.few > 0 && n.few < s.guests) asks.push(`בשיחה נכתב שיגיעו ${n.few} אורחים. המפרט בנוי ל-${s.guests}.`);
+  if (openDate(s)) asks.unshift("התאריך עוד פתוח: לשאול את הלקוח מתי האירוע, כדי לבדוק שהציוד פנוי.");
+  if (n.over && !s.overMax) asks.push(`בשיחה נבחר "${OVER}". המפרט בנוי ל-${s.guests}.`); // was inside the customer's words (spec 28.12)
   return { how, style: s.style || "", asks, wish: n.wish, lang: langText(s.details), callback: callbackText(s.details), fallback: fallbackText(s.details) };
 }
 export const ASKS_WORDS = "לענות ללקוח על מה ששאל בשיחה:";
@@ -238,7 +252,19 @@ const CUST_REASON: Record<string, string> = { "הלקוח ביקש": "בחרתם
 // ("בחרתם") in the mail's language (night 27.12: it stayed Hebrew in the Russian and Arabic mails). The engine's other reasons stay as written.
 // own keys only: on the older order path the reason is the phone's own text, and "constructor" must not find Object's function (code, 27.12)
 const custWord = (r: string) => (Object.hasOwn(CUST_REASON, r) ? CUST_REASON[r] : "");
-const whyFor = (r: string, forRep: boolean, w: (t: string) => string) => whiteName(forRep ? r : custWord(r) ? w(custWord(r)) : r.replace(/, לבקשת הלקוח$/, ""));
+// the engine's reason for a count the customer set ("50 כמו שקבעתם (לפי החישוב שלנו: 32)") speaks to the customer; the rep reads who set it
+export const HAND_RE = /^(\d+) כמו שקבעתם(?: \(לפי החישוב שלנו: (\d+)\))?$/;
+// Release 10 (#1034): the engine writes its 0-tables and 0-chairs notes to the customer ("בחרתם בלי…, הנציג יעבור על זה איתכם");
+// the rep reads them about the customer, and on top of the mail, since a seated event with no tables is the first thing to ask about
+const ZERO_RE = [
+  [/^בחרתם בלי שולחנות אוכל, אז (\d+) היושבים לא מקבלים שולחן\. הנציג יעבור על זה איתכם\.$/, (n: string) => `הלקוח בחר בלי שולחנות אוכל: ${n} יושבים בלי שולחן. לברר איתו איפה הם יושבים.`],
+  [/^בחרתם בלי כיסאות ליד השולחנות\. הנציג יעבור על זה איתכם\.$/, () => "הלקוח בחר בלי כיסאות ליד השולחנות. לברר איתו אם זה בכוונה."],
+] as const;
+export const assumeForRep = (a: string) => { for (const [re, f] of ZERO_RE) { const m = re.exec(a); if (m) return (f as (n: string) => string)(m[1]); } return a; };
+const repAssumptions = (s: Pick<Spec, "assumptions">) => (s.assumptions || []).filter((a) => !ZERO_RE.some(([re]) => re.test(a)));
+const zeroLines = (s: Pick<Spec, "assumptions">) => (s.assumptions || []).filter((a) => ZERO_RE.some(([re]) => re.test(a))).map(assumeForRep);
+const handForRep = (r: string) => r.replace(HAND_RE, (_, n, m) => `הלקוח קבע ${n}${m ? ` (לפי החישוב שלנו: ${m})` : ""}`);
+const whyFor = (r: string, forRep: boolean, w: (t: string) => string) => whiteName(forRep ? handForRep(r) : custWord(r) ? w(custWord(r)) : r.replace(/, לבקשת הלקוח$/, ""));
 
 function b64(u: Uint8Array) {
   let s = "";
@@ -280,8 +306,9 @@ export function appNoteLines(s: Pick<Spec, "app" | "guests">): string[] {
 // ללקוח" block has it (admin.html askLines), so the rep can make the call without scrolling: past 100 guests, what the phone
 // noticed about the room, a list that was not checked, the pieces marked to check the room, and the recommendations to confirm.
 export const ODD_WORDS = "מה חריג במפרט:";
-export function oddLines(s: Pick<Spec, "app" | "guests" | "overMax" | "unchecked" | "lines">): string[] {
+export function oddLines(s: Pick<Spec, "app" | "guests" | "overMax" | "unchecked" | "lines"> & { assumptions?: string[] }): string[] {
   const out: string[] = [];
+  out.push(...zeroLines(s));
   if (s.overMax) out.push(`אירוע של ${s.guests} אורחים, מעל 100: הכמויות הן הערכה של המערכת, כדאי לבנות אותן יחד עם הלקוח.`);
   out.push(...appNoteLines(s));
   if (s.unchecked) out.push("הרשימה לא נבדקה מול כללי הכמויות (גרסה ישנה של האפליקציה). כדאי לבדוק את הכמויות לפני שחוזרים ללקוח.");
@@ -292,6 +319,10 @@ export function oddLines(s: Pick<Spec, "app" | "guests" | "overMax" | "unchecked
   const opt = (s.lines || []).filter((l) => l.optional), tw = opt.filter(inSet), rest = opt.filter((l) => !inSet(l));
   const recs = [...rest.map((l) => `${nameText(l)} × ${l.q}`), ...(tw.length ? ["כלי האוכל שברשימה"] : [])];
   if (recs.length) out.push(`המלצה שלנו, לאשר עם הלקוח: ${joinNames(recs)}.`);
+  // a count the customer set with − and + (engine hand_qty, #1017): on top, with our own number beside it, so the rep sees a
+  // count far from the rules before calling (release 9/10)
+  const hand = (s.lines || []).map((l) => [l, HAND_RE.exec(String(l.reason || ""))] as const).filter(([, m]) => m && m[2] && +m[1] !== +m[2]);
+  if (hand.length) out.push(`הלקוח קבע כמות בעצמו: ${joinNames(hand.map(([l, m]) => `${nameText(l)} ${m![1]} (לפי החישוב שלנו: ${m![2]})`))}.`);
   return out;
 }
 export function checkPlanPng(raw: unknown): string {
@@ -334,8 +365,8 @@ export function crmPayload(s: Spec, now = Date.now()) {
     schema: "caesar-spec/1", source: "caesar-events-app",
     test: !!s.test, order_no: s.no, order_id: s.orderId, created_at: s.createdAt || new Date().toISOString(), status: "new",
     customer: { name: s.customer.name || null, email: s.customer.email, phone: s.customer.phone, whatsapp: wa || null,
-      repeat: s.repeat ? { previous_specs: s.repeat.count, last_order_no: s.repeat.no, last_sent_at: s.repeat.at, last_event_date: s.repeat.eventDate, same_event_update: isUpdate(s, now) } : null },
-    event: { date: s.date, weekday: weekday(s.date) || null, days_until: daysUntil(s.date, now), address: s.address, area: s.area, area_name: s.areaName, guests: s.guests, guests_said: s.app?.big && s.app.big > s.guests ? s.app.big : null, date_soft: softDate(s), over_max: !!s.overMax, type: s.eventType || null, holiday_name: s.holiday || null, style: s.style, layout: s.layout || "rows", note: s.note,
+      repeat: s.repeat ? { previous_specs: s.repeat.count, last_order_no: s.repeat.no, last_sent_at: s.repeat.at, last_event_date: s.repeat.eventDate, same_event_update: isUpdate(s, now), same_event: s.repeat.sameEvent ?? null } : null },
+    event: { date: s.date, weekday: weekday(s.date) || null, days_until: daysUntil(s.date, now), address: s.address, area: s.area, area_name: s.areaName, guests: s.guests, guests_said: s.app?.big && s.app.big > s.guests ? s.app.big : null, date_soft: softDate(s), date_open: openDate(s), over_max: !!s.overMax, type: s.eventType || null, holiday_name: s.holiday || null, style: s.style, layout: s.layout || "rows", note: s.note,
       details: { season: s.details?.season || null, time: s.details?.time || null, setting: s.details?.setting || null, food: s.details?.food || null, seating: s.details?.seating || null, lang: own(LANG_NAMES, s.details?.lang) ? s.details!.lang! : null, callback: callbackIds(s.details), fallback: own(FALLBACK_NAMES, s.details?.fallback) ? s.details!.fallback! : null },
       // the rep's short summary, as on top of the rep mail: how it runs, the style, what to answer the customer, and the request alone
       summary: repSummary(s),
@@ -470,13 +501,18 @@ function removedHtml(s: Spec, title: string, L: MailLang = "he") {
 // second event: the rep reads which spec to work from, so the two mails make one clear request
 const UPDATE_DAYS = 3;
 export const isUpdate = (s: Pick<Spec, "date" | "createdAt" | "repeat">, now = Date.now()) => {
-  const r = s.repeat; if (!r || !r.eventDate || r.eventDate !== s.date) return false;
+  const r = s.repeat; if (r && r.sameEvent !== undefined) return r.sameEvent; // the event id says it outright
+  if (!r || !r.eventDate || r.eventDate !== s.date) return false;
   const at = Date.parse(s.createdAt || "") || now, was = Date.parse(r.at);
   return was > 0 && at - was >= 0 && at - was <= UPDATE_DAYS * 864e5;
 };
 function repeatText(r: Repeat, s?: Pick<Spec, "date" | "createdAt" | "repeat">, now = Date.now()) {
   const more = r.count > 1 ? ` (${r.count} מפרטים קודמים)` : "";
-  if (s && isUpdate({ ...s, repeat: r }, now)) return `עדכון לאותו אירוע: הלקוח שלח ב-${dateText(r.at.slice(0, 10))} את מפרט ${r.no} לאותו תאריך. המפרט הזה חדש יותר, ולפיו כדאי לעבוד${more}`;
+  // release 9 (UX #1018): one customer can now hold two events, so a second spec for the same day may be a second event
+  // and not an edit; the rep asks before dropping the first (spec, 28.12)
+  if (r.sameEvent === true) return `עדכון לאותו אירוע: המפרט הזה מחליף את מפרט ${r.no} ששלח הלקוח ב-${dateText(r.at.slice(0, 10))}${more}`;
+  if (r.sameEvent === false) return `לקוח חוזר, אירוע אחר: מפרט קודם ${r.no} נשלח ב-${dateText(r.at.slice(0, 10))}, לאירוע ב-${dateText(r.eventDate)}${more}`;
+  if (s && isUpdate({ ...s, repeat: r }, now)) return `מפרט נוסף לאותו תאריך: הלקוח שלח ב-${dateText(r.at.slice(0, 10))} את מפרט ${r.no} לאותו יום. לברר איתו אם זה עדכון לאותו אירוע או אירוע נוסף${more}`;
   return `לקוח חוזר: מפרט קודם ${r.no} נשלח ב-${dateText(r.at.slice(0, 10))}, לאירוע ב-${dateText(r.eventDate)}${more}`;
 }
 
@@ -488,11 +524,11 @@ function briefHtml(s: Spec) {
 
 export function repEmail(s: Spec, picture: string, now = Date.now()) {
   s = whiteStyle(s);
-  const days = daysUntil(s.date, now), soon = days !== null && days >= 0 && days <= SOON_DAYS, until = untilText(days);
+  const days = daysUntil(s.date, now), soon = !openDate(s) && days !== null && days >= 0 && days <= SOON_DAYS, until = openDate(s) ? "" : untilText(days); // an open date's column day says nothing
   const wa = waRep(s);
   const waA = wa ? ` · <a href="${esc(wa)}">וואטסאפ</a>` : "";
   const auto = s.lines.filter((l) => l.origin === "auto").length;
-  const subject = (s.test ? TEST_TAG : "") + [`${s.overMax ? "מעל 100 אורחים · " : ""}מפרט חדש ${s.no}`, s.customer.name, kindText(s), guestsRep(s), dateLabel(s), s.areaName || s.area, s.repeat ? (isUpdate(s, now) ? `עדכון ל-${s.repeat.no}` : "לקוח חוזר") : ""].filter(Boolean).join(" · ");
+  const subject = (s.test ? TEST_TAG : "") + [`${s.overMax ? "מעל 100 אורחים · " : ""}מפרט חדש ${s.no}`, s.customer.name, kindText(s), guestsRep(s), dateLabel(s), s.areaName || s.area, s.repeat ? (s.repeat.sameEvent === true ? `עדכון למפרט ${s.repeat.no}` : isUpdate(s, now) ? `עוד מפרט לאותו תאריך (${s.repeat.no})` : "לקוח חוזר") : ""].filter(Boolean).join(" · ");
   const sum = repSummary(s);
   const tel = s.customer.phone.replace(/[^\d+]/g, ""), mail = isMail(s.customer.email) ? s.customer.email : "";
   // an older profile can lack the phone or the email: the rep reads what to do instead of an empty link (spec 24.12)
@@ -508,12 +544,12 @@ ${mailTitle(`הלקוח`)}
 ${mailFacts([...(s.customer.name ? [["שם", esc(s.customer.name)]] as [string, string][] : []), ["מייל", mail ? `<a href="mailto:${esc(mail)}">${esc(mail)}</a>` : NOT_GIVEN], ["טלפון", tel ? `<a href="tel:${esc(tel)}">${esc(s.customer.phone)}</a>${waA}` : NOT_GIVEN]]).replace('margin:0 0 18px', 'margin:0 0 6px')}
 <p style="margin:0 0 18px">${s.downloads?.count ? `<span style="color:#6B6863;font-size:13px">הלקוח הוריד את המפרט ${s.downloads.count === 1 ? "פעם אחת" : s.downloads.count + " פעמים"}.</span><br>` : ""}${s.customer.verified ? `<span style="color:#6B6863;font-size:13px">אפשר להשיב למייל הזה, והתשובה תגיע ישר ללקוח.</span>` : ""}</p>
 ${mailTitle(`האירוע`)}
-${mailFacts([["תאריך", esc(dayText(s.date)) + (softDate(s) || until ? ` (${esc([softDate(s) ? "משוער, עוד לא סגור" : "", until].filter(Boolean).join(", "))})` : "")], ["כתובת", `${esc(s.address)} (${esc(s.areaName || s.area)})`], ["אורחים", esc(guestsRep(s).replace(/ אורחים/, ""))], ...(kindOrSaid(s) ? [["סוג האירוע", esc(kindOrSaid(s))]] as [string, string][] : []), ...(s.style ? [["סגנון", esc(s.style)]] as [string, string][] : [])])}
+${mailFacts([["תאריך", esc(dateLabel(s)) + (!openDate(s) && until ? ` (${esc(until)})` : "")], ["כתובת", `${esc(s.address)} (${esc(s.areaName || s.area)})`], ["אורחים", esc(guestsRep(s).replace(/ אורחים/, ""))], ...(kindOrSaid(s) ? [["סוג האירוע", esc(kindOrSaid(s))]] as [string, string][] : []), ...(s.style ? [["סגנון", esc(s.style)]] as [string, string][] : [])])}
 ${s.unchecked ? mailBox("margin:0 0 12px;padding:10px 12px;background:#fdeee6;border-radius:10px;color:#8a3b12", `<b>הרשימה לא נבדקה מול כללי הכמויות.</b> היא הגיעה מגרסה ישנה של האפליקציה: השמות מהקטלוג, הכמויות כפי שהלקוח שלח. כדאי לבדוק אותן לפני הצעת המחיר.`) : ""}
 ${mailTitle(`הציוד${auto ? ` <span style="font-weight:normal;color:#6B6863;font-size:13px">(${autoWords(auto)})</span>` : ""}`)}
 ${table(itemRows(s.lines, true))}
 ${removedHtml(s, "מה שהלקוח הוריד")}
-${s.assumptions && s.assumptions.length ? `${mailTitle(`הנחות של המערכת שכדאי לבדוק`)}<ul style="margin:0 0 18px;padding-right:20px;padding-left:0">${s.assumptions.map((a) => `<li>${esc(a)}</li>`).join("")}</ul>` : ""}
+${repAssumptions(s).length ? `${mailTitle(`הנחות של המערכת שכדאי לבדוק`)}<ul style="margin:0 0 18px;padding-right:20px;padding-left:0">${repAssumptions(s).map((a) => `<li>${esc(a)}</li>`).join("")}</ul>` : ""}
 ${picture ? `${mailTitle(`ההדמיה שהלקוח ראה`)}${mailPicture(esc(picture), "הדמיה", 12)}<p style="margin:0 0 18px;color:#6B6863;font-size:13px">להמחשה בלבד. העיצוב על השולחנות לא כלול בציוד.${picture.startsWith("cid:") ? " התמונה מצורפת גם כקובץ." : vizLinkLine(picture, undefined, true)}</p>` : ""}
 ${s.plan ? `<p style="margin:0 0 18px">תרשים הושבה פשוט מצורף כקובץ: השולחנות וכמה יושבים בכל אחד, המזנונים, הברים ועמדת הקבלה. סקיצה לתכנון, לא בקנה מידה. ${PLAN_WORDS}</p>` : ""}
 <table role="presentation" dir="rtl" align="right" cellpadding="0" cellspacing="0" style="margin:0 0 14px"><tr>${button(adminPage(s.test) + "#" + s.no, "לרשום שיחה בעמוד הניהול", false)}</tr></table><div style="clear:both;height:0;line-height:0;font-size:0">&nbsp;</div>
@@ -525,9 +561,10 @@ ${s.plan ? `<p style="margin:0 0 18px">תרשים הושבה פשוט מצורף
 export function customerEmail(s: Spec, picture: string, canReply = false) {
   s = whiteStyle(s);
   const L = mailLang(s.details?.lang), w = mailWords(L), he = L === "he"; // the chat's language (14.12); the rep's copy stays Hebrew
-  const day = he ? dateText(s.date) + (softDate(s) ? " (משוער)" : "") : dateIn(s.date, L, softDate(s));
+  const day = he ? dateLabel(s) : whenIn(s.date, L, { soft: softDate(s), open: openDate(s), time: s.details?.time });
+  const subDay = openDate(s) || !s.date ? "" : he ? (softDate(s) ? "בערך ב-" : "ב-") + dateText(s.date) : whenIn(s.date, L, { soft: softDate(s) }); // the subject: the day only
   const note = noteParts(customerNote(s)); // the chat's questions went to the rep; the customer reads one line about them
-  const subject = `${s.test ? TEST_TAG : ""}${he ? `קיבלנו את המפרט ל${kindText(s) || "אירוע"}${s.date ? " ב-" + day : ""} · מספר בקשה ${s.no}` : subjectIn(s.no, s.date ? day : "", L)}`;
+  const subject = `${s.test ? TEST_TAG : ""}${he ? `קיבלנו את המפרט ל${kindText(s) || "אירוע"}${subDay ? " " + subDay : ""} · מספר בקשה ${s.no}` : subjectIn(s.no, subDay, L)}`;
   const html = wrap(`${mailHeader(esc(w("קיסר אירועים")))}
 <h1 style="font-size:28px;line-height:1.2;margin:0 0 16px">${he ? `${s.customer.name ? esc(s.customer.name) + ", " : ""}המפרט שלכם אצלנו` : esc(hiIn(s.customer.name || "", L))}</h1>
 ${picture ? `${mailPicture(esc(picture), esc(w("הדמיה של האירוע")))}<p style="margin:0 0 18px;color:#6B6863;font-size:13px">${esc(w("ההדמיה להמחשה בלבד"))}${picture.startsWith("cid:") ? esc(w(" ומצורפת גם כקובץ")) : ""}.${vizLinkLine(picture, w)}</p>` : ""}
@@ -541,7 +578,7 @@ ${s.app?.more ? `<p style="margin:0 0 18px;color:#6B6863;font-size:13px">${esc(w
 ${removedHtml(s, w("מה שהורדנו לבקשתכם"), L)}
 ${note.wish || note.asks.length ? `${mailTitle(esc(w("הבקשה המיוחדת שלכם")), 18)}${note.wish ? `<p${he ? "" : " dir='auto'"} style="margin:0 0 ${note.asks.length ? 8 : 18}px;white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-word">${esc(note.wish)}</p>` : ""}${note.asks.length ? `<p style="margin:0 0 18px;color:#6B6863">${esc(w(ASKED_NOTE))}</p>` : ""}` : ""}
 ${mailTitle(esc(w("פרטי האירוע")), 18)}
-${mailFacts([[esc(w("תאריך")), esc(he ? dateLabel(s) : day)], [esc(w("כתובת")), heRun(`${esc(s.address)} (${esc(s.areaName || s.area)})`, L)], [esc(w("אורחים")), esc(he ? guestsCustomer(s) : guestsIn(s.guests, s.app?.big, L))], ...(s.style ? [[esc(w("סגנון")), heRun(esc(styleIn(s.style, L)), L)]] as [string, string][] : []), [esc(w("מספר בקשה")), esc(s.no)]], true)}
+${mailFacts([[esc(w("תאריך")), esc(he ? dateLabel(s) : day)], [esc(w("כתובת")), heRun(`${esc(s.address)} (${esc(he ? s.areaName || s.area : w(s.areaName || s.area))})`, L)], [esc(w("אורחים")), esc(he ? guestsCustomer(s) : guestsIn(s.guests, s.app?.big, L))], ...(s.style ? [[esc(w("סגנון")), heRun(esc(styleIn(s.style, L)), L)]] as [string, string][] : []), [esc(w("מספר בקשה")), esc(s.no)]], true)}
 <p style="margin:0;color:#6B6863;font-size:13px">${esc(w(custFoot(s)))}</p>`, `${w(NEXT_WORDS)}. ${w("מספר בקשה")} ${s.no}.`);
   return { subject: subject.replace(BIDI, ""), html: mailDir(html, L), text: customerText(s, picture, canReply) };
 }
@@ -569,7 +606,7 @@ function itemText(list: Line[], forRep: boolean, sample = false, L: MailLang = "
   return byGroup(list).map((l) => head(l) + (() => {
     const tags = [l.origin === "auto" ? (forRep ? "נוסף אוטומטית" : w("הוספנו")) : "", l.optional ? (forRep ? "המלצה, לאשר עם הלקוח" : w("לאישורכם")) : "", forRep && l.room ? ROOM_TAG : ""].filter(Boolean);
     const why = l.reason ? whyFor(l.reason, forRep, w) : "";
-    return lines(`- ${oneLine(nameText(l))}: ${qtyIn(qtyText(l), L)}${tags.length ? ` (${tags.join(", ")})` : ""}`, sizeOf(l) && `  ${oneLine(sizeOf(l))}`, why && `  ${oneLine(why)}`, !forRep && l.room && `  ${w(sample ? ROOM_NOTE_SAMPLE : ROOM_NOTE)}`);
+    return lines(`- ${oneLine(nameText(l))}: ${qtyIn(qtyText(l), L)}${tags.length ? ` (${tags.join(L === "ar" ? "، " : ", ")})` : ""}`, sizeOf(l) && `  ${oneLine(sizeOf(l))}`, why && `  ${oneLine(why)}`, !forRep && l.room && `  ${w(sample ? ROOM_NOTE_SAMPLE : ROOM_NOTE)}`);
   })()).join("\n");
 }
 // the picture in words: attached (cid), a link when the file could not be read, or nothing
@@ -579,7 +616,7 @@ const pictureText = (picture: string, cid: string, link: string) => !picture ? "
 // mail program or CRM that pastes the text part into HTML (code's review of #464). The app's own "> " that opens a quoted line stays.
 export function repText(s: Spec, picture: string, now = Date.now()) {
   s = whiteStyle(s);
-  const days = daysUntil(s.date, now), until = untilText(days), wa = waLink(s.customer.phone), auto = s.lines.filter((l) => l.origin === "auto").length;
+  const days = daysUntil(s.date, now), until = openDate(s) ? "" : untilText(days), wa = waLink(s.customer.phone), auto = s.lines.filter((l) => l.origin === "auto").length;
   const odd = oddLines(s), sum = repSummary(s), who = s.customer.name ? oneLine(s.customer.name) : "";
   const brief = briefOf(s), bl = briefLines(brief), nChat = (s.chat || []).length;
   return lines(
@@ -597,12 +634,12 @@ export function repText(s: Spec, picture: string, now = Date.now()) {
     "הלקוח", who && "שם: " + who, `מייל: ${isMail(s.customer.email) ? oneLine(s.customer.email) : NOT_GIVEN}`, `טלפון: ${s.customer.phone.replace(/[^\d+]/g, "") ? s.customer.phone : NOT_GIVEN}`,
     s.downloads?.count ? `הלקוח הוריד את המפרט ${s.downloads.count === 1 ? "פעם אחת" : s.downloads.count + " פעמים"}.` : "",
     s.customer.verified && "אפשר להשיב למייל הזה, והתשובה תגיע ישר ללקוח.", GAP,
-    "האירוע", `תאריך: ${dayText(s.date)}${softDate(s) || until ? ` (${[softDate(s) ? "משוער, עוד לא סגור" : "", until].filter(Boolean).join(", ")})` : ""}`, `כתובת: ${oneLine(s.address)} (${s.areaName || s.area})`, `אורחים: ${guestsRep(s).replace(/ אורחים/, "")}`,
+    "האירוע", `תאריך: ${dateLabel(s)}${!openDate(s) && until ? ` (${until})` : ""}`, `כתובת: ${oneLine(s.address)} (${s.areaName || s.area})`, `אורחים: ${guestsRep(s).replace(/ אורחים/, "")}`,
     kindOrSaid(s) && "סוג האירוע: " + kindOrSaid(s), s.style && "סגנון: " + oneLine(s.style), GAP,
     s.unchecked && "הרשימה לא נבדקה מול כללי הכמויות. היא הגיעה מגרסה ישנה של האפליקציה, וכדאי לבדוק את הכמויות לפני שחוזרים ללקוח.",
     `הציוד${auto ? ` (${autoWords(auto)})` : ""}`, itemText(s.lines, true), GAP,
     (s.removed || []).length > 0 && "מה שהלקוח הוריד: " + joinNames((s.removed || []).map((x) => oneLine(whiteName(x.name)))) + "\n",
-    (s.assumptions || []).length > 0 && lines("הנחות של המערכת שכדאי לבדוק:", ...(s.assumptions || []).map((a) => "- " + oneLine(a))) + "\n",
+    repAssumptions(s).length > 0 && lines("הנחות של המערכת שכדאי לבדוק:", ...repAssumptions(s).map((a) => "- " + oneLine(a))) + "\n",
     pictureText(picture, "ההדמיה שהלקוח ראה מצורפת כקובץ (להמחשה בלבד, העיצוב על השולחנות לא כלול בציוד).", "ההדמיה שהלקוח ראה:"),
     s.plan && "תרשים הושבה פשוט מצורף כקובץ. " + PLAN_WORDS, GAP,
     `לרשום שיחה בעמוד הניהול: ${adminPage(s.test)}#${s.no}`,
@@ -613,7 +650,7 @@ export function repText(s: Spec, picture: string, now = Date.now()) {
 export function customerText(s: Spec, picture: string, canReply = false) {
   s = whiteStyle(s);
   const L = mailLang(s.details?.lang), w = mailWords(L), he = L === "he";
-  const day = he ? dateLabel(s) : dateIn(s.date, L, softDate(s));
+  const day = he ? dateLabel(s) : whenIn(s.date, L, { soft: softDate(s), open: openDate(s), time: s.details?.time });
   const note = noteParts(customerNote(s));
   return lines(
     s.test && w("בדיקה בלבד.") + "\n",
@@ -624,7 +661,7 @@ export function customerText(s: Spec, picture: string, canReply = false) {
     s.app?.more && w(SITE_MORE_NOTE),
     (s.removed || []).length > 0 && w("מה שהורדנו לבקשתכם") + ": " + joinNames((s.removed || []).map((x) => oneLine(whiteName(x.name))), L) + "\n",
     (note.wish || note.asks.length > 0) && w("הבקשה המיוחדת שלכם") + ":", note.wish && quoted(note.wish), note.asks.length > 0 && w(ASKED_NOTE), (note.wish || note.asks.length > 0) && GAP,
-    w("פרטי האירוע"), `${w("תאריך")}: ${day}`, `${w("כתובת")}: ${oneLine(s.address)} (${s.areaName || s.area})`, `${w("אורחים")}: ${he ? guestsCustomer(s) : guestsIn(s.guests, s.app?.big, L)}`, s.style && w("סגנון") + ": " + oneLine(styleIn(s.style, L)), `${w("מספר בקשה")}: ${s.no}`, GAP,
+    w("פרטי האירוע"), `${w("תאריך")}: ${day}`, `${w("כתובת")}: ${oneLine(s.address)} (${he ? s.areaName || s.area : w(s.areaName || s.area)})`, `${w("אורחים")}: ${he ? guestsCustomer(s) : guestsIn(s.guests, s.app?.big, L)}`, s.style && w("סגנון") + ": " + oneLine(styleIn(s.style, L)), `${w("מספר בקשה")}: ${s.no}`, GAP,
     pictureText(picture, w("ההדמיה מצורפת כקובץ. היא להמחשה בלבד: העיצוב שעל השולחנות אינו כלול בציוד, והרשימה היא שקובעת."), w("ההדמיה (הקישור פתוח 30 ימים, ואחרי זה אפשר לבקש אותה מהנציג):")), GAP,
     w(custFoot(s)),
   );
