@@ -221,7 +221,7 @@ async function send(browser) {
   await kept(page, see, how);
   const scr = page.locator("#scr");
   await scr.locator(".cartbar").click();
-  await see("spec screen", page.getByRole("heading", { name: "המפרט שלכם" }));
+  await see("spec screen", page.getByRole("heading", { name: "סיום ההזמנה" }));
   const addr = "הרצל 1, תל אביב", date = inDays(40);
   await page.locator("#addr").fill(addr);
   await page.locator("#date").fill(date);

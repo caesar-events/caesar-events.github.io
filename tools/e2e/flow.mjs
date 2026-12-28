@@ -174,7 +174,7 @@ async function customer(browser, how, w, { upload = false, dateChip = false } = 
   step(`${how}: list has ${items} items`);
   await scr.locator(".cartbar").click();
 
-  await see("spec screen", page.getByRole("heading", { name: "המפרט שלכם" }));
+  await see("spec screen", page.getByRole("heading", { name: "סיום ההזמנה" }));
   await fits(page, how, "spec screen");
   if (!(await scr.locator(".row").count())) await fail(page, `${how}: the spec has no rows`);
   await page.locator("#addr").fill("הרצל 1, תל אביב");
@@ -589,7 +589,7 @@ async function liveSend(browser) {
   await signUpLate(page, see);
   await see("event screen with the list", scr.locator(".cartbar"), 30000);
   await scr.locator(".cartbar").click();
-  await see("spec screen", page.getByRole("heading", { name: "המפרט שלכם" }));
+  await see("spec screen", page.getByRole("heading", { name: "סיום ההזמנה" }));
   await page.locator("#addr").fill("הרצל 1, תל אביב");
   await page.locator("#date").fill(inDays(40));
   await page.locator("#knob").click();
