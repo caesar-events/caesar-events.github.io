@@ -158,3 +158,18 @@ console.log(n, 'tests passed');
   assert.equal(bars(E.compute({ ...base, want: ['bar', 'bar-white'], mine: ['bar-white'] })), 'bar-whitex3');
   console.log('ok bar_pick: a picked bar counts toward the ratio');
 }
+
+// (28.12, viz) a whole kind set to 0 on the cards comes out as none, never as missing: tables 0 / chairs 0, no line, no cloth,
+// so the picture order and the rep get 0 and nothing falls back to a default count
+{
+  const E = require('../engine/engine.js'); E.use(require('../engine/rules.json'), require('../engine/catalog.json'));
+  const b = { guests: 60, event: { kind: 'birthday', food: 'buffet' } };
+  const a = E.compute(b), t = a.lines.find(l => l.group === 'tables').id, c = a.lines.find(l => l.group === 'seating').id;
+  const o = E.compute({ ...b, hand_qty: { [t]: 0, [c]: 0 } });
+  assert.strictEqual(o.tables, 0); assert.strictEqual(o.chairs, 0);
+  assert.ok(!o.lines.some(l => l.group === 'tables' || l.group === 'seating' || l.group === 'textile'), 'no table, chair or cloth line');
+  assert.deepStrictEqual(o.removed.map(r => r.id).sort(), [t, c].sort());
+  const ot = E.compute({ ...b, hand_qty: { [t]: 0 } });
+  assert.strictEqual(ot.tables, 0); assert.strictEqual(ot.chairs, a.chairs, 'chairs alone stay at the count');
+  console.log('ok hand_qty 0 for a whole kind is none');
+}
