@@ -62,14 +62,29 @@ async function toSummary(first) {
     try { vm.runInContext('chatGoOn()', c.ctx); } catch (e) {} await h.idle(c);
     c.ctx.S.advised = true; c.ctx.openChat(); await h.idle(c);
     const back = bub(c);
-    assert.ok(back.includes('ME בלי פינת ישיבה') && back.some((b) => /פינת הישיבה לא ברשימה/.test(b)), 'the request and its reply are still there: ' + back.join(' | '));
+    assert.ok(back.includes('ME בלי פינת ישיבה') && back.some((b) => /פינת הישיבה כבר לא ברשימה/.test(b)), 'the request and its reply are still there: ' + back.join(' | '));
     await c.ctx.answer(more); await h.idle(c);
     const after = bub(c);
     assert.ok(!after.includes('ME להראות לי את האירוע'), 'the button is never drawn as the customer\'s words');
-    assert.equal(after.filter((b) => /פינת הישיבה לא ברשימה/.test(b)).length, 1, 'said once, not again');
+    assert.equal(after.filter((b) => /פינת הישיבה כבר לא ברשימה/.test(b)).length, 1, 'said once, not again');
     if (!want) assert.equal(c.ctx.CH.done, null, 'nothing new: straight on');
     else assert.deepEqual(JSON.parse(JSON.stringify(c.ctx.CH.done)), [want], 'only the new part');
     assert.equal(c.ctx.S.pick.x.sofa, false, 'the lounge stays off');
     n++; }
+  // the last word wins (UX's bar walk, 28.12): a later request on the same piece replaces the earlier one in the reply and the rep's note
+  for (const [w1, w2, note, reply, bar] of [['בעצם 2 ברים', 'בעצם בלי בר', 'בעצם בלי בר', 'בלי בר: הבר כבר לא ברשימה. אפשר להחזיר אותו ברשימת הציוד.', false],
+    ['בלי פופים', 'בעצם רוצים פופים', 'בעצם רוצים פופים', 'רוצים פופים: נכנס למפרט.', undefined]]) {
+    const c = await toSummary('חתונה בגינה באוגוסט בערב, 60 איש, מזנון');
+    await c.ctx.answer(w1); await h.idle(c); try { vm.runInContext('chatGoOn()', c.ctx); } catch (e) {} await h.idle(c);
+    c.ctx.S.advised = true; c.ctx.openChat(); await h.idle(c); await c.ctx.answer(w2); await h.idle(c);
+    assert.equal(c.ctx.S.note, note, 'the rep reads only the last word: ' + c.ctx.S.note);
+    assert.deepEqual(JSON.parse(JSON.stringify(c.ctx.CH.done)), [reply], 'and the reply is about it alone');
+    assert.equal(c.ctx.S.pick.x.bar, bar);
+    assert.ok(!('bar' in c.ctx.S.xWish) || bar !== false, 'no bar wish left');
+    n++; }
+  // "Ещё зона отдыха", "وكمان ركن جلوس", "also a lounge corner": "also", so the label starts at the piece and no quantity goes to the rep
+  for (const w of ['Ещё зона отдыха с диваном', 'وكمان ركن جلوس', 'also a lounge corner']) {
+    const { got } = await h.drive(['also', 'script', 40, '', 'день рождения летом вечером на улице, фуршет', { wish: w }]);
+    assert.ok(got.replies.some((r) => /^(?:зона отдыха с диваном|ركن جلوس|a lounge corner): נכנס למפרט\.$/.test(r)), w + ': ' + got.replies.join(' / ')); n++; }
   console.log(`changes of mind after the summary: ${n} checks passed`);
 })().catch((e) => { console.error(e.message); process.exit(1); });
