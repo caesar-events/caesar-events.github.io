@@ -62,4 +62,5 @@ ${D.rows.map(r=>`<div class="sec"><h3>${r.t}</h3></div><div class="row">${r.item
 <a class="all" href="#">לכל הציוד של קיסר <small>· 828 פריטים</small></a>`
 +`<div class="dock"><button><span>לסיום ההזמנה</span><span class="cnt">${D.picked.length} פריטים</span></button></div>`
 +(q.get('sheet')?`<div class="scrim"></div><div class="sheet" role="dialog" aria-label="${esc(D.picked[0].n)}"><div class="grab"></div><button class="x" aria-label="סגירה">✕</button><div class="big"><img src="../../${D.picked[0].img}" alt=""></div><h3>${esc(D.picked[0].n)}</h3><p>כיסא לכל אחד מ־20 האורחים, ועוד רזרבה קטנה. עץ כהה, גב קלוע ומושב מרופד.</p><div class="st"><button aria-label="להוריד אחד">−</button><b>21</b><button aria-label="להוסיף אחד">+</button></div><div class="acts"><button>דגם אחר</button><button class="rm">להסיר מהרשימה</button></div></div>`:'');
+if(+q.get('y'))setTimeout(()=>scrollTo(0,+q.get('y')),300);
 </script></body></html>
