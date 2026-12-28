@@ -41,6 +41,8 @@ const MONTH_RX=/(?:^|[^א-ת])(?:[בלמו]|של\s+)?-?(ינואר|פברואר|
 const MONTH_TYPO=[[/\b(?:febuary|feburary|febrary|febraury)\b/g,'february'],[/\b(?:janurary|januray|janury)\b/g,'january'],[/\b(?:agust|augest|augst)\b/g,'august'],[/\b(?:decmber|decembr|dicember)\b/g,'december'],[/\b(?:septmber|septembr|setember)\b/g,'september'],[/\b(?:octber|octobr)\b/g,'october'],[/\b(?:novmber|novembr)\b/g,'november']],monthTypo=t=>MONTH_TYPO.reduce((a,[r,w])=>a.replace(r,w),t); // "febuary", "agust": typed as people type (sweep 28.12)
 const monthIn=t=>{const x=monthTypo(String(t||'').toLowerCase()).match(MONTH_RX);if(!x)return 0;const w=(x[1]||x[2]||x[3]).toLowerCase();const i=MONTHS.findIndex(r=>new RegExp('^(?:'+r+')$').test(w));return i>=0?i+1:MONTHS_EN.indexOf(w.slice(0,3))+1}; // "בדצמבר" with no day is 12; "מאיפה" is no month
 const monthSeasonOf=t=>monthSeason(monthIn(t));
+// the month to say back: the newest one that fits the event's season, so a season changed later ("חורף" over "בספטמבר") never shows the old month (UX 28.12)
+const monthFits=(m,se)=>!se||monthSeason(m)===se||(se==='mid'&&[3,4,5,9,10,11].includes(m)),monthOfEvent=(texts,se)=>{const ms=(texts||[]).map(t=>monthIn(t)).filter(Boolean);for(let i=ms.length-1;i>=0;i--)if(monthFits(ms[i],se))return ms[i];return 0};
 // The other answers, read the same way: a tapped answer always matches, typed words usually do; the AI reads the rest.
 // The season: a date or a month first (the decision above), then the season words, then "בעוד חודשיים"
 const seasonOf=t=>dateSeason(t)||monthSeasonOf(t)||seasonWord(t)||relSeason(t);
