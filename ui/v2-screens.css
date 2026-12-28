@@ -155,7 +155,7 @@ h3.cat:has(+.rail:not(.v2-open)) small,h3.cat:has(+.rail:not(.v2-open)) .rnav{di
 /* the title and the count share one row, so the list starts sooner; the hint line sits under them */
 .scr:has(>.stick) .head{display:flex;flex-wrap:wrap;align-items:center;column-gap:var(--v2-3)}
 .scr:has(>.stick) .head h2{flex:1 1 auto;margin-block:0}
-.scr:has(>.stick) .head .chipsrow{flex:0 0 auto;margin:0}
+.scr:has(>.stick) .head .chipsrow{flex:0 1 auto;max-width:100%;margin:0} /* may wrap: a long chip ("Новое мероприятие") on a narrow phone goes to a second line instead of out of the screen (UX 28.12) */
 .scr:has(>.stick) .head p{flex:1 0 100%;margin-top:var(--v2-2)}
 .scr:has(>.stick) :is(.rail:not(.v2-open)>.it.on,.glist .it) .tx .pr{font-size:var(--v2-t-sm)}
 .scr:has(>.stick) :is(.rail:not(.v2-open)>.it.on,.glist .it) .tx{padding-inline-end:0}
