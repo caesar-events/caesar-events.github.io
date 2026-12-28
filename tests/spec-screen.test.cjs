@@ -1,6 +1,6 @@
 // Run: node tests/spec-screen.test.cjs   (needs engine.js, rules.json and catalog.json)
 // The event screen and the spec say the same thing (UX round 7):
-//  - the note "במפרט יש עוד N פריטים" counts only what the screen does not show: the screen's tablecloth and tableware
+//  - the note "ברשימה יש עוד N פריטים" counts only what the screen does not show: the screen's tablecloth and tableware
 //    add-ons are the spec's tablecloth and tableware lines, so they are not counted again;
 //  - the tablecloth has the screen's name and colour on the spec ("מפה לשולחן · לבן"), and the order carries the colour;
 //  - the spec page's title line has the event type, the day and the time of day.
