@@ -1349,7 +1349,7 @@ for(const [t,w] of [['מסיבת רווקה לאחותי','bachelorette'],['מס
  for(const [t,ti,want] of [['מסיבה בגינה בקיץ','לא יודע',{season:'summer'}],['חתנה בסוף הקיץ','בערב',{season:'summer',time:'evening'}],['בת מצווה בחורף בבית','לא יודע',{season:'winter'}],
    ['מסיבת חנוכה לעובדים',null,{season:'winter'}],['יום הולדת בסוכות',null,{season:'summer'}]]){
   const h=run('?live=1&chat=script',()=>null);h.ctx.S.guests=30;h.ctx.openChat();await idle(h);await h.ctx.answer(t);await idle(h);
-  const q=h.ctx.CH.qs[h.ctx.CH.a.length];if(q[2]==='guests'){await h.ctx.answer('40');await idle(h)}
+  let q=h.ctx.CH.qs[h.ctx.CH.a.length];if(q[2]==='kindfix'){await h.ctx.answer(q[1][0]);await idle(h);q=h.ctx.CH.qs[h.ctx.CH.a.length]} /* two kinds in one sentence: one short question first (coordinator 28.12) */if(q[2]==='guests'){await h.ctx.answer('40');await idle(h)}
   const q2=h.ctx.CH.qs[h.ctx.CH.a.length];assert.equal(q2[2],'when',t);assert.equal(q2[0],'מתי ביום?',t+': only the time is asked, the season was said');
   await h.ctx.answer(ti||'לא יודע');await idle(h);const e=vm.runInContext('eventProfile()',h.ctx);for(const [k,v] of Object.entries(want))assert.equal(e[k],v,t+': '+k);}
  {const c=run('',()=>null);assert.equal(vm.runInContext("(kindOf('כנס של המשפחה')||{}).id",c.ctx),'family');assert.equal(vm.runInContext("(kindOf('כנס עובדים')||{}).id",c.ctx),'company');

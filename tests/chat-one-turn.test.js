@@ -1,0 +1,36 @@
+// One message per turn (coordinator 28.12, for Noam's "ארוך מידי ולא נראה טוב"): the rules chat's short lines and its next question are one bubble,
+// the time of day comes right after the date, two kinds in one sentence get one short question, new kind words, a short warm line above 100, and the microphone.
+const assert=require('assert'),vm=require('vm'),{run,idle,unesc}=require('../tools/chat-harness.js');
+let n=0;const ok=()=>n++;
+const bot=c=>[...c.els.chat.innerHTML.matchAll(/<p class="cb(?! me)[^"]*">(.*?)<\/p>/g)].map(m=>unesc(m[1].replace(/<[^>]+>/g,'').replace(/^[^:]{0,14}:\s*/,'')));
+const start=async(q='?live=1&chat=script',more)=>{const c=run(q,()=>null,more);c.els.chctl={innerHTML:''};c.ctx.CaesarEngine={rules:{},compute:i=>({seated_guests:i.guests})};Object.assign(c.ctx.S,{guests:30,guestsAsk:true,sample:true});c.ctx.openChat();await idle(c);return c};
+const walk=async(first,q,lang)=>{const c=await start(q);if(lang)c.ctx.S.lang=lang;await c.ctx.answer(first);await idle(c);const asks=[];for(let i=0;i<10;i++){const x=c.ctx.CH.qs[c.ctx.CH.a.length];if(!x||x[2]==='wish')break;asks.push(x[2]);const v=x[2]==='when'&&!(x[1]||[]).includes('בוקר')?'15 באוגוסט':(x[1]||[])[0]||'לא יודע';await c.ctx.answer(v);await idle(c)}return {c,asks,b:bot(c)}};
+(async()=>{
+ // 1. every kind: six bubbles, one question in each, no bubble that asks nothing
+ for(const k of ['חתונה','בר / בת מצווה','יום הולדת','אירוע חברה','ברית / בריתה','אירוח משפחתי']){const {b}=await walk(k);
+  assert.equal(b.length,6,k+': '+b.join(' | '));assert.ok(b.slice(1).every(x=>/\?$/.test(x)),k+': every bubble asks: '+b.join(' | '));assert.ok(b[0].startsWith('היי! ')&&!b.some(x=>/רשמתי/.test(x)),k)}ok();
+ // 2. the old separate lines are still there behind ?chat=lines
+ {const {b}=await walk('חתונה','?live=1&chat=script&chat=lines');assert.ok(b.length>6&&b.includes('מזל טוב!')&&b.includes('15 באוגוסט, רשמתי.'),b.join(' | '))}ok();
+ // 3. while the studio types, the reply waits for its question: a bubble never grows on screen
+ {const c=await start();const seen=[];const orig=c.els.chat;let last='';const p=c.ctx.answer('יום הולדת');for(let i=0;i<60;i++){const h=c.els.chat.innerHTML;if(h!==last){seen.push(h);last=h}await new Promise(r=>setTimeout(r,2));if(!c.ctx.CH.typing&&i>3)break}await p;await idle(c);
+  for(let i=1;i<seen.length;i++)assert.ok(seen[i].startsWith(seen[i-1].replace(/<p class="cb dots"[^]*$/,'')),'only added, never changed');assert.ok(bot(c).pop()==='יום הולדת, איזה כיף. כמה אורחים בערך?',bot(c).join(' | '))}ok();
+ // 4. the time of day comes at once after a date, with no line between
+ {const c=await start();await c.ctx.answer('בר מצווה, 60 איש');await idle(c);await c.ctx.answer('15 באוגוסט');assert.equal(c.ctx.CH.typing,false,'no typing pause');assert.equal(c.ctx.CH.qs[c.ctx.CH.a.length][0],'מתי ביום?');assert.equal(bot(c).pop(),'מתי ביום?')}ok();
+ // 5. two kinds in one sentence: one short question; the pick is the event; a holiday said only as the time is no second kind
+ {const {c,asks,b}=await walk('מסיבת חנוכה לעובדים, 60 איש');assert.equal(asks[0],'kindfix');assert.ok(b.includes('אירוע חברה או אירוע חג?'),b.join(' | '));assert.equal(vm.runInContext('eventProfile()',c.ctx).kind,'company');assert.equal(vm.runInContext('eventProfile()',c.ctx).season,'winter','Hanukkah still gives the season')}
+ {const c=await start();await c.ctx.answer('ערב פורים לצוות');await idle(c);await c.ctx.answer('אירוע חג');await idle(c);const e=vm.runInContext('eventProfile()',c.ctx);assert.equal(e.kind,'holiday');assert.equal(e.holiday,'purim')}
+ {const {c,asks}=await walk('כנס משפחה בפסח, 40 איש');assert.ok(!asks.includes('kindfix'));assert.equal(vm.runInContext('eventProfile()',c.ctx).kind,'family')}
+ for(const t of ['ארוחת ראש השנה עם כל המשפחה','ליל הסדר עם כל המשפחה','אירוע חברה בחנוכה','בר מצווה בחנוכה']){const {asks}=await walk(t);assert.ok(!asks.includes('kindfix'),t)}ok();
+ // 6. kind words that were missing
+ {const c=await start();for(const [t,k] of [['מסיבת הפתעה לבעלי','birthday'],['surprise party for my wife','birthday'],['חנוכת בית','family'],['baby shower','family'],['מסיבת פרישה לאבא','toast'],['ארוחה עסקית','company'],['מסיבת הפתעה לבר המצווה','mitzvah']])assert.equal((vm.runInContext('kindOf('+JSON.stringify(t)+')',c.ctx)||{}).id,k,t)}ok();
+ // 7. more than 100: short and warm, in the same bubble as the next question
+ {const {b}=await walk('חתונה, 150 איש');assert.ok(b[1].includes('150 אורחים, אירוע גדול! נכין רשימה ל-100, ונציג ישלים איתכם את השאר.')&&b[1].endsWith('מתי האירוע, בערך?'),b[1])}ok();
+ // 8. the four languages: the same six bubbles
+ for(const [L,first] of [['en','a birthday party'],['ru','день рождения'],['ar','عيد ميلاد']]){const {b}=await walk(first,undefined,L);assert.equal(b.length,6,L+': '+b.join(' | '))}ok();
+ // 9. the microphone: shown only with the browser's dictation; it fills the field, never sends, and stops when the answer goes
+ {const c=await start();await c.ctx.answer('יום הולדת');await idle(c);assert.ok(!c.els.chctl.innerHTML.includes('id="cmic"'),'no dictation, no button')}
+ {let inst;class SR{constructor(){inst=this}start(){}stop(){this.onend&&this.onend()}abort(){this.ab=1}}
+  const c=await start('?live=1&chat=script',{window:{webkitSpeechRecognition:SR}});await c.ctx.answer('יום הולדת');await idle(c);vm.runInContext('drawChat()',c.ctx);assert.ok(c.els.chctl.innerHTML.includes('id="cmic"'),'the button shows');
+  vm.runInContext('chatMic()',c.ctx);assert.equal(inst.lang,'he-IL');inst.onresult({results:[[{transcript:'בערך חמישים'}]]});assert.equal(c.els.cti.value,'בערך חמישים','the words go into the field');assert.equal(c.ctx.CH.a.length,1,'nothing is sent by itself');
+  await c.ctx.answer(c.els.cti.value);assert.equal(inst.ab,1,'sending stops the dictation');assert.equal(c.ctx.CH.mic,null)}ok();
+ console.log(`chat one turn: ${n} checks passed`)})().catch(e=>{console.error(e);process.exit(1)});
