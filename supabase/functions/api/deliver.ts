@@ -53,7 +53,7 @@ export type Details = { season?: string; time?: string; setting?: string; food?:
 export const GUESSABLE = ["setting", "seating"] as const;
 const guessedOf = (d?: Details) => (Array.isArray(d?.guessed) ? d!.guessed.filter((k) => (GUESSABLE as readonly string[]).includes(k)) : []);
 // The chat's answers in the rep's words (codes from the app's eventProfile; anything else is dropped by the api)
-const DETAIL_NAMES: Record<Exclude<keyof Details, "lang" | "callback" | "fallback">, Record<string, string>> = {
+const DETAIL_NAMES: Record<Exclude<keyof Details, "lang" | "callback" | "fallback" | "guessed">, Record<string, string>> = {
   season: { summer: "קיץ", mid: "אביב או סתיו", winter: "חורף" },
   time: { morning: "בבוקר", noon: "בצהריים", day: "בצהריים", evening: "בערב" }, // the chat keeps "צהריים" as day (release 9)
   setting: { outdoor: "בחוץ", indoor: "בפנים", both: "בחוץ ובפנים" },
