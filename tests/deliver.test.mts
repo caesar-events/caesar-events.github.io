@@ -230,8 +230,8 @@ await t('rep email: call-back line on top, type and area in the subject, the cha
   // the customer's own words sit in their own labelled block, after the call-back box and before the list
   const said=m.html.indexOf(CUSTOMER_WORDS), box=m.html.indexOf('</p>', top);
   assert.ok(said>box && said<list && m.html.indexOf('שולחן אבירים')>said && !m.html.includes('בקשה מיוחדת של הלקוח'));
-  assert.deepEqual(crmPayload(s2).event.details,{season:'summer',time:'evening',setting:'outdoor',food:'buffet',seating:'mixed',lang:null,callback:null,fallback:null});
-  assert.deepEqual(crmPayload(spec).event.details,{season:null,time:null,setting:null,food:null,seating:null,lang:null,callback:null,fallback:null});
+  assert.deepEqual(crmPayload(s2).event.details,{season:'summer',time:'evening',setting:'outdoor',food:'buffet',seating:'mixed',lang:null,callback:null,fallback:null,guessed:[]});
+  assert.deepEqual(crmPayload(spec).event.details,{season:null,time:null,setting:null,food:null,seating:null,lang:null,callback:null,fallback:null,guessed:[]});
   assert.ok(!repEmail({...spec,note:''},'').html.includes(CUSTOMER_WORDS));
 });
 
