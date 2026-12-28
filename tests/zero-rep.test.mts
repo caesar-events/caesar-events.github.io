@@ -5,6 +5,7 @@
 import assert from 'node:assert/strict';
 import '../tools/fake-supabase.mts'; // swaps the api's jsr imports for the in-memory client
 import { readFileSync } from 'node:fs';
+import vm from 'node:vm';
 import { assumeForRep, customerText, oddLines, repEmail, repText } from '../supabase/functions/api/deliver.ts';
 const NO_T = 'בחרתם בלי שולחנות אוכל, אז 20 היושבים לא מקבלים שולחן. הנציג יעבור על זה איתכם.', NO_C = 'בחרתם בלי כיסאות ליד השולחנות. הנציג יעבור על זה איתכם.';
 const OTHER = 'אירועים עד 100 אורחים. מעל זה הבקשה עוברת לנציג.';
@@ -43,5 +44,22 @@ t('kept and read back the same, capped, and anything else on the row is ignored'
   assert.deepEqual(keptNotes([], []), {});
   assert.deepEqual(notesBack({ removed: [{ id: 1 }, 'x', { id: 'a', name: 'ב' }], assumptions: ['ok', 3] }), { removed: [{ id: 'a', name: 'ב', reason: '' }], assumptions: ['ok'] });
   assert.equal(keptNotes(Array.from({ length: 40 }, (_, i) => ({ id: 'x' + i, name: 'n', reason: '' })), []).removed!.length, 30);
+});
+const { extrasOf } = await import('../supabase/functions/admin/extras.ts');
+t('the rep desk gets what was removed and the zero notes, and nothing extra for an older order', () => {
+  const e = extrasOf({ removed: spec.removed, assumptions: spec.assumptions }, 'דנה');
+  assert.deepEqual(e.gone, ['שולחן עץ אובלי מתקפל', 'כיסא נפוליאון לבן', 'בר משקאות לבן']);
+  assert.deepEqual(e.zero, [assumeForRep(NO_T), assumeForRep(NO_C)]);
+  const old = extrasOf({ kind: 'יום הולדת' }, 'דנה'); assert.ok(!('gone' in old) && !('zero' in old));
+});
+t('the desk card lists them on top', () => {
+  const html = readFileSync(new URL('../admin.html', import.meta.url), 'utf8');
+  const pick = (name: string) => { const m = html.match(new RegExp('function ' + name + '\\([^)]*\\)\\{.*\\n')); assert.ok(m, name); return m![0]; };
+  const ctx: any = { esc: (x: unknown) => String(x ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' } as any)[c]) };
+  vm.createContext(ctx); vm.runInContext(pick('noteParts') + pick('askLines'), ctx);
+  const e = extrasOf({ removed: spec.removed, assumptions: spec.assumptions }, '');
+  const a = ctx.askLines({ note: '', guests: 20, ...e });
+  assert.ok(a.includes('הלקוח בחר בלי שולחנות אוכל: 20 יושבים בלי שולחן') && a.includes('• הלקוח הוריד: שולחן עץ אובלי מתקפל, כיסא נפוליאון לבן, בר משקאות לבן.'), a);
+  assert.equal(ctx.askLines({ note: '', guests: 20 }), '');
 });
 console.log(`zero rep: ${n} checks passed`);
