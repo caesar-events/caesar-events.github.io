@@ -259,3 +259,33 @@ h3.cat:has(+.rail:not(.v2-open)) small,h3.cat:has(+.rail:not(.v2-open)) .rnav{di
 .csum .csx{margin:0;padding:var(--v2-2);border-top:1px solid var(--v2-line);color:var(--v2-ink-3);font-size:var(--v2-t-sm)}
 .sheet.kb .csum{flex:0 1 auto;min-height:88px;overflow-y:auto}
 @media (max-height:560px){.csum{flex:0 1 auto;min-height:88px;overflow-y:auto}}
+
+/* ---------- the list as a shop (Noam 28.12: "כמו וולט... מקסימום פשוט"): product cards, sliding rows to add from, one bar to finish ---------- */
+.shop{padding-bottom:var(--v2-4)}
+.shhd{display:flex;align-items:center;justify-content:space-between;gap:var(--v2-3);flex-wrap:wrap;margin:var(--v2-5) 0 var(--v2-4)}
+.shhd h2{margin:0;font-size:var(--v2-t-h2);font-weight:800;letter-spacing:-.015em}
+.shgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:var(--v2-3)}
+.shc{display:flex;flex-direction:column;background:var(--v2-surface);border:1px solid var(--v2-line);border-radius:var(--v2-r-m);overflow:hidden}
+.shc .shp,.shm .shp{display:block;width:100%;aspect-ratio:1/1;padding:var(--v2-3);border:0;background:#fff;cursor:pointer}
+.shc .shp img,.shm .shp img{width:100%;height:100%;object-fit:contain;border-radius:0!important;mix-blend-mode:multiply}
+.shp .gl{display:grid;place-items:center;width:100%;height:100%;background:var(--v2-sunk);border-radius:var(--v2-r-s)}.shp .gl svg{width:40%;height:40%}
+.shc .shn{flex:1;border:0;background:none;padding:var(--v2-2) var(--v2-3) 0;font:600 var(--v2-t-sm)/1.3 var(--v2-font);color:var(--v2-ink);text-align:start;cursor:pointer;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:calc(2 * 1.3em + var(--v2-2))}
+.shs{display:flex;align-items:center;justify-content:space-between;margin:var(--v2-2);padding:2px;border-radius:999px;background:var(--v2-gold-wash)}
+.shs button{width:44px;height:44px;border:0;border-radius:50%;background:var(--v2-surface);color:var(--v2-ink);font:600 22px/1 var(--v2-font);box-shadow:0 1px 2px rgba(22,21,19,.12);cursor:pointer}
+.shs b{font-size:var(--v2-t-body);font-variant-numeric:tabular-nums}
+.shs.ro{justify-content:center;min-height:48px}
+.shadd{margin:var(--v2-6) 0 0;font-size:var(--v2-t-h2);font-weight:800;letter-spacing:-.015em}
+.shr{margin:var(--v2-5) 0 var(--v2-3);font-size:var(--v2-t-body);font-weight:700}
+.shrow{display:flex;gap:var(--v2-3);overflow-x:auto;scroll-snap-type:x mandatory;margin-inline:calc(-1 * var(--v2-gutter,20px));padding:0 var(--v2-gutter,20px) var(--v2-1);scrollbar-width:none}
+.shrow::-webkit-scrollbar{display:none}
+.shm{position:relative;flex:0 0 136px;scroll-snap-align:start}
+.shm .shp{border:1px solid var(--v2-line);border-radius:var(--v2-r-m);overflow:hidden}
+.shm .shn{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;margin-top:var(--v2-2);font-size:14px;line-height:1.3;color:var(--v2-ink)}
+.shm .sha,.shm .shq{position:absolute;inset-inline-end:var(--v2-2);top:calc(136px - 52px);width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font:500 24px/1 var(--v2-font)}
+.shm .sha{border:0;background:var(--v2-ink);color:#fff;box-shadow:0 4px 10px -4px rgba(22,21,19,.5);cursor:pointer}
+.shm .shq{background:var(--v2-gold);color:var(--v2-on-gold);font-size:var(--v2-t-sm);font-weight:700}
+.shall{margin-top:var(--v2-6)}
+.shstart{text-align:center;margin:var(--v2-5) 0 0}
+.cartbar.shbar{position:sticky;bottom:calc(12px + env(safe-area-inset-bottom,0px));z-index:3;display:flex;align-items:center;justify-content:space-between;width:100%;min-height:58px;margin-top:var(--v2-5);padding:0 var(--v2-2) 0 var(--v2-5);padding-inline:var(--v2-5) var(--v2-2);border-radius:999px;font-weight:700;font-size:var(--v2-t-body)}
+.cartbar.shbar .n{position:static;min-width:44px;height:44px;padding:0 var(--v2-3);border-radius:999px;display:grid;place-items:center;background:var(--v2-ink);color:#fff;font-size:var(--v2-t-sm)}
+@media (hover:hover){.shs button:hover,.shm .sha:hover{filter:brightness(.96)}}
