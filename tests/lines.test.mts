@@ -263,6 +263,12 @@ t('hand_qty: whole numbers 0 to 5000 on catalog-shaped ids are kept, the rest dr
   assert.equal(c.lines.find((l: any) => l.id === 'tb-oak').q, 2);
 });
 
+t('event.guessed: only setting and seating, once each, reach the engine (release 12)', () => {
+  assert.deepEqual((cleanInput(input({ event: { kind: 'wedding', setting: 'outdoor', guessed: ['setting', 'seating', 'setting', 'kind', 7] } }), 40)!.event as any).guessed, ['setting', 'seating']);
+  assert.equal((cleanInput(input({ event: { kind: 'wedding', guessed: 'setting' } }), 40)!.event as any).guessed, undefined);
+  assert.equal((cleanInput(input({ event: { kind: 'wedding' } }), 40)!.event as any).guessed, undefined);
+});
+
 t('a drinks bar picked from the site list is one of the ratio\'s bars, not a second bar (spec 28.12)', () => {
   const SITE = JSON.parse(fs.readFileSync('supabase/functions/api/engine/site.json', 'utf8'));
   const ES = Object.assign(Object.create(E), { site: SITE });

@@ -58,6 +58,12 @@
     // what the customer chose: the table and chair on screen, and the extras they tapped themselves (input.mine).
     // Extras the style or the AI turned on are shown on screen too, but count as added by us, not as the customer's pick.
     const mine = Array.isArray(input.mine) ? new Set(input.mine) : null;
+    // (release 12, short chat) what the chat filled in without asking: event.guessed ["setting", "seating"]. A place that is only guessed
+    // adds nothing that depends on it (heaters, umbrellas): those come back in `offers`, at the count the rule would add, for the customer
+    // to add with + . When the customer said it, or the photo reading did, the field doesn't name it and the CEO's ratio applies as written.
+    const guessed = new Set((Array.isArray(ev.guessed) ? ev.guessed : []).filter(k => k === 'setting' || k === 'seating'));
+    const placeGuessed = guessed.has('setting') && !!ev.setting;
+    const offers = [];
     // the extras the customer's own words asked for in the chat's wish answer (input.asked, from the chat's S.xWish): the reason says so,
     // and like a tap of their own, a comfort piece they asked for in words stays even when its rule's time or place doesn't fit
     const asked = new Set(Array.isArray(input.asked) ? input.asked : []);
@@ -222,8 +228,11 @@
     // the reason names only the stations that are really in the list (UX round 6)
     const at = [lines.some(l => l.group === 'buffet') && 'מזנון', lines.some(l => /^bar(-|$)/.test(l.id)) && 'בר משקאות'].filter(Boolean).join(' ו');
     add('bin', bins, bins > q(rt.bin) ? `פח עץ ליד כל ${at}` : at ? `פח לכל ${rt.bin.per} אורחים: ליד כל ${at}, ועוד ברחבי האירוע` : `פח לכל ${rt.bin.per} אורחים, ברחבי האירוע`, 'ratios.bin');
-    if (matches(rt.umb.when, ev)) add('umb', q(rt.umb), `אירוע יום בחוץ: שמשיה לכל ${rt.umb.per} אורחים`, 'ratios.umb');
-    if (matches(rt.heater.when, ev)) add('heater', q(rt.heater), `אירוע בחוץ בחודשים הקרירים: פטריית חימום לכל ${rt.heater.per} אורחים`, 'ratios.heater');
+    // a place that is only guessed offers what hangs on it, and adds it only when the customer picked it, asked for it or set a count
+    const byPlace = (id, when) => placeGuessed && !!when && !!when.setting && !(mine && mine.has(id)) && !asked.has(id) && !hand.has(id);
+    const addOrOffer = (id, n, why, src, when) => byPlace(id, when) ? offers.push({ id, qty: n, reason: why }) : add(id, n, why, src);
+    if (matches(rt.umb.when, ev)) addOrOffer('umb', q(rt.umb), `אירוע יום בחוץ: שמשיה לכל ${rt.umb.per} אורחים`, 'ratios.umb', rt.umb.when);
+    if (matches(rt.heater.when, ev)) addOrOffer('heater', q(rt.heater), `אירוע בחוץ בחודשים הקרירים: פטריית חימום לכל ${rt.heater.per} אורחים`, 'ratios.heater', rt.heater.when);
     if (matches(rt.fan.when, ev)) add('fan', q(rt.fan), `אירוע בחודשים החמים: מאוורר לכל ${rt.fan.per} אורחים`, 'ratios.fan');
     if (!ev.season) assumptions.push('לא ידוע אם האירוע בקיץ או בחורף, לכן לא נוספו מאווררים או פטריות חימום.');
     if (!ev.setting) assumptions.push('לא ידוע אם האירוע בפנים או בחוץ.');
@@ -245,6 +254,8 @@
       // CEO's ratio, one for every rt.bar.per guests, not a single bar for 120 guests. Never on top of a bar the ratio already put on the list.
       // A number they named (asked_qty) wins over the ratio here too.
       if (isDrinksBar(id)) { if (!hasBar && (ownPick(id) || asked.has(id))) add(id === 'bar' ? byStyle(R.bar_by_style, ev.style) : id, barNamed || q(rt.bar), barNamed ? `${barNamed === 1 ? 'בר משקאות אחד' : `${barNamed} ברי משקאות`}, כמו שביקשתם` : `${kids ? `בר לשתייה קלה בלבד לכל ${rt.bar.per} אורחים` : `בר משקאות לכל ${rt.bar.per} אורחים`}, ${mine && mine.has(id) ? 'כמו שבחרתם' : 'לפי מה שביקשתם'}`, 'want', { origin: 'picked' }); continue; }
+      const cr = comfortRule(id);
+      if (cr && byPlace(id, cr.when)) { offers.push({ id, qty: 1, reason: 'לפי סגנון האירוע' }); continue; }
       add(id, 1, ownPick(id) ? 'בחרתם' : asked.has(id) ? 'לפי מה שביקשתם' : 'לפי סגנון האירוע', 'want');
     }
 
@@ -300,11 +311,13 @@
       const join = names.length < 2 ? names.join('') : names.slice(0, -1).join(', ') + ' ו' + names[names.length - 1];
       if (names.length) large_note = ln.text.replace('{max}', String(R.max_guests)).replace('{items}', join);
     }
+    const offered = offers.filter(o => !lines.some(l => l.id === o.id) && !off.has(o.id));
+    if (offered.length) assumptions.push('לא נשאל אם האירוע בפנים או בחוץ, לכן מה שתלוי בזה (פטריות חימום, שמשיות) לא נוסף לרשימה. הלקוח יכול להוסיף מהרשימה.');
     return {
       v: 1, rules_version: R.version, profile, seat_pct: layout === 'bar' ? 0 : pct, large_note,
       event_type: ev.kind || '', season: ev.season || '', season_from, guests, over_max, seated, seated_guests: seated, alt, reserve_pct: R.spare_pct || 0,
       per_table: per, tables, chairs, diners: up(guests * spare), tableware_set: tablewareSet,
-      lines, removed, assumptions: assumptions.concat((R.pending || []).filter(p => !(over_max && p.includes(R.max_guests + ' אורחים')))) // over the limit, the line above already says it
+      lines, removed, offers: offered, assumptions: assumptions.concat((R.pending || []).filter(p => !(over_max && p.includes(R.max_guests + ' אורחים')))) // over the limit, the line above already says it
     };
   }
 
