@@ -185,6 +185,20 @@ async function keepName(uid: string, name: string) {
   if (r.error) console.error("keep name", cleanErr(r.error.message));
 }
 
+// Release 10 (spec): what the server's engine took off at the customer's word and its notes (a 0 for tables or chairs, #1034)
+// ride on the order event, so a spec sent again from the back office still says "מה שהלקוח הוריד" and why there are no tables.
+// Both are the server's own words (checkLines), never the browser's; capped so a row stays small.
+export function keptNotes(removed: { id: string; name: string; reason: string }[], assumptions: string[]) {
+  const r = (removed || []).slice(0, 30).map((x) => ({ id: String(x.id).slice(0, 40), name: String(x.name).slice(0, 120), reason: String(x.reason || "").slice(0, 160) }));
+  const a = (assumptions || []).slice(0, 20).map((x) => String(x).slice(0, 300));
+  return { ...(r.length ? { removed: r } : {}), ...(a.length ? { assumptions: a } : {}) };
+}
+export function notesBack(pr: Record<string, unknown>): { removed?: { id: string; name: string; reason: string }[]; assumptions?: string[] } {
+  const r = Array.isArray(pr.removed) ? (pr.removed as Record<string, unknown>[]).filter((x) => x && typeof x.id === "string" && typeof x.name === "string").map((x) => ({ id: String(x.id), name: String(x.name), reason: typeof x.reason === "string" ? x.reason : "" })) : [];
+  const a = Array.isArray(pr.assumptions) ? (pr.assumptions as unknown[]).filter((x): x is string => typeof x === "string") : [];
+  return { ...(r.length ? { removed: r } : {}), ...(a.length ? { assumptions: a } : {}) };
+}
+
 // What the rep should know about the customer's past: specs sent before this one from the same email (one account per
 // email) or the same phone, and how often they downloaded their spec. Test orders don't count on the live site.
 // release 10 (spec): the page sends its event's id with each order (ev, a random uuid kept with that event only), and the
@@ -232,7 +246,7 @@ async function specOf(orderId: string): Promise<Spec | null> {
     area: r.area || "", areaName: AREA_NAMES[r.area] || r.area || "", style: style || null,
     layout: /שולחנות בר/.test(style) ? "bar" : /שולחן אחד ארוך/.test(style) ? "long" : "", note: String(r.note || "").replace(TEST_NOTE, "").trim(),
     lines: Array.isArray(r.lines) ? r.lines : [], unchecked: !(Array.isArray(r.lines) && r.lines.length && r.lines.every((l: Record<string, unknown>) => l?.checked === true)) || undefined, viz: r.visualization_url || "", vizLegacy: Date.parse(r.created_at) < Date.parse(LEGACY_BEFORE), plan: plan || undefined,
-    app: appNames(cleanAppNotes(pr.app, r.guests, ENGINE.catalog)),
+    app: appNames(cleanAppNotes(pr.app, r.guests, ENGINE.catalog)), ...notesBack(pr),
     eventType: kindName(pr.kind) || undefined, kindSaid: kindName(pr.kind) ? undefined : saidText(pr.kind_said) || undefined, holiday: holidayName(pr.holiday) || undefined, details: (pr.details && typeof pr.details === "object" ? pr.details : undefined) as Spec["details"],
     chat: cleanChat(pr.chat).length ? cleanChat(pr.chat) : undefined,
     customer: { email: who.data?.[0]?.email || "", phone: who.data?.[0]?.phone || "", verified: who.data?.[0]?.verified === true, name: (await nameOf(r.user_id).catch(() => "")) || undefined }, userId: r.user_id,
@@ -516,7 +530,7 @@ async function order(b: Record<string, unknown>, source: string) {
     const up = await db.storage.from("viz").upload(pp, planBytes(plan), { contentType: "image/png", upsert: false, cacheControl: PIC_CACHE });
     if (up.error) console.error("plan not kept", cleanErr(up.error.message));
   }
-  await db.from("events").insert({ session: text(b.session, 40) || "-", user_id: uid, name: N("order"), source, props: { guests, layout: layout || "rows", order_id: ins.data.id, test: isNext || undefined, from, place, place_photo, ev: evIdOf(b.ev ?? o.ev) || undefined, kind: eventType || undefined, kind_said: kindSaid || undefined, holiday: holiday || undefined, details, app: Object.keys(app).length ? app : undefined, app_names: flaggedNames(app), chat: chat.length ? chat : undefined, brief: chat.length || note ? briefFor(chat, note) : undefined } });
+  await db.from("events").insert({ session: text(b.session, 40) || "-", user_id: uid, name: N("order"), source, props: { guests, layout: layout || "rows", order_id: ins.data.id, test: isNext || undefined, from, place, place_photo, ev: evIdOf(b.ev ?? o.ev) || undefined, kind: eventType || undefined, kind_said: kindSaid || undefined, holiday: holiday || undefined, details, app: Object.keys(app).length ? app : undefined, app_names: flaggedNames(app), chat: chat.length ? chat : undefined, brief: chat.length || note ? briefFor(chat, note) : undefined, ...keptNotes(removed, assumptions) } });
   // the chat's answers are kept with the order event, so sending again (back office) shows the rep the same details
   const who = await db.from("profiles").select("email,phone,verified").eq("id", uid).limit(1);
   const email = who.data?.[0]?.email || "", phone = who.data?.[0]?.phone || "", verified = who.data?.[0]?.verified === true;
