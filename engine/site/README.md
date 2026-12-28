@@ -12,6 +12,7 @@ Edit a file here, run `node tools/site-catalog.mjs` (or `sh tools/sync-engine.sh
 | `media.tsv` | the site's product id, a tab, the media id of its main picture (1,070 lines) | 22.12 and 23.12, wp/v2/product featured_media |
 | `sizes.tsv` | the site's product id, the size from its product page, and the seats where the page says how many | 22.12, tables, chairs, bar and side tables |
 | `same-as.tsv` | the site's product id and the app's own id (engine/catalog.json) where the site uses another name for the same piece | by hand |
+| `event-kinds.tsv` | the site's product id, a tab, the event kinds (docs/contract.md `event.kind`, joined by commas) where the customer's "add more" list does not offer it: a wedding canopy's pieces only at a wedding or `other`, a Torah ark not at an event with no prayer. Becomes `skip_kinds`; a piece the customer picked always stays | by hand, 28.12 (UX's walk) |
 | `pictures.tsv` (not there yet) | the site's product id, the copied picture's path, its bytes: written by `tools/site-images.mjs` when the pictures are copied (901, one per piece without the app's own picture; waits for Noam) | |
 
 How a listing becomes a piece:
