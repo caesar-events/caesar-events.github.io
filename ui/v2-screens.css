@@ -453,4 +453,4 @@ h3.cat:has(+.rail:not(.v2-open)) small,h3.cat:has(+.rail:not(.v2-open)) .rnav{di
 :root .vwait i::after{inset:0 auto 0 0;width:36%;transform:none;border-radius:inherit;background:var(--v2-gold);animation:v2glide 1.6s var(--v2-ease) infinite alternate}
 @keyframes v2glide{from{translate:0}to{translate:178%}}
 @media (prefers-reduced-motion:reduce){.shot.vz:has(.vwait)::after{animation:none;background:none}:root .vwait i::after{animation:none;width:100%;opacity:.5}}
-@media (max-width:639px){.scr:has(>.stick) .stick .shot.vz:has(.vwait) img{height:max(300px,calc(100cqh - 200px));max-height:none}}
+@media (max-width:639px){:root .phone:not(.home) .scr:has(>.stick) .stick .shot.vz:has(.vwait) img{height:max(300px,calc(100cqh - 165px));max-height:none;object-fit:cover}}
