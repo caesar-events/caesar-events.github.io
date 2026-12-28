@@ -701,7 +701,7 @@ t('engDate skips a chat date the customer called wrong (date_off)', () => {
     assert.equal(fitsFor({ kind: 'birthday', setting: 'outdoor', answers: ans('בגינה ליד הבריכה') })('bed'), true);
     assert.equal(fitsFor({ kind: 'company', setting: 'both' }, { place: 'חצר עם בריכה' })('bed'), true, 'the photo shows a pool');
     assert.equal(fitsFor({ kind: 'birthday', setting: 'outdoor', answers: ans('בגינה') })('bed'), false, 'no pool');
-    assert.equal(fitsFor({ kind: 'birthday', setting: 'outdoor' }, { place: 'רחבה מרוצפת מול הים' })('bed'), false, 'the sample venue has no pool');
+    assert.equal(fitsFor({ kind: 'birthday', setting: 'outdoor' }, { place: 'מדשאה רחבה מול גדר חיה' })('bed'), false, 'the sample venue has no pool');
     assert.equal(fitsFor({ kind: 'birthday', setting: 'indoor', answers: ans('בריכה מקורה') })('bed'), false, 'indoors');
     assert.equal(fitsFor({ kind: 'birthday', setting: '', answers: ans('בריכה') })('bed'), false, 'setting not known: kept off');
   });

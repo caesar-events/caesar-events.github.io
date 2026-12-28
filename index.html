@@ -1126,12 +1126,12 @@ async function askPlan(){
   const s=await getSampler();if(!s||!S.blob)return null;
   try{const ASK=(await import('./viz/photo-ask.js')).default;return makePlan(await Promise.race([s.json(ASK,{images:[S.blob],cache:true}),new Promise((_,r)=>setTimeout(()=>r(new Error('timeout')),40000))]))}catch(e){return null}
 }
-// The sample place, measured by hand from its photo: eye level, the lawn and path in front of the building, and their real width.
+// The sample place, measured by hand from its photo (viz kit, release 11): eye level, the free floor and its real width.
 // ?room=tight (for testing): the sample place is read as a narrow strip 15 m deep, where the bar, the sofa and the bar-height table have no floor,
 // so the result page and the rep's note can be checked for pieces with no room without a photo of a tight place.
 const TIGHT=new URLSearchParams(location.search).get('room')==='tight';
-const TIGHT_FLOOR={usable:true,horizon:55,floor:{farLeft:[30,62],farRight:[60,62],nearRight:[60,100],nearLeft:[30,100]},farWidthM:15,brightness:1,shadow:'right',place:'מעבר צר מול הים (בדיקה)'};
-const SAMPLE=makePlan(TIGHT?TIGHT_FLOOR:{usable:true,horizon:55,floor:{farLeft:[0,60],farRight:[78,60],nearRight:[100,100],nearLeft:[0,100]},farWidthM:20,brightness:1,shadow:'right',place:'רחבה מרוצפת מול הים'});
+const TIGHT_FLOOR={usable:true,horizon:55,floor:{farLeft:[30,62],farRight:[60,62],nearRight:[60,100],nearLeft:[30,100]},farWidthM:15,brightness:1,shadow:'none',place:'מעבר צר על הדשא (בדיקה)'};
+const SAMPLE=makePlan(TIGHT?TIGHT_FLOOR:{usable:true,horizon:46.5,floor:{farLeft:[0,55],farRight:[100,55],nearRight:[100,100],nearLeft:[0,100]},farWidthM:15,brightness:1,shadow:'none',place:'מדשאה רחבה מול גדר חיה'});
 // A reception (most guests stand): the front row of the floor is left to the bar-height tables and standing guests, when the rows behind it still take every dining table.
 const recRows=(nT,eo)=>{const pl=plan();return recep(eo)&&pl&&pl.rows.length>1&&pl.rows.slice(1).reduce((a,r)=>a+r.n,0)>=nT?1:0};
 function slots(nT,front=0){ // [cx, y, width, squash] for each table, front to back; front: rows kept free at the front (a reception's standing floor)
@@ -1239,7 +1239,7 @@ const endSw=()=>{if(!sw)return;const v=sw;sw=null;v.k.style.transition='';
 document.addEventListener('pointerup',endSw);document.addEventListener('pointercancel',endSw);
 document.addEventListener('pointerup',endDrag);document.addEventListener('pointercancel',endDrag);
 function resetMoves(){S.mv={};keep();toast('חזרנו לסידור המקורי.')}
-const baseImg=()=>S.photo?`<img src="${S.photo}" alt="${tu('התמונה שצילמתם של המקום')}">`:`<img src="assets/venue.jpg" alt="${tu('רחבה מרוצפת עם פרגולה לבנה מול הים')}">`;
+const baseImg=()=>S.photo?`<img src="${S.photo}" alt="${tu('התמונה שצילמתם של המקום')}">`:`<img src="assets/venue.jpg" alt="${tu('מדשאה רחבה עם גדר חיה ודקלים')}">`;
 const fitCss=()=>{const pl=plan(),sh=pl&&SHADOW[pl.shadow]?`--shx:${SHADOW[pl.shadow][0]}deg;--shy:${SHADOW[pl.shadow][1]};`:'';return sh+(!S.photo?'':S.plan?`filter:brightness(${S.plan.bright});`:`transform-origin:50% 100%;transform:scale(${S.fit/100});`)};
 // ---- the realistic picture: the venue photo, a photo of every chosen piece and the list go to /visualize, which returns a photographic version of the event.
 // The button exists only when the server says a real image engine is connected, so without one nothing changes.
@@ -1482,7 +1482,7 @@ function vizOpen(){
   sc.addEventListener('touchmove',e=>{if(e.touches.length!==2||!VV.p)return;e.preventDefault();const[a,b]=e.touches,r=sc.getBoundingClientRect();
     zoom(VV.p.z*Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY)/VV.p.d,(a.clientX+b.clientX)/2-r.left,(a.clientY+b.clientY)/2-r.top)},{passive:false});
   sc.addEventListener('touchend',e=>{if(e.touches.length<2)VV.p=null},{passive:true});
-  im.alt=ph?(S.photo?tu('התמונה שצילמתם של המקום'):tu('רחבה מרוצפת עם פרגולה לבנה מול הים')):tu('הדמיה של המקום ערוך לאירוע עם הציוד שנבחר');im.src=ph?(S.photo||'assets/venue.jpg'):VZ.img; // set after onload, so a cached picture still fits
+  im.alt=ph?(S.photo?tu('התמונה שצילמתם של המקום'):tu('מדשאה רחבה עם גדר חיה ודקלים')):tu('הדמיה של המקום ערוך לאירוע עם הציוד שנבחר');im.src=ph?(S.photo||'assets/venue.jpg'):VZ.img; // set after onload, so a cached picture still fits
   x.focus();
 }
 /* viz 22.12: the 360 view is off. Noam (21.12, phone test): it reads as a flat panorama, not a real 360, so either it reaches a

@@ -229,7 +229,7 @@ for(const [t,w] of [['מסיבת רווקה לאחותי','bachelorette'],['מס
   assert.equal(q[2],'place','a clash asks the place');assert.ok(q[0].includes('מקום פתוח')&&q[0].includes('בפנים'),'naming both: '+q[0]);await f.ctx.answer('בפנים');await idle(f);
   assert.equal(vm.runInContext("ansOf('place')",f.ctx),'בפנים');assert.notEqual(f.ctx.CH.qs[f.ctx.CH.a.length][2],'place','asked once');}
  {const f=run('?live=1&chat=script',()=>null);f.ctx.S.guests=50;f.ctx.S.photo=null;f.ctx.S.sample=true;f.ctx.openChat();await idle(f); // a garden wedding on the sample place: no clash, and the customer's own place is said back, not the sample's sea (spec cross-check 27.12)
-  await f.ctx.answer('חתונה קטנה בגינה, בערב');await idle(f);await f.ctx.answer('חורף, בערב');await idle(f);assert.ok(vm.runInContext('sumRows(t=>t,t=>t)',f.ctx).includes('>בחוץ<')&&!f.els.view().includes('מול הים'),'night 28.12: the summary says their own place')}
+  await f.ctx.answer('חתונה קטנה בגינה, בערב');await idle(f);await f.ctx.answer('חורף, בערב');await idle(f);assert.ok(vm.runInContext('sumRows(t=>t,t=>t)',f.ctx).includes('>בחוץ<')&&!f.els.view().includes('על הדשא'),'night 28.12: the summary says their own place')}
  {const f=run('?live=1&chat=script',()=>null);f.ctx.S.guests=50;f.ctx.S.photo=null;f.ctx.S.sample=true;f.ctx.openChat();await idle(f); // UX round 18: indoor words on the sample place, no photo was sent, so the question names the sample place
   await f.ctx.answer('חינה לבת שלי באולם קטן, בערב, יהיה מזנון');await idle(f);await f.ctx.answer('חורף, בערב');await idle(f);const q=f.ctx.CH.qs[f.ctx.CH.a.length];
   assert.equal(q[2],'place','a clash asks the place');assert.ok(q[0].startsWith('המקום לדוגמה נמצא בחוץ')&&!q[0].includes('בתמונה'),'no photo word: '+q[0]);}
@@ -242,7 +242,7 @@ for(const [t,w] of [['מסיבת רווקה לאחותי','bachelorette'],['מס
   const k=run(q,b=>b.size?{ok:true,seated:80,setting:'indoor'}:stub(b));k.ctx.TICKET='t';k.ctx.S.photo=null;k.ctx.S.sample=true;k.ctx.openChat();await idle(k);
   await k.ctx.answer('חגיגה');await idle(k);await k.ctx.answer('קיץ, ביום');await idle(k);
   assert.notEqual((k.ctx.CH.qs[k.ctx.CH.a.length]||[])[2],'place',q+': sample place not asked');
-  assert.ok(Object.values(plain(k.ctx.CH.auto)).includes('המקום לדוגמה נמצא בחוץ, מול הים.')||(/chat=script/.test(q)&&Object.values(plain(k.ctx.CH.auto)).includes('\u2063')),q+': says the sample place is outdoors (night 28.12: the rules chat says it in the summary)');
+  assert.ok(Object.values(plain(k.ctx.CH.auto)).includes('המקום לדוגמה נמצא בחוץ, על הדשא.')||(/chat=script/.test(q)&&Object.values(plain(k.ctx.CH.auto)).includes('\u2063')),q+': says the sample place is outdoors (night 28.12: the rules chat says it in the summary)');
   assert.ok(k.ctx.CH.a.includes('בחוץ (המקום לדוגמה)'),q+': answer recorded');
  }
  ok('place read from the photo');
