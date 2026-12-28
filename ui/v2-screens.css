@@ -459,5 +459,6 @@ h3.cat:has(+.rail:not(.v2-open)) small,h3.cat:has(+.rail:not(.v2-open)) .rnav{di
 @media (prefers-reduced-motion:reduce){.shot.vz:has(.vwait)::after{animation:none;background:none}:root .vwait i::after{animation:none;width:100%;opacity:.5}}
 @media (max-width:639px){:root .phone:not(.home) .scr:has(>.stick) .stick .shot.vz:has(.vwait) img{height:max(300px,calc(100cqh - 165px));max-height:none;object-fit:cover}}
 /* the bottom bar sits on a soft dock of the page colour, so a card scrolling under it fades out instead of being cut in half
-   (design 29.12; the dock is drawn behind the bar, and taps go through it) */
-.cartbar.shbar::before{content:"";position:absolute;z-index:-1;inset:-32px calc(-1 * var(--v2-gutter,20px)) -64px;height:auto;background:linear-gradient(to bottom,transparent,var(--v2-paper) 36px);pointer-events:none}
+   (design 29.12; the dock is the bar's own soft shadow in the page colour) */
+.cartbar.shbar{box-shadow:0 -10px 26px 14px var(--v2-paper),0 22px 0 22px var(--v2-paper)}
+:root .scr:has(.vact .vb.go) .cartbar.shbar{box-shadow:inset 0 0 0 1.5px var(--v2-line-2),0 -10px 26px 14px var(--v2-paper),0 22px 0 22px var(--v2-paper)}
