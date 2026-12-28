@@ -6,7 +6,7 @@ const KINDS=[
  {id:'brit',n:'ברית / בריתה',r:new RegExp(KIDDUSH_GIRL.source+'|'+/ברית|בירית|בירת (?:ל|מילה)|זבד|שמחת בת|קריאת (?:ה)?שם|פדיון (?:ה)?בן|brit|bris|naming ceremony/.source,'i')},
  {id:'henna',n:'חינה',r:/חינה|חינא|henna/i},
  {id:'enlist',n:'מסיבת גיוס',r:/גיוס|מתגייס|שחרור|(?:^|[^א-ת])ו?(?:ל|מה|ב)?ה?צבא(?![א-ת])|army|enlist/i},
- {id:'birthday',n:'יום הולדת',r:/הולדת|הולת|הלדת|יומולדת|יומולת|יומלדט|יומלדת|יומהולדת|יום ההולדת|הולדט|birth ?day|b-?day|(?:surprise|\b(?:my|his|her|their|our)|\w's)\s+[1-9]\d?(?:st|nd|rd|th)\b(?!\s*(?:of\b|anniversar|wedding))|\b[1-9]\d?(?:st|nd|rd|th)\s+(?:party|celebration|bash)\b/i},
+ {id:'birthday',n:'יום הולדת',r:/הולדת|הולת|הלדת|יומולדת|יומולת|יומלדט|יומלדת|יומהולדת|יום ההולדת|הולדט|birth ?day|b-?day|(?:surprise|\b(?:my|his|her|their|our)|\w's)\s+[1-9]\d?(?:st|nd|rd|th)\b(?!\s*(?:of\b|anniversar|wedding))|\b[1-9]\d?(?:st|nd|rd|th)\s+(?:party|celebration|bash)\b|(?:חוגג|חוגגת|חוגגים|יחגוג|תחגוג|נחגוג)\s+(?:את\s+)?(?:ה-?)?[1-9]\d?(?![\d.:,/%]|\s*(?:איש|אנשים|אורחים|מוזמנים|חברים|שנים|שנות|שנה\s+ל|ל(?:נישואין|נישואים)))|\bturns?\s+[1-9]\d?\b(?!\s*(?:guests|people|years\s+(?:of|married)))|исполняется\s+[1-9]\d?\b/i}, // "הבת שלי חוגגת 30": an age, so a birthday (walk 20, 28.12)
  {id:'family',n:'אירוח משפחתי',r:/יום[\s-]+ה?נישואי|anniversary|משפח|אירוח|ארוחת|סעודת|בחצר|family|dinner/i},
  {id:'mitzvah',n:'בר / בת מצווה',r:/מי?צו[ו]?ה|ב[רת][\s-]?מי?צב[הא]|עלי[י]?ה לתורה|mitz?vah?/i},
  {id:'mimouna',n:'מימונה',r:/מימונה|מימונא|מופלט|mimouna/i},
