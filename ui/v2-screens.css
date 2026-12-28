@@ -348,3 +348,5 @@ h3.cat:has(+.rail:not(.v2-open)) small,h3.cat:has(+.rail:not(.v2-open)) .rnav{di
  #sheetBody.full #chat .cb:not(.me){background:none;box-shadow:none}
  #sheetBody.full:has(#chat) form.cin,#sheetBody.full:has(#chat) #chctl .styc[role=group]>.chipb{background:var(--v2-surface)}
 }
+#sheetBody.full #chat .cb:not(.me):not(.dots):last-child{font-weight:600} /* the question being asked now stands out a little, as in the sketch */
+#sheetBody.full #chat:not(:has(.cb.me)) .cb:not(.me):not(.dots):last-child{font-size:24px;line-height:1.3;letter-spacing:-.2px} /* the opening: one big question before the first answer */
