@@ -87,21 +87,18 @@ async function answerChat(page, how, { dateChip = "", stopAfter = 0, idea = fals
   for (const until = Date.now() + 90000; Date.now() < until;) {
     if (stopAfter && answers >= stopAfter) break;
     if (await goOn.isVisible() || await bar.first().isVisible() || await joinOf(page).isVisible()) break;
-    const chipB = chat.getByRole("button", { name: "יש לי תאריך", exact: true });
-    if (dateChip && !usedDate && await chipB.isVisible().catch(() => false)) {
-      // events booked for a day (bar mitzvah, wedding, brit, henna) show the date chip above the season chips (UX friction 13.12)
-      const order = await page.evaluate(() => { const me = document.querySelector("#chat .cb.me"), d = document.querySelector("#chctl .dpick"), g = document.querySelector('#chctl [role="group"][aria-label="תשובות מוכנות"]');
-        return { kind: me ? me.textContent : "", first: !!d && !!g && d.getBoundingClientRect().top < g.getBoundingClientRect().top }; });
-      const fixed = /מצווה|חתונה|ברית|חינה/.test(order.kind);
-      if (order.first !== fixed) await fail(page, `${how}: the date chip should come ${fixed ? "first" : "after the season chips"} for "${order.kind}"`);
-      step(`${how}: date chip ${fixed ? "first" : "after the seasons"} for this event`);
-      await chipB.click();
+    const dateField = chat.locator("#chctl:not(.wait) #cdt");
+    if (dateChip && !usedDate && await dateField.isVisible().catch(() => false)) {
+      // Noam 28.12: the when question is an open date field marked approximate, then "באיזו שעה?" with morning, noon, evening
+      if (!/תאריך משוער/.test((await chat.locator("#chctl .dpick").textContent()) || "")) await fail(page, `${how}: the date field is not marked approximate`);
       // with no date chosen yet nothing is sent, and a short line says why
-      await chat.locator("#cdrow").getByRole("button", { name: "בערב", exact: true }).click();
-      if (!/בחרו תאריך/.test((await chat.locator("#cdmsg").textContent()) || "")) await fail(page, `${how}: the date chip did not say a date is missing`);
-      await chat.locator("#cdt").fill(dateChip);
-      await chat.locator("#cdrow").getByRole("button", { name: "בערב", exact: true }).click();
-      usedDate = true; answers++; step(`${how}: date chip answered ${dateChip}, evening`);
+      await chat.getByRole("button", { name: "זה התאריך", exact: true }).click();
+      if (!/בחרו תאריך/.test((await chat.locator("#cdmsg").textContent()) || "")) await fail(page, `${how}: the date field did not say a date is missing`);
+      await dateField.fill(dateChip);
+      if (await dateField.isVisible().catch(() => false)) await chat.getByRole("button", { name: "זה התאריך", exact: true }).click().catch(() => {});
+      await seer(page, how)("the time step", chat.getByText("באיזו שעה?", { exact: false }));
+      await chipsOf(page).filter({ hasText: /^ערב$/ }).first().click();
+      usedDate = true; answers += 2; step(`${how}: date ${dateChip}, then evening`);
       await page.waitForTimeout(300); continue;
     }
     // quick replies (13.12): with idea, the last question is answered by tapping an idea chip and sending it
@@ -118,7 +115,7 @@ async function answerChat(page, how, { dateChip = "", stopAfter = 0, idea = fals
     if (await chip.isVisible().catch(() => false)) { await chip.click(); answers++; await page.waitForTimeout(300); }
     else await page.waitForTimeout(250);
   }
-  if (dateChip && !usedDate) await fail(page, `${how}: the chat never offered the date chip`);
+  if (dateChip && !usedDate) await fail(page, `${how}: the chat never offered the date field`);
   if (idea && !stopAfter && !tappedIdea) await fail(page, `${how}: no summary to write a wish at`);
   return { goOn, bar, answers, tappedIdea };
 }
@@ -424,7 +421,7 @@ async function phoneChat(browser, w, ios) {
   // since the guests screen went into the chat (UX 28.12 night, #966): the count comes second, then the date
   await see("second question (the count)", chat.getByText("כמה אורחים בערך?", { exact: false }));
   await chipsOf(page).first().click();
-  await see("third question", chat.getByText("מתי בערך", { exact: false }));
+  await see("third question", chat.getByText("מתי האירוע, בערך?", { exact: false }));
   if (!(await page.evaluate(() => document.querySelector("#chat").firstElementChild === window.__first))) await fail(page, `${how}: the chat log was redrawn, so a screen reader would read it all again`);
   step(`${how}: polite log, only new lines added`);
   // an English answer in a Hebrew chat, with a phone number: the customer's words run left to right, the number in one piece

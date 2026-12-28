@@ -15,12 +15,12 @@ async function talk(say,q='?live=1&chat=ai&chatfn=advise-next'){const h=run(q,AI
  {const {ev,l}=await talk(['כבר ניסיתי פעם ואף אחד לא חזר אליי!','חתונה']);assert.equal(ev.kind,'wedding','the kind asked again after the complaint');
   assert.ok(l.some(x=>/^מצטער לשמוע/.test(x)),'the complaint gets a sorry line: '+l.join(' | '));assert.ok(!l.some(x=>/לא הבנתי/.test(x)),l.join(' | '));n++}
  for(const [w,s] of [['במקלט של הבניין','indoor'],['בממ"ד','indoor'],['בבית כנסת','indoor'],['בגן','outdoor']]){const {ev}=await talk(['יום הולדת','בקיץ בערב',w]);assert.equal(ev.setting,s,w);n++}
- {const {l}=await talk(['הרמת כוסית לעובדים','בחנוכה בצהריים']);assert.ok(l.includes('לחיים!'),l.join(' | '));assert.ok(l.includes('חנוכה, ביום, רשמתי.'),'the holiday is named: '+l.join(' | '));n++}
+ {const {l}=await talk(['הרמת כוסית לעובדים','בחנוכה בצהריים']);assert.ok(l.includes('לחיים!'),l.join(' | '));assert.ok(l.includes('חנוכה, בצהריים, רשמתי.'),'the holiday is named: '+l.join(' | '));n++}
  {const {l}=await talk(['ברית ואחרי זה גם יום הולדת לסבתא']);assert.ok(l.includes('מזל טוב! רשמתי גם את האירוע השני בשביל הנציג, ונתחיל מהראשון.'),l.join(' | '));n++}
  {const {l}=await talk(['בר מצווה ליום הולדת 13']);assert.ok(!l.some(x=>/האירוע השני/.test(x)),'one event with two names is one event');n++}
  {const {h}=await talk(['אתה רובוט?','יום הולדת']);assert.ok(!/רובוט/.test(h.ctx.S.note||''),'the robot question was answered, not passed on: '+h.ctx.S.note);n++}
- {const {l}=await talk(['אירוע','מתי שנוח','איפשהו','אוכל']);assert.ok(!l.some(x=>/לא הבנתי עד הסוף/.test(x)),'no fixed "didn\'t get it" line: '+l.join(' | '));
-  assert.ok(l.some(x=>/^בערך באיזה חודש\? וזה ביום או בערב/.test(x))&&l.some(x=>/^בחצר או בגינה, או באולם או בבית/.test(x)),'each unclear answer gets its question in other words: '+l.join(' | '));
+ {const {l}=await talk(['אירוע','מתי שנוח','איפשהו','ערב','איפשהו','אוכל']);assert.ok(!l.some(x=>/לא הבנתי עד הסוף/.test(x)),'no fixed "didn\'t get it" line: '+l.join(' | '));
+  assert.ok(l.some(x=>/^בערך באיזה חודש\? אפשר גם לבחור תאריך/.test(x))&&l.some(x=>/^בחצר או בגינה, או באולם או בבית/.test(x)),'each unclear answer gets its question in other words: '+l.join(' | '));
   assert.ok(!l.includes('מתי בערך, וביום או בערב?')||l.filter(x=>x==='מתי בערך, וביום או בערב?').length===1,'the question is not repeated word for word');n++}
  for(const [L,o] of [['en','A few short questions, and'],['ru','Несколько коротких вопросов, и'],['ar','بعض الأسئلة القصيرة، و']]){
   for(const s of ['כמה שאלות קצרות, ואתאים לכם את הציוד.','מעולה, מכין לכם את הרשימה…','רגע, בודק מה מזה נכנס לרשימה…','רשמתי גם את האירוע השני בשביל הנציג, ונתחיל מהראשון.','האירוע בחוץ או בפנים?','הבנתי שיש קייטרינג. איך הם מגישים?']){
@@ -33,7 +33,7 @@ async function talk(say,q='?live=1&chat=ai&chatfn=advise-next'){const h=run(q,AI
    const x=h.ctx.CH.qs[h.ctx.CH.a.length];if(!x)break;await h.ctx.answer(k<say.length?say[k++]:x[2]==='wish'?vm.runInContext('NOSKIP',h.ctx):(x[1]||[])[0]||'כן');await idle(h)}
   assert.ok(tot>0,q+': the count shows');n++}
  // a tapped season is said back, with where the exact date is set (UX walk 25.12)
- {const {l}=await talk(['יום הולדת','קיץ, בערב']);assert.ok(l.includes('קיץ, בערב, רשמתי. את היום תבחרו ברשימה.'),l.join(' | '));
+ {const {l}=await talk(['יום הולדת','קיץ, בערב']);assert.ok(l.includes('קיץ, בערב, רשמתי.'),l.join(' | '));
   const h=run('?live=1&chat=ai',()=>null);for(const [L,w] of [['en','Noted: summer, in the evening. You\'ll pick the day on your list.'],['ru','Записал: летом, вечером. День вы выберете в списке.'],['ar','سجّلت: الصيف، في المساء. ستختارون اليوم في القائمة.']])
    assert.equal(vm.runInContext(`tr('קיץ, בערב, רשמתי. את היום תבחרו ברשימה.','${L}')`,h.ctx),w,L+' '+vm.runInContext(`tr('קיץ, בערב, רשמתי. את היום תבחרו ברשימה.','${L}')`,h.ctx));n++}
  console.log(n+' thirty-customer checks passed')})().catch(e=>{console.error('FAIL '+e.message);process.exit(1)});
