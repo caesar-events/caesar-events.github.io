@@ -250,25 +250,25 @@ async function resume(browser) {
   await pageO.goto(URL0);
   await seer(pageO, other)("home screen in a new tab", pageO.getByRole("button", { name: "להתחיל מתמונה" }));
   await pageO.waitForTimeout(800);
-  if (await pageO.getByRole("button", { name: "להמשיך באירוע שלכם" }).count()) await fail(pageO, `${other}: a visitor who never signed up left the event on the phone for the next tab`);
+  if (await pageO.getByRole("button", { name: /^להמשיך(:| באירוע שלכם)/ }).count()) await fail(pageO, `${other}: a visitor who never signed up left the event on the phone for the next tab`);
   await pageO.close();
   step(`${other}: before sign-up the event stays in its tab`);
   // once signed up, the event is kept on the phone (stash() on the next redraw moves it)
   await page.evaluate(() => { TICKET = "e2e-ticket"; render(); });
   await page.waitForTimeout(300);
 
-  // the tab is closed and opened again later: the event is kept on this phone, and the picture is asked for again
+  // the tab is closed and opened again later: the event is kept on this phone; on the sample place it goes on at once
   const later = how + "-later", page2 = await ctx.newPage();
   watch(page2, later);
   await page.close();
   const see2 = seer(page2, later);
   await page2.goto(URL0);
-  await see2("home offers to go on with the event", page2.getByRole("button", { name: "להמשיך באירוע שלכם" }));
+  await see2("home offers to go on with the event", page2.getByRole("button", { name: /^להמשיך(:| באירוע שלכם)/ }));
   if (!(await page2.getByText(new RegExp(g0 + " אורחים")).count())) await fail(page2, `${later}: the home screen does not say the kept event is for ${g0} guests`);
-  await page2.getByRole("button", { name: "להמשיך באירוע שלכם" }).click();
-  await see2("photo screen", page2.getByRole("heading", { name: /צלמו את המקום|בחרו תמונה של המקום/ }));
-  await page2.getByRole("button", { name: /מקום לדוגמה/ }).click();
+  await page2.getByRole("button", { name: /^להמשיך(:| באירוע שלכם)/ }).click();
+  // the event was on the sample place, and that is kept with it: no photo step, straight back to the event (UX 28.12, #1037)
   await see2("conversation page", page2.getByRole("heading", { name: "ספרו לנו על האירוע" }), 30000);
+  if (await page2.getByRole("heading", { name: /צלמו את המקום|בחרו תמונה של המקום/ }).count()) await fail(page2, `${later}: the sample place asked for a photo again`);
   if ((await page2.evaluate(() => S.guests)) !== g0) await fail(page2, `${later}: the guest count was not kept`);
   // the kept chat opens by itself on the same question
   await chipsOf(page2).first().waitFor({ state: "visible", timeout: 15000 }).catch(() => fail(page2, `${later}: the chat did not open`));

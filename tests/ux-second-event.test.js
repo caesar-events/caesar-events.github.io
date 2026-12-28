@@ -3,7 +3,7 @@
 // greet the second event, or one failed try would read as "it failed twice" and offer to go on without a picture.
 const fs = require('fs'), assert = require('assert/strict');
 const html = fs.readFileSync(__dirname + '/../index.html', 'utf8');
-const i = html.indexOf('function resetAll(){'), j = html.indexOf("go('home')}", i);
+const i = html.indexOf('const EV_FRESH='), j = html.indexOf("go('home')}", i);
 assert.ok(i > 0 && j > i, 'resetAll found');
 const src = html.slice(i, j + "go('home')}".length);
 const VZ = { on: true, busy: false, img: 'data:old', id: 'v1', key: 'k1', sig: 's1', err: 'ההדמיה לא נוצרה הפעם.', code: 500, fails: 2 };
