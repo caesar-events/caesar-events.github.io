@@ -54,6 +54,9 @@ const WORDS: Record<string, [string, string, string]> = {
   "ההדמיה:": ["The visualization:", "Визуализация:", "الصورة التوضيحية:"],
   "בדיקה בלבד.": ["Test only.", "Только проверка.", "اختبار فقط."],
   "כלול": ["Included", "Включено", "مشمول"], "יחידה אחת": ["1 unit", "1 штука", "قطعة واحدة"], "זוג אחד": ["1 pair", "1 пара", "زوج واحد"],
+  // the event's date as the chat now asks it (release 9): an approximate day ("בערך 12.6.2027"), or none yet, and the time of day
+  "בערך": ["about", "примерно", "حوالي"], "התאריך עוד פתוח": ["The date is still open", "Дата ещё не выбрана", "التاريخ لم يُحدَّد بعد"],
+  "בבוקר": ["in the morning", "утром", "صباحًا"], "בצהריים": ["at noon", "днём", "ظهرًا"], "ביום": ["during the day", "днём", "نهارًا"], "בערב": ["in the evening", "вечером", "مساءً"],
   "(משוער)": ["(approximate)", "(примерно)", "(تقريبي)"],
   "אפשר גם להתקשר למשרד:": ["You can also call the office:", "Можно также позвонить в офис:", "يمكنكم أيضًا الاتصال بالمكتب:"],
 };
@@ -80,6 +83,18 @@ export function qtyIn(he: string, L: MailLang): string {
   return L === "en" ? `${n} ${u[0][n === 1 ? 0 : 1]}` : L === "ru" ? `${n} ${ruN(n, ...u[1])}` : arN(n, ...u[2]);
 }
 
+// When, in the customer's language (release 9): "Thursday, 24 December 2026, in the evening", "about 12 June 2027, at noon"
+// (an approximate day has no weekday: it isn't fixed), or "The date is still open". time: morning | noon | day | evening.
+export const TIME_WORDS: Record<string, string> = { morning: "בבוקר", noon: "בצהריים", day: "בצהריים", evening: "בערב" };
+export function whenIn(iso: string, L: MailLang, o: { soft?: boolean; open?: boolean; time?: string } = {}): string {
+  const w = mailWords(L);
+  if (o.open) return w("התאריך עוד פתוח");
+  const ok = /^\d{4}-\d{2}-\d{2}$/.test(iso || ""), d = new Date((iso || "") + "T12:00:00Z");
+  const real = ok && !isNaN(+d) && d.toISOString().slice(0, 10) === iso;
+  const day = !real ? (iso || "") : o.soft ? `${w("בערך")} ${new Intl.DateTimeFormat(L === "en" ? "en-GB" : L === "ar" ? "ar-JO-u-nu-latn" : L, { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }).format(d)}` : dateIn(iso, L);
+  const tm = Object.hasOwn(TIME_WORDS, o.time || "") ? w(TIME_WORDS[o.time || ""]) : ""; // own keys only
+  return [day, tm].filter(Boolean).join(L === "ar" ? "، " : ", ");
+}
 // "Thursday, 24 December 2026" in the customer's language (the date is the event's own day, so no time zone moves it). Arabic uses the local month names ("حزيران"), as the app does, with Latin digits (28.12)
 export function dateIn(iso: string, L: MailLang, soft = false): string {
   // A date that only looks right ("2026-99-99", "2026-02-31") is shown as it came, never thrown on or rolled over

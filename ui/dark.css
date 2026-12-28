@@ -88,4 +88,5 @@ img.logo{content:url(../assets/logo/caesar-logo-dark.webp)}
 
 /* design 26.12: the empty-search card's magnifier is drawn in light gold here (ui.css draws it in the light theme's gold-deep) */
 .lnone.lempty::before{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23D9BC92' stroke-width='1.8' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='6'/%3E%3Cpath d='M20 20l-4.5-4.5'/%3E%3C/svg%3E")}
+.shc .shp,.shm .shp{background:#F3F1ED} /* design 28.12: product photos keep their light tile in dark */
 .phone:has(#offbar:not([hidden])) .sheet>div.full::before{background:#3A1E18;color:#F6C9BB;border-color:#5A2E24} /* design 28.12: the offline line inside the chat, as the strip */

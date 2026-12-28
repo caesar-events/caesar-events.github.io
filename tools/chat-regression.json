@@ -1,6 +1,6 @@
 {
  "brit, tapping": {
-  "path": "kind when place food ai ai wish",
+  "path": "kind when when place food ai ai wish",
   "said": [],
   "event": {
    "v": 1,
@@ -9,7 +9,7 @@
    "kind_text": "ברית / בריתה",
    "guests": 40,
    "season": "summer",
-   "time": "day",
+   "time": "morning",
    "setting": "outdoor",
    "food": "buffet",
    "layout": "rows"
@@ -20,7 +20,8 @@
    "פינת ישיבה ליד הבר",
    "פופים לילדים"
   ],
-  "server": "app,app,app,app,ai,ai",
+  "server": "app,app,app,app,app,ai,ai",
+  "date": "2027-07-15",
   "engine": {
    "type": "brit",
    "unknown": 0,
@@ -879,7 +880,7 @@
    "holiday_name": "יום העצמאות",
    "guests": 50,
    "season": "mid",
-   "time": "day",
+   "time": "morning",
    "setting": "outdoor",
    "food": "buffet",
    "layout": "rows"
@@ -2301,7 +2302,7 @@
    "holiday_name": "פורים",
    "guests": 45,
    "season": "winter",
-   "time": "day",
+   "time": "morning",
    "setting": "outdoor",
    "food": "buffet",
    "layout": "rows"
@@ -2348,7 +2349,7 @@
    "holiday_name": "ראש השנה",
    "guests": 24,
    "season": "summer",
-   "time": "evening",
+   "time": "morning",
    "setting": "both",
    "food": "served",
    "seating": "full",
@@ -2377,7 +2378,8 @@
     "plate:78",
     "reception:1",
     "tablecloth:3",
-    "tb-oval:3"
+    "tb-oval:3",
+    "umb:5"
    ],
    "assume": [
     "השיוך של כל סוג אירוע לאחוז ישיבה הוא הנחה שלנו. המנכ\"ל כתב אחוזים לפי סוג ישיבה, לא לפי סוג אירוע.",
@@ -5771,10 +5773,11 @@
   }
  },
  "messy dont know twice": {
-  "path": "kind when place food seating wish",
+  "path": "kind when when place food seating wish",
   "said": [],
   "event": {
    "v": 1,
+   "date_open": true,
    "kind": "birthday",
    "kind_name": "יום הולדת",
    "kind_text": "יום הולדת",
@@ -5818,7 +5821,7 @@
   }
  },
  "messy yes twice": {
-  "path": "kind side when side place food side seating side wish",
+  "path": "kind side when when side place food side seating side wish",
   "said": [],
   "event": {
    "v": 1,
@@ -5863,7 +5866,7 @@
   }
  },
  "messy question marks twice": {
-  "path": "kind side when side place food side seating wish",
+  "path": "kind side when when side place food side seating wish",
   "said": [],
   "event": {
    "v": 1,
@@ -5908,10 +5911,11 @@
   }
  },
  "messy dont know twice ai": {
-  "path": "kind side when side place side food ai ai wish",
+  "path": "kind when side when side place side food ai ai wish",
   "said": [],
   "event": {
    "v": 1,
+   "date_open": true,
    "kind": "birthday",
    "kind_name": "יום הולדת",
    "kind_text": "יום הולדת",
@@ -5924,7 +5928,7 @@
    "פינת ישיבה ליד הבר",
    "פופים לילדים"
   ],
-  "server": "app,app,app,app,app,app,app,ai,ai",
+  "server": "app,app,app,app,app,app,app,app,ai,ai",
   "engine": {
    "type": "birthday",
    "unknown": 2,
@@ -5950,10 +5954,11 @@
   }
  },
  "messy idk english": {
-  "path": "kind when place food seating wish",
+  "path": "kind when when place food seating wish",
   "said": [],
   "event": {
    "v": 1,
+   "date_open": true,
    "kind": "birthday",
    "kind_name": "יום הולדת",
    "kind_text": "birthday",
@@ -6045,7 +6050,7 @@
   }
  },
  "messy short answers": {
-  "path": "kind when place food seating side wish",
+  "path": "kind when when place food seating side wish",
   "said": [],
   "event": {
    "v": 1,
@@ -6536,7 +6541,7 @@
   "server": "",
   "chat": [
    "יום הולדת, איזה כיף.",
-   "חורף, ביום, רשמתי."
+   "חורף, בצהריים, רשמתי."
   ],
   "engine": {
    "type": "birthday",
@@ -6899,7 +6904,8 @@
   "server": "",
   "chat": [
    "יום הולדת, איזה כיף.",
-   "20 בדצמבר 2030 עוד רחוק, את התאריך תסגרו עם הנציג."
+   "20 בדצמבר 2030 עוד רחוק, את התאריך תסגרו עם הנציג.",
+   "חורף, בערב, רשמתי."
   ],
   "engine": {
    "type": "birthday",
@@ -6925,7 +6931,7 @@
   }
  },
  "round w1 meal asked again": {
-  "path": "kind when =place side food wish",
+  "path": "kind when when =place side food wish",
   "said": [
    "⁣ בחוץ בחודשים הקרירים: נוסיף פטריות חימום."
   ],
@@ -7125,7 +7131,7 @@
   }
  },
  "round c4 conference": {
-  "path": "kind when place food seating wish",
+  "path": "kind when when place food seating wish",
   "said": [],
   "event": {
    "v": 1,
@@ -7169,7 +7175,7 @@
   }
  },
  "round f4 memorial with count": {
-  "path": "kind when place food seating wish",
+  "path": "kind when when place food seating wish",
   "said": [],
   "event": {
    "v": 1,
@@ -7373,7 +7379,7 @@
   }
  },
  "round x9 in ten days": {
-  "path": "kind when place food seating wish",
+  "path": "kind when when place food seating wish",
   "said": [],
   "event": {
    "v": 1,
