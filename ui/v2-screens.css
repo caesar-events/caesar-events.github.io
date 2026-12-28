@@ -462,3 +462,31 @@ h3.cat:has(+.rail:not(.v2-open)) small,h3.cat:has(+.rail:not(.v2-open)) .rnav{di
    (design 29.12; the dock is the bar's own soft shadow in the page colour) */
 .cartbar.shbar{box-shadow:0 -10px 26px 14px var(--v2-paper),0 22px 0 22px var(--v2-paper)}
 :root .scr:has(.vact .vb.go) .cartbar.shbar{box-shadow:inset 0 0 0 1.5px var(--v2-line-2),0 -10px 26px 14px var(--v2-paper),0 22px 0 22px var(--v2-paper)}
+
+/* "סיום ההזמנה" (design 29.12, release 13): only what is needed in the first view.
+   The place and the date are one light card of rows, as in the chat: the label on the start side, the field beside it,
+   a thin line between rows. Area and date look like the text field (no box of their own, the same grey mark at the end).
+   The send bar joins the family of the other bars: a light bar with the gold circle, gold filling it as it is pulled. */
+:root .scr:has(>.ckside) .ckwhere .f{display:grid;grid-template-columns:minmax(6.2em,auto) 1fr;align-items:center;gap:0 var(--v2-3);margin-top:var(--v2-2);padding:0 18px;border-radius:var(--v2-r-m);background:var(--v2-surface);box-shadow:inset 0 0 0 1.5px var(--v2-line)}
+:root .scr:has(>.ckside) .ckwhere .f>label{grid-column:1;margin:0;align-self:stretch;display:flex;align-items:center;font:600 var(--v2-t-sm)/1.25 var(--v2-font);color:var(--v2-ink-2)}
+:root .scr:has(>.ckside) .ckwhere .f>:is(input,select,.dfld){grid-column:2}
+:root .scr:has(>.ckside) .ckwhere .f>:not(label,input,select,.dfld){grid-column:1/-1}
+:root .scr:has(>.ckside) .ckwhere .f>label~label,:root .scr:has(>.ckside) .ckwhere .f>label~label+*{border-top:1px solid var(--v2-line)}
+:root .scr:has(>.ckside) .ckwhere .f :is(input,select){min-height:56px;padding-inline:0 30px;border-radius:0;background-color:transparent;box-shadow:none}
+:root .scr:has(>.ckside) .ckwhere .f :is(input,select):focus{background-color:transparent;box-shadow:none}
+:root .scr:has(>.ckside) .ckwhere .f:has(:is(input,select):focus-visible){box-shadow:inset 0 0 0 2px var(--v2-ink)}
+:root .scr:has(>.ckside) .ckwhere .f input:has(+ .err:not(:empty)){box-shadow:none}
+:root .scr:has(>.ckside) .ckwhere .f select{-webkit-appearance:none;appearance:none;cursor:pointer;background:transparent url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%236b6560' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") no-repeat left 0 center/20px}
+:root [dir=ltr] .scr:has(>.ckside) .ckwhere .f select{background-position:right 0 center}
+:root .scr:has(>.ckside) .ckwhere .dfld .dshow{inset-inline-start:0}
+:root .scr:has(>.ckside) .ckwhere .dfld::after{inset-inline-end:0}
+:root .scr:has(>.ckside) .ckwhere .f .hint:empty{display:none}
+:root .scr:has(>.ckside) .ckwhere .f>:is(.hint,.lnk){justify-self:start;margin:0 0 var(--v2-3);font-size:var(--v2-t-xs)}
+:root .scr:has(>.ckside) .ckwhere .f>.lnk{margin-top:calc(-1 * var(--v2-2))}
+:root .scr:has(>.ckside) .ckwhere .lbl{margin-top:var(--v2-5)}
+:root .scr:has(>.ckside) .gencard{flex-wrap:nowrap;margin-top:var(--v2-3);padding:10px 12px 10px 16px;gap:var(--v2-3)}
+:root .scr:has(>.ckside) .gencard p{font-size:var(--v2-t-xs);color:var(--v2-ink-2)}
+:root .scr:has(>.ckside) .gencard .chipb{min-height:40px;padding-inline:14px;font-size:var(--v2-t-xs)}
+:root .scr:has(>.ckside) .bar .swipe{background:var(--v2-surface);box-shadow:inset 0 0 0 1.5px var(--v2-line-2),0 6px 18px -10px rgba(22,21,19,.35)}
+:root .scr:has(>.ckside) .bar .swipe .lab{color:var(--v2-ink)}
+:root .scr:has(>.ckside) .bar .swipe::before{background:var(--v2-gold)}
