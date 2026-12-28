@@ -422,6 +422,6 @@ h3.cat:has(+.rail:not(.v2-open)) small,h3.cat:has(+.rail:not(.v2-open)) .rnav{di
       The round shape also holds while a button has the keyboard ring (the ring rule in v2-kit sets a smaller corner).
    2. Titles: the photo screen's "צלמו את המקום" kept the old 32px black title, larger and heavier than sign-up, the order summary
       and thanks. Every screen title now has the same size and weight. */
-:root :is(.btn,.vb,.cartbar:not(.shbar)),
-:root :is(.btn,.vb):focus-visible{border-radius:999px}
+:root :is(.btn,.vb,.v2-btn,.cartbar:not(.shbar)),
+:root :is(.btn,.vb,.v2-btn):focus-visible{border-radius:999px}
 :root .scr>h2:not(.shadd),:root .scr .done>h2{font-size:var(--v2-t-h1);font-weight:800;line-height:1.12;letter-spacing:-.02em;text-wrap:balance}
