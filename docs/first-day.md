@@ -41,7 +41,7 @@ against `tools/fake-supabase.mts`, with no network. Which test covers which func
 
 ## 3. Test copies and live
 
-- `api`, `advise`, `visualize`, `pano` and `admin` each exist twice: `-next` (test) and live. `brief` exists only live.
+- `api`, `advise`, `visualize`, `pano` and `admin` each exist twice: `-next` (test) and live. `brief` exists only live. `viz-compare` is an old test-only function, kept until the owner says to delete it.
 - Both share **one database and one set of secrets**. Only the `_NEXT` secret names are separate, and some test copies fall back to the live value when the `_NEXT` one is unset. `handover.md` §3 lists which.
 - The live site reads the same secrets, so changing a shared secret changes the live site at once.
 - Secret **names** are in `handover.md` §3. Values are never in the repository. The go-live steps live in a runbook outside the repository; ask the project owner.
@@ -79,7 +79,7 @@ Two more that are code constants, not secrets, so changing them is a reviewed PR
 
 Read these before you touch the screens, the mails or the catalog.
 
-- **No prices anywhere** (the owner's rule, 22.12: not for customers and not for Caesar's staff). No screen, mail, CRM file or back-office view shows a product price or a total. `price_ils` is still stored in the products table. The guards are `ITEM_PRICES = false` (customer app), `SHOW_COSTS = false` (the back office's costs tab is hidden; its data and the `costs` action are kept) and `tests/no-prices.test.mts`.
+- **No prices anywhere** (the owner's rule, 22.12: not for customers and not for Caesar's staff). No screen, mail, CRM file or back-office view shows a product price or a total. Since release 10 (28.12, #1022) the public page source holds no price either: the product list `P` has no `p:`, `priceOf()` returns 0 and `totals()` returns zeros, and the live catalog's `price_ils` is never read. `price_ils` is still stored in the products table, closed to the public. The guards are `tests/no-price-in-page.test.js` (the page and the engine files), `tests/no-prices.test.mts` (mails, spec, CRM), `ITEM_PRICES = false` (customer app) and `SHOW_COSTS = false` (back office). Old commits of this public repository still hold the earlier price list; the owner decided not to rewrite the history (28.12).
 - **The 360 view is hidden** (21.12). `PANO_ON = false` in `index.html` hides the button. The `pano` function and its code stay, but are not deployed while it is off; the launch script skips them by itself (`tools/launch/README.md`).
 - **Caesar's whole site catalog** (22.12–23.12): 972 pieces from caesarevents.com (1,070 listings, twins once), no prices.
   - Built by `node tools/site-catalog.mjs` from `engine/site/*.tsv`; never edit `engine/site-catalog.json` by hand (`engine/README.md`).
@@ -104,6 +104,26 @@ Read these before you touch the screens, the mails or the catalog.
 - **When the domain is verified (with the owner's yes, in this order):** a first backup (`backup.yml`), then the nightly cleanup (`20261213_retention.sql`), then `MAIL_FROM` and `REP_EMAIL`. The privacy notice promises codes deleted after a day and pictures after 30 days or 12 months from the moment customers sign up, so the cleanup runs from that day and the picture sweep (back office, "תמונות ישנות באחסון") becomes a weekly routine with its first run the same day. It has no scheduled runner: `MONITOR_SWEEP` is a different thing, the re-send of specs stuck on the way to the rep. The full order is in the owner's domain-day runbook, outside the repository.
 - **A phone that loses the network** (the owner's phone test, 26.12: 87 s without network after coming back from the mail app): sign-up, the code and sending the spec wait for the network and try once more by themselves (`netWait`, `spec/order-send.js`). A right code whose answer is lost still needs a new code: the server deletes a code once it is used. The safe fix is waiting in #861 and #863, with a database step.
 - **`LEGACY_BEFORE`** in `api/index.ts` and `admin/viz.ts` is the launch hour, 26.12 15:00 Israel: only orders made before it may use the old top-level picture path.
+
+## 6c. Releases 26.12 to 28.12, and how a release goes now
+
+Live since 26.12, in ten releases. The full list, with every version and its undo, is the release log in the project folder (ask the owner). **Live on 28.12 evening (release 10):** `main` 5aacc780 (a `--no-ff` merge of `5161744c`); `api` v17 pinned to `5161744c`; `visualize` v32 (`65a9902b`); `advise` v11 (`5cfb3a79`); `admin` v9 (`13ffbe44`); `pano` v4 (the 360 view is hidden); `brief` v4.
+
+**A release, step by step** (the same each time):
+1. Teams open draft PRs into `integration`; each change gets its review (section 4). The engine team merges.
+2. **Freeze:** one commit on `integration` (also pushed as `releaseN-frozen`). The code team runs a full pass on that exact sha: `sh tools/test.sh`, the no-price test, `node tools/launch/slim.mjs <fn> --commit <sha> --check` for every function that changes, a check that every commit sits inside a reviewed head, and an undo dry run (merge `--no-ff` into `main`, `git revert -m 1`, the tree must equal `main` again). The UX team walks the frozen commit on the test copies.
+3. **The owner's yes**, in words, for that release by name. Nothing goes live without it.
+4. **Live, one step at a time:** the server functions that changed first (each deployed as a one-line wrapper pinned to the frozen sha, section 6b), then the site (merge the frozen sha into `main` with `--no-ff`). After each step the code team checks it live (read the wrapper back, `?health=1` with `missing` empty, the GET version stamp, bad JSON 400, PUT 405, the function logs) and says GO or UNDO before the next.
+5. **Undo:** the previous wrapper for each function (saved next to the release plan in the project folder), and `git revert -m 1 <merge>` on `main`. Never a force-push.
+
+**What changed in releases 7 to 10 (27.12–28.12)**, read before you touch these parts:
+- **Pictures:** a cheaper, better image model since 27.12, with the owner's yes: `IMAGE_MODEL` in `visualize/index.ts` and `pano/index.ts` (the `GEMINI_IMAGE_MODEL` secret overrides it when set). One weak picture may be redrawn once (#970). The picture request now leaves out a table or chair the customer set to 0 and sends `dining:false`, so the server's seat count check is skipped (#1038).
+- **The list screen is a shop:** product cards with − / +, sideways rows to add more, a fixed "לסיום ההזמנה" bar. A count the customer sets by hand (`S.hq`, by product id) wins over the engine. Since release 10 a dining table or chair can go to 0, which takes it off the list and adds a line for the rep (#1034, #1035).
+- **Dates:** an approximate date in the phone's calendar ("עוד לא יודעים" is fine), then "מתי ביום?" (morning, noon, evening). There is no season question. The time of day stays when the date or the guests change from the summary (#1033).
+- **More than one event:** "להתחיל אירוע חדש" on the opening screen parks the current event in a short list on the phone (up to 3, 7 days, no photo, no address). Every new, restarted or resumed event goes through one reset, `clearEvent()` with its key list `EV_FRESH` in `index.html`. Add every new per-event key there, or one event's counts leak into the next (code's finding, 28.12). Each event has its own id (`S.evId`), sent with the order, so the rep's mail says "update" for the same event and "another event" for a new one (#1030, `api/deliver.ts`).
+- **Languages:** Caesar's 972 site pieces are named in English, Russian and Arabic in `chat/site-names.js` (data only). It loads after `chat/lang.js` and redraws the screen when it lands (#1031).
+- **Monitoring as it runs today:** `monitor.yml` is set for every 15 minutes, but GitHub runs scheduled jobs late and often skips them (two runs on 28.12). Its problems report is skipped until `MONITOR_ADMIN_CODE` is set. `backup.yml` skips every night until `SUPABASE_SERVICE_ROLE_KEY` and `BACKUP_KEY` are set as GitHub secrets, so there is no daily backup yet. The nightly cleanup isn't scheduled yet (it waits for Caesar's mail domain, section 6b).
+- **Coming in release 11 (owner's request, 28.12):** sign-up moves to the start, right after the opening screen's main button. A customer who is already signed in skips it.
 
 ## 7. First-day checklist
 
