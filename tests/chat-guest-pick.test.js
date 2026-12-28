@@ -16,6 +16,7 @@ const assert=require('assert'),vm=require('vm'),{run,idle}=require('../tools/cha
   await c.ctx.answer('12 ביוני 2027');await idle(c);for(let k=0;k<8&&nx()&&nx()[2]!=='wish';k++){await c.ctx.answer(nx()[1][0]);await idle(c)}
   c.ctx.chatEdit('when');await idle(c);assert.equal(val(),'2027-06-12','changing the date opens with the earlier one');n++;
   await c.ctx.answer('20 ביולי 2027');await idle(c);for(let k=0;k<8&&nx()&&nx()[2]!=='wish';k++){await c.ctx.answer(nx()[1][0]);await idle(c)}
-  c.ctx.chatEdit('when');await idle(c);assert.equal(val(),'2027-07-20','and again with the newest');n++}
+  c.ctx.chatEdit('when');await idle(c);assert.equal(val(),'2027-07-20','and again with the newest');n++
+  c.ctx.CH.prevDate='2027-07-20" onfocus="x';assert.ok(!vm.runInContext('datePick()',c.ctx).includes('value='),'only an ISO date goes into the field (code 28.12)');c.ctx.CH.prevDate='2027-07-20';assert.ok(vm.runInContext('datePick()',c.ctx).includes('value="2027-07-20"'));n++}
  {const c=run('?live=1&chat=script',()=>null);assert.deepEqual(vm.runInContext("['en','ru','ar'].map(L=>tr('מספר אחר',L))",c.ctx),['Another number','Другое число','عدد آخر']);n++}
  console.log(`guest picker and date edit: ${n} checks passed`)})().catch(e=>{console.error('FAIL '+e.message);process.exit(1)});
