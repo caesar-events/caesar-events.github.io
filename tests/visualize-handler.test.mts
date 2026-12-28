@@ -943,4 +943,19 @@ await t('the whole order text reaches the model: 1,150 characters are not cut (n
   await call(scene(c.ticket, { refs: [REF('שולחן', 6), REF('כיסא', 48)], items }));
   assert.match(JSON.stringify(pictureCalls()[0].body), /x{1100} the camera does not move\./);
 });
+await t('SEAT_LABEL: off unless "on"; on, the seats per table stand beside the table and chair photos (28.12, not paid-tested)', async () => {
+  const has = () => /Count the chairs at each table before you answer/.test(JSON.stringify(pictureCalls()[0].body));
+  const order = { refs: [REF('שולחן', 3), REF('כיסא', 30)] };
+  for (const [env, next, on] of [[{}, false, false], [{}, true, false], [{ SEAT_LABEL_NEXT: 'on' }, false, false], [{ SEAT_LABEL_NEXT: 'on' }, true, true], [{ SEAT_LABEL: 'on' }, false, true], [{ SEAT_LABEL: 'on' }, true, false]] as const) {
+    reset(env as any); const c = await customer(); seenNext = [{ tables: 3, chairs: 30, same: true }];
+    await call(scene(c.ticket, order), { next });
+    assert.equal(has(), on, JSON.stringify(env) + (next ? ' -next' : ' live'));
+  }
+  reset({ SEAT_LABEL_NEXT: 'on' } as any); const d = await customer(); seenNext = [{ tables: 3, chairs: 30, same: true }];
+  await call(scene(d.ticket, order), { next: true });
+  assert.match(JSON.stringify(pictureCalls()[0].body), /These 30 chairs stand at the 3 dining tables: 10 chairs at every one of them, none left over/);
+  assert.equal(VZM.seatLabel([REF('שולחן', 3), REF('כיסא', 31)] as any, 0, ''), ' Each of these 3 tables seats its guests: 11 chairs at 1 of them and 10 at the other 2. Count the chairs at each table before you answer; a table with fewer is wrong.');
+  assert.equal(VZM.seatLabel([REF('שולחן', 3), REF('כיסא', 30)] as any, 0, 'ONE long banquet table'), '', 'one long table: no per-table words');
+  assert.equal(VZM.seatLabel([REF('שולחן', 3), REF('כיסא', 30)] as any, 2, ''), '', 'other products: nothing added');
+});
 console.log('visualize-handler: ' + n + ' passed');

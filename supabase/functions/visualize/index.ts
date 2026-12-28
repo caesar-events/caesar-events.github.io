@@ -51,7 +51,7 @@ type Ref = Pic & { name: string; desc: string; qty: number };
 // The phone's order text (night 28.12): the per-side seats, shapes, lounge and side-by-side words of #953 make it up to
 // about 1,150 characters; at 700 the end was cut off (the side-by-side and camera sentences never reached the model).
 export const ITEMS_MAX = 1600;
-type Input = { place: Pic; refs: Ref[]; items: string; style: string; note: string; aspect: string; cleared: boolean; fix: string; prev?: Pic; reception?: boolean; guide?: Guide };
+type Input = { place: Pic; refs: Ref[]; items: string; seatLabels?: boolean; style: string; note: string; aspect: string; cleared: boolean; fix: string; prev?: Pic; reception?: boolean; guide?: Guide };
 // The guide (viz 27.12, behind GUIDE / GUIDE_NEXT): the phone has already pasted the catalog cut-outs onto the photo at the spots it
 // worked out (viz/guide-layout.js, viz/guide-draw.js); the model only finishes that mock-up. Counts are what the phone placed.
 type Guide = { pic: Pic; tables: number; chairs: number; round: boolean };
@@ -223,8 +223,22 @@ function intro(big: boolean, cleared: boolean, reception = false) {
     cleared ? "VENUE PHOTO (already emptied):" : "VENUE PHOTO:",
   ].join("\n");
 }
-const label = (r: Ref, n: number) =>
-  `PRODUCT ${n + 1}: "${r.name}"${r.desc ? ` (${r.desc})` : ""}. Quantity in this event: ${r.qty}${r.qty === 1 ? " (one single item exactly as the catalog photo shows it, do not duplicate it)" : " (all of them, and never more)"}. It must appear looking exactly like this catalog photo:`;
+const label = (r: Ref, n: number, seat = "") =>
+  `PRODUCT ${n + 1}: "${r.name}"${r.desc ? ` (${r.desc})` : ""}. Quantity in this event: ${r.qty}${r.qty === 1 ? " (one single item exactly as the catalog photo shows it, do not duplicate it)" : " (all of them, and never more)"}.${seat} It must appear looking exactly like this catalog photo:`;
+// SEAT_LABEL (SEAT_LABEL_NEXT on the test copy), off unless "on" (28.12, not paid-tested): the seats per table said again
+// right beside the table's and the chair's own catalog photo, where the model looks while it draws them. Tonight's words
+// in the order text (4+4+1+1=10, plates, table length, a nearer table) left 10 chairs drawn as 8 in 11 of 12 tables.
+export const seatLabelOn = (get: (k: string) => string | undefined, next: boolean) => (get(next ? "SEAT_LABEL_NEXT" : "SEAT_LABEL") || "").trim().toLowerCase() === "on";
+export function seatLabel(refs: Ref[], n: number, items: string): string {
+  const t = refs[0]?.qty || 0, ch = refs[1]?.qty || 0;
+  if (n > 1 || t < 1 || ch < t * 4 || /ONE long banquet table/.test(items)) return "";
+  const per = Math.floor(ch / t), more = ch % t;
+  const at = more ? `${per + 1} chairs at ${more} of them and ${per} at the other ${t - more}` : `${per} chairs at every one of them`;
+  return n === 0
+    ? ` Each of these ${t} table${t > 1 ? "s" : ""} seats its guests: ${at}. Count the chairs at each table before you answer; a table with fewer is wrong.`
+    : ` These ${ch} chairs stand at the ${t} dining table${t > 1 ? "s" : ""}: ${at}, none left over and none standing apart.`;
+}
+const labelOf = (i: Input) => (r: Ref, n: number) => label(r, n, i.seatLabels ? seatLabel(i.refs, n, i.items) : "");
 function outro(i: Input, big: boolean) {
   const style = i.style ? ` The event style the customer asked for: "${i.style}"; let flowers, textiles and lighting follow it. The style changes the decoration only, never the place and never the furniture models.` : "";
   const check = i.refs.map((r) => `${r.qty} x ${r.name}`).join("; ");
@@ -329,7 +343,7 @@ function gemini(key: string): VisualizationProvider {
         const parts: unknown[] = [
           { text: editIntro() }, pic(i.prev),
           { text: "THE PLACE as it was photographed, for reference only (the buildings and the ground of your result must match it; do not copy its emptiness):" }, pic(i.place),
-          ...i.refs.flatMap((r, n) => [{ text: label(r, n) }, pic(r)]),
+          ...i.refs.flatMap((r, n) => [{ text: labelOf(i)(r, n) }, pic(r)]),
           { text: editOutro(i) },
         ];
         return make(parts, i.aspect, `UPDATE-of-previous refs ${list}`);
@@ -341,7 +355,7 @@ function gemini(key: string): VisualizationProvider {
       const big = isBig(i);
       const parts: unknown[] = [
         { text: intro(big, i.cleared, !!i.reception) }, pic(i.place),
-        ...i.refs.flatMap((r, n) => [{ text: label(r, n) }, pic(r)]),
+        ...i.refs.flatMap((r, n) => [{ text: labelOf(i)(r, n) }, pic(r)]),
         { text: outro(i, big) },
       ];
       return make(parts, i.aspect, `${big ? "big(raised view)" : "normal"}${i.reception ? " RECEPTION" : ""} ${i.cleared ? "on-emptied-photo" : "on-original-photo"}${i.fix ? " SECOND-TRY" : ""} refs ${list} note ${!!i.note}`);
@@ -594,7 +608,7 @@ Deno.serve(withCors(async (req: Request) => {
   }))).filter((r): r is Ref => !!r);
   const input: Input = {
     // NEXT: the order line, the style and the wish lose addresses, long numbers and price signs (words.ts), so the picture cannot carry them
-    place: placePic, refs, items: plain(b.items, ITEMS_MAX), style: styleEn(styleWords(b.style, 60)),
+    place: placePic, refs, items: plain(b.items, ITEMS_MAX), style: styleEn(styleWords(b.style, 60)), seatLabels: seatLabelOn((k) => Deno.env.get(k), NEXT),
     note: plain(b.note, 300), aspect, cleared: false, fix: "", reception: b.reception === true,
   };
   const g = b.guide as Record<string, unknown> | undefined;
