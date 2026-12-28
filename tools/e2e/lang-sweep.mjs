@@ -104,8 +104,10 @@ async function customer(browser, lang, i) {
     const cti = page.locator("#cti");
     await cti.waitFor({ timeout: 30000 });
     await cti.fill(OPENERS[lang][i]);
-    await cti.press("Enter");
-    await page.waitForTimeout(1200);
+    // sent while the studio still types, the words stay in the field (holdCue), and the chat would go on in Hebrew chips alone:
+    // send again until the field is empty (two English customers saw the whole page in Hebrew this way, #1036, 28.12)
+    for (let k = 0; k < 8; k++) { await cti.press("Enter"); await page.waitForTimeout(1200); if (!(await cti.inputValue().catch(() => ""))) break; }
+    if (await cti.inputValue().catch(() => "")) throw new Error("the first answer was never taken: it stayed in the field");
     await look(page, lang, who, "chat, first answer");
     const bar = page.locator("#scr .cartbar"), goOn = page.locator("#chctl .cgo button");
     let answers = 0, joined = false;
