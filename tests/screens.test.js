@@ -207,7 +207,7 @@ t('no customer copy speaks to one person ("ראה אצלך", "צור הדמיה"
     const store = () => ({ m: {}, getItem(k) { return k in this.m ? this.m[k] : null; }, setItem(k, v) { this.m[k] = String(v); }, removeItem(k) { delete this.m[k]; } });
     const ls = store(), ss = store(), went = [], me = { on: signed };
     const api = new Function('S', 'LIVE', 'localStorage', 'go', 'render', 'CHAIRS', 'TABLES', 'clampG', 'fresh', 'today', 'esc', 'signedUp', 'sessionStorage',
-      'const resetAll=()=>{BACK=null;go("reset")};\n' + evSrc + '\nreturn {saveEv,dropEv,loadEv,resumeEvent,newEvent,evsResume,evsRemove,evsLoad,evLine,get BACK(){return BACK},set BACK(v){BACK=v}};')(
+      'const resetAll=()=>{BACK=null;go("reset")},clearEvent=()=>{},uuid=()=>"id-new";\n' + evSrc + '\nreturn {saveEv,dropEv,loadEv,resumeEvent,newEvent,evsResume,evsRemove,evsLoad,evLine,get BACK(){return BACK},set BACK(v){BACK=v}};')(
       S, live, ls, x => went.push(x), () => went.push('render'), ['c1', 'c2'], ['t1'], n => Math.min(100, Math.max(10, n)), () => ({ chair: 'c1', table: 't1' }), () => '2027-01-10', x => String(x), () => me.on, ss);
     return { api, ls, ss, went, me };
   };
@@ -749,7 +749,7 @@ console.log(n + ' tests passed');
   });
   t('each event has its own id, kept with it, cleared for a new one, and sent with the order key', () => {
     assert.ok(/var KEEP=\[[^\]]*'evId'/.test(html) && /EV_KEEP=\['evId'/.test(html));
-    assert.ok(cut('function resetAll(){', '\n  if(S.photo)').length > 0 && html.includes("dark:false,evId:''});go('home')}"));
+    assert.ok(html.includes("function resetAll(){dropEv();clearEvent();go('home')}") && html.includes("dark:false,evId:'',planFail:false"), 'a new event starts with no id');
     assert.ok(html.includes('{ev:S.evId||(S.evId=CaesarOrder.uuid()),onRetry:'));
   });
 }
