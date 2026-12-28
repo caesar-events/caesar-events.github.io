@@ -4352,7 +4352,20 @@
    "site_category": "ציוד משלים לאירוע",
    "site_media_id": 4515,
    "img": "assets/products/site/4807.jpg",
-   "thumb": "assets/products/site/t/4807.webp"
+   "thumb": "assets/products/site/t/4807.webp",
+   "skip_kinds": [
+    "brit",
+    "henna",
+    "enlist",
+    "birthday",
+    "family",
+    "mitzvah",
+    "mimouna",
+    "bachelorette",
+    "toast",
+    "company",
+    "holiday"
+   ]
   },
   {
    "id": "site-4733",
@@ -4422,7 +4435,17 @@
    "site_category": "ציוד משלים לאירוע",
    "site_media_id": 3548,
    "img": "assets/products/site/3473.jpg",
-   "thumb": "assets/products/site/t/3473.webp"
+   "thumb": "assets/products/site/t/3473.webp",
+   "skip_kinds": [
+    "henna",
+    "enlist",
+    "birthday",
+    "mimouna",
+    "bachelorette",
+    "toast",
+    "company",
+    "wedding"
+   ]
   },
   {
    "id": "site-3448",
@@ -4499,7 +4522,17 @@
    "site_category": "ציוד משלים לאירוע",
    "site_media_id": 3321,
    "img": "assets/products/site/3265.jpg",
-   "thumb": "assets/products/site/t/3265.webp"
+   "thumb": "assets/products/site/t/3265.webp",
+   "skip_kinds": [
+    "henna",
+    "enlist",
+    "birthday",
+    "mimouna",
+    "bachelorette",
+    "toast",
+    "company",
+    "wedding"
+   ]
   },
   {
    "id": "site-3248",
@@ -4578,7 +4611,20 @@
    "site_category": "ציוד משלים לאירוע",
    "site_media_id": 3104,
    "img": "assets/products/site/3033.jpg",
-   "thumb": "assets/products/site/t/3033.webp"
+   "thumb": "assets/products/site/t/3033.webp",
+   "skip_kinds": [
+    "brit",
+    "henna",
+    "enlist",
+    "birthday",
+    "family",
+    "mitzvah",
+    "mimouna",
+    "bachelorette",
+    "toast",
+    "company",
+    "holiday"
+   ]
   },
   {
    "id": "site-3031",
@@ -8613,7 +8659,20 @@
    "site_category": "רעיונות ריהוט",
    "site_media_id": 1790,
    "img": "assets/products/site/1740.jpg",
-   "thumb": "assets/products/site/t/1740.webp"
+   "thumb": "assets/products/site/t/1740.webp",
+   "skip_kinds": [
+    "brit",
+    "henna",
+    "enlist",
+    "birthday",
+    "family",
+    "mitzvah",
+    "mimouna",
+    "bachelorette",
+    "toast",
+    "company",
+    "holiday"
+   ]
   },
   {
    "id": "site-1706",
@@ -8734,7 +8793,17 @@
    "site_category": "רעיונות ריהוט",
    "site_media_id": 1765,
    "img": "assets/products/site/1662.jpg",
-   "thumb": "assets/products/site/t/1662.webp"
+   "thumb": "assets/products/site/t/1662.webp",
+   "skip_kinds": [
+    "henna",
+    "enlist",
+    "birthday",
+    "mimouna",
+    "bachelorette",
+    "toast",
+    "company",
+    "wedding"
+   ]
   },
   {
    "id": "site-1660",

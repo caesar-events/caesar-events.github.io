@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 240 240"><!-- The opening's drawing (design 28.12, light direction, version 2): a camera frame, and in it the event from above: round tables with their chairs and a bar. A fine line moves over it as if the photo were being read; it stands still for people who ask for less motion. Line work in Caesar's gold ink, no photo. -->
+<style>.f{fill:none;stroke:#7A5B35;stroke-width:2.2;stroke-linecap:round}.s{fill:none;stroke:#B18E66;stroke-width:1.4;stroke-linecap:round;opacity:.8}.m{animation:m 3.2s ease-in-out infinite alternate}@keyframes m{from{transform:translateY(0)}to{transform:translateY(150px)}}@media (prefers-reduced-motion:reduce){.m{animation:none}}</style>
+<defs><g id="t"><circle r="15" fill="#FBF9F5" stroke="#7A5B35" stroke-width="1.8"/><g fill="#B18E66"><circle cy="-22" r="3"/><circle cx="19" cy="-11" r="3"/><circle cx="19" cy="11" r="3"/><circle cy="22" r="3"/><circle cx="-19" cy="11" r="3"/><circle cx="-19" cy="-11" r="3"/></g></g></defs>
+<path class="f" d="M46 24H28a8 8 0 0 0-8 8v18M194 24h18a8 8 0 0 1 8 8v18M20 190v18a8 8 0 0 0 8 8h18M220 190v18a8 8 0 0 1-8 8h-18"/>
+<use xlink:href="#t" href="#t" x="76" y="84"/><use xlink:href="#t" href="#t" x="164" y="84"/><use xlink:href="#t" href="#t" x="76" y="160"/><use xlink:href="#t" href="#t" x="164" y="160"/>
+<rect x="104" y="112" width="32" height="10" rx="5" transform="rotate(90 120 117)" fill="#FBF9F5" stroke="#7A5B35" stroke-width="1.8"/>
+<g class="m"><path class="s" d="M30 40h180"/></g>
+</svg>

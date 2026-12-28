@@ -1,6 +1,6 @@
 // Run: node tests/viz-wait.test.js   (no dependencies)
-// While the picture is made (vstep()/vstepRun() in index.html): the line under "מכינים את ההדמיה" follows the clock through
-// four stages and stays on the last one for a slow picture; it never says the picture is ready; one timer at a time,
+// While the picture is made (vstep()/vstepRun() in index.html): the line under "מכינים את ההדמיה" follows what really happens
+// (three stages) and stays on the last one for a slow picture; it never says the picture is ready; one timer at a time,
 // and the timer stops by itself when the picture comes or the waiting box is gone.
 const fs = require('fs'), assert = require('assert/strict');
 globalThis.tu = globalThis.tu || ((s) => s); // tu(): the line in the chat's language (tests/viz-lang.test.js); these tests read Hebrew
@@ -19,15 +19,16 @@ function load(t0, now) {
   return { api, env, timers, el };
 }
 
-t('the line moves through the five stages with the time', () => {
-  const at = (sec) => load(1000, 1000 + sec * 1000).api.vstep();
-  assert.equal(at(0), 'קוראים את התמונה של המקום');
-  assert.equal(at(6), 'מציבים שולחנות וכיסאות');
-  assert.equal(at(13), 'מוסיפים את הציוד מהרשימה');
-  assert.equal(at(21), 'מלטשים את ההדמיה');
-  assert.equal(at(29), 'מלטשים את ההדמיה');
-  assert.equal(at(31), 'בודקים שהמקום נשאר כמו בתמונה שלכם', 'the server compares the picture with the photo (#764)');
-  assert.equal(at(74), 'בודקים שהמקום נשאר כמו בתמונה שלכם', 'a slow picture stays on the last stage');
+t('the line follows what really happens: the photo made ready, then the drawing, then the check against the photo (design 29.12)', () => {
+  const at = (sec, VZx = {}) => { const r = load(1000, 1000 + sec * 1000); Object.assign(r.env.VZ, VZx); return r.api.vstep(); };
+  assert.equal(at(3, { ph: 'prep' }), 'קוראים את התמונה של המקום', 'while the photo is made ready on the phone');
+  assert.equal(at(14, { ph: 'prep' }), 'קוראים את התמונה של המקום', 'the clock alone does not move it on');
+  assert.equal(at(6, { ph: 'draw', t1: 1000 + 5000 }), 'מציבים שולחנות וכיסאות', 'sent: the picture is being drawn');
+  assert.equal(at(29, { ph: 'draw', t1: 1000 + 5000 }), 'מציבים שולחנות וכיסאות', '24 s into the drawing');
+  assert.equal(at(31, { ph: 'draw', t1: 1000 + 5000 }), 'בודקים שהמקום נשאר כמו בתמונה שלכם', 'the server compares the picture with the photo (#764)');
+  assert.equal(at(74, { ph: 'draw', t1: 1000 + 5000 }), 'בודקים שהמקום נשאר כמו בתמונה שלכם', 'a slow picture stays on the last stage');
+  assert.equal(at(6), 'מציבים שולחנות וכיסאות', 'no phase (the demo): counted from the start');
+  assert.ok(/VZ\.ph='prep'/.test(html) && /sent=true;VZ\.ph='draw';VZ\.t1=Date\.now\(\)/.test(html), 'realistic() marks the two steps');
 });
 t('past 75 seconds (120 on a slow network) the line says honestly that it is taking longer', () => {
   const at = (sec, slow = false) => { const r = load(1000, 1000 + sec * 1000); r.env.slow = slow; return r.api.vstep(); };

@@ -48,6 +48,17 @@ export const SITE_CATS = {
 const FILES = ["42", "41", "55", "49_48", "47_53", "39", "36", "69_66", "68_67_64_65",
   "52_78", "43", "54_77", "59_91", "70", "61_21", "60_114"];
 
+// event-kinds.tsv: the site's product id, a tab, the event kinds where the piece is not offered, joined by commas
+export function readSkipKinds(text) {
+  const KINDS = new Set(["brit", "henna", "enlist", "birthday", "family", "mitzvah", "mimouna", "bachelorette", "toast", "wedding", "company", "holiday", "other"]);
+  const m = new Map();
+  for (const line of String(text).split("\n")) {
+    const [id, kinds] = line.split("\t"); if (!/^\d+$/.test(id || "")) continue;
+    const ks = String(kinds || "").split(",").map((k) => k.trim()).filter((k) => KINDS.has(k));
+    if (ks.length) m.set(Number(id), ks);
+  }
+  return m;
+}
 export function readTsv(text) {
   return text.split("\n").filter((l) => l.trim()).map((l) => {
     const [id, name, size] = l.split("\t");
@@ -264,6 +275,11 @@ function main() {
   const items = build(files, leaves, appCatalog, readMedia(readFileSync(join(DIR, "media.tsv"), "utf8")), pictures,
     readSizes(readFileSync(join(DIR, "sizes.tsv"), "utf8")), readSameAs(readFileSync(join(DIR, "same-as.tsv"), "utf8")),
     JSON.parse(readFileSync(join(ROOT, "engine/rules.json"), "utf8")));
+  // (28.12, UX's walk of a birthday for 40) engine/site/event-kinds.tsv: a piece for one kind of event is not offered at the
+  // others (a wedding canopy's poles at a birthday, a Torah ark at a company event). skip_kinds lists the event kinds
+  // (docs/contract.md event.kind) where the customer's "add more" list leaves it out; a piece they picked always stays.
+  const kindsFile = join(DIR, "event-kinds.tsv");
+  if (existsSync(kindsFile)) { const skip = readSkipKinds(readFileSync(kindsFile, "utf8")); for (const i of items) if (skip.has(i.site_id)) i.skip_kinds = skip.get(i.site_id); }
   // the api's copy (supabase/functions/api/engine/site.json): id, name, group, size, seats, model, and (26.12) a: the app ids the
   // piece already is in the engine's catalog, so a picked one the engine already lists is not counted twice (api/lines.ts)
   const slim = JSON.stringify(Object.fromEntries(items.map((i) => [i.id, { n: i.name, g: i.group, ...(i.size ? { s: i.size } : {}), ...(i.per_table ? { p: i.per_table } : {}), ...(i.model ? { m: 1 } : {}), ...(i.app_ids ? { a: i.app_ids } : {}) }]))) + "\n";
