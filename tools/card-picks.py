@@ -141,5 +141,6 @@ json.dump({
     'note': 'Built by tools/card-picks.py from engine/site-catalog.json (28.12). picks[kind][row]: up to 6 site pieces, most relevant first, each a different piece (not a colour of one already listed). Skip a pick whose id or any id in covers is already on the list. photo: good, faint (a white or clear piece on white), small (under 300 px), none. Our ranking, not the CEO\'s; no prices.',
     'shown': len(shown), 'photo_count': count, 'rows': ROWS, 'kinds': KINDS,
     'picks': picks, 'photo_check': photo,
-}, open('engine/card-picks.json', 'w', encoding='utf8'), ensure_ascii=False, indent=1)
+}, f := open('engine/card-picks.json', 'w', encoding='utf8'), ensure_ascii=False, indent=1)
+f.write('\n'); f.close()
 print('shown', len(shown), count, 'issues', len(photo))
