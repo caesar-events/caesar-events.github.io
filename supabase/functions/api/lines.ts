@@ -61,8 +61,12 @@ export const saidText = (v: unknown) => str(typeof v === "string" ? v.replace(/[
 export function cleanInput(v: unknown, guests: number, date = ""): Record<string, unknown> | null {
   if (!v || typeof v !== "object") return null;
   const i = v as Record<string, unknown>, ev0 = (i.event && typeof i.event === "object" ? i.event : {}) as Record<string, unknown>;
-  const event: Record<string, string> = {};
+  const event: Record<string, string | string[]> = {};
   for (const k of ["kind", "holiday", "season", "time", "setting", "food", "seating", "layout", "style"]) { const s = str(ev0[k], 40); if (s) event[k] = s; }
+  // (release 12) the place or seating the chat chose by itself: the engine then adds no umbrellas or heaters for an outdoors nobody
+  // said (coordinator 28.12). Only the two known codes pass, so the server's list matches the one the customer saw.
+  const guessed = [...new Set((Array.isArray(ev0.guessed) ? ev0.guessed : []).map(String).filter((k) => k === "setting" || k === "seating"))];
+  if (guessed.length) event.guessed = guessed;
   // the customer's own words for the event type: the engine only tests them against rules.json's kids' event words
   const kt = str(ev0.kind_text, 120); if (kt) event.kind_text = kt;
   const table = str(i.table, 40), chair = str(i.chair, 40);

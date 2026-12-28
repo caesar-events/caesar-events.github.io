@@ -15,9 +15,10 @@ let n = 0; const t = (name: string, f: () => void) => { f(); n++; };
 t('the answers the customer gave read as before', () => { assert.equal(detailsText(d), 'חורף, בערב · בחוץ · מזנון · כולם יושבים ליד שולחנות'); });
 t('a guessed place and seating are left out of the line', () => { assert.equal(detailsText({ ...d, guessed: ['setting', 'seating'] }), 'חורף, בערב · מזנון'); assert.equal(detailsText({ ...d, guessed: ['setting'] }), 'חורף, בערב · מזנון · כולם יושבים ליד שולחנות'); });
 t('and read as questions for the rep, with what the list was built on', () => {
-  const s = { ...spec, details: { ...d, guessed: ['setting', 'seating'] } };
+  const s = { ...spec, lines: [], details: { ...d, guessed: ['setting', 'seating'] } };
   const a = repSummary(s).asks;
-  assert.ok(a.includes('לא נשאל איפה האירוע, בפנים או בחוץ. הרשימה בנויה לאירוע בחוץ, לברר עם הלקוח.'), a.join('|'));
+  assert.ok(repSummary({ ...s, lines: spec.lines }).asks.includes('לא נשאל איפה האירוע, בפנים או בחוץ. הרשימה בנויה לאירוע בחוץ, לברר עם הלקוח.'), 'heaters on the list: says what it was built for');
+  assert.ok(a.includes('לא נשאל איפה האירוע, בפנים או בחוץ, ולכן לא נוספו שמשיות או פטריות חימום. לברר עם הלקוח.'), a.join('|'));
   assert.ok(a.includes('לא נשאל איך יושבים. הרשימה בנויה לכך שכולם יושבים ליד שולחנות, לברר עם הלקוח.'));
   const x = repText(s, ''), h = repEmail(s, '').html;
   assert.ok(!x.includes('חורף, בערב · בחוץ') && x.includes('לא נשאל איפה האירוע') && h.includes('לא נשאל איפה האירוע'));
@@ -31,5 +32,17 @@ t('the desk card reads them the same way', () => {
 t('only the two known fields pass, once each', () => {
   assert.deepEqual(guessedIn(['setting', 'seating', 'setting', 'food', '<b>', 3]), { guessed: ['setting', 'seating'] });
   assert.deepEqual(guessedIn('setting'), {}); assert.deepEqual(guessedIn(undefined), {});
+});
+const { cleanInput } = await import('../supabase/functions/api/lines.ts');
+t('the server keeps the guessed codes for its engine, so its list is the one the customer saw', () => {
+  const c = cleanInput({ event: { kind: 'company', setting: 'outdoor', guessed: ['setting', 'seating', 'setting', 'x', 5] } }, 80, '2027-03-10') as any;
+  assert.deepEqual(c.event.guessed, ['setting', 'seating']);
+  assert.ok(!('guessed' in (cleanInput({ event: { kind: 'company', setting: 'outdoor' } }, 80, '2027-03-10') as any).event));
+});
+t('the engine\'s own note for a guessed place is read once, as the rep\'s question', () => {
+  const s = { ...spec, lines: [], details: { ...d, guessed: ['setting'] }, assumptions: ['לא נשאל אם האירוע בפנים או בחוץ, לכן לא נוספו שמשיות או פטריות חימום.', 'אירועים עד 100 אורחים. מעל זה הבקשה עוברת לנציג.'] };
+  const x = repText(s, '');
+  assert.equal(x.split('לא נוספו שמשיות או פטריות חימום').length - 1, 1, 'once');
+  assert.ok(x.includes('אירועים עד 100 אורחים'), 'other notes stay');
 });
 console.log(`short guessed: ${n} checks passed`);

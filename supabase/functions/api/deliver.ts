@@ -228,7 +228,10 @@ export function repSummary(s: Spec) {
   if (openDate(s)) asks.unshift("התאריך עוד פתוח: לשאול את הלקוח מתי האירוע, כדי לבדוק שהציוד פנוי.");
   // a field the chat chose without asking: a question for the rep, with what the list was built on (release 12)
   const g = guessedOf(s.details);
-  if (g.includes("setting")) asks.push(`לא נשאל איפה האירוע, בפנים או בחוץ. הרשימה בנויה לאירוע ${detailName(s.details, "setting") || "בחוץ"}, לברר עם הלקוח.`);
+  // the engine adds no umbrellas or heaters for a place nobody said (release 12), and says so in its notes; the rep reads it here once
+  if (g.includes("setting")) asks.push((s.lines || []).some((l) => /^(?:heater|umb)$/.test(l.id) && l.origin === "auto")
+    ? "לא נשאל איפה האירוע, בפנים או בחוץ. הרשימה בנויה לאירוע בחוץ, לברר עם הלקוח." // an engine from before release 12
+    : "לא נשאל איפה האירוע, בפנים או בחוץ, ולכן לא נוספו שמשיות או פטריות חימום. לברר עם הלקוח.");
   if (g.includes("seating")) asks.push(`לא נשאל איך יושבים. הרשימה בנויה לכך ש${detailName(s.details, "seating") || "כולם יושבים ליד שולחנות"}, לברר עם הלקוח.`);
   if (n.over && !s.overMax) asks.push(`בשיחה נבחר "${OVER}". המפרט בנוי ל-${s.guests}.`); // was inside the customer's words (spec 28.12)
   return { how, style: s.style || "", asks, wish: n.wish, lang: langText(s.details), callback: callbackText(s.details), fallback: fallbackText(s.details) };
@@ -270,7 +273,9 @@ const ZERO_RE = [
   [/^בחרתם בלי כיסאות ליד השולחנות\. הנציג יעבור על זה איתכם\.$/, () => "הלקוח בחר בלי כיסאות ליד השולחנות. לברר איתו אם זה בכוונה."],
 ] as const;
 export const assumeForRep = (a: string) => { for (const [re, f] of ZERO_RE) { const m = re.exec(a); if (m) return (f as (n: string) => string)(m[1]); } return a; };
-const repAssumptions = (s: Pick<Spec, "assumptions">) => (s.assumptions || []).filter((a) => !ZERO_RE.some(([re]) => re.test(a)));
+// the engine's note for a guessed place is already the rep's question (repSummary), so it is not listed twice
+const GUESS_NOTE = "לא נשאל אם האירוע בפנים או בחוץ, לכן לא נוספו שמשיות או פטריות חימום.";
+const repAssumptions = (s: Pick<Spec, "assumptions">) => (s.assumptions || []).filter((a) => !ZERO_RE.some(([re]) => re.test(a)) && a !== GUESS_NOTE);
 const zeroLines = (s: Pick<Spec, "assumptions">) => (s.assumptions || []).filter((a) => ZERO_RE.some(([re]) => re.test(a))).map(assumeForRep);
 const handForRep = (r: string) => r.replace(HAND_RE, (_, n, m) => `הלקוח קבע ${n}${m ? ` (לפי החישוב שלנו: ${m})` : ""}`);
 const whyFor = (r: string, forRep: boolean, w: (t: string) => string) => whiteName(forRep ? handForRep(r) : custWord(r) ? w(custWord(r)) : r.replace(/, לבקשת הלקוח$/, ""));
