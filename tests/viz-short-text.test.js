@@ -15,11 +15,12 @@ for (const table of tables) for (const layout of ['', 'long']) for (const cloth 
     const shownT = area ? k : t, shownCh = area ? V.seatsAt(ch, t).slice(0, k).reduce((a, b) => a + b, 0) : ch;
     const s = V.shortText({ guests: g, tables: shownT, chairs: shownCh, table, layout, cloth, clothFloor: /round/.test(table), sofa, arm: sofa, coffee: sofa, area });
     const head = s.slice(0, 690), label = `${table} ${layout || 'rows'} cloth=${!!cloth} sofa=${sofa} ${g}g`;
-    assert.ok(head.includes(`Exactly ${shownT} dining table`), 'tables count in the first 690: ' + label);
+    assert.ok(head.includes(shownT === 1 ? 'Exactly ONE dining table, never two' : `Exactly ${shownT} dining tables (count them`), 'tables count in the first 690: ' + label);
     assert.ok(head.includes(`${shownCh} chairs in total`), 'chairs count in the first 690: ' + label);
     const joins = layout === 'long' && !/round/.test(table);
     if (joins) assert.ok(head.includes('ONE long banquet table'), 'one long table in the first 690: ' + label);
-    else assert.ok(head.includes('Set the dining tables as one group'), 'the layout sentence in the first 690: ' + label);
+    else assert.ok(head.includes(shownT === 1 ? 'Set the dining table centred' : 'Set the dining tables as one group'), 'the layout sentence in the first 690: ' + label);
+    if (shownT === 1) assert.ok(!/never 0|the dining tables as one group/.test(s), 'one table reads as one table: ' + label);
     if (/round/.test(table)) assert.ok(!/ONE long banquet table|long side/.test(s), 'round tables are never joined into one long table: ' + label);
     if (cloth) assert.ok(head.includes(`wears a ${cloth} tablecloth`), 'the cloth in the first 690: ' + label);
     if (joins) assert.ok(!/side by side|do not make the tables longer/.test(s), 'no separate-tables words with one long table: ' + label);
