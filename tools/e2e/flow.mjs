@@ -257,7 +257,7 @@ async function resume(browser) {
   await page.evaluate(() => { TICKET = "e2e-ticket"; render(); });
   await page.waitForTimeout(300);
 
-  // the tab is closed and opened again later: the event is kept on this phone, and the picture is asked for again
+  // the tab is closed and opened again later: the event is kept on this phone; on the sample place it goes on at once
   const later = how + "-later", page2 = await ctx.newPage();
   watch(page2, later);
   await page.close();
@@ -266,9 +266,9 @@ async function resume(browser) {
   await see2("home offers to go on with the event", page2.getByRole("button", { name: /^להמשיך(:| באירוע שלכם)/ }));
   if (!(await page2.getByText(new RegExp(g0 + " אורחים")).count())) await fail(page2, `${later}: the home screen does not say the kept event is for ${g0} guests`);
   await page2.getByRole("button", { name: /^להמשיך(:| באירוע שלכם)/ }).click();
-  await see2("photo screen", page2.getByRole("heading", { name: /צלמו את המקום|בחרו תמונה של המקום/ }));
-  await page2.getByRole("button", { name: /מקום לדוגמה/ }).click();
+  // the event was on the sample place, and that is kept with it: no photo step, straight back to the event (UX 28.12, #1037)
   await see2("conversation page", page2.getByRole("heading", { name: "ספרו לנו על האירוע" }), 30000);
+  if (await page2.getByRole("heading", { name: /צלמו את המקום|בחרו תמונה של המקום/ }).count()) await fail(page2, `${later}: the sample place asked for a photo again`);
   if ((await page2.evaluate(() => S.guests)) !== g0) await fail(page2, `${later}: the guest count was not kept`);
   // the kept chat opens by itself on the same question
   await chipsOf(page2).first().waitFor({ state: "visible", timeout: 15000 }).catch(() => fail(page2, `${later}: the chat did not open`));
