@@ -20,11 +20,11 @@ const lines = h => [...h.els.chat.innerHTML.matchAll(/<p class="cb([^"]*)">(.*?)
   assert.ok(lines(h).includes('Congratulations!'), lines(h).join(' | '));
   ({ h } = await drive(['family stays', 'script', 30, '', 'ארוחת שישי משפחתית בבית', {}]));
   assert.ok(lines(h).includes('נשמע נהדר.'), 'a plain family dinner keeps its own line');
-  // UX final walk: an Arabic month is repeated in the customer's own naming
+  // Arabic months are said in one system, the local one, whichever the customer typed (coordinator 28.12)
   ({ h } = await drive(['ar month lev', 'script', 30, '', 'عيد ميلاد في تشرين الثاني بالمسا', {}]));
   assert.ok(sumAr(h).includes('تشرين الثاني') && !sumAr(h).includes('نوفمبر'), sumAr(h));
   ({ h } = await drive(['ar month', 'script', 30, '', 'عيد ميلاد في نوفمبر بالمسا', {}]));
-  assert.ok(sumAr(h).includes('نوفمبر'), sumAr(h));
+  assert.ok(sumAr(h).includes('تشرين الثاني') && !sumAr(h).includes('نوفمبر'), sumAr(h));
   // coordinator's list: bar tables in the first sentence answer the seating question (some stand)
   ({ h } = await drive(['bar tables', 'script', 70, '', 'ערב גיבוש לעובדים במשרד, שולחנות בר וכיבוד קל', {}]));
   assert.equal(h.ctx.S.event.seating, 'mixed'); assert.ok(!h.ctx.CH.qs.some((q, i) => q[2] === 'seating' && !h.ctx.CH.auto[i]), 'the seating question is not asked');

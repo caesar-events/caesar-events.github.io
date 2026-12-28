@@ -162,14 +162,16 @@
   // o: { guests, tables, chairs, table (product id), layout ('' | 'long'), cloth (colour words or ''), clothFloor,
   //      sofa, arm, coffee (booleans), area ({ t, ch, k } or null) }
   function shortText(o) {
-    const t = o.tables, ch = o.chairs, round = /round/.test(o.table || ''), long = o.layout === 'long';
+    // round tables cannot be joined end to end: with them the 'one long table' choice reads as separate tables (as plan() does)
+    const t = o.tables, ch = o.chairs, round = /round/.test(o.table || ''), long = o.layout === 'long' && !round;
     const at = seatsAt(ch, t);
     const seats = t ? perTableText(at) + '; ' + (long && !round ? 'all the chairs along the two long sides of the long table' : around(Math.max(...at), round, Math.min(...at))) : `at most ${ch} chairs`;
     const area = o.area ? `This picture shows ONE well-set area of a bigger event of ${o.area.t} dining tables and ${o.area.ch} chairs: exactly ${o.area.k} of its tables, each with its chairs, in clear view; the rest is outside the picture, never squeeze more in. ` : '';
-    const counts = `${o.guests} guests. Exactly ${t} dining table${t > 1 ? 's' : ''} (count them: ${t}, never ${t - 1} and never ${t + 1}) and ${ch} chairs in total: ${seats}. `;
+    // one table reads as one table (28.12 sweep: 'count them: 1, never 0', 'set the dining tables as one group' for a single table)
+    const counts = t === 1 ? `${o.guests} guests. Exactly ONE dining table, never two, and ${ch} chairs in total: ${seats}. ` : `${o.guests} guests. Exactly ${t} dining tables (count them: ${t}, never ${t - 1} and never ${t + 1}) and ${ch} chairs in total: ${seats}. `;
     const layout = long
       ? 'Arrangement chosen by the customer: join ALL the dining tables end to end into ONE long banquet table down the middle of the space (two parallel long tables only if one cannot fit), with the chairs along both long sides, starting a few metres in front of the camera. '
-      : `Set the dining tables as one group centred on the free floor, starting a few metres in front of the camera, never pushed to one side${t <= 3 && t > 1 ? ', side by side and each fully in view, none hidden behind another' : ''}. `;
+      : t === 1 ? 'Set the dining table centred on the free floor, starting a few metres in front of the camera, never pushed to one side. ' : `Set the dining tables as one group centred on the free floor, starting a few metres in front of the camera, never pushed to one side${t <= 3 ? ', side by side and each fully in view, none hidden behind another' : ''}. `;
     const cloth = o.cloth ? `Every dining table wears a ${o.cloth} tablecloth${o.clothFloor ? ' to the floor' : ''}. ` : '';
     const shape = `Each dining table has ${round ? 'a ROUND top, never oval or rectangular' : /oval/.test(o.table || '') ? 'an OVAL top with rounded ends, never round or rectangular' : 'a long RECTANGULAR top, never round or oval'}. `;
     const lounge = o.sofa || o.arm ? `The lounge corner: the sofa${o.arm ? ' with its armchairs' : ''}${o.coffee ? ' around the coffee table' : ''} as one group beside the dining tables at the same distance from the camera as the nearest of them, at its real size (the sofa's seat as high as a dining chair's seat), its back to a wall, a hedge or the edge of the floor, its front facing the tables; never in front of them, never at the far back, never alone or sideways. ` : '';

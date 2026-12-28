@@ -163,7 +163,7 @@ const nameText = (l: Line) => unitNb(whiteName(l.name)) + (l.color && Object.has
 // The app joins three things into the order's note (chat/chat.js): the customer's own request, each question they asked
 // during the chat ("שאלה מהשיחה: ..."), and a guest count they typed below the app's minimum. The rep mail shows the
 // questions on top, where the rep sees what to answer, and the request alone in the customer's block below.
-const ASKED = "שאלה מהשיחה:", FEW = "מספר האורחים שנכתב בשיחה:";
+const ASKED = "שאלה מהשיחה:", FEW = "מספר האורחים שנכתב בשיחה:", OVER = "יותר מ-100 אורחים"; // OVER: the chat's "יותר מ-100" chip with no number (chat.js finishChat), the app's words and not the customer's
 // The app's "עוד לא סגרנו יום" (index.html SOFT_NOTE) puts this sentence first in the note: the date is a rough one.
 export const SOFT_WORDS = "התאריך משוער, עוד לא סגרנו יום";
 const SOFT_RE = /^\s*התאריך משוער, עוד לא סגרנו יום\.?\s*/;
@@ -171,16 +171,17 @@ export const softDate = (s: Pick<Spec, "note">) => SOFT_RE.test(String(s.note ||
 // The note without the app's date sentence: the date lines already say it, and the customer did not type it.
 export const noSoft = (note: string) => String(note || "").replace(SOFT_RE, "");
 export function noteParts(note: string) {
-  const parts = String(note || "").split(/\s*(?=שאלה מהשיחה:|מספר האורחים שנכתב בשיחה:)/);
+  const parts = String(note || "").split(/\s*(?=שאלה מהשיחה:|מספר האורחים שנכתב בשיחה:|יותר מ-100 אורחים)/);
   const wish: string[] = [], asks: string[] = [];
-  let few = 0;
+  let few = 0, over = false;
   parts.forEach((p, i) => {
     const t = (i < parts.length - 1 ? p.trim().replace(/\.$/, "") : p).trim(); // the app put ". " between parts
     if (t.startsWith(ASKED)) { const q = t.slice(ASKED.length).trim(); if (q && !asks.includes(q)) asks.push(q); }
     else if (t.startsWith(FEW)) { const n = parseInt(t.slice(FEW.length).trim(), 10); if (n > 0) few = n; }
+    else if (/^יותר מ-100 אורחים[.\s]*$/.test(t)) over = true;
     else if (t) wish.push(t);
   });
-  return { wish: wish.join(" "), asks, few };
+  return { wish: wish.join(" "), asks, few, over };
 }
 // How the tables stand, when the customer chose something other than the usual rows.
 const LAYOUT_NAMES: Record<string, string> = { long: "שולחן אחד ארוך", bar: "שולחנות בר גבוהים" };
@@ -208,6 +209,7 @@ export function repSummary(s: Spec) {
   const how = [detailsText(s.details), LAYOUT_NAMES[s.layout] || ""].filter(Boolean).join(" · ");
   const asks = n.asks.map((q) => `"${q.replace(/\s+/g, " ")}"`);
   if (n.few > 0 && n.few < s.guests) asks.push(`בשיחה נכתב שיגיעו ${n.few} אורחים. המפרט בנוי ל-${s.guests}.`);
+  if (n.over && !s.overMax) asks.push(`בשיחה נבחר "${OVER}". המפרט בנוי ל-${s.guests}.`); // was inside the customer's words (spec 28.12)
   return { how, style: s.style || "", asks, wish: n.wish, lang: langText(s.details), callback: callbackText(s.details), fallback: fallbackText(s.details) };
 }
 export const ASKS_WORDS = "לענות ללקוח על מה ששאל בשיחה:";
@@ -541,7 +543,7 @@ ${s.app?.more ? `<p style="margin:0 0 18px;color:#6B6863;font-size:13px">${esc(w
 ${removedHtml(s, w("מה שהורדנו לבקשתכם"), L)}
 ${note.wish || note.asks.length ? `${mailTitle(esc(w("הבקשה המיוחדת שלכם")), 18)}${note.wish ? `<p${he ? "" : " dir='auto'"} style="margin:0 0 ${note.asks.length ? 8 : 18}px;white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-word">${esc(note.wish)}</p>` : ""}${note.asks.length ? `<p style="margin:0 0 18px;color:#6B6863">${esc(w(ASKED_NOTE))}</p>` : ""}` : ""}
 ${mailTitle(esc(w("פרטי האירוע")), 18)}
-${mailFacts([[esc(w("תאריך")), esc(he ? dateLabel(s) : day)], [esc(w("כתובת")), heRun(`${esc(s.address)} (${esc(s.areaName || s.area)})`, L)], [esc(w("אורחים")), esc(he ? guestsCustomer(s) : guestsIn(s.guests, s.app?.big, L))], ...(s.style ? [[esc(w("סגנון")), heRun(esc(styleIn(s.style, L)), L)]] as [string, string][] : []), [esc(w("מספר בקשה")), esc(s.no)]], true)}
+${mailFacts([[esc(w("תאריך")), esc(he ? dateLabel(s) : day)], [esc(w("כתובת")), heRun(`${esc(s.address)} (${esc(he ? s.areaName || s.area : w(s.areaName || s.area))})`, L)], [esc(w("אורחים")), esc(he ? guestsCustomer(s) : guestsIn(s.guests, s.app?.big, L))], ...(s.style ? [[esc(w("סגנון")), heRun(esc(styleIn(s.style, L)), L)]] as [string, string][] : []), [esc(w("מספר בקשה")), esc(s.no)]], true)}
 <p style="margin:0;color:#6B6863;font-size:13px">${esc(w(custFoot(s)))}</p>`, `${w(NEXT_WORDS)}. ${w("מספר בקשה")} ${s.no}.`);
   return { subject: subject.replace(BIDI, ""), html: mailDir(html, L), text: customerText(s, picture, canReply) };
 }
@@ -569,7 +571,7 @@ function itemText(list: Line[], forRep: boolean, sample = false, L: MailLang = "
   return byGroup(list).map((l) => head(l) + (() => {
     const tags = [l.origin === "auto" ? (forRep ? "נוסף אוטומטית" : w("הוספנו")) : "", l.optional ? (forRep ? "המלצה, לאשר עם הלקוח" : w("לאישורכם")) : "", forRep && l.room ? ROOM_TAG : ""].filter(Boolean);
     const why = l.reason ? whyFor(l.reason, forRep, w) : "";
-    return lines(`- ${oneLine(nameText(l))}: ${qtyIn(qtyText(l), L)}${tags.length ? ` (${tags.join(", ")})` : ""}`, sizeOf(l) && `  ${oneLine(sizeOf(l))}`, why && `  ${oneLine(why)}`, !forRep && l.room && `  ${w(sample ? ROOM_NOTE_SAMPLE : ROOM_NOTE)}`);
+    return lines(`- ${oneLine(nameText(l))}: ${qtyIn(qtyText(l), L)}${tags.length ? ` (${tags.join(L === "ar" ? "، " : ", ")})` : ""}`, sizeOf(l) && `  ${oneLine(sizeOf(l))}`, why && `  ${oneLine(why)}`, !forRep && l.room && `  ${w(sample ? ROOM_NOTE_SAMPLE : ROOM_NOTE)}`);
   })()).join("\n");
 }
 // the picture in words: attached (cid), a link when the file could not be read, or nothing
@@ -624,7 +626,7 @@ export function customerText(s: Spec, picture: string, canReply = false) {
     s.app?.more && w(SITE_MORE_NOTE),
     (s.removed || []).length > 0 && w("מה שהורדנו לבקשתכם") + ": " + joinNames((s.removed || []).map((x) => oneLine(whiteName(x.name))), L) + "\n",
     (note.wish || note.asks.length > 0) && w("הבקשה המיוחדת שלכם") + ":", note.wish && quoted(note.wish), note.asks.length > 0 && w(ASKED_NOTE), (note.wish || note.asks.length > 0) && GAP,
-    w("פרטי האירוע"), `${w("תאריך")}: ${day}`, `${w("כתובת")}: ${oneLine(s.address)} (${s.areaName || s.area})`, `${w("אורחים")}: ${he ? guestsCustomer(s) : guestsIn(s.guests, s.app?.big, L)}`, s.style && w("סגנון") + ": " + oneLine(styleIn(s.style, L)), `${w("מספר בקשה")}: ${s.no}`, GAP,
+    w("פרטי האירוע"), `${w("תאריך")}: ${day}`, `${w("כתובת")}: ${oneLine(s.address)} (${he ? s.areaName || s.area : w(s.areaName || s.area)})`, `${w("אורחים")}: ${he ? guestsCustomer(s) : guestsIn(s.guests, s.app?.big, L)}`, s.style && w("סגנון") + ": " + oneLine(styleIn(s.style, L)), `${w("מספר בקשה")}: ${s.no}`, GAP,
     pictureText(picture, w("ההדמיה מצורפת כקובץ. היא להמחשה בלבד: העיצוב שעל השולחנות אינו כלול בציוד, והרשימה היא שקובעת."), w("ההדמיה (הקישור פתוח 30 ימים, ואחרי זה אפשר לבקש אותה מהנציג):")), GAP,
     w(custFoot(s)),
   );

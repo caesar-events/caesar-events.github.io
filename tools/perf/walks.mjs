@@ -115,7 +115,7 @@ async function customer(browser, p) {
     await page.getByRole("textbox", { name: "טלפון" }).fill("050-0000000");
     await page.getByRole("button", { name: /^(להמשיך|לשלוח לי קוד)$/ }).click();
   }, bar, 90000);
-  await step("spec", () => bar.first().click(), page.getByRole("heading", { name: "המפרט שלכם" }));
+  await step("spec", () => bar.first().click(), page.getByRole("heading", { name: "סיום ההזמנה" }));
   await page.locator("#addr").fill("הרצל 1, תל אביב");
   await page.locator("#date").fill(new Date(Date.now() + 40 * 86400000).toISOString().slice(0, 10));
   await step("sent (demo)", async () => { await page.locator("#knob").click(); await page.waitForTimeout(300); await page.locator("#knob").click(); }, page.getByText("דמו: ככה נראה המסך אחרי השליחה"));

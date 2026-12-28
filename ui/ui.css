@@ -235,6 +235,7 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
 .cartbar{background:var(--c-ink);border-radius:var(--r-lg);min-height:58px;box-shadow:var(--sh-float);font-weight:var(--w-bold)}
 .cartbar .n{background:var(--c-gold);color:var(--c-on-gold);font-weight:var(--w-bold)}
 .cartbar b{color:var(--c-gold-light)}
+.cartbar .t{display:flex;flex-direction:column;align-items:flex-start;gap:2px;min-width:0;line-height:1.2}.cartbar .tm,.cartbar .tc{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.cartbar .tc{font-size:var(--t-sm);font-weight:var(--w-med);opacity:.85} /* "לסיום ההזמנה" over the item count (Noam 28.12: the button has to read as the way to finish) */
 .bar{background:rgba(246,246,246,.94);border-top-color:var(--c-line)}
 .swipe{background:var(--c-ink)}
 .swipe::before{background:var(--c-gold)}
@@ -392,6 +393,7 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
 .prv-s li+li{margin-top:2px}
 .prv-s li::marker{color:var(--c-gold-deep)}
 .prv .ph{background:var(--c-gold-soft);color:var(--c-gold-deep);padding:1px 4px;border-radius:6px;box-shadow:none;outline:0;border:0;font-style:normal;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+.prv-he{margin:var(--s-4) 0 0;border-top:1px solid var(--c-line)}.prv-he summary{display:flex;align-items:center;min-height:44px;cursor:pointer;font-weight:var(--w-bold);color:var(--c-gold-deep)} /* the binding Hebrew notice under a translation (UX 28.12) */
 .prv .prv-tip{margin:var(--s-2) 0 0;font-size:var(--t-sm);color:var(--c-mute)}
 .prv-go{position:sticky;bottom:-26px;margin-bottom:-26px;padding:var(--s-3) 0 26px;background:linear-gradient(to bottom,transparent,var(--c-paper) 30%)}
 .prv-go .btn{width:100%}
@@ -1120,3 +1122,5 @@ div.itm:active{opacity:1;transform:none}
 /* the quiet way to the general list under the chat's first question (UX 27.12 night) */
 .cskip{display:block;margin:var(--s-2) auto 0;font-size:.92em;color:var(--c-mute)}
 .v2-hintd{display:none} /* the "להזיז" hint under the large picture is for a computer only (ui/v2-screens.css shows it from 1024) */
+/* UX 28.12: the events put aside on this phone, under the opening screen's buttons; quiet, like the fine line */
+.evs{margin-top:6px}.evs .fine{margin:0}.evs ul{list-style:none;margin:2px 0 0;padding:0}.evs li{font-size:.86em;display:flex;flex-wrap:wrap;justify-content:center;align-items:center;column-gap:4px}.evs .lnk.inl{min-height:var(--h-touch);display:inline-flex;align-items:center;padding-inline:6px}

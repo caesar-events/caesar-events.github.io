@@ -6,7 +6,11 @@ const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
 const cut = (a, b) => { const i = html.indexOf(a); assert.ok(i >= 0, a); const j = html.indexOf(b, i); assert.ok(j > i, b); return html.slice(i, j); };
 let n = 0; const t = (name, f) => { f(); n++; console.log('ok ' + name); };
 const store = () => { const m = {}; return { m, getItem: k => k in m ? m[k] : null, setItem: (k, v) => { m[k] = String(v); }, removeItem: k => { delete m[k]; } }; };
-const keepSrc = cut('var KEEP=', '\n// UX round 49'), restoreSrc = cut('  try{const o=JSON.parse(SAVED', '\n},0)}');
+const keepSrc = cut('var KEEP=', '\n// UX round 49');
+// UX 28.12: the restore itself moved into restoreTab(), which the start runs on a reload, a step back or a return within
+// 20 minutes; here it always runs (tabReload is checked on its own below)
+const restoreSrc = 'let BACK=null,SENT=null;const loadEv=()=>null,loadSent=()=>null,evsLoad=()=>[],render=()=>{},tabReload=()=>true;\n'
+  + cut('function restoreTab(o,ph){', '\nif(LIVE){document') + '\n' + cut('  try{const o=JSON.parse(SAVED', '\n},0)}');
 const RESUMED = (html.match(/const RESUMED='([^']+)'/) || [])[1];
 const SNAP = { a: ['בר מצווה'], key: 'k1' };
 const stashOf = (S, ss, snap) => new Function('S', 'LIVE', 'sessionStorage', 'saveEv', 'chatSnap', keepSrc + '\nstash();')(S, true, ss, () => {}, () => snap);
@@ -79,4 +83,16 @@ t('a chat left midway is kept for another day too (ks_ev), and loaded when the e
     console.log('ok chatBack');
   })().catch(e => { console.error(e); process.exit(1); });
 }
+t('a reload, a step back or a return within 20 minutes goes on in place; a later return lands on the opening screen (UX 28.12)', () => {
+  const src = cut('const RETURN_MS', '\nfunction restoreTab');
+  const run = (type, ago) => new Function('performance', 'Date', src + '\nreturn tabReload({at:1e9-' + ago + '})')(
+    { getEntriesByType: () => [{ type }] }, { now: () => 1e9 });
+  assert.equal(run('reload', 5 * 36e5), true, 'a reload goes on in place, however long ago');
+  assert.equal(run('back_forward', 5 * 36e5), true);
+  assert.equal(run('navigate', 5 * 60000), true, 'back from the camera or the mail app: in place');
+  assert.equal(run('navigate', 30 * 60000), false, 'coming back later: the opening screen');
+  const back = cut('  try{const o=JSON.parse(SAVED', '\n},0)}');
+  assert.ok(back.includes('if(!tabReload(o)){BACK=Object.assign({},o,{tab:o,pic:true})}else restoreTab(o,ph)'), 'the opening screen offers this tab\'s event, photo kept');
+  assert.ok(cut('function resumeEvent(){', '\n').includes('if(o.tab){'), '"להמשיך באירוע שלכם" goes back to the same screen');
+});
 console.log(n + ' resume flow tests passed');

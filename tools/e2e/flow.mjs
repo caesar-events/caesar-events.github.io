@@ -4,7 +4,7 @@
 //    "when" question with the date chip and checks that the date reaches the spec. Every screen must fit the width.
 // 2. Coming back (resume flow): the hosted app (?live=1) with every server function answered here by fake replies.
 //    A chat left midway comes back after a reload on the same question, with the chat's "ממשיכים מאיפה שעצרנו: …"; after the tab is
-//    closed, the home screen offers "להמשיך את האירוע" and the chat goes on from the same question.
+//    closed, the home screen offers "להמשיך באירוע שלכם" and the chat goes on from the same question.
 // 3. The rep page (admin.html) with sample specs: a wrong code, sign in, the spec from the email link opens, change its
 //    status, save the follow-up, and the catalog, costs and overview tabs draw.
 // 5. Live send: the hosted app to "sent", where the order the page builds goes to the REAL api function and the rep desk
@@ -174,7 +174,7 @@ async function customer(browser, how, w, { upload = false, dateChip = false } = 
   step(`${how}: list has ${items} items`);
   await scr.locator(".cartbar").click();
 
-  await see("spec screen", page.getByRole("heading", { name: "המפרט שלכם" }));
+  await see("spec screen", page.getByRole("heading", { name: "סיום ההזמנה" }));
   await fits(page, how, "spec screen");
   if (!(await scr.locator(".row").count())) await fail(page, `${how}: the spec has no rows`);
   await page.locator("#addr").fill("הרצל 1, תל אביב");
@@ -253,7 +253,7 @@ async function resume(browser) {
   await pageO.goto(URL0);
   await seer(pageO, other)("home screen in a new tab", pageO.getByRole("button", { name: "להתחיל מתמונה" }));
   await pageO.waitForTimeout(800);
-  if (await pageO.getByRole("button", { name: "להמשיך את האירוע" }).count()) await fail(pageO, `${other}: a visitor who never signed up left the event on the phone for the next tab`);
+  if (await pageO.getByRole("button", { name: "להמשיך באירוע שלכם" }).count()) await fail(pageO, `${other}: a visitor who never signed up left the event on the phone for the next tab`);
   await pageO.close();
   step(`${other}: before sign-up the event stays in its tab`);
   // once signed up, the event is kept on the phone (stash() on the next redraw moves it)
@@ -266,9 +266,9 @@ async function resume(browser) {
   await page.close();
   const see2 = seer(page2, later);
   await page2.goto(URL0);
-  await see2("home offers to go on with the event", page2.getByRole("button", { name: "להמשיך את האירוע" }));
+  await see2("home offers to go on with the event", page2.getByRole("button", { name: "להמשיך באירוע שלכם" }));
   if (!(await page2.getByText(new RegExp(g0 + " אורחים")).count())) await fail(page2, `${later}: the home screen does not say the kept event is for ${g0} guests`);
-  await page2.getByRole("button", { name: "להמשיך את האירוע" }).click();
+  await page2.getByRole("button", { name: "להמשיך באירוע שלכם" }).click();
   await see2("photo screen", page2.getByRole("heading", { name: /צלמו את המקום|בחרו תמונה של המקום/ }));
   await page2.getByRole("button", { name: /מקום לדוגמה/ }).click();
   await see2("conversation page", page2.getByRole("heading", { name: "ספרו לנו על האירוע" }), 30000);
@@ -589,7 +589,7 @@ async function liveSend(browser) {
   await signUpLate(page, see);
   await see("event screen with the list", scr.locator(".cartbar"), 30000);
   await scr.locator(".cartbar").click();
-  await see("spec screen", page.getByRole("heading", { name: "המפרט שלכם" }));
+  await see("spec screen", page.getByRole("heading", { name: "סיום ההזמנה" }));
   await page.locator("#addr").fill("הרצל 1, תל אביב");
   await page.locator("#date").fill(inDays(40));
   await page.locator("#knob").click();
