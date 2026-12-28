@@ -490,7 +490,7 @@ h3.cat:has(+.rail:not(.v2-open)) small,h3.cat:has(+.rail:not(.v2-open)) .rnav{di
 /* "המפרט נשלח" (design 29.12, release 13): a big thank you, what happens next in three short lines, the details folded below.
    The step "המפרט נשלח · עכשיו" repeats the title, so the line of steps starts at the rep. "אירוע חדש" is a quiet button: nothing here pushes. */
 :root .scr .done{text-align:center}
-:root .scr .done .tick{width:96px;height:96px;margin-block:var(--v2-5) var(--v2-5)}
+:root .scr .done .tick{width:96px;height:96px;margin:var(--v2-5) auto}
 :root .scr .done .tick svg{width:44px;height:44px}
 :root .scr .done>h2{font-size:var(--v2-t-display);line-height:1.08;margin-inline:auto;max-width:12em}
 :root .scr .done>.sub{margin-top:var(--v2-2);color:var(--v2-ink-3);font-variant-numeric:tabular-nums}
