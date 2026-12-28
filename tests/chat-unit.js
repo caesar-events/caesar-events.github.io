@@ -505,7 +505,7 @@ for(const [t,w] of [['מסיבת רווקה לאחותי','bachelorette'],['מס
   const btn={focus(){active=btn}},close={};E.cti.id='cti';E.cti.focus=()=>{active=E.cti};
   E.chctl.contains=x=>x===btn||x===E.cti;E.chctl.querySelector=()=>btn;h.ctx.document={get activeElement(){return active}};
   h.ctx.S.guests=30;h.ctx.openChat();await idle(h);
-  assert.ok(/data-dlg-name><img class="clogo" src="assets\/caesar-logo\.webp" alt="קיסר"[^>]*><span>סטודיו<\/span>/.test(body),'the dialog is named "קיסר סטודיו": the logo and the word (design 28.12)');
+  assert.ok(/data-dlg-name="קיסר סטודיו"><img class="clogo" src="assets\/caesar-logo\.webp" alt="קיסר"[^>]*><span>סטודיו<\/span>/.test(body),'the dialog is named "קיסר סטודיו": the logo and the word, and the whole name in data-dlg-name, since a reload names the sheet from it (design 28.12)');
   assert.ok(/id="chat" role="log" aria-live="polite" aria-relevant="additions"/.test(body),'the messages are a polite log of additions');
   active=btn;await h.ctx.answer('יום הולדת');await idle(h);assert.equal(active,btn,'after a tapped answer, focus is on the next answers');
   active=E.cti;await h.ctx.answer('קיץ, בערב');await idle(h);assert.equal(active,E.cti,'after a typed answer, focus is back in the field');

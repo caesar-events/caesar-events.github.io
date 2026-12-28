@@ -1888,7 +1888,7 @@ function closeSheet(){if(typeof CH==='object'&&!CH.busy)CH.run=0;CAT.back=0;$('s
 // The sheet is a dialog. While it is open the page behind it is inert, focus moves into it, and it is named after its own heading
 // (an h4, or an element marked data-dlg-name). When it closes, focus goes back to what opened it, and the closed sheet is hidden from screen readers.
 const SHEET={open:false,from:null},sheetBack=()=>['.top','#stepbar','#scr','.pitch'].map(q=>document.querySelector(q)).filter(Boolean);
-function sheetName(){const b=$('sheetBody'),n=b.querySelector('[data-dlg-name],h4');b.setAttribute('aria-label',n&&n.textContent.trim()||'פרטים')}
+function sheetName(){const b=$('sheetBody'),n=b.querySelector('[data-dlg-name],h4');b.setAttribute('aria-label',n&&(n.dataset&&n.dataset.dlgName||n.textContent.trim())||'פרטים')} /* a name that holds a picture (the chat's logo) gives its whole name in data-dlg-name="…", since textContent leaves the picture out */
 function sheetA11y(open){const sh=$('sheet'),b=$('sheetBody');
   if(open){if(!sh.contains(document.activeElement))SHEET.from=document.activeElement;sheetBack().forEach(e=>e.inert=true);sh.inert=false;sh.removeAttribute('aria-hidden');sheetName();
    setTimeout(()=>{if(SHEET.open&&!b.contains(document.activeElement))b.focus({preventScroll:true})},60);return} // an opener that focuses a field itself (the guests number) keeps it
