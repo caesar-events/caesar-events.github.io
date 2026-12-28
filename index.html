@@ -710,14 +710,14 @@ const RESUMED='המשכנו מאיפה שעצרתם.';
 let QS_SKIP=false; // UX 28.12: the guests screen is the conversation's page; a kept chat being opened stops a fresh one
 var CHAT_PEND=null; /* a chat from another day waits until the picture is back (chatLoad matches the picture kind) */
 function chatBack(c,open){if(!c||typeof loadChat!=='function')return;loadChat().then(()=>{if(S.scr==='guests'&&typeof chatLoad==='function'&&chatLoad(c)&&open&&typeof openChat==='function')openChat()}).catch(()=>{})} /* chat.js loads on demand, so wait for it; a snapshot that doesn't fit is dropped and the chat starts fresh when they tap */
-var KEEP=['back','verify','meOff','mail','phone','name','big','guests','area','addr','date','dateSoft','dateTried','dateChat','dishOff','pick','xWish','add','col','style','note','event','advised','advice','made','job','jobKey','vid','vidKey','vfew','layout','clr','clrOk','read','vsig','areaMine','areaAuto','edited','dark','planFail','lost'];
+var KEEP=['back','verify','meOff','mail','phone','name','big','guests','area','addr','date','dateSoft','dateOpen','dateTried','dateChat','dishOff','pick','xWish','add','col','style','note','event','advised','advice','made','job','jobKey','vid','vidKey','vfew','layout','clr','clrOk','read','vsig','areaMine','areaAuto','edited','dark','planFail','lost'];
 function stash(){ // the event survives a refresh of this tab; the picture itself is made again on request
   try{if(!LIVE||!KEEP)return;const o={scr:['result','checkout'].includes(S.scr)?S.scr:['guests','scan'].includes(S.scr)?'guests':S.scr==='join'?'join':'',sample:!S.photo,chat:typeof chatSnap==='function'?chatSnap():null};for(const k of KEEP)o[k]=S[k];sessionStorage.setItem('ks_s',JSON.stringify(o))}catch(e){}
   saveEv()}
 // UX round 49: a phone often reloads the tab while the customer is in their mail app copying the code, so the code screen, the email and the phone come back with it
 // UX round 52: the event (not the photo, the address or the contact details) stays on this phone for 7 days, so a customer who comes back
 // another day finds it waiting on the home screen. They pick the photo again, or start a new event, which forgets it.
-const EV_DAYS=7,EV_KEEP=['big','guests','area','areaMine','areaAuto','date','dateSoft','dateTried','dateChat','dishOff','pick','xWish','add','col','style','note','event','advised','advice','layout'];
+const EV_DAYS=7,EV_KEEP=['big','guests','area','areaMine','areaAuto','date','dateSoft','dateOpen','dateTried','dateChat','dishOff','pick','xWish','add','col','style','note','event','advised','advice','layout'];
 let BACK=null; // a kept event offered on the home screen
 // UX 27.12 night: the questions come before sign-up now, so a visitor's started event is kept before it too. After "לא אתם?"
 // (meOff) nothing is written back until the next person signs up, so one person's event never waits on the phone for the next.
