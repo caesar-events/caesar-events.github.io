@@ -8,7 +8,7 @@
 const assert = require('node:assert/strict');
 const vm = require('node:vm');
 const { run, idle, unesc } = require('../tools/chat-harness.js');
-const lines = h => [...h.els.chat.innerHTML.matchAll(/<p class="cb([^"]*)">(.*?)<\/p>/g)].map(m => unesc(m[2].replace(/<[^>]+>/g, '')).replace(/^[^:]{0,14}:\s*/, ''));
+const lines = h => [...h.els.chat.innerHTML.replace(/ <span class="cj"><\/span>/g,'</p><p class="cb">').matchAll(/<p class="cb([^"]*)">(.*?)<\/p>/g)].map(m => unesc(m[2].replace(/<[^>]+>/g, '')).replace(/^[^:]{0,14}:\s*/, ''));
 async function talk(say, sample) {
   const h = run('?live=1&chat=script', () => null); h.ctx.S.guests = 40; if (sample) { h.ctx.S.sample = true; h.ctx.S.photo = '' }
   h.ctx.openChat(); await idle(h); for (const a of say) { await h.ctx.answer(a); await idle(h) } return h;

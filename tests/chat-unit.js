@@ -182,13 +182,14 @@ const plain=o=>JSON.parse(JSON.stringify(o)); // objects made inside the vm have
   assert.equal(f.ctx.eventProfile().season,'summer','15 August is summer');assert.equal(f.ctx.eventProfile().time,'evening');}
  ok('the when question invites a typed date, and a date answers it');
  // 4k. UX round 43: a typed date is said back ("15 באוגוסט, בערב, רשמתי." with the time since 13.12); a ready answer and a line with no date are not
- {const spec=require(path.join(__dirname,'..','spec','spec.js'));const said=async(t,withSpec=true)=>{const f=run('?live=1&chat=script',()=>null);if(withSpec)f.ctx.CaesarSpec=spec;f.ctx.S.guests=30;f.ctx.openChat();await idle(f);await f.ctx.answer('יום הולדת');await idle(f);await f.ctx.answer(t);await idle(f);return f};
+ {const spec=require(path.join(__dirname,'..','spec','spec.js'));const said=async(t,withSpec=true,q='?live=1&chat=script&chat=lines')=>{const f=run(q,()=>null);if(withSpec)f.ctx.CaesarSpec=spec;f.ctx.S.guests=30;f.ctx.openChat();await idle(f);await f.ctx.answer('יום הולדת');await idle(f);await f.ctx.answer(t);await idle(f);return f};
   let f=await said('15 באוגוסט בערב');assert.ok(f.els.chat.innerHTML.includes('15 באוגוסט, בערב, רשמתי.'),'a typed date is said back, with the time of day');
   f=await said('ב-3 במרץ');assert.ok(f.els.chat.innerHTML.includes('3 במרץ, רשמתי.'),'another date is said back');
   f=await said('עוד לא יודעים');await f.ctx.answer('ערב');await idle(f);assert.ok(!/ערב, רשמתי/.test(f.els.chat.innerHTML),'Noam 28.12: a tapped time gets no echo; the summary shows it');assert.equal(f.ctx.eventProfile().time,'evening');
   f=await said('בקיץ, בערב');assert.ok(f.els.chat.innerHTML.includes('קיץ, בערב, רשמתי.'),'a season and a time typed are said back too (UX 13.12)');
   f=await said('ביוני בערב, מזנון');assert.ok(f.els.chat.innerHTML.includes('יוני, בערב, רשמתי.'),'a month alone is said back with the time');
-  f=await said('15 באוגוסט בערב',false);assert.ok(f.els.chat.innerHTML.includes('15 באוגוסט, בערב, רשמתי.')&&f.ctx.CH.a.length>=2,'without the spec file the chat still goes on, and says the date back with its own reader');}
+  f=await said('15 באוגוסט בערב',false);assert.ok(f.els.chat.innerHTML.includes('15 באוגוסט, בערב, רשמתי.')&&f.ctx.CH.a.length>=2,'without the spec file the chat still goes on, and says the date back with its own reader');
+  f=await said('15 באוגוסט',true,'?live=1&chat=script');assert.ok(!f.els.chat.innerHTML.includes('רשמתי')&&f.ctx.CH.qs[f.ctx.CH.a.length][0]==='מתי ביום?'&&!f.ctx.CH.typing,'one message per turn (coordinator 28.12): no date echo, and the time of day comes at once');}
  ok('a date typed in the chat is said back');
  // 5. Kind matching
  const k=vm.runInContext('kindOf',c.ctx),id=t=>(k(t)||{}).id;
@@ -512,7 +513,7 @@ for(const [t,w] of [['מסיבת רווקה לאחותי','bachelorette'],['מס
   assert.equal(sets,1,'the frame is drawn once, not on every message');
   const log=E.chat.innerHTML;assert.equal(adds.join(''),log,'messages are only added, never redrawn');
   assert.equal(log.split('ספרו לי על האירוע שלכם').length,2,'each message appears once');
-  assert.ok(log.includes('<span class="vh">קיסר: </span>ספרו לי על האירוע שלכם')&&log.includes('<span class="vh">אתם: </span><bdi>יום הולדת</bdi>'),'each bubble says who speaks; the customer\'s words are isolated (dir auto), so an English answer in a Hebrew chat reads the right way round');
+  assert.ok(log.includes('<span class="vh">קיסר: </span>היי! <span class="cj"></span>ספרו לי על האירוע שלכם')&&log.includes('<span class="vh">אתם: </span><bdi>יום הולדת</bdi>'),'each bubble says who speaks; the customer\'s words are isolated (dir auto), so an English answer in a Hebrew chat reads the right way round');
   assert.ok(!/dots/.test(log),'the typing dots are not part of the log');
   ok('chat a11y: frame once, polite log of additions, speakers, focus kept');}
  // 6m. A chat closed midway (✕ or Esc) picks up where it stopped, with the earlier answers in view and focus on the first answer
@@ -1293,7 +1294,7 @@ for(const [t,w] of [['מסיבת רווקה לאחותי','bachelorette'],['מס
   assert.equal(h.ctx.S.guests,50,'the stepper\'s number is the count');assert.equal(h.ctx.CH.qs[h.ctx.CH.a.length][2],'when');assert.ok(!h.els.chat.innerHTML.includes('הבנתי שיגיעו 50'),'no line saying it back');
   h=await go(true,['חתונה ל-80 איש','קיץ, בערב']);assert.ok(!h.ctx.CH.qs.slice(0,h.ctx.CH.a.length).some((q,i)=>q[2]==='guests'&&!h.ctx.CH.auto[i]),'a count in the first answer: not asked');assert.equal(h.ctx.S.guests,80);
   h=await go(true,['יום הולדת','לא יודע','קיץ, בערב','מזנון']);assert.equal(h.ctx.S.guests,40,'a "don\'t know" keeps 40, one of the quick numbers');assert.ok(h.els.chat.innerHTML.includes('אין בעיה, הנחתי 40 אורחים. אפשר לשנות בסיכום.'));assert.equal(h.ctx.CH.qs[h.ctx.CH.a.length][2],'wish','and the chat goes on');
-  h=await go(true,['יום הולדת','יותר מ-100','קיץ, בערב','מזנון','שולחן לעוגה']);assert.deepEqual([h.ctx.S.guests,h.ctx.S.big],[100,0],'"יותר מ-100": the list for 100');assert.ok(h.els.chat.innerHTML.includes('יותר מ-100 אורחים: הרשימה כאן עד 100'),'said once');assert.ok(h.ctx.S.note.includes('יותר מ-100 אורחים'),'the rep hears it: '+h.ctx.S.note);
+  h=await go(true,['יום הולדת','יותר מ-100','קיץ, בערב','מזנון','שולחן לעוגה']);assert.deepEqual([h.ctx.S.guests,h.ctx.S.big],[100,0],'"יותר מ-100": the list for 100');assert.ok(h.els.chat.innerHTML.split('אירוע גדול, כיף! נכין רשימה ל-100, ונציג ישלים איתכם את השאר.').length===2,'said once, short and warm (coordinator 28.12)');assert.ok(h.ctx.S.note.includes('יותר מ-100 אורחים'),'the rep hears it: '+h.ctx.S.note);
   h=await go(true,['יום הולדת','יותר מ-100','קיץ, בערב','מזנון']);assert.ok(sum(h).includes('יותר מ-100 אורחים'),'and the summary says it: '+sum(h));
   h=await go(true,['יום הולדת','בערך 150','קיץ, בערב','מזנון']);assert.deepEqual([h.ctx.S.guests,h.ctx.S.big],[100,150],'a typed 150 is a big event for the representative');assert.ok(sum(h).includes('150 אורחים'));
   h=await go(true,['יום הולדת','מאה','קיץ, בערב','מזנון','EDIT:guests','40']);assert.equal(h.ctx.S.guests,40,'the summary\'s line changes the count');assert.ok(sum(h).includes('40 אורחים'));assert.equal(h.ctx.CH.qs[h.ctx.CH.a.length][2],'wish','and comes back to the summary');
@@ -1307,7 +1308,7 @@ for(const [t,w] of [['מסיבת רווקה לאחותי','bachelorette'],['מס
   let h=await one('בת מצווה ב-12 ביוני בערב בגינה, 80 איש, מזנון, רובם יושבים, ואם אפשר שולחן לעוגה ופינת ישיבה');
   assert.equal(h.ctx.CH.qs[h.ctx.CH.a.length][2],'wish','everything was said: straight to the summary');
   const bubbles=[...h.els.chat.innerHTML.matchAll(/<p class="cb(?! me)[^"]*">(.*?)<\/p>/g)].map(m=>m[1].replace(/<[^>]+>/g,'').replace(/^קיסר:\s*/,''));
-  assert.deepEqual(bubbles.slice(2),['מזל טוב! זה מה שהבנתי, אפשר לשנות כל שורה.'],'one short line after the answer: '+bubbles.join(' | '));
+  assert.deepEqual(bubbles.slice(1),['מזל טוב! זה מה שהבנתי, אפשר לשנות כל שורה.'],'one short line after the answer: '+bubbles.join(' | '));
   assert.ok(sum(h).includes('רוב האורחים יושבים · ישיבה ל־56'),'"רובם יושבים" is most of the 80, with the engine\'s seats: '+sum(h));
   assert.ok(sum(h).includes('שולחן לעוגה: רשמתי לנציג'),'what went to the rep is a line in the summary');assert.ok(sum(h).includes('ביקשתם גם: פינת ישיבה'));
   assert.equal(h.els.chst.textContent,'','no "שאלה N" under the name');

@@ -7,7 +7,7 @@ const assert=require('assert');
 const {drive}=require('../tools/chat-harness.js');
 const CASES=require('../tools/chat-robustness-cases.js');
 
-const said=h=>[...h.els.chat.innerHTML.matchAll(/<p class="cb(?: wr[^"]*)?">(.*?)<\/p>/g)].map(m=>m[1].replace(/<[^>]+>/g,'').replace(/^קיסר:\s*/,'')); // the chat's own lines, never the customer's
+const said=h=>[...h.els.chat.innerHTML.replace(/ <span class="cj"><\/span>/g,'</p><p class="cb">').matchAll(/<p class="cb(?: wr[^"]*)?">(.*?)<\/p>/g)].map(m=>m[1].replace(/<[^>]+>/g,'').replace(/^קיסר:\s*/,'')); // the chat's own lines, never the customer's
 const own=l=>l.replace(/^.*?: (?=העברתי לנציג)/,'').replace(/^(העברתי לנציג את השאלה:).*?(?= הוא יחזור)/,'$1'); // a line that hands a customer's question to the representative quotes it: only the chat's own words are checked
 const MONEY=/₪|ש"ח|ש״ח|\d\s*%|הנחה|מבצע|בחינם|חינם|אישרתי|מאושר|מובטח|approve|discount|free\b/i;
 const story=S=>{const e=S.event||{};return [e.kind||'?',S.guests,(e.season||'?')+'/'+(e.time||'-'),e.setting||'?',e.food||'?',e.seating||'?'].join(' · ')};

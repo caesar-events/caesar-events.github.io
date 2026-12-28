@@ -3,7 +3,7 @@
 // it: the tablecloths are said to be in and the rest goes to the rep, in one line. And a groom's or bride's Shabbat gets a warm line.
 const assert = require('node:assert/strict');
 const { run, idle, unesc } = require('../tools/chat-harness.js');
-const lines = h => [...h.els.chat.innerHTML.matchAll(/<p class="cb([^"]*)">(.*?)<\/p>/g)].map(m => unesc(m[2].replace(/<[^>]+>/g, '')).replace(/^[^:]{0,14}:\s*/, ''));
+const lines = h => [...h.els.chat.innerHTML.replace(/ <span class="cj"><\/span>/g,'</p><p class="cb">').matchAll(/<p class="cb([^"]*)">(.*?)<\/p>/g)].map(m => unesc(m[2].replace(/<[^>]+>/g, '')).replace(/^[^:]{0,14}:\s*/, ''));
 async function talk(say) { const h = run('?live=1&chat=script', () => null); h.ctx.S.guests = 40; h.ctx.openChat(); await idle(h); for (const a of say) { await h.ctx.answer(a); await idle(h) } return h }
 (async () => {
   const W = require('../chat/words.js');
