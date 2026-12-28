@@ -183,6 +183,30 @@ await t('the right code makes the account, marks it proven and gives a ticket', 
   assert.equal((db.tables.email_codes || []).length, 0, 'a used code is gone');
   assert.equal((await call({ action: 'verify', email: 'a@b.co', code: codeFrom('a@b.co') })).status, 400, 'and works only once');
 });
+await t('a right code whose answer was lost: the same screen (verify id) gets a ticket again, nobody else does (26.12)', async () => {
+  await call({ action: 'join', email: 'a@b.co', phone: '0501234567' });
+  const code = codeFrom('a@b.co'), vid = 'abcdefghijklmnop1234';
+  const r1 = await call({ action: 'verify', email: 'a@b.co', code, verify_id: vid });
+  assert.equal(r1.status, 200); assert.ok(r1.body.ticket);
+  assert.equal(db.tables.email_codes.length, 1, 'the used code is kept for its screen');
+  assert.ok(db.tables.email_codes[0].used_id && !db.tables.email_codes[0].used_id.includes(vid), 'only a hash of the id is kept');
+  const r2 = await call({ action: 'verify', email: 'a@b.co', code, verify_id: vid });
+  assert.equal(r2.status, 200, 'the same screen asks again after a lost answer'); assert.ok(r2.body.ticket);
+  assert.equal(db.users.length, 1, 'no second account');
+  assert.equal((await call({ action: 'verify', email: 'a@b.co', code, verify_id: 'zzzzzzzzzzzzzzzz9999' })).status, 400, 'another screen finds it spent');
+  assert.equal((await call({ action: 'verify', email: 'a@b.co', code })).status, 400, 'and so does a try with no id');
+  pastMinute();
+  await call({ action: 'join', email: 'a@b.co', phone: '0501234567' });
+  assert.equal(db.tables.email_codes[0].used_id ?? null, null, 'a new code is never a used one');
+  assert.equal((await call({ action: 'verify', email: 'a@b.co', code: codeFrom('a@b.co'), verify_id: 'zzzzzzzzzzzzzzzz9999' })).status, 200, 'a new code works for any screen');
+});
+await t('a used code still counts its tries: five guesses lock it for the same screen too', async () => {
+  await call({ action: 'join', email: 'a@b.co', phone: '0501234567' });
+  const code = codeFrom('a@b.co'), vid = 'abcdefghijklmnop1234';
+  assert.equal((await call({ action: 'verify', email: 'a@b.co', code, verify_id: vid })).status, 200);
+  for (let i = 0; i < 4; i++) await call({ action: 'verify', email: 'a@b.co', code, verify_id: 'x'.repeat(20) });
+  assert.equal((await call({ action: 'verify', email: 'a@b.co', code, verify_id: vid })).status, 429);
+});
 await t('a wrong code counts, and after five even the right one is locked', async () => {
   await call({ action: 'join', email: 'a@b.co', phone: '0501234567' });
   const right = codeFrom('a@b.co'), wrong = right === '000000' ? '111111' : '000000';

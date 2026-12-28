@@ -93,3 +93,11 @@ t('the per-address caps count one mailbox however it is written (review item 8)'
   assert.equal(mailbox('+x@example.com'), '+x@example.com');
 });
 console.log(n + ' tests passed');
+{ // 26.12: a used code (used_id) works again only with the same verify id hash, and never for a wrong code
+  const mk = () => { const row = { email: 'a@b.co', code_hash: 'h1', phone: null, sent_at: new Date().toISOString(), tries: 0, used_id: 'id1' }; return { get: async () => row, claim: async (_e: string, n: number) => { if (row.tries !== n) return false; row.tries++; return true; } }; };
+  assert.equal((await tryCode(mk(), 'a@b.co', 'h1', Date.now(), 'id1')).v, 'again');
+  assert.equal((await tryCode(mk(), 'a@b.co', 'h1', Date.now(), 'id2')).v, 'expired');
+  assert.equal((await tryCode(mk(), 'a@b.co', 'h1', Date.now(), '')).v, 'expired');
+  assert.equal((await tryCode(mk(), 'a@b.co', 'h2', Date.now(), 'id1')).v, 'wrong');
+}
+
