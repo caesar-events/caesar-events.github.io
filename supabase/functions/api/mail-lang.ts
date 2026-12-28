@@ -79,12 +79,12 @@ export function qtyIn(he: string, L: MailLang): string {
   return L === "en" ? `${n} ${u[0][n === 1 ? 0 : 1]}` : L === "ru" ? `${n} ${ruN(n, ...u[1])}` : arN(n, ...u[2]);
 }
 
-// "Thursday, 24 December 2026" in the customer's language (the date is the event's own day, so no time zone moves it)
+// "Thursday, 24 December 2026" in the customer's language (the date is the event's own day, so no time zone moves it). Arabic uses the local month names ("حزيران"), as the app does, with Latin digits (28.12)
 export function dateIn(iso: string, L: MailLang, soft = false): string {
   // A date that only looks right ("2026-99-99", "2026-02-31") is shown as it came, never thrown on or rolled over
   const ok = /^\d{4}-\d{2}-\d{2}$/.test(iso || ""), d = new Date((iso || "") + "T12:00:00Z");
   const real = ok && !isNaN(+d) && d.toISOString().slice(0, 10) === iso;
-  const t = real ? new Intl.DateTimeFormat(L === "en" ? "en-GB" : L, { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }).format(d) : (iso || "");
+  const t = real ? new Intl.DateTimeFormat(L === "en" ? "en-GB" : L === "ar" ? "ar-JO-u-nu-latn" : L, { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }).format(d) : (iso || "");
   return t + (soft ? " " + mailWords(L)("(משוער)") : "");
 }
 // (26.12, the rep-reading pass) over 100 guests the list is built for 100: the customer's mail says so in one line, in the
