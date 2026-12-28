@@ -245,10 +245,10 @@ await t('rep email: the customer\'s request appears once, in its own block; the 
 await t('rep summary: questions from the chat go on top for the rep to answer, the request alone stays in the customer block', ()=>{
   // the note as chat/chat.js joins it: the request, each question asked in the chat, a guest count under the minimum
   const note='שולחן אבירים במרכז. שאלה מהשיחה: כמה עולה המשלוח? שאלה מהשיחה: אפשר להביא ביום שישי? מספר האורחים שנכתב בשיחה: 8';
-  assert.deepEqual(noteParts(note),{wish:'שולחן אבירים במרכז',asks:['כמה עולה המשלוח?','אפשר להביא ביום שישי?'],few:8});
-  assert.deepEqual(noteParts('שאלה מהשיחה: יש גם אוהלים?'),{wish:'',asks:['יש גם אוהלים?'],few:0});
-  assert.deepEqual(noteParts('רק בקשה רגילה.'),{wish:'רק בקשה רגילה.',asks:[],few:0});
-  assert.deepEqual(noteParts(''),{wish:'',asks:[],few:0});
+  assert.deepEqual(noteParts(note),{wish:'שולחן אבירים במרכז',asks:['כמה עולה המשלוח?','אפשר להביא ביום שישי?'],few:8,over:false});
+  assert.deepEqual(noteParts('שאלה מהשיחה: יש גם אוהלים?'),{wish:'',asks:['יש גם אוהלים?'],few:0,over:false});
+  assert.deepEqual(noteParts('רק בקשה רגילה.'),{wish:'רק בקשה רגילה.',asks:[],few:0,over:false});
+  assert.deepEqual(noteParts(''),{wish:'',asks:[],few:0,over:false});
   const s={...spec,guests:10,style:'בוהו',layout:'long',note,details:{season:'summer',time:'evening',setting:'outdoor',food:'buffet',seating:'mixed'}};
   const sum=repSummary(s);
   assert.equal(sum.how,'קיץ, בערב · בחוץ · מזנון · חלק יושבים וחלק עומדים · שולחן אחד ארוך');
@@ -459,7 +459,7 @@ await t('rep day: weekday and days to go, a WhatsApp link, a repeat customer and
   const c=crmPayload(s,now);
   assert.equal(c.event.weekday,"יום ה'"); assert.equal(c.event.days_until,13);
   assert.equal(c.customer.whatsapp,'https://wa.me/972501234567');
-  assert.deepEqual(c.customer.repeat,{previous_specs:2,last_order_no:'K-AAAAAA',last_sent_at:'2026-12-01T08:00:00Z',last_event_date:'2026-12-24',same_event_update:false});
+  assert.deepEqual(c.customer.repeat,{previous_specs:2,last_order_no:'K-AAAAAA',last_sent_at:'2026-12-01T08:00:00Z',last_event_date:'2026-12-24',same_event_update:false,same_event:null});
   assert.deepEqual(c.downloads,{count:1,last_at:'2026-12-10T08:00:00Z'});
   const c0=crmPayload(spec,now); assert.equal(c0.customer.repeat,null); assert.deepEqual(c0.downloads,{count:0,last_at:null});
   // deliver uses the clock it is given for the email and the spec.json
@@ -732,12 +732,12 @@ await t('the same event sent again within 3 days reads as an update the rep work
   const now=Date.parse('2026-12-11T10:00:00Z');
   const s={...spec,date:'2026-12-24',createdAt:'2026-12-11T10:00:00Z',repeat:{count:1,no:'K-AAAAAA',at:'2026-12-11T09:40:00Z',eventDate:'2026-12-24'}};
   const m=repEmail(s,'',now), x=repText(s,'',now);
-  assert.ok(m.subject.endsWith('עדכון ל-K-AAAAAA') && !m.subject.includes('לקוח חוזר'), m.subject);
-  const w='עדכון לאותו אירוע: הלקוח שלח ב-11.12.2026 את מפרט K-AAAAAA לאותו תאריך. המפרט הזה חדש יותר, ולפיו כדאי לעבוד';
+  assert.ok(m.subject.endsWith('עוד מפרט לאותו תאריך (K-AAAAAA)') && !m.subject.includes('לקוח חוזר'), m.subject);
+  const w='מפרט נוסף לאותו תאריך: הלקוח שלח ב-11.12.2026 את מפרט K-AAAAAA לאותו יום. לברר איתו אם זה עדכון לאותו אירוע או אירוע נוסף'; // release 9: two events can share a day (UX #1018)
   assert.ok(m.html.includes(w) && x.includes(w));
   // another date, or a spec from a week ago, stays a returning customer
   for (const o of [{...s,date:'2026-12-25'},{...s,repeat:{...s.repeat,at:'2026-12-04T09:00:00Z'}}]) {
-    const e=repEmail(o,'',now); assert.ok(e.subject.endsWith('לקוח חוזר') && e.html.includes('לקוח חוזר: מפרט קודם K-AAAAAA') && !e.html.includes('עדכון לאותו אירוע'));
+    const e=repEmail(o,'',now); assert.ok(e.subject.endsWith('לקוח חוזר') && e.html.includes('לקוח חוזר: מפרט קודם K-AAAAAA') && !e.html.includes('מפרט נוסף לאותו תאריך'));
   }
   assert.ok(!isUpdate({...s,repeat:undefined},now) && isUpdate(s,now));
   assert.equal(crmPayload(s,now).customer.repeat.same_event_update,true);
@@ -768,9 +768,10 @@ await t('outgoing words match the screens: rough date, over 100, event in the cu
   const now=Date.parse('2026-12-11T10:00:00Z');
   const s:any={...spec,note:'התאריך משוער, עוד לא סגרנו יום. פינת ישיבה ליד הבר',eventType:'יום הולדת',customer:{...spec.customer,name:'דנה',verified:true}};
   const r=repEmail(s,'',now), c=customerEmail(s,'');
-  assert.ok(r.subject.includes("יום ה' 24.12.2026 (משוער)") && c.subject.startsWith('קיבלנו את המפרט ליום הולדת ב-24.12.2026 (משוער)'));
-  assert.ok(r.html.includes('משוער, עוד לא סגור, בעוד 13 ימים'));
-  assert.ok(!c.html.includes('עוד לא סגרנו יום') && c.html.includes('פינת ישיבה ליד הבר') && c.text.includes('תאריך: יום ה\' 24.12.2026 (משוער)'));
+  // release 9: an approximate day reads "בערך", with no weekday (it isn't fixed)
+  assert.ok(r.subject.includes('בערך 24.12.2026') && !r.subject.includes("יום ה'") && c.subject.startsWith('קיבלנו את המפרט ליום הולדת בערך ב-24.12.2026'), r.subject + ' | ' + c.subject);
+  assert.ok(r.html.includes('בערך 24.12.2026 (בעוד 13 ימים)'));
+  assert.ok(!c.html.includes('עוד לא סגרנו יום') && c.html.includes('פינת ישיבה ליד הבר') && c.text.includes('תאריך: בערך 24.12.2026'));
   assert.equal(repSummary(s).wish,'פינת ישיבה ליד הבר');
   assert.equal(crmPayload(s,now).event.date_soft,true); assert.equal(crmPayload(spec,now).event.date_soft,false);
   assert.equal(waHello(s),'שלום דנה, כאן קיסר אירועים, לגבי המפרט ששלחתם ליום הולדת (בקשה K-111111).');
@@ -850,7 +851,7 @@ await t('rep first screen (25.12): the top block says who, when, where, what is 
   const cases:any[]=[
     [{...b,lines:L.slice(0,1)},[],[ODD_WORDS]],
     [{...b,guests:150,overMax:true,customer:{...b.customer,verified:false}},['מעל 100','לא אומת'],[]],
-    [{...b,customer:{...b.customer,phone:''},createdAt:'2027-01-11T10:00:00Z',repeat:{no:'K-2',at:'2027-01-10T09:00:00Z',eventDate:'2027-01-21',count:1}},['אין טלפון','עדכון לאותו אירוע'],[]],
+    [{...b,customer:{...b.customer,phone:''},createdAt:'2027-01-11T10:00:00Z',repeat:{no:'K-2',at:'2027-01-10T09:00:00Z',eventDate:'2027-01-21',count:1}},['אין טלפון','מפרט נוסף לאותו תאריך'],[]],
     [{...b,unchecked:true,app:{sample:true,nofit:['עמדת קבלה'],tight:['ספה'],more:14},note:'שאלה מהשיחה: אפשר ביום חמישי?'},['מקום לדוגמה','עמדת קבלה','עוד 14 פריטים','לא נבדקה','אפשר ביום חמישי?'],['מסומן']],
     [{...b,date:'2027-01-12'},['מחרתיים','תנור חימום × 3','פריט אחד ברשימה מסומן'],[]],
   ];

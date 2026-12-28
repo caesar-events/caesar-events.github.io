@@ -104,8 +104,10 @@ async function customer(browser, lang, i) {
     const cti = page.locator("#cti");
     await cti.waitFor({ timeout: 30000 });
     await cti.fill(OPENERS[lang][i]);
-    await cti.press("Enter");
-    await page.waitForTimeout(1200);
+    // sent while the studio still types, the words stay in the field (holdCue), and the chat would go on in Hebrew chips alone:
+    // send again until the field is empty (two English customers saw the whole page in Hebrew this way, #1036, 28.12)
+    for (let k = 0; k < 8; k++) { await cti.press("Enter"); await page.waitForTimeout(1200); if (!(await cti.inputValue().catch(() => ""))) break; }
+    if (await cti.inputValue().catch(() => "")) throw new Error("the first answer was never taken: it stayed in the field");
     await look(page, lang, who, "chat, first answer");
     const bar = page.locator("#scr .cartbar"), goOn = page.locator("#chctl .cgo button");
     let answers = 0, joined = false;
@@ -114,19 +116,24 @@ async function customer(browser, lang, i) {
       if (!joined && await vis(join)) { // the sign-up after the last question
         await page.waitForTimeout(600); await look(page, lang, who, "sign-up");
         await join.fill(`sweep${i}@example.com`); await page.locator("#scr .jn #ph").fill("050-0000000");
-        await page.locator("#scr .jn .v2-dock button").click(); joined = true; continue;
+        if (await page.locator("#scr .jn .v2-dock button").click({ timeout: 4000 }).then(() => true, () => false)) joined = true; continue; // a button drawn again before the click is tried again, like the chips (ru#7 on #1029, 28.12)
       }
-      if (await vis(goOn)) { await look(page, lang, who, "chat, done"); await goOn.first().click(); continue; }
+      if (await vis(goOn)) { await look(page, lang, who, "chat, done"); await goOn.first().click({ timeout: 4000 }).catch(() => {}); continue; }
       if (await vis(bar)) break;
-      if (await vis(page.locator("#chctl:not(.wait) #cdt"))) { // the date picker, opened by its chip (not while the studio types: it then stays faded and inactive)
+      if (await vis(page.locator("#chctl:not(.wait) #cdt"))) { // the date step's open field (Noam 28.12; not while the studio types: it then stays faded and inactive). A full date answers on change; the button is the fallback
         await page.locator("#cdt").fill(new Date(Date.now() + (30 + i) * 864e5).toISOString().slice(0, 10));
-        await page.locator("#cdrow button").last().click(); answers++; await page.waitForTimeout(400); continue;
+        await page.waitForTimeout(300);
+        if (await vis(page.locator("#chctl:not(.wait) #cdt"))) await page.locator("#cdrow button").last().click({ timeout: 5000 }).catch(() => {});
+        answers++; await page.waitForTimeout(400); continue;
       }
       const chips = page.locator("#chctl:not(.wait) .styc:not(.ideas):not(.pickfor) .chipb:visible"); // only live, shown chips: not the faded ones while the studio types, nor the closed date picker's ביום/בערב
       const k = await chips.count().catch(() => 0);
       if (k && await vis(chips)) {
         await look(page, lang, who, `chat, question ${answers + 1}`);
-        await chips.nth((i + answers) % 2 && k > 1 ? 1 : 0).click(); answers++; await page.waitForTimeout(400);
+        // the chips can be drawn again between the count and the click (a new question comes in), so a chip that is gone is
+        // looked for again rather than waited on for 30 s (en#8 on #1019, ru#6 on #1017, 28.12)
+        if (await chips.nth((i + answers) % 2 && k > 1 ? 1 : 0).click({ timeout: 4000 }).then(() => true, () => false)) answers++;
+        await page.waitForTimeout(400);
       } else await page.waitForTimeout(250);
     }
     await bar.first().waitFor({ timeout: 30000 });

@@ -26,6 +26,11 @@
   /* the photo page: a photo can be dragged onto the tile */
   :root .phone:not(.home) .tile.upb .v2-drop{display:block;margin-top:var(--v2-1);color:var(--v2-ink-3);font-size:var(--v2-t-sm);font-weight:500}
   :root .phone:not(.home) .tile.upb.drag{box-shadow:inset 0 0 0 2px var(--v2-gold);background:var(--v2-surface)}
+  /* the "להזיז" hint is about the picture: on a computer it sits right under it, not loose above "האירוע שלכם" in the list column (UX, PR 987) */
+  :root .phone:not(.home) .scr:has(>.stick) .stick .v2-hintd{display:block}
+  :root .phone:not(.home) .scr:has(>.stick)>.v2-hintm{display:none}
+  /* the sign-up and code screens: the button follows the form instead of sticking to the window's bottom, so on a short window (1024x768) it never sits on the privacy line */
+  :root .phone:not(.home) .jn .v2-dock{position:static;background:none;margin-top:var(--v2-3)}
 }
 .full .chead{border-bottom:1px solid var(--v2-line);padding-block:var(--v2-3)}
 .sheet>div.full{border-radius:0;background:var(--v2-paper)}
@@ -60,7 +65,7 @@
   :root .phone:not(.home) .sheet>div.full .cin{margin-top:auto}
   :root .phone:not(.home) .sheet>div.full #chctl .styc{margin-block:var(--v2-4) var(--v2-5)}
   :root .phone:not(.home):has(.sheet.open>div.full){--v2-panel:min(560px,44vw)}
-  :root .phone:not(.home):has(.sheet.open>div.full) .stepbar{visibility:hidden}
+  :root .phone:not(.home):has(.sheet.open>div.full) .stepbar,:root .phone:not(.home):has(.sheet.open>div.full) .top .pill{visibility:hidden} /* the panel's own header says where the customer is; the demo pill alone in the empty corner looked left behind (UX 28.12) */
   :root .phone:not(.home):has(.sheet.open>div.full) .scr{display:flex;flex-direction:column;padding:var(--v2-4) clamp(32px,4vw,64px) var(--v2-6);padding-inline-start:calc(var(--v2-panel) + clamp(32px,4vw,64px));overflow:hidden}
   :root .phone:not(.home):has(.sheet.open>div.full) .scr>:not(.gshot){display:none}
   :root .phone:not(.home):has(.sheet.open>div.full) .gshot{flex:1 1 auto;min-height:0;margin:0;display:flex}
@@ -143,10 +148,14 @@ h3.cat:has(+.rail:not(.v2-open)) small,h3.cat:has(+.rail:not(.v2-open)) .rnav{di
 .scr:has(>.stick) .gencard{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 8px;margin:var(--v2-3) 0 0;padding:0;background:none;box-shadow:none;border:0}
 .scr:has(>.stick) .gencard p{margin:0;color:var(--v2-ink-2);font-size:var(--v2-t-sm)}
 .scr:has(>.stick) .gencard .chipb.go{min-height:44px;padding:0;background:none;box-shadow:none;color:var(--v2-gold-ink);font-weight:600;font-size:var(--v2-t-sm);text-decoration:underline;text-decoration-color:var(--v2-line-2);text-underline-offset:4px}
+/* "לשמור או לשתף" is a secondary act: a quiet outlined button, so the screen has one dark button, the spec bar that moves on (design polish 28.12) */
+.scr:has(>.stick) .vact .vb.vzb:not(.go){background:var(--v2-surface);color:var(--v2-ink);box-shadow:inset 0 0 0 1.5px var(--v2-line-2);font-weight:600}
+.scr:has(>.stick) .vact .vb.vzb:not(.go) svg{stroke:var(--v2-gold-ink)}
+@media (hover:hover){.scr:has(>.stick) .vact .vb.vzb:not(.go):hover{box-shadow:inset 0 0 0 1.5px var(--v2-ink)}}
 /* the title and the count share one row, so the list starts sooner; the hint line sits under them */
 .scr:has(>.stick) .head{display:flex;flex-wrap:wrap;align-items:center;column-gap:var(--v2-3)}
 .scr:has(>.stick) .head h2{flex:1 1 auto;margin-block:0}
-.scr:has(>.stick) .head .chipsrow{flex:0 0 auto;margin:0}
+.scr:has(>.stick) .head .chipsrow{flex:0 1 auto;max-width:100%;margin:0} /* may wrap: a long chip ("Новое мероприятие") on a narrow phone goes to a second line instead of out of the screen (UX 28.12) */
 .scr:has(>.stick) .head p{flex:1 0 100%;margin-top:var(--v2-2)}
 .scr:has(>.stick) :is(.rail:not(.v2-open)>.it.on,.glist .it) .tx .pr{font-size:var(--v2-t-sm)}
 .scr:has(>.stick) :is(.rail:not(.v2-open)>.it.on,.glist .it) .tx{padding-inline-end:0}
@@ -154,7 +163,8 @@ h3.cat:has(+.rail:not(.v2-open)) small,h3.cat:has(+.rail:not(.v2-open)) .rnav{di
 @media (max-width:639px){
   .scr:has(>.stick) .stick:has(.shot.vz)~.head{margin-top:var(--v2-4)}
   .scr:has(>.stick) .head{column-gap:var(--v2-2)}
-  .scr:has(>.stick) .head h2{font-size:17px;font-weight:700}
+  .scr:has(>.stick) .head h2{flex-basis:100%;font-size:var(--v2-t-h2);font-weight:750;letter-spacing:-.01em} /* the title gets its own line on a phone; the count and "מהתחלה" sit under it instead of squeezing beside it (design polish 28.12) */
+  .scr:has(>.stick) .head .chipsrow{margin-top:var(--v2-2)}
   .scr:has(>.stick) .head .chipsrow{gap:2px}
   .scr:has(>.stick) .head .chipsrow .chipb{padding-inline:10px;font-size:14px}
   .scr:has(>.stick) .head .chipsrow .chipb.ghost{padding-inline:8px}
@@ -162,6 +172,9 @@ h3.cat:has(+.rail:not(.v2-open)) small,h3.cat:has(+.rail:not(.v2-open)) .rnav{di
 }
 /* the group tabs keep their height in the computer's two-column result (a scrolling box in a grid row could shrink and clip its pills) */
 .scr:has(>.stick) .ljump{min-height:calc(var(--h-touch,44px) + 20px);flex:none}
+/* the group tabs scroll sideways: their far edge fades, so the row reads as "more this way" instead of a pill cut in half (design polish 28.12) */
+.scr:has(>.stick) .ljump{-webkit-mask-image:linear-gradient(to right,transparent 0,#000 64px);mask-image:linear-gradient(to right,transparent 0,#000 64px)}
+.scr:has(>.stick) .ljump:dir(ltr){-webkit-mask-image:linear-gradient(to left,transparent 0,#000 64px);mask-image:linear-gradient(to left,transparent 0,#000 64px)}
 /* the picture is the hero on a phone: a 3:4 photo fills the width and most of the first screen, a wide one keeps its own shape (never cropped) */
 @media (max-width:639px){.scr:has(>.stick) .stick .shot.vz img{max-height:72cqh}}
 .scr:has(>.stick) .stick .vnote{margin:var(--v2-2) 0 0;text-align:center;color:var(--v2-ink-3);font-size:var(--v2-t-xs)}
@@ -175,6 +188,10 @@ h3.cat:has(+.rail:not(.v2-open)) small,h3.cat:has(+.rail:not(.v2-open)) .rnav{di
 .scr:has(>.gshot) .groom{color:var(--v2-ink);font-weight:600}
 .scr:has(>.gshot) .stack{justify-items:stretch;gap:var(--v2-1);margin-top:var(--v2-5);max-width:560px}
 .scr:has(>.gshot) .stack .lnk{justify-self:start;min-height:44px;padding:0;color:var(--v2-ink-2);font-weight:600;text-decoration:underline;text-decoration-color:var(--v2-line-2);text-underline-offset:4px}
+/* the two quiet ways out ("לדלג…" and "תמונה אחרת") share one row under the button, instead of two loose lines (design polish 28.12) */
+.scr:has(>.gshot) .stack{display:flex;flex-wrap:wrap;align-items:center;column-gap:var(--v2-5)}
+.scr:has(>.gshot) .stack>:not(.lnk){flex:1 0 100%}
+.scr:has(>.gshot) .stack .lnk{flex:0 0 auto}
 .scr:has(>.gshot) .sty{margin-top:var(--v2-4)}
 @container (max-height:585px){.scr:has(>.gshot) .gshot{display:block}.scr:has(>.gshot) .gshot .shot{max-height:34cqh}}
 /* the small count window of the general list (openSkip): a plain title, one big number between two quiet rounds, the ready counts as pills */
@@ -228,14 +245,74 @@ h3.cat:has(+.rail:not(.v2-open)) small,h3.cat:has(+.rail:not(.v2-open)) .rnav{di
   :root .phone:not(.home) .scr>.v2-jpic .shot{width:100%;height:100%;max-width:none;aspect-ratio:auto;border-radius:var(--v2-r-l);overflow:hidden;animation:none;box-shadow:none}
   :root .phone:not(.home) .scr>.v2-jpic .shot img{width:100%;height:100%;object-fit:cover}
   :root .phone:not(.home) .scr:has(>.v2-jpic)>:not(.v2-jpic){grid-column:1;min-width:0;max-width:520px}
+  /* the step bar spans both columns, as the form and the photo do, instead of a narrow strip in the middle */
+  :root .phone:has(>.scr>.v2-jpic) .stepbar{width:calc(100% - 2 * clamp(32px,4vw,64px))}
 }
 /* the chat's summary (what I understood): plain rows between hairlines, like the result list, with "לשנות" as a quiet gold link.
    It keeps its full height (the conversation above scrolls instead), so no row is cut; with the keyboard up or a short window it scrolls inside. */
 .csum{flex:none;margin:var(--v2-2) 0 var(--v2-3);background:none;border-radius:0;box-shadow:none;border-block:1px solid var(--v2-line)}
-.csr{min-height:44px;padding:var(--v2-2) 0;font-size:var(--v2-t-body);font-weight:500;color:var(--v2-ink);text-align:start}
+.csr{min-height:44px;padding:var(--v2-2);font-size:var(--v2-t-body);font-weight:500;color:var(--v2-ink);text-align:start}
 .csr+.csr{border-top:1px solid var(--v2-line)}
 .csr small{font-size:var(--v2-t-sm);font-weight:600;color:var(--v2-gold-ink);text-decoration:underline;text-decoration-color:var(--v2-line-2);text-underline-offset:4px}
 .csr:hover small{text-decoration-color:currentColor}
-.csum .csx{margin:0;padding:var(--v2-2) 0;border-top:1px solid var(--v2-line);color:var(--v2-ink-3);font-size:var(--v2-t-sm)}
+.csr:focus-visible{outline:2px solid var(--v2-ink);outline-offset:-2px;border-radius:var(--v2-r-s)} /* the rows keep a little room inside, so the focus frame never touches "לשנות" (UX walk 27.12) */
+.csum .csx{margin:0;padding:var(--v2-2);border-top:1px solid var(--v2-line);color:var(--v2-ink-3);font-size:var(--v2-t-sm)}
 .sheet.kb .csum{flex:0 1 auto;min-height:88px;overflow-y:auto}
 @media (max-height:560px){.csum{flex:0 1 auto;min-height:88px;overflow-y:auto}}
+
+/* ---------- the list as a shop (Noam 28.12: "כמו וולט... מקסימום פשוט"): product cards, sliding rows to add from, one bar to finish ---------- */
+.shop{padding-bottom:var(--v2-4)}
+.shhd{display:flex;align-items:center;justify-content:space-between;gap:var(--v2-3);flex-wrap:wrap;margin:var(--v2-5) 0 var(--v2-4)}
+.shhd h2{margin:0;font-size:var(--v2-t-h2);font-weight:800;letter-spacing:-.015em}
+.shgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:var(--v2-3)}
+.shc{display:flex;flex-direction:column;background:var(--v2-surface);border:1px solid var(--v2-line);border-radius:var(--v2-r-m);overflow:hidden}
+.shc .shp,.shm .shp{display:block;width:100%;aspect-ratio:1/1;padding:var(--v2-3);border:0;background:#F3F1ED;cursor:pointer;overflow:hidden;min-height:0;position:relative;flex:none} /* one warm tile for every photo: white studio shots melt into it and grey ones sit close to it (coordinator 28.12: one background) */
+.shc .shp img,.shm .shp img{position:absolute;inset:var(--v2-3);width:calc(100% - 2*var(--v2-3));height:calc(100% - 2*var(--v2-3));object-fit:contain;border-radius:0!important;mix-blend-mode:multiply}
+.shp .gl{display:grid;place-items:center;width:100%;height:100%;background:var(--v2-sunk);border-radius:var(--v2-r-s)}.shp .gl svg{width:40%;height:40%}
+.shc .shn{flex:1;border:0;background:none;padding:var(--v2-2) var(--v2-3) 0;font:600 var(--v2-t-sm)/1.3 var(--v2-font);color:var(--v2-ink);text-align:start;cursor:pointer;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:calc(2 * 1.3em + var(--v2-2))}
+.shs{display:flex;align-items:center;justify-content:space-between;margin:var(--v2-2);padding:2px;border-radius:999px;background:var(--v2-gold-wash)}
+.shs button{width:44px;height:44px;border:0;border-radius:50%;background:var(--v2-surface);color:var(--v2-ink);font:600 22px/1 var(--v2-font);box-shadow:0 1px 2px rgba(22,21,19,.12);cursor:pointer}
+.shs b{font-size:var(--v2-t-body);font-variant-numeric:tabular-nums}
+.shs.ro{justify-content:center;min-height:48px;background:none;margin-top:0}.shs.ro b{font-size:var(--v2-t-sm);font-weight:600;color:var(--v2-ink-2)}
+.shadd{margin:var(--v2-6) 0 0;font-size:var(--v2-t-h2);font-weight:800;letter-spacing:-.015em}
+.shr{margin:var(--v2-5) 0 var(--v2-3);font-size:var(--v2-t-body);font-weight:700}
+.shop h3.shr::first-letter{text-transform:uppercase} /* "more equipment", "tableware": a row title starts with a capital in English and Russian (release 10 language walk) */
+.shrow{display:flex;gap:var(--v2-3);overflow-x:auto;scroll-snap-type:x mandatory;margin-inline:calc(-1 * var(--v2-gutter,20px));padding:0 var(--v2-gutter,20px) var(--v2-1);scrollbar-width:none}
+.shrow::-webkit-scrollbar{display:none}
+.shm{position:relative;flex:0 0 136px;scroll-snap-align:start}
+.shm .shp{border:1px solid var(--v2-line);border-radius:var(--v2-r-m);overflow:hidden}
+.shc .shn,.shm .shn{overflow-wrap:anywhere;hyphens:auto} /* the site names in Russian and Arabic (#1031) have words like "средиземноморский" wider than a 136px row card: break inside the word, never clip it (release 10) */
+.shm .shn{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;margin-top:var(--v2-2);font-size:14px;line-height:1.3;color:var(--v2-ink)}
+.shm .sha,.shm .shq{position:absolute;inset-inline-end:var(--v2-2);top:calc(136px - 52px);width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font:500 24px/1 var(--v2-font)}
+.shm .sha{border:0;background:var(--v2-ink);color:#fff;box-shadow:0 4px 10px -4px rgba(22,21,19,.5);cursor:pointer}
+.shm .shq{background:var(--v2-gold);color:var(--v2-on-gold);font-size:var(--v2-t-sm);font-weight:700}
+.shall{margin-top:var(--v2-6)}
+.shstart{text-align:center;margin:var(--v2-5) 0 0}
+.cartbar.shbar{position:sticky;bottom:calc(12px + env(safe-area-inset-bottom,0px));z-index:3;display:flex;align-items:center;justify-content:space-between;width:100%;min-height:58px;margin-top:var(--v2-5);padding:0 var(--v2-2) 0 var(--v2-5);padding-inline:var(--v2-5) var(--v2-2);border-radius:999px;font-weight:700;font-size:var(--v2-t-body)}
+.cartbar.shbar .n{position:static;min-width:44px;height:44px;padding:0 var(--v2-3);border-radius:999px;display:grid;place-items:center;background:var(--v2-ink);color:#fff;font-size:var(--v2-t-sm)}
+@media (hover:hover){.shs button:hover,.shm .sha:hover{filter:brightness(.96)}}
+/* ---------- design 28.12, the states people see less often ---------- */
+/* No connection while the chat is open: on a phone the chat covers the strip, so the same line opens the chat (index.html sets
+   --offmsg); on a computer the strip's words start past the chat panel, where they can be seen. */
+@media (max-width:1023px){.phone:has(#offbar:not([hidden])) .sheet>div.full::before{content:var(--offmsg);content:var(--offmsg)/"";display:block;margin:calc(-1 * max(14px,env(safe-area-inset-top,0px))) calc(-1 * var(--pad,22px)) var(--v2-2);padding:calc(9px + env(safe-area-inset-top,0px)) var(--pad,22px) 9px;background:#FBEDE8;color:#7A2E1C;border-block:1px solid #EBCFC6;font-size:var(--v2-t-sm);font-weight:500;line-height:1.4;text-align:start}}
+@media (min-width:1024px){:root .phone:not(.home):has(.sheet.open>div.full) .offbar{padding-inline-start:calc(var(--v2-panel) + clamp(32px,4vw,64px))}}
+/* The code didn't work: the field says so too, not only the message that goes away */
+.v2-otp[aria-invalid="true"]{box-shadow:inset 0 0 0 2px var(--v2-warn)}
+/* "Sign-up opens soon": the title had no room above its line, and on a computer the line was small and the button as wide as the screen's column */
+.soon h2{margin:0 0 var(--v2-4)}
+.soon .sub{font-size:var(--v2-t-body);line-height:1.55;max-width:36ch;margin:0 auto var(--v2-5)}
+@media (min-width:640px){.scr:has(>.soon)>.stack{max-width:360px;margin-inline:auto}}
+/* The "passed to the rep" icon in the chat points forward in left-to-right languages too, not back (UX walk 28.12) */
+[dir=ltr] .cb.wr.rep::before{transform:scaleX(-1)}
+/* design 28.12: the last tile of a long add row opens that group in the catalog */
+.shm.shmore .shp{display:grid;place-items:center;background:var(--v2-gold-wash);font:600 22px/1 var(--v2-font);color:var(--v2-ink)}
+/* UX's words 28.12: the room line once above the cards, the engine's tag in the sheet, removing as a quiet link */
+.shop .shroom{margin:0 0 var(--v2-3);font-size:var(--v2-t-sm);color:var(--v2-ink-2)}
+.sheet .shtag{margin:var(--v2-1) 0 0}.sheet .shtag .spec-badge{font-size:12px}
+.sheet .shtag .spec-opt{background:transparent;border:1px solid currentColor}
+.sheet .shrm{margin:var(--v2-4) 0 0;text-align:center}.sheet .shrm .lnk{min-height:44px;color:var(--v2-ink-2)}
+/* coordinator 28.12: the first add card lines up with the titles; save sits quietly under the picture; the general-list note is one line */
+.shrow{scroll-padding-inline:var(--v2-gutter,20px)}
+.scr:has(>.stick) .vact .vb.vzb.q{min-height:44px;padding-block:var(--v2-2);font-weight:500;box-shadow:inset 0 0 0 1px var(--v2-line)}
+.shop .shgen{margin:0 0 var(--v2-3);font-size:var(--v2-t-sm);color:var(--v2-ink-2)}
+.cartbar.shbar .n{width:auto;min-width:0;padding-inline:var(--v2-3);white-space:nowrap}

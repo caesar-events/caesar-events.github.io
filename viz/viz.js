@@ -42,14 +42,14 @@
   function perTableText(arr) {
     const m = {};
     for (const n of arr) m[n] = (m[n] || 0) + 1;
-    return Object.keys(m).sort((a, b) => b - a).map(n => `${n} chairs at ${m[n]} table${m[n] > 1 ? 's' : ''}`).join(' and ');
+    return Object.keys(m).sort((a, b) => b - a).map(n => `${n === '0' ? 'no chairs' : n === '1' ? '1 chair' : n + ' chairs'} at ${m[n]} table${m[n] > 1 ? 's' : ''}`).join(' and ');
   }
   // how the chairs stand around one table: long tables use both long sides and, above 8, the two ends
   // fewer: the smallest count at a table, when the tables do not all hold the same number
   function around(n, round, fewer) {
     if (round) return `${n} chairs evenly around each round table (${n} each)`;
     // exact numbers per side (night 28.12, Noam's 11 chairs drawn as about 10): an odd count says which side has one more
-    const sides = (k) => { const a = Math.ceil(k / 2), b = k - a; return a === b ? `${a} chairs on each long side` : `${a} chairs on one long side and ${b} on the other`; };
+    const sides = (k) => { const a = Math.ceil(k / 2), b = k - a; const w = (x) => x === 1 ? '1 chair' : `${x} chairs`; return a === b ? `${w(a)} on each long side` : `${w(a)} on one long side and ${b} on the other`; };
     if (n <= 8) return `${sides(n)}, none at the ends`;
     const less = fewer && fewer < n ? (fewer <= 8 ? `; a table with ${fewer} chairs has them on its long sides only` : `; a table with ${fewer} chairs leaves one end empty`) : '';
     // the sum spelled out (night 28.12: "4 on each long side and 1 at each end" still came back as 8 a table)
@@ -162,14 +162,25 @@
   // o: { guests, tables, chairs, table (product id), layout ('' | 'long'), cloth (colour words or ''), clothFloor,
   //      sofa, arm, coffee (booleans), area ({ t, ch, k } or null) }
   function shortText(o) {
-    const t = o.tables, ch = o.chairs, round = /round/.test(o.table || ''), long = o.layout === 'long';
+    // round tables cannot be joined end to end: with them the 'one long table' choice reads as separate tables (as plan() does)
+    const t = Math.max(0, o.tables | 0), ch = Math.max(0, o.chairs | 0), round = /round/.test(o.table || ''), long = o.layout === 'long' && !round;
+    // a count the customer set by hand (release 10) can take the tables or the chairs off: say so plainly, nothing per table
+    if (!t || !ch) {
+      const none = !t && !ch ? `${o.guests} guests. NO dining tables and NO dining chairs in this picture. `
+        : !t ? `${o.guests} guests. NO dining tables in this picture; exactly ${ch} chair${ch > 1 ? 's' : ''}, set in neat rows facing the same way, starting a few metres in front of the camera. `
+        : `${o.guests} guests. Exactly ${t} dining table${t > 1 ? 's' : ''} with NO chairs at ${t > 1 ? 'them' : 'it'}${t > 1 ? ', side by side' : ''}, starting a few metres in front of the camera. `;
+      const cloth0 = t && o.cloth ? `Every dining table wears a ${o.cloth} tablecloth${o.clothFloor ? ' to the floor' : ''}. ` : '';
+      const lounge0 = o.sofa || o.arm ? `The lounge corner: the sofa${o.arm ? ' with its armchairs' : ''}${o.coffee ? ' around the coffee table' : ''} as one group at its real size, its back to a wall, a hedge or the edge of the floor. ` : '';
+      return none + cloth0 + lounge0 + 'The camera does not move. Do not draw more tables or chairs than that. ';
+    }
     const at = seatsAt(ch, t);
     const seats = t ? perTableText(at) + '; ' + (long && !round ? 'all the chairs along the two long sides of the long table' : around(Math.max(...at), round, Math.min(...at))) : `at most ${ch} chairs`;
     const area = o.area ? `This picture shows ONE well-set area of a bigger event of ${o.area.t} dining tables and ${o.area.ch} chairs: exactly ${o.area.k} of its tables, each with its chairs, in clear view; the rest is outside the picture, never squeeze more in. ` : '';
-    const counts = `${o.guests} guests. Exactly ${t} dining table${t > 1 ? 's' : ''} (count them: ${t}, never ${t - 1} and never ${t + 1}) and ${ch} chairs in total: ${seats}. `;
+    // one table reads as one table (28.12 sweep: 'count them: 1, never 0', 'set the dining tables as one group' for a single table)
+    const counts = t === 1 ? `${o.guests} guests. Exactly ONE dining table, never two, and ${ch} chair${ch > 1 ? 's' : ''} in total: ${seats}. ` : `${o.guests} guests. Exactly ${t} dining tables (count them: ${t}, never ${t - 1} and never ${t + 1}) and ${ch} chair${ch > 1 ? 's' : ''} in total: ${seats}. `;
     const layout = long
       ? 'Arrangement chosen by the customer: join ALL the dining tables end to end into ONE long banquet table down the middle of the space (two parallel long tables only if one cannot fit), with the chairs along both long sides, starting a few metres in front of the camera. '
-      : `Set the dining tables as one group centred on the free floor, starting a few metres in front of the camera, never pushed to one side${t <= 3 && t > 1 ? ', side by side and each fully in view, none hidden behind another' : ''}. `;
+      : t === 1 ? 'Set the dining table centred on the free floor, starting a few metres in front of the camera, never pushed to one side. ' : `Set the dining tables as one group centred on the free floor, starting a few metres in front of the camera, never pushed to one side${t <= 3 ? ', side by side and each fully in view, none hidden behind another' : ''}. `;
     const cloth = o.cloth ? `Every dining table wears a ${o.cloth} tablecloth${o.clothFloor ? ' to the floor' : ''}. ` : '';
     const shape = `Each dining table has ${round ? 'a ROUND top, never oval or rectangular' : /oval/.test(o.table || '') ? 'an OVAL top with rounded ends, never round or rectangular' : 'a long RECTANGULAR top, never round or oval'}. `;
     const lounge = o.sofa || o.arm ? `The lounge corner: the sofa${o.arm ? ' with its armchairs' : ''}${o.coffee ? ' around the coffee table' : ''} as one group beside the dining tables at the same distance from the camera as the nearest of them, at its real size (the sofa's seat as high as a dining chair's seat), its back to a wall, a hedge or the edge of the floor, its front facing the tables; never in front of them, never at the far back, never alone or sideways. ` : '';

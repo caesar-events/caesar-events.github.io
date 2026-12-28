@@ -50,7 +50,7 @@ t('the wait line says a slow network can take up to a minute and a half', () => 
   assert.strictEqual(slow({ effectiveType: '4g', downlink: 1.4 }), true);
   assert.strictEqual(slow({ effectiveType: '4g', downlink: 10 }), false);
   assert.strictEqual(slow(undefined), false);
-  assert.ok(html.includes("slowNet()?tu('ברשת איטית זה יכול לקחת עד שתי דקות. בינתיים אפשר להמשיך למפרט.')"));
+  assert.ok(html.includes("slowNet()?tu('ברשת איטית זה יכול לקחת עד שתי דקות. בינתיים אפשר לעבור לסיום ההזמנה.')"));
 });
 
 // ---- the picture back: a small copy for the screen (server keeps the full one)

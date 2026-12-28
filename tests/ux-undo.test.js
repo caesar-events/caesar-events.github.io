@@ -4,7 +4,7 @@ const fs = require('fs'), assert = require('assert/strict');
 const html = fs.readFileSync(__dirname + '/../index.html', 'utf8'), css = fs.readFileSync(__dirname + '/../ui/ui.css', 'utf8');
 const lang = fs.readFileSync(__dirname + '/../chat/lang.js', 'utf8');
 const cut = (a) => { const i = html.indexOf(a); assert.ok(i > 0, a); let d = 0, k = html.indexOf('{', i); for (; k < html.length; k++) { if (html[k] === '{') d++; else if (html[k] === '}' && !--d) break } return html.slice(i, k + 1) };
-const src = cut('function choose(id){') + '\n' + cut('function undoToast(id){');
+const src = cut('function choose(id){') + '\n' + cut('function undoToast(id,back,nm){');
 const run = (ids) => {
   const on = { bar: true, heat: false }, log = [], t = { dataset: {}, parts: [], append(...p) { this.parts.push(...p) } };
   const env = {
@@ -20,7 +20,7 @@ const run = (ids) => {
 };
 let r = run(['bar']);
 assert.equal(r.on.bar, false, 'the bar came off');
-assert.equal(r.t.msg, 'הסרנו מהמפרט: בר משקאות', 'the notice names the piece');
+assert.equal(r.t.msg, 'הסרנו מהרשימה: בר משקאות', 'the notice names the piece');
 assert.equal(r.t.dataset.k, 'undo'); assert.equal(r.t.ms, 8000, 'eight seconds to put it back');
 const b = r.t.parts.find((p) => typeof p === 'object');
 assert.equal(b.textContent, 'להחזיר');
@@ -32,5 +32,5 @@ assert.equal(r.on.heat, true); assert.equal(r.t.msg, undefined, 'adding a piece 
 r = run(['ch']);
 assert.equal(r.t.msg, undefined, 'a chair choice shows no undo notice');
 assert.ok(/\.toast\[data-k=undo\]\{pointer-events:auto\}/.test(css), 'the button in the notice can be pressed');
-assert.ok(lang.includes("'הסרנו מהמפרט:':['Removed from the list:',") && lang.includes("'להחזיר':['Put back',"), 'en/ru/ar');
+assert.ok(lang.includes("'הסרנו מהרשימה:':['Removed from the list:',") && lang.includes("'להחזיר':['Put back',"), 'en/ru/ar');
 console.log('ux-undo: ok');
