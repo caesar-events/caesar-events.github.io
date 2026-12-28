@@ -380,7 +380,7 @@ t('before a picture: the photo waits in the picture frame with one button to mak
   assert.ok(has(result({ S: { photo: 'blob:me' } }).h, '<img src="blob:me" alt="התמונה שצילמתם של המקום">'), "the customer's own photo when there is one");
 });
 t('while the picture is being made, a line says what this stage is about, quiet for screen readers', () => {
-  const r = result({ VZ: { busy: true, t0: Date.now() } });
+  const r = result({ VZ: { busy: true, t0: Date.now(), ph: 'prep' } }); // the photo is still being made ready on the phone (design 29.12: the line follows the real step)
   assert.ok(has(r.h, '<span class="vst" aria-hidden="true">קוראים את התמונה של המקום</span>')); assert.equal(r.env.ran, 1, 'and its timer starts');
 });
 t('while the picture is being made: a waiting status, no button to make another, and no seating plan (25.12, Noam)', () => {
