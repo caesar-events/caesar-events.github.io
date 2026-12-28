@@ -15,6 +15,7 @@ const assert=require('assert'),vm=require('vm'),{run,idle}=require('../tools/cha
  const html=require('fs').readFileSync(require('path').join(__dirname,'..','index.html'),'utf8');
  const ra=html.slice(html.indexOf('function resetAll'),html.indexOf('function resetAll')+3000);
  assert.ok(/[{,]event:null[,}]/.test(ra)&&/[{,]dateSoft:false[,}]/.test(ra),'a new event ("מהתחלה") starts with no open date: resetAll clears S.event and S.dateSoft');
- assert.ok(!/dateOpen/.test(html),'no second open mark kept on reload (code 28.12)');n++;
+ assert.ok(/[{,]dateOpen:false[,}]/.test(ra),'resetAll clears S.dateOpen too, which #1024 also reads (code 28.12)');
+ assert.ok(!/'dateOpen'/.test(html),'no second open mark kept on reload: S.event.date_open is the one');n++;
 
  console.log(`date open: ${n} checks passed`)})().catch(e=>{console.error('FAIL '+e.message);process.exit(1)});
