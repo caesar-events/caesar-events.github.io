@@ -10,7 +10,7 @@ const body = fn('shopBody'), card = fn('shopCard'), rows = fn('shopRows'), bar =
 // 1. the screen: what we picked, then what to add, then the whole catalog; the bar finishes the order
 ok(html.includes('${SHOP?shopBody():'), 'the list part is the shop');
 ok(html.includes('if(SHOP)return shopBar();'), 'the bar is the shop\'s bar');
-ok(body.indexOf("tu('מה שבחרנו לכם')") < body.indexOf("tu('להוסיף עוד')") && body.indexOf("tu('להוסיף עוד')") < body.indexOf("tu('לכל הציוד של קיסר')"), 'picked, then add, then the catalog');
+ok(body.indexOf("tu('מה בחרנו לכם')") < body.indexOf("tu('להוסיף עוד')") && body.indexOf("tu('להוסיף עוד')") < body.indexOf("tu('לכל הציוד של קיסר')"), 'picked, then add, then the catalog');
 ok(bar.includes("tu('לסיום ההזמנה')") && bar.includes("go('checkout')"), 'the bar reads "לסיום ההזמנה" and goes to the order');
 ok(bar.includes('shopLines().length'), 'the bar counts the cards above it');
 
@@ -21,7 +21,9 @@ for (const [k, s] of Object.entries({ body, card, rows, bar, item })) ok(!/price
 ok(card.includes('class="shp"') && card.includes('class="shn"'), 'picture and name');
 ok(!/reason|spec-badge|twb/.test(card), 'no reason or badge on the card');
 ok(card.includes('!l.parts') && card.includes('HANDQ()'), 'the steppers wait for the engine, and the place setting stays one card');
-ok(card.includes("tu('אחד פחות')") && card.includes("tu('אחד יותר')"), 'the steppers are named for a screen reader');
+ok(card.includes("tu('פחות {x}')") && card.includes("tu('עוד {x}')") && card.includes("tu('ברשימה')"), 'the steppers are named for a screen reader in UX\'s words');
+ok(body.includes("tu('לשנות')") && body.includes('ROOM_LINE()'), 'the guests line reads "לשנות", and the room line shows once above the cards');
+ok(html.includes("tu('להסיר מהרשימה')") && /spec-badge[^\n]*tu\(l\.optional\?'לאישורכם':'הוספנו'\)/.test(item), 'removing is a quiet link, and "הוספנו" or "לאישורכם" sits in the sheet');
 
 // 4. plates, forks, glasses and napkins read as one place-setting card
 ok(/gOf\(l\)==='tableware'/.test(lines) && lines.includes("{id:'dish',q:nSets(),group:'tableware',parts:tw"), 'tableware folds into one card');
@@ -39,7 +41,7 @@ ok(dark.includes('.shc .shp,.shm .shp{background:#F3F1ED}'), 'the tile stays lig
 ok(/\.shm \.sha,\.shm \.shq\{[^}]*width:44px;height:44px/.test(scr), 'the plus is 44 px');
 
 // 7. four languages for every new word
-for (const w of ['מה שבחרנו לכם', 'להוסיף עוד', 'לסיום ההזמנה', 'דגם אחר', 'אחד פחות', 'אחד יותר', 'פריט', 'פריטים']) {
+for (const w of ['מה בחרנו לכם', 'להוסיף עוד', 'לסיום ההזמנה', 'דגם אחר', 'עוד {x}', 'פחות {x}', 'ברשימה', 'להסיר מהרשימה', 'פריט', 'פריטים']) {
   const m = lang.match(new RegExp("'" + w + "':\\[('[^']*'),('[^']*'),('[^']*')\\]"));
   ok(m && m.slice(1).every((x) => x.length > 2), w + ' in English, Russian and Arabic');
 }

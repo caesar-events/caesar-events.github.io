@@ -304,3 +304,8 @@ h3.cat:has(+.rail:not(.v2-open)) small,h3.cat:has(+.rail:not(.v2-open)) .rnav{di
 [dir=ltr] .cb.wr.rep::before{transform:scaleX(-1)}
 /* design 28.12: the last tile of a long add row opens that group in the catalog */
 .shm.shmore .shp{display:grid;place-items:center;background:var(--v2-gold-wash);font:600 22px/1 var(--v2-font);color:var(--v2-ink)}
+/* UX's words 28.12: the room line once above the cards, the engine's tag in the sheet, removing as a quiet link */
+.shop .shroom{margin:0 0 var(--v2-3);font-size:var(--v2-t-sm);color:var(--v2-ink-2)}
+.sheet .shtag{margin:var(--v2-1) 0 0}.sheet .shtag .spec-badge{font-size:12px}
+.sheet .shtag .spec-opt{background:transparent;border:1px solid currentColor}
+.sheet .shrm{margin:var(--v2-4) 0 0;text-align:center}.sheet .shrm .lnk{min-height:44px;color:var(--v2-ink-2)}
