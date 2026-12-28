@@ -46,7 +46,8 @@ const dupEng=id=>isSite(id)&&!isOn(id)&&(P[id]&&P[id].a||[]).some(k=>ENG_X.inclu
 addShort=function(ids){const n={},keep=[];let rest=0;ids.forEach(id=>{if(dupEng(id))return;if(!isSite(id)||isOn(id)){keep.push(id);return}const g=lgOf(id);n[g]=(n[g]||0)+1;if(n[g]<=CAT_FEW)keep.push(id);else rest++});return{keep,rest}};
 const catCountTxt=n=>({he:n===1?'פריט אחד':`${n} פריטים`,en:n===1?'1 piece':`${n} pieces`,ru:`${n} ${typeof ruN==='function'?ruN(n,'предмет','предмета','предметов'):'шт.'}`,ar:`${n} قطعة`})[UIL()];
 catOpenRow=(A,rest,all=A.filter(isSite).length)=>rest?`<button type="button" class="catopen" onclick="openCat()"><span class="lgi" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.5"/></svg></span><span class="t"><b>${tu('לכל הציוד של קיסר')}</b><small>${catCountTxt(all)}</small></span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>`:'';
-siteIn=()=>Object.keys(S.add||{}).filter(id=>/^site-\d{1,6}$/.test(id)&&S.add[id]&&P[id]).slice(0,60).map(id=>({id,q:1}));
+// (28.12 night, engine) a site piece's count is the customer's: true is one, a number is that many (index.html siteQty)
+siteIn=()=>Object.keys(S.add||{}).filter(id=>/^site-\d{1,6}$/.test(id)&&S.add[id]&&P[id]).slice(0,60).map(id=>({id,q:Number.isInteger(S.add[id])&&S.add[id]>0?Math.min(5000,S.add[id]):1}));
 // a request takes 60 site pieces at most (lines.ts MAX_SITE): the pieces past 60 are counted, so the spec and the rep say so (spec 23.12)
 siteOver=()=>Math.max(0,Object.keys(S.add||{}).filter(id=>/^site-\d{1,6}$/.test(id)&&S.add[id]&&P[id]).length-60);
 /* (24.12, engine's sample run) the cloths follow the site table that took the app table's place, the same as the server

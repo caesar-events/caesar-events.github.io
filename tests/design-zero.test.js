@@ -29,7 +29,7 @@ ok(html.includes("CaesarViz.plan({...eo,lines,...(S.layout!=='bar'&&typeof nTabl
 console.log(`design-zero: ${n} checks passed`);
 // 6. every card the engine counts gets − and +, and every sheet offers "להסיר מהאירוע" (UX walk 28.12); the bar's notice names the engine's model
 const ok2 = (c, m) => { assert.ok(c, m); console.log('ok - ' + m); };
-ok2(html.includes("hq=HANDQ()&&(P[id]||Object.keys(engCat(id)).length)&&!/^site-/.test(id)&&!l.items&&!l.parts;"), 'cards the engine added have steppers');
+ok2(html.includes("hq=HANDQ()&&(P[id]||Object.keys(engCat(id)).length)&&!site&&!l.items&&!l.parts,"), 'cards the engine added have steppers');
 ok2(html.includes('function shRemove(id)') && html.includes("tu('להסיר מהאירוע')"), 'the sheet has a remove link');
 ok2(html.includes("if(!b.querySelector('.shrm'))b.insertAdjacentHTML('beforeend',shRmLink(id))"), 'the app\'s own sheet gets the link too');
 ok2(html.includes("engToggle(id);undoToast(id,k=>engToggle(k),nm)"), 'a piece the engine added comes back with "להחזיר"');
