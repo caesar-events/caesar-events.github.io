@@ -265,7 +265,7 @@ t('no customer copy speaks to one person ("ראה אצלך", "צור הדמיה"
     assert.equal(api.evLine({ guests: 40, date: '2027-03-20' }), 'האירוע שלכם ל־40 אורחים, ב־20.3 שמור במכשיר הזה.');
     assert.equal(api.evLine({ guests: 40, date: '2026-12-01' }), 'האירוע שלכם ל־40 אורחים שמור במכשיר הזה.', 'a passed date is not shown');
     const home = cut('home:()=>', ',\njoin:');
-    assert.ok(home.includes('onclick="resumeEvent()">להמשיך באירוע שלכם</button>') && home.includes('onclick="newEvent()">להתחיל אירוע חדש</button>'));
+    assert.ok(home.includes('onclick="resumeEvent()">${typeof resumeLabel===\'function\'?resumeLabel():\'להמשיך באירוע שלכם\'}</button>') && home.includes('onclick="newEvent()">להתחיל אירוע חדש</button>'));
     assert.ok(home.includes("${BACK.pic?'':'התמונה לא נשמרת במכשיר, אז נבקש אותה שוב. '}"), 'the photo line only when the photo is not kept (another day)');
   });
   t('after "לא אתם?" (no sign-up any more) the event is not written back, until the next person signs up', () => {

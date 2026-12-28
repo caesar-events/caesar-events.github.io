@@ -332,6 +332,8 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
    The logo is Caesar's own (from caesarevents.com), with its grey
    background taken out so it sits on the light page. */
 .brand .logo{display:block;height:28px;width:auto}
+.homeb{display:flex;align-items:center;gap:var(--s-2);padding:0;margin:0;border:0;background:none;font:inherit;color:inherit;cursor:pointer;min-height:var(--h-touch)}.homeb:focus-visible{outline:2px solid var(--c-gold-deep);outline-offset:4px;border-radius:6px} /* the logo goes to the opening screen (UX walk 28.12) */
+.backfor{display:flex;flex-direction:column;gap:2px;margin:var(--s-2) 0 var(--s-3);padding:var(--s-3);border-radius:12px;background:var(--c-sand)}.backfor span{font-size:var(--t-sm);color:var(--c-mute)} /* the event a returning customer is taking the photo for */
 .brand i{font-size:var(--t-sm);font-weight:var(--w-bold);line-height:1.2;color:var(--c-gold-deep);padding-inline-start:var(--s-2);border-inline-start:1px solid var(--c-line-strong)}
 
 /* ---------- opening page: light, like caesarevents.com ---------- */

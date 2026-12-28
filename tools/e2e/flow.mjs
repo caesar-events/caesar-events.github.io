@@ -250,7 +250,7 @@ async function resume(browser) {
   await pageO.goto(URL0);
   await seer(pageO, other)("home screen in a new tab", pageO.getByRole("button", { name: "להתחיל מתמונה" }));
   await pageO.waitForTimeout(800);
-  if (await pageO.getByRole("button", { name: "להמשיך באירוע שלכם" }).count()) await fail(pageO, `${other}: a visitor who never signed up left the event on the phone for the next tab`);
+  if (await pageO.getByRole("button", { name: /^להמשיך(:| באירוע שלכם)/ }).count()) await fail(pageO, `${other}: a visitor who never signed up left the event on the phone for the next tab`);
   await pageO.close();
   step(`${other}: before sign-up the event stays in its tab`);
   // once signed up, the event is kept on the phone (stash() on the next redraw moves it)
@@ -263,9 +263,9 @@ async function resume(browser) {
   await page.close();
   const see2 = seer(page2, later);
   await page2.goto(URL0);
-  await see2("home offers to go on with the event", page2.getByRole("button", { name: "להמשיך באירוע שלכם" }));
+  await see2("home offers to go on with the event", page2.getByRole("button", { name: /^להמשיך(:| באירוע שלכם)/ }));
   if (!(await page2.getByText(new RegExp(g0 + " אורחים")).count())) await fail(page2, `${later}: the home screen does not say the kept event is for ${g0} guests`);
-  await page2.getByRole("button", { name: "להמשיך באירוע שלכם" }).click();
+  await page2.getByRole("button", { name: /^להמשיך(:| באירוע שלכם)/ }).click();
   await see2("photo screen", page2.getByRole("heading", { name: /צלמו את המקום|בחרו תמונה של המקום/ }));
   await page2.getByRole("button", { name: /מקום לדוגמה/ }).click();
   await see2("conversation page", page2.getByRole("heading", { name: "ספרו לנו על האירוע" }), 30000);
