@@ -7,7 +7,7 @@ const {run,idle,unesc}=require('../tools/chat-harness.js');
 const AI=b=>b.size?{ok:true,seated:80}:b.chat?{done:true,chair:'ch-byron',table:'tb-oak',extras:[],cloth:false,layout:'rows',style:'',wish:'',profile:{},reason:'x'}:null;
 async function talk(say){const h=run('?live=1&chat=script',AI);h.ctx.S.guests=40;h.ctx.openChat();await idle(h);let k=0;
  for(let s=0;s<16;s++){const x=h.ctx.CH.qs[h.ctx.CH.a.length];if(!x)break;await h.ctx.answer(k<say.length?say[k++]:x[2]==='wish'?vm.runInContext('NOSKIP',h.ctx):(x[1]||[])[0]||'כן');await idle(h)}
- const l=[...h.els.chat.innerHTML.matchAll(/<p class="cb([^"]*)">(.*?)<\/p>/g)].map(m=>({me:/\bme\b/.test(m[1]),t:unesc(m[2].replace(/<[^>]+>/g,'').replace(/^[^:]{0,14}:\s*/,''))}));
+ const l=[...h.els.chat.innerHTML.replace(/ <span class="cj"><\/span>/g,'</p><p class="cb">').matchAll(/<p class="cb([^"]*)">(.*?)<\/p>/g)].map(m=>({me:/\bme\b/.test(m[1]),t:unesc(m[2].replace(/<[^>]+>/g,'').replace(/^[^:]{0,14}:\s*/,''))}));
  return {h,l,ev:h.ctx.S.event||{},note:h.ctx.S.note}}
 (async()=>{let n=0;const c=run('?live=1&chat=ai',()=>null),E=s=>vm.runInContext(s,c.ctx),J=JSON.stringify;
  for(const t of ['בית','הבית','in a restaurant','office party','hotel','в ресторане','в кафе','في مطعم','في فندق']){assert.strictEqual(E(`settingOf(glossed(${J(t)}))`),'indoor',t);n++}

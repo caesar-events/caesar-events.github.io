@@ -167,41 +167,70 @@ To run one: `node --experimental-strip-types --no-warnings tests/api-handler.tes
 ### 5. Test copies (-next) and live
 
 - **Site:** `main` is live (GitHub Pages, caesar-events.github.io). `integration` is the shared test branch; teams open PRs into it and the engine team merges. Any commit can be opened at `https://raw.githack.com/caesar-events/caesar-events.github.io/<commit>/index.html` (demo), or with `?live=1&api=api-next&vizfn=visualize-next&chatfn=advise-next` against the test functions.
-- **Functions:** `api`, `advise`, `visualize`, `pano` each exist twice: the test copy (`-next`) and the live one. `admin` and `brief` exist only live.
+- **Functions:** `api`, `advise`, `visualize`, `pano` and `admin` each exist twice: the test copy (`-next`) and the live one. `brief` exists only live.
 - **Shared:** live and test share one database and one set of secrets. Only the `-next` functions and the `_NEXT` secrets are separate. The test copies keep their own counters and mail only test addresses.
-- **Warning:** the old live site reads the same secrets. Setting `MAIL_FROM` makes it start emailing real customers.
+- **Warning:** setting `MAIL_FROM` to a verified sender opens sign-up to everyone at once (today mail reaches only the Resend account's owner, and others see "ההרשמה תיפתח בקרוב").
 - **Rule:** nothing reaches `main`, a live function or a live secret without Noam's yes.
 
 ### 6. Deploying
 
-A function is deployed by its folder name, so a test copy is deployed from a copy of the folder under the `-next` name:
+**How it is done since 26.12 (no computer, no CLI).** Each function is deployed as one small `index.ts` that imports the function's own `index.ts` from this repository at a full 40-character commit sha (raw.githubusercontent.com). Supabase bundles it once at deploy, so the running code is exactly that commit's files.
 
 ```
-npx supabase login
-t=$(mktemp -d) && mkdir -p "$t/supabase/functions" && cp -r supabase/functions/api "$t/supabase/functions/api-next"
-(cd "$t" && npx supabase functions deploy api-next --project-ref kizbawgcjjyhyvwvudgg --no-verify-jwt)
-sh tools/smoke.sh next
+node tools/launch/slim.mjs api --commit <sha> --out /tmp/api-wrap --check   # writes the wrapper and checks every pinned file byte for byte
 ```
 
-Replace `api` with the function's name. The deployed `api-next` carries a built-in test address that is not in git (it stays empty here on purpose); it has to be added again on every `api-next` deploy. The live names are deployed the same way without `-next`, on launch day only.
-The site goes live by merging the chosen `integration` commit into `main`; GitHub Pages serves it within minutes.
+Deploy the wrapper under the function's name (`api-next` for the test copy, `api` for live) with JWT verification off, as all functions run today. After a deploy:
+- read the function back (one file whose import names the sha);
+- a GET returns its version stamp (`engine` for `api`);
+- `?health=1` answers `ok: true` with `missing` empty;
+- bad JSON gives 400 and PUT gives 405;
+- the function logs show no errors.
+
+`api-next`'s engine stamp must match the commit, or CI's `api-next` job fails on engine drift: redeploy `api-next` from the commit first. The old CLI way (`npx supabase functions deploy <name> --no-verify-jwt` from a copy of the folder) still works from a computer.
+
+The site goes live by merging the frozen `integration` commit into `main` with `git merge --no-ff`; GitHub Pages serves it within minutes. Every release since 26.12 went this way: see `first-day.md` §6c.
 
 ### 6a. Rollbacks
 
-- **Site:** `main` before the go-live merge. The runbook names the commit to return to; reverting the merge on `main` brings the old site back within minutes.
-- **Functions:** a saved copy of each live function, as it ran before launch, is kept in the project folder (`caesar/rollback/` and `caesar/live-limit-15/`; ask Noam), not in this public repo. Deploy the copy under the live name, with JWT verification off as now. The table in the runbook ("Saved rollback copies") lists each copy, its version and a checksum.
-- **Database:** each launch SQL step has its undo next to it in the runbook (products SQL, follow-up table, nightly cleanup). The two database hardenings already run on 12.12 have their undo in `caesar/security-review.md`. Deleted rows don't come back: the free plan keeps no daily backups.
-- **Secrets:** wrong mail settings are fixed by changing the secret and resending stuck specs from the back office; no code rollback is needed.
-- **Order:** if `advise` is rolled back after the site went live, roll the site back first, because the new site needs the new `advise`.
+- **Site:** `git revert -m 1 <the release merge>` on `main`. Never a force-push. Release 10's merge is `5aacc780`.
+- **Functions:** before each live step, the previous wrapper (pinned to the earlier sha) is saved next to that release's plan in the project folder (ask the owner). It is not in this public repository. Deploying it brings the earlier code back in seconds. Release 10's is the `api` wrapper pinned to `5cfb3a79` (v16).
+- **Database:** each database change has its undo in its migration file (`supabase/migrations/`, a drop or unschedule line). Deleted rows don't come back until the daily backup runs: it needs two GitHub secrets (`SUPABASE_SERVICE_ROLE_KEY`, `BACKUP_KEY`), and `supabase/BACKUP.md` has the restore.
+- **Secrets:** wrong mail settings are fixed by changing the secret and resending stuck specs from the back office. No code rollback is needed.
+- **Order:** roll back in the reverse order of the release: the site first, then the functions.
 
 ### 7. Going live
 
-The step-by-step launch plan, with the order of steps, the checks after each and a saved rollback for each, is the go-live runbook: `caesar/go-live-runbook.md` in the project folder (ask Noam for it). In short: mail settings → api → visualize and pano → advise → admin → site, each checked with `tools/smoke.sh live` before the next.
+The app is live since 26.12 at caesar-events.github.io. Each later change is a release (`first-day.md` §6c): freeze, a full code pass on the frozen sha, a UX walk, the owner's yes in words, then the functions that changed and the site, each checked live before the next.
+
+What still waits, in the project folder (ask the owner), is the domain-day list: what is switched on, and in which order, once Caesar's mail domain is verified. In short:
+1. A first backup.
+2. The nightly cleanup.
+3. `MAIL_FROM`.
+4. The owner's own test.
+5. `REP_EMAIL`.
+6. The first old-pictures sweep, then weekly.
+
+Each step needs the owner's yes by name.
 
 ### 8. Known open items
 
 | Item | Owner |
 |---|---|
+| Caesar's mail domain: three DNS records for `send.caesarevents.co.il`, then the domain-day list (§7) | Caesar's domain manager, then the owner |
+| The privacy notice and accessibility statement details that are still missing: the company address, a privacy contact email, how long data is kept, and an accessibility contact. The live pages are worded without them, with no blanks. | Caesar, through the owner |
+| The daily backup: two GitHub secrets (`SUPABASE_SERVICE_ROLE_KEY`, `BACKUP_KEY`), then a restore drill | the owner |
+| A new long random `ADMIN_CODE` (24+ characters), and the same value as the GitHub secret `MONITOR_ADMIN_CODE` | the owner |
+| Supabase's public sign-up switched off (the app doesn't use it) | the owner |
+| A spending alert on Google Cloud, and the Google AI key confirmed on a paid plan | the owner |
+| One column for the sign-up codes (#861), then #986 | the owner's yes, then the spec team |
+| The site on caesarevents.co.il: a DNS record from Caesar, and the new address added to `CORS_ORIGINS` in the same step | Caesar, then the owner |
+| A separate ticket signing secret (`TICKET_SECRET`), after launch | spec team, the owner's yes |
+| Connect the CRM, or decide on a rep inbox | the owner, with Caesar's programmer |
+| Move the inline `onclick` handlers into script files, so the policy can drop `'unsafe-inline'` | UI team, after launch |
+| Deleting the test-only `viz-compare` function and old branches | the owner's yes |
+
+---|---|
 | A real rep email address, and the sending domain verified in Resend | Noam, with Caesar |
 | The privacy notice blanks (how long data is kept, contact email, marketing) | Caesar, through Noam |
 | The Google AI key on a paid plan, so customer photos aren't used by Google | Noam |
@@ -255,32 +284,48 @@ The step-by-step launch plan, with the order of steps, the checks after each and
 ### 5. גרסת בדיקה מול גרסה חיה
 
 - `main` הוא האתר החי. `integration` הוא ענף הבדיקה.
-- לכל פונקציה, חוץ מ-`admin` ו-`brief`, יש גרסת בדיקה שהשם שלה נגמר ב-`-next`.
-- **שימו לב:** מסד הנתונים והסודות משותפים לבדיקה ולאתר החי. אם מגדירים את `MAIL_FROM`, גם האתר הישן יתחיל לשלוח מיילים ללקוחות אמיתיים.
+- לכל פונקציה, חוץ מ-`brief`, יש גרסת בדיקה שהשם שלה נגמר ב-`-next`.
+- **שימו לב:** מסד הנתונים והסודות משותפים לבדיקה ולאתר החי. כשמגדירים את `MAIL_FROM` לכתובת מאומתת, ההרשמה נפתחת מיד לכולם.
 - שום דבר לא עולה לאתר החי בלי אישור של נועם.
 
 ### 6. העלאה
 
-הפקודות נמצאות בסעיף 6 בחלק האנגלי.
+הפרטים בסעיף 6 בחלק האנגלי.
 
-- מעלים קודם את גרסת הבדיקה, ומריצים אחריה את `smoke.sh`.
-- ב-`api-next` יש כתובת בדיקה שלא שמורה ב-git. צריך להוסיף אותה מחדש בכל העלאה.
-- האתר עולה לאוויר כשממזגים את `integration` לתוך `main`.
+- כל פונקציה עולה כקובץ קטן אחד, שמייבא את הקוד מהמאגר בגרסה קבועה (sha מלא). `tools/launch/slim.mjs` כותב אותו ובודק אותו.
+- אחרי כל העלאה בודקים:
+  - שהקובץ שעלה מצביע על אותה גרסה;
+  - את `?health=1`;
+  - את חותמת הגרסה;
+  - שאין שגיאות ביומנים.
+- האתר עולה לאוויר כשממזגים את הגרסה הקפואה לתוך `main` עם `--no-ff`.
 
 ### חזרה לגרסה קודמת
 
-סעיף 6a בחלק האנגלי מסביר איך חוזרים אחורה בכל חלק: האתר, הפונקציות, מסד הנתונים והסודות. העותקים השמורים של הפונקציות החיות נמצאים בתיקיית הפרויקט (`caesar/rollback/`), לא במאגר הקוד הציבורי.
+סעיף 6a בחלק האנגלי מסביר איך חוזרים אחורה בכל חלק:
+- באתר: `git revert -m 1` של המיזוג, ולא force-push.
+- בפונקציות: הקובץ הקודם, ששמור ליד תוכנית הגרסה בתיקיית הפרויקט ולא במאגר הציבורי.
+- במסד הנתונים: שורת הביטול שבכל קובץ שינוי.
 
 ### 7. עלייה לאוויר
 
-התוכנית המלאה, צעד אחרי צעד, נמצאת ב-`caesar/go-live-runbook.md` בתיקיית הפרויקט (מבקשים מנועם). יש בה בדיקה אחרי כל צעד, ולכל צעד שמורה גרסה קודמת לחזרה מהירה.
+האפליקציה באוויר מ-26.12. כל שינוי מאז עולה כגרסה:
+1. הקפאה.
+2. בדיקה מלאה של הקוד.
+3. מעבר של צוות חוויית המשתמש.
+4. אישור של נועם במילים.
+5. הפונקציות שהשתנו, ואז האתר, ובדיקה בין צעד לצעד.
+
+מה שעוד מחכה הוא רשימת יום הדומיין, בתיקיית הפרויקט. היא מתחילה ברגע שהדומיין של קיסר מאומת לשליחת מיילים.
 
 ### 8. מה עוד פתוח
 
 הרשימה המלאה, עם האחראי על כל פריט, נמצאת בטבלה בחלק האנגלי. אלה הפריטים העיקריים:
 
-- כתובת מייל של נציג אמיתי, ואישור הדומיין לשליחה.
-- להשלים את החסר בהודעת הפרטיות.
-- מפתח Google בתוכנית בתשלום.
-- קוד ניהול ארוך.
+- שלוש רשומות DNS מקיסר, ואחריהן רשימת יום הדומיין.
+- הפרטים שחסרים בהודעת הפרטיות ובהצהרת הנגישות: כתובת, מייל לפניות, זמן שמירה ורכז נגישות.
+- גיבוי יומי: שני סודות ב-GitHub.
+- קוד ניהול חדש, וגם `MONITOR_ADMIN_CODE`.
+- לכבות ב-Supabase פתיחת חשבונות ריקים.
+- התראת תקציב ב-Google, ומפתח בתוכנית בתשלום.
 - חיבור ל-CRM.

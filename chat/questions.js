@@ -18,12 +18,12 @@ const OVER100='יותר מ-100',OTHER_N='מספר אחר',GQ=['כמה אורחי
 const OLD_QS=[Q.kind,Q.when,Q.place,Q.food,Q.seating,Q.wish]; // the old model-led chat (?chat=ai) and its fallback keep the seating question
 const QUIET='\u2063'; // an answer the chat fills by itself without a line of its own: the summary shows it
 const PLACE_GUESS='בחוץ (נבחר בשבילכם)',FOOD_GUESS=' (נבחר בשבילכם)',SEAT_ROW={full:'כיסא לכולם',mixed:'חלק יושבים וחלק עומדים',standing:'קבלת פנים עם מקום לעמידה'};
-const OPEN_EX='למשל: חתונה באוגוסט, כ-100 אורחים',WISH_EX='משהו נוסף? למשל שולחן לעוגה'; // the fixed script (guests come from the guests screen). No style question: the customer doesn't pick furniture in the chat, we do (Noam, 21.12)
+const OPEN_EX='חתונה באוגוסט, 100 איש',WISH_EX='למשל: שולחן לעוגה'; // the fixed script (guests come from the guests screen). No style question: the customer doesn't pick furniture in the chat, we do (Noam, 21.12)
 const AIQ=[Q.kind,Q.when,Q.place,Q.food]; // the AI-led chat opens with these (guests come from the guests screen), asks about the place, and ends with Q.wish
 const MAX_AI=2; // the AI's own questions, at most
 // When the customer's own photo plainly shows whether the place is outdoors or indoors, the chat does not ask it:
-// it answers the question itself and tells the customer what it saw. The sample place is outdoors (a paved square by the sea), so it is not asked either.
-const SEEN={outdoor:['בחוץ (לפי התמונה)','לפי התמונה, האירוע בחוץ.'],indoor:['בפנים (לפי התמונה)','לפי התמונה, האירוע בפנים.'],both:['גם וגם (לפי התמונה)','לפי התמונה, יש חלק בפנים וחלק בחוץ.'],sample:['בחוץ (המקום לדוגמה)','המקום לדוגמה נמצא בחוץ, מול הים.']};
+// it answers the question itself and tells the customer what it saw. The sample place is outdoors (a wide lawn), so it is not asked either.
+const SEEN={outdoor:['בחוץ (לפי התמונה)','לפי התמונה, האירוע בחוץ.'],indoor:['בפנים (לפי התמונה)','לפי התמונה, האירוע בפנים.'],both:['גם וגם (לפי התמונה)','לפי התמונה, יש חלק בפנים וחלק בחוץ.'],sample:['בחוץ (המקום לדוגמה)','המקום לדוגמה נמצא בחוץ, על הדשא.']};
 // The same for a question that an earlier answer already answered ("ארוחת ערב של חנוכה בחצר" answers when and where):
 // the chat fills it in and says what it understood, so the customer is not asked twice.
 const SAID={place:{outdoor:['בחוץ','בחוץ, רשמתי.'],indoor:['בפנים','בפנים, רשמתי.'],both:['גם וגם','גם בפנים וגם בחוץ, רשמתי.']},

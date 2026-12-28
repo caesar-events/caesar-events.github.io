@@ -3,7 +3,7 @@
 //    → spec → sent. Once with the sample place, once with an uploaded photo; the 390 sample run answers the chat's
 //    "when" question with the date chip and checks that the date reaches the spec. Every screen must fit the width.
 // 2. Coming back (resume flow): the hosted app (?live=1) with every server function answered here by fake replies.
-//    A chat left midway comes back after a reload on the same question, with the chat's "ממשיכים מאיפה שעצרנו: …"; after the tab is
+//    A chat left midway comes back after a reload on the same question, with the chat's short "טוב שחזרתם."; after the tab is
 //    closed, the home screen offers "להמשיך באירוע שלכם" and the chat goes on from the same question.
 // 3. The rep page (admin.html) with sample specs: a wrong code, sign in, the spec from the email link opens, change its
 //    status, save the follow-up, and the catalog, costs and overview tabs draw.
@@ -119,8 +119,17 @@ async function answerChat(page, how, { dateChip = "", stopAfter = 0, idea = fals
   if (idea && !stopAfter && !tappedIdea) await fail(page, `${how}: no summary to write a wish at`);
   return { goOn, bar, answers, tappedIdea };
 }
+// release 11 (Noam 28.12): the brown button opens sign-up first; a customer already signed up on this phone goes straight to the photo
+const firstJoinOf = (page) => page.getByRole("heading", { name: "נרשמים ומתחילים" });
 async function toGuests(page, see, upload = false) {
   await page.getByRole("button", { name: "להתחיל מתמונה" }).click();
+  const photoH = page.getByRole("heading", { name: /צלמו את המקום|בחרו תמונה של המקום/ });
+  await photoH.or(firstJoinOf(page)).first().waitFor({ state: "visible", timeout: 15000 }).catch(() => {});
+  if (await firstJoinOf(page).isVisible()) {
+    await page.getByRole("textbox", { name: "מייל" }).fill("test@example.com");
+    await page.getByRole("textbox", { name: "טלפון" }).fill("050-0000000");
+    await page.getByRole("button", { name: /^(להמשיך|לשלוח לי קוד)$/ }).click();
+  }
   // a phone says "צלמו את המקום", a computer "בחרו תמונה של המקום"
   await see("photo screen", page.getByRole("heading", { name: /צלמו את המקום|בחרו תמונה של המקום/ }));
   // on a phone the gallery link (#fgal) is how a saved photo comes in; a computer has only #fcam
@@ -128,17 +137,15 @@ async function toGuests(page, see, upload = false) {
   else await page.getByRole("button", { name: /מקום לדוגמה/ }).click();
   await see("conversation page", page.getByRole("heading", { name: "ספרו לנו על האירוע" }), 30000); // UX 27.12 night: no guests screen; the count is asked in the chat
 }
-// UX 27.12 night: the questions open without sign-up; sign-up comes once, after the last question, before the list (signUpLate)
+// release 11: sign-up comes once, at the start; nothing after the questions asks for mail or phone again (noLateSignUp)
 async function signUp(page, see) { // the chat opens by itself on its page; the questions button is the way back into it
   await chatOf(page).waitFor({ state: "visible", timeout: 8000 }).catch(() => {});
   if (!(await chatOf(page).isVisible().catch(() => false))) await page.getByRole("button", { name: /להמשיך לשאלות על האירוע|להמשיך בשיחה/ }).click();
 }
 const joinOf = (page) => page.getByRole("heading", { name: "רגע לפני ההדמיה" });
-async function signUpLate(page, see) {
-  await see("sign-up screen, after the questions", joinOf(page), 30000);
-  await page.getByRole("textbox", { name: "מייל" }).fill("test@example.com");
-  await page.getByRole("textbox", { name: "טלפון" }).fill("050-0000000");
-  await page.getByRole("button", { name: /^(להמשיך|לשלוח לי קוד)$/ }).click();
+async function noLateSignUp(page, how) {
+  await page.waitForTimeout(600);
+  if (await joinOf(page).isVisible() || await page.getByRole("textbox", { name: "טלפון" }).isVisible()) await fail(page, `${how}: mail and phone were asked again after the questions`);
 }
 // a returning customer, signed up on this phone before: the AI chat runs with their ticket and no sign-up shows
 const returning = (page) => page.addInitScript(() => { try { localStorage.setItem("ks_me", JSON.stringify({ u: "test@example.com", p: "050-0000000", n: "", t: "e2e-ticket" })); } catch {} });
@@ -162,7 +169,7 @@ async function customer(browser, how, w, { upload = false, dateChip = false } = 
   if (!(await goOn.isVisible()) && !(await bar.first().isVisible()) && !(await joinOf(page).isVisible())) await fail(page, `${how}: the chat did not finish after ${answers} answers`);
   step(`${how}: chat answered (${answers} answers${tappedIdea ? `, wish at the summary: ${tappedIdea}` : ""})`);
   if (await goOn.isVisible()) await goOn.click();
-  await signUpLate(page, see);
+  await noLateSignUp(page, how);
 
   await see("event screen with the list", scr.locator(".cartbar"), 30000);
   await fits(page, how, "event screen");
@@ -193,11 +200,12 @@ async function customer(browser, how, w, { upload = false, dateChip = false } = 
 
 // The hosted app with fake server replies: a sign-up gets a ticket at once, the catalog keeps the app's own list, a
 // ticket check says the ticket works, and the screen's own reports are taken quietly. Anything else stays blocked.
-// a customer who comes back mid-chat reads one "ממשיכים מאיפה שעצרנו" line with what they told us, and no question is asked twice
+// a customer who comes back mid-chat reads one short "טוב שחזרתם." before the next question, and no question is asked twice
 async function backLine(page, how) {
   const r = await page.evaluate(() => { const t = [...document.querySelectorAll("#chat .cb:not(.me):not(.dots)")].map((b) => b.textContent.replace(/^\S+:\s*/, "").trim());
-    return { back: t.filter((x) => x.startsWith("ממשיכים מאיפה שעצרנו")), asks: t.filter((x) => x.includes("?") && !x.startsWith("ממשיכים")) }; });
-  if (r.back.length !== 1 || !r.back[0].startsWith("ממשיכים מאיפה שעצרנו: ")) await fail(page, `${how}: no single "ממשיכים מאיפה שעצרנו" line with the answers so far (${JSON.stringify(r.back)})`);
+    return { back: t.filter((x) => x.startsWith("טוב שחזרתם.")), asks: t.filter((x) => x.includes("?")).map((x) => x.replace(/^טוב שחזרתם\.\s*/, "")) }; });
+  // UX 28.12 night: one short warm line, in the same bubble as the next question; the answers stay in the chat above, not listed again
+  if (r.back.length !== 1 || /·/.test(r.back[0])) await fail(page, `${how}: no single "טוב שחזרתם." line before the next question (${JSON.stringify(r.back)})`);
   const twice = r.asks.filter((x, i) => r.asks.indexOf(x) !== i);
   if (twice.length) await fail(page, `${how}: a question was asked again after coming back (${twice[0]})`);
   step(`${how}: "${r.back[0]}", and no question asked twice`);
@@ -224,7 +232,7 @@ async function resume(browser) {
   await toGuests(page, see);
   await signUp(page, see);
   await see("chat opens", chatOf(page).getByText("ספרו לי על האירוע שלכם"));
-  if (asked.includes("join")) await fail(page, `${how}: sign-up came before the questions`);
+  if (!asked.includes("join")) await fail(page, `${how}: sign-up did not come first, right after the brown button`);
 
   const { answers } = await answerChat(page, how, { stopAfter: 2 });
   if (answers < 2) await fail(page, `${how}: the chat took only ${answers} answers`);
@@ -235,7 +243,7 @@ async function resume(browser) {
 
   // the phone reloads the tab (app switch, low memory)
   await page.reload();
-  // no toast here: the chat itself says "ממשיכים מאיפה שעצרנו: …" (backLine below), so the reload toast is skipped (#501)
+  // no toast here: the chat itself says "טוב שחזרתם." (backLine below), so the reload toast is skipped (#501)
   await chipsOf(page).first().waitFor({ state: "visible", timeout: 15000 }).catch(() => fail(page, `${how}: the chat did not open again after the reload`));
   const back = (await chipsOf(page).allTextContents()).join("|");
   if (back !== at) await fail(page, `${how}: after the reload the chat asks another question ("${back}" instead of "${at}")`);
@@ -243,16 +251,14 @@ async function resume(browser) {
   await backLine(page, how);
   await page.waitForTimeout(600);
 
-  // before sign-up the event stays in its own tab (code 27.12 night: on a shared phone the next visitor doesn't find it):
-  // a new tab on the same phone gets the plain home screen
+  // release 11: the customer signed up before the questions, so a new tab on the same phone offers to go on with the event
+  // (code 27.12 night kept an event in its own tab only before sign-up; now there is no event before sign-up)
   const other = how + "-other-tab", pageO = await ctx.newPage();
   watch(pageO, other);
   await pageO.goto(URL0);
-  await seer(pageO, other)("home screen in a new tab", pageO.getByRole("button", { name: "להתחיל מתמונה" }));
-  await pageO.waitForTimeout(800);
-  if (await pageO.getByRole("button", { name: /^להמשיך(:| באירוע שלכם)/ }).count()) await fail(pageO, `${other}: a visitor who never signed up left the event on the phone for the next tab`);
+  await seer(pageO, other)("home in a new tab offers the event", pageO.getByRole("button", { name: /^להמשיך(:| באירוע שלכם)/ }));
   await pageO.close();
-  step(`${other}: before sign-up the event stays in its tab`);
+  step(`${other}: signed up first, so a new tab offers to go on with the event`);
   // once signed up, the event is kept on the phone (stash() on the next redraw moves it)
   await page.evaluate(() => { TICKET = "e2e-ticket"; render(); });
   await page.waitForTimeout(300);
@@ -583,7 +589,7 @@ async function liveSend(browser) {
   const { goOn, bar, answers } = await answerChat(page, how);
   if (!(await goOn.isVisible()) && !(await bar.first().isVisible()) && !(await joinOf(page).isVisible())) await fail(page, `${how}: the chat did not finish after ${answers} answers`);
   if (await goOn.isVisible()) await goOn.click();
-  await signUpLate(page, see);
+  await noLateSignUp(page, how);
   await see("event screen with the list", scr.locator(".cartbar"), 30000);
   await scr.locator(".cartbar").click();
   await see("spec screen", page.getByRole("heading", { name: "סיום ההזמנה" }));

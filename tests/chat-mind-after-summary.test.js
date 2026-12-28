@@ -37,7 +37,7 @@ async function toSummary(first) {
     vm.runInContext("chatEdit('when')", c.ctx); await h.idle(c); await c.ctx.answer('חורף, בערב'); await h.idle(c);
     assert.equal(c.ctx.CH.qs[c.ctx.CH.a.length][2], 'wish', 'straight back to the summary');
     const rows = vm.runInContext('sumRows(x=>x,x=>x)', c.ctx);
-    assert.ok(/data-k="when" aria-label="חורף, בערב\./.test(rows), 'the date line reads the new season: ' + (rows.match(/data-k="when" aria-label="[^"]*/) || [''])[0]);
+    assert.ok(/data-k="when" aria-label="(?:מתי: )?חורף, בערב\./.test(rows), 'the date line reads the new season: ' + (rows.match(/data-k="when" aria-label="[^"]*/) || [''])[0]);
     assert.equal(vm.runInContext("monthOfEvent(['בספטמבר בצהריים','חורף, בערב'],'winter')", c.ctx), 0, 'and no September for the spec');
     n++; }
   // UX 1 in four languages, and a month typed after the summary: the newest month that fits the season, or none
@@ -47,7 +47,7 @@ async function toSummary(first) {
     for (let i = 0; i < 6; i++) { const q = c.ctx.CH.qs[c.ctx.CH.a.length]; if (!q || q[2] === 'wish') break; await c.ctx.answer(dk); await h.idle(c); }
     vm.runInContext("chatEdit('when')", c.ctx); await h.idle(c); await c.ctx.answer('חורף, בערב'); await h.idle(c);
     assert.equal(c.ctx.CH.qs[c.ctx.CH.a.length][2], 'wish', L + ': no question');
-    assert.ok(/data-k="when" aria-label="חורף, בערב\./.test(vm.runInContext('sumRows(x=>x,x=>x)', c.ctx)), L + ': the date line reads winter');
+    assert.ok(/data-k="when" aria-label="(?:מתי: )?חורף, בערב\./.test(vm.runInContext('sumRows(x=>x,x=>x)', c.ctx)), L + ': the date line reads winter');
     n++; }
   for (const [t, m] of [['תזיז לדצמבר', 12], ['בעצם ביולי', 7], ['בעצם בחורף', 0]]) {
     const c = await toSummary('חתונה בגינה באוגוסט בערב, 80 איש, מזנון'); await c.ctx.answer(t); await h.idle(c);

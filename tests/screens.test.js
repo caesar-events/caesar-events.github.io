@@ -207,7 +207,7 @@ t('no customer copy speaks to one person ("ראה אצלך", "צור הדמיה"
     const store = () => ({ m: {}, getItem(k) { return k in this.m ? this.m[k] : null; }, setItem(k, v) { this.m[k] = String(v); }, removeItem(k) { delete this.m[k]; } });
     const ls = store(), ss = store(), went = [], me = { on: signed };
     const api = new Function('S', 'LIVE', 'localStorage', 'go', 'render', 'CHAIRS', 'TABLES', 'clampG', 'fresh', 'today', 'esc', 'signedUp', 'sessionStorage',
-      'const resetAll=()=>{BACK=null;go("reset")},clearEvent=()=>{},uuid=()=>"id-new";\n' + evSrc + '\nreturn {saveEv,dropEv,loadEv,resumeEvent,newEvent,evsResume,evsRemove,evsLoad,evLine,get BACK(){return BACK},set BACK(v){BACK=v}};')(
+      'const resetAll=()=>{BACK=null;go("reset")},clearEvent=()=>{},uuid=()=>"id-new",startFlow=()=>go("photo");\n' + evSrc + '\nreturn {saveEv,dropEv,loadEv,resumeEvent,newEvent,evsResume,evsRemove,evsLoad,evLine,get BACK(){return BACK},set BACK(v){BACK=v}};')(
       S, live, ls, x => went.push(x), () => went.push('render'), ['c1', 'c2'], ['t1'], n => Math.min(100, Math.max(10, n)), () => ({ chair: 'c1', table: 't1' }), () => '2027-01-10', x => String(x), () => me.on, ss);
     return { api, ls, ss, went, me };
   };
@@ -475,7 +475,7 @@ t('the daily picture limit: go on to the spec, no "try again", no 360', () => {
 
 // ---- the photo screen and the offline strip ------------------------------------------------------------------
 const photoSrc = cut('photo:()=>`', ',\nguests:()=>').replace(/^photo:/, '');
-const photoScreen = (err, desk = false, live = false) => new Function('PHOTO_ERR', 'DESK', 'LIVE', esc + NI + 'const ANN=new Set();' + noticeSrc + html.match(/^function backBtn\(.*$/m)[0] + '\n' + 'return (' + photoSrc + ')();')(err, desk, live);
+const photoScreen = (err, desk = false, live = false) => new Function('PHOTO_ERR', 'DESK', 'LIVE', esc + NI + 'const ANN=new Set(),signedUp=()=>false;' + noticeSrc + html.match(/^function backBtn\(.*$/m)[0] + '\n' + 'return (' + photoSrc + ')();')(err, desk, live);
 t('the photo screen: camera, gallery and sample; a photo that can\'t be used shows its problem and another try', () => {
   const ok = photoScreen(null); assert.ok(has(ok, 'לפתוח מצלמה') && has(ok, 'מהגלריה') && has(ok, 'מקום לדוגמה') && !has(ok, 'notice'));
   const bad = photoScreen({ t: 'לא מצאנו רצפה פנויה בתמונה', b: 'נסו לצלם מהפינה.', again: true });
@@ -663,11 +663,11 @@ t('the page carries the home screen as plain HTML, the same as the one render() 
 t('a tap on the plain home screen before the scripts are in is kept, shown, and carried out once the app is ready', () => {
   const src = html.match(/<\/main>\n    <script>([^<]*)<\/script>/)[1];
   const b = { a: {}, setAttribute(k, v) { this.a[k] = v }, textContent: 'בואו נתחיל' };
-  const r = new Function('document', src + '\ngo("photo");return {EARLY,b:arguments[0].b};')({ querySelector: q => q === '#scr .cta' ? b : null, b });
-  assert.equal(r.EARLY, 'photo', 'the tap is kept');
+  const r = new Function('document', src + '\nstartFlow();return {EARLY,b:arguments[0].b};')({ querySelector: q => q === '#scr .cta' ? b : null, b });
+  assert.equal(r.EARLY, 'start', 'the tap is kept (release 11: the brown button starts with sign-up)');
   assert.equal(b.a['aria-busy'], 'true', 'the button says it is busy');
   assert.equal(b.textContent, 'רגע, טוענים…', 'and shows it is loading');
-  assert.ok(html.includes("render();checkTicket();if(S.scr==='home'){if(EARLY==='photo')go('photo');else if(EARLY==='privacy')openPrivacy()}"), 'the app goes on from the tap');
+  assert.ok(html.includes("render();checkTicket();if(S.scr==='home'){if(EARLY==='start'||EARLY==='photo')startFlow();else if(EARLY==='privacy')openPrivacy()}"), 'the app goes on from the tap');
 });
 t('the warm-up state is declared before the boot code can call go() (an early tap on a slow phone)', () => {
   const d = html.indexOf('const warm=[];let warmed=false;'), boot = html.indexOf('\nrender();checkTicket();');
@@ -701,7 +701,7 @@ t('engDate skips a chat date the customer called wrong (date_off)', () => {
     assert.equal(fitsFor({ kind: 'birthday', setting: 'outdoor', answers: ans('בגינה ליד הבריכה') })('bed'), true);
     assert.equal(fitsFor({ kind: 'company', setting: 'both' }, { place: 'חצר עם בריכה' })('bed'), true, 'the photo shows a pool');
     assert.equal(fitsFor({ kind: 'birthday', setting: 'outdoor', answers: ans('בגינה') })('bed'), false, 'no pool');
-    assert.equal(fitsFor({ kind: 'birthday', setting: 'outdoor' }, { place: 'רחבה מרוצפת מול הים' })('bed'), false, 'the sample venue has no pool');
+    assert.equal(fitsFor({ kind: 'birthday', setting: 'outdoor' }, { place: 'מדשאה רחבה מול גדר חיה' })('bed'), false, 'the sample venue has no pool');
     assert.equal(fitsFor({ kind: 'birthday', setting: 'indoor', answers: ans('בריכה מקורה') })('bed'), false, 'indoors');
     assert.equal(fitsFor({ kind: 'birthday', setting: '', answers: ans('בריכה') })('bed'), false, 'setting not known: kept off');
   });
@@ -711,7 +711,33 @@ t('engDate skips a chat date the customer called wrong (date_off)', () => {
   });
   t('every other extra is offered for every event, and a piece the customer or the engine chose always stays in the list', () => {
     for (const id of ['sofa', 'bar', 'hibar', 'sofam', 'arm', 'coffee', 'pouf', 'counter', 'cloth', 'dish', 'crew']) assert.equal(fitsFor({ kind: 'mitzvah', setting: 'indoor' })(id), true, id);
-    assert.ok(html.includes("ADDS.filter(id=>!(id==='cloth'&&P[p.table].cl)&&(eventFits(id)||isOn(id)))"));
+    assert.ok(html.includes("ADDS.filter(id=>!(id==='cloth'&&P[p.table].cl)&&!twin(id)&&(eventFits(id)||isOn(id)))"));
+  });
+  t('a wedding canopy\'s pieces show only at a wedding or an "other" event, and the Torah ark not at a birthday (UX 28.12)', () => {
+    const site = JSON.parse(fs.readFileSync(__dirname + '/../engine/site-catalog.json', 'utf8')).items;
+    const P = Object.fromEntries(site.filter((i) => i.skip_kinds).map((i) => [i.id, { sk: i.skip_kinds }]));
+    const fitsP = (event) => new Function('S', 'window', 'CaesarEngine', 'plan', 'P', src + '\nreturn eventFits;')({ event }, { CaesarEngine: { rules } }, { rules }, () => null, P);
+    assert.deepEqual(Object.keys(P).sort(), ['site-1662', 'site-1740', 'site-3033', 'site-3265', 'site-3473', 'site-4807']);
+    for (const id of ['site-4807', 'site-3033', 'site-1740']) {
+      for (const kind of ['birthday', 'company', 'brit', 'mitzvah', 'henna']) assert.equal(fitsP({ kind, setting: 'outdoor' })(id), false, id + ' at ' + kind);
+      for (const kind of ['wedding', 'other']) assert.equal(fitsP({ kind })(id), true, id + ' at ' + kind);
+      assert.equal(fitsP({})(id), true, id + ' before the kind is known');
+    }
+    for (const id of ['site-3473', 'site-3265', 'site-1662']) {
+      for (const kind of ['birthday', 'company', 'wedding', 'henna', 'toast']) assert.equal(fitsP({ kind })(id), false, id + ' at ' + kind);
+      for (const kind of ['mitzvah', 'brit', 'holiday', 'family', 'other']) assert.equal(fitsP({ kind })(id), true, id + ' at ' + kind);
+    }
+    assert.equal(fitsP({ kind: 'birthday' })('site-999'), true, 'any other site piece shows');
+    assert.ok(/sk:i\.skip_kinds\.filter/.test(fs.readFileSync(__dirname + '/../ui/catalog.js', 'utf8')), 'the screen keeps skip_kinds from the site list');
+  });
+  t('a site piece that is the same as an engine piece in the list is left out, unless the customer picked it (UX 28.12, the wooden bin twice)', () => {
+    const src = cut('const addIds=', '\nconst ITEM_PRICES=');
+    const run = (shown, on = []) => new Function('S', 'P', 'ADDS', 'ENG_X', 'engShow', 'eventFits', 'isOn', src + '\nreturn addIds();')(
+      { pick: { table: 't1' } }, { t1: {}, 'site-3267': { a: ['bin'] }, 'site-2941': { a: ['fan'] }, 'site-999': {}, cloth: {} },
+      ['site-3267', 'site-2941', 'site-999', 'cloth'], ['fan', 'heater', 'bin'], id => shown.includes(id), () => true, id => on.includes(id));
+    assert.deepEqual(run(['bin']), ['site-2941', 'site-999', 'bin', 'cloth'], 'the bin shows once, as the engine piece');
+    assert.deepEqual(run([]), ['site-3267', 'site-2941', 'site-999', 'cloth'], 'with no engine bin, the site bin can still be added');
+    assert.deepEqual(run(['bin'], ['site-3267']), ['site-3267', 'site-2941', 'site-999', 'bin', 'cloth'], 'a site bin the customer picked stays');
   });
   t('before the rules load, nothing is hidden', () => {
     const f = new Function('S', 'window', 'CaesarEngine', 'plan', src + '\nreturn eventFits;')({ event: { kind: 'mitzvah', setting: 'indoor' } }, {}, undefined, () => null);

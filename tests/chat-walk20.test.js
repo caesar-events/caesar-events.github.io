@@ -1,7 +1,7 @@
 // Fixes from the 20 offline walks for release 10 (28.12): one end line per kind of question, Russian in lower case
 // after a colon, "חוגגת 30" as a birthday, and "אין בעיה" not said twice in a row.
 const assert=require('assert'),vm=require('vm'),{run,idle}=require('../tools/chat-harness.js');
-const said=c=>[...c.els.chat.innerHTML.matchAll(/<p class="cb(?! me)[^"]*">([\s\S]*?)<\/p>/g)].map(m=>m[1].replace(/<[^>]+>/g,'').replace(/&quot;/g,'"').replace(/&amp;/g,'&').replace(/^קיסר: /,'').trim());
+const said=c=>[...c.els.chat.innerHTML.replace(/ <span class="cj"><\/span>/g,'</p><p class="cb">').matchAll(/<p class="cb(?! me)[^"]*">([\s\S]*?)<\/p>/g)].map(m=>m[1].replace(/<[^>]+>/g,'').replace(/&quot;/g,'"').replace(/&amp;/g,'&').replace(/^קיסר: /,'').trim());
 (async()=>{let n=0;
  const kind=async t=>{const c=run('?live=1&chat=script',()=>null);c.ctx.S.guests=30;c.ctx.openChat();await idle(c);await c.ctx.answer(t);await idle(c);return c.ctx.eventProfile(c.ctx.CH.read).kind};
  for(const [t,k] of [['הבת שלי חוגגת 30','birthday'],['חוגגים את ה-40 שלה','birthday'],['My dad turns 60','birthday'],['Сыну исполняется 18','birthday'],['חוגגים 10 שנים לחברה','other'],['אנחנו חוגגים 25 שנות נישואין','wedding'],['חוגגים 50 איש בחצר','family']]){assert.equal(await kind(t),k,t);n++}

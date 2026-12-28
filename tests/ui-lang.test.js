@@ -106,7 +106,7 @@ n++;
   assert.match(html, /function render\(\)\{uiDir\(\);/, 'every draw sets the page language and direction');
   assert.match(html, /h\.dir=\(L==='he'\|\|L==='ar'\)\?'rtl':'ltr'/, 'Arabic stays right to left');
   assert.match(html, /\{uiDir\(\);keep\(\)\}/, 'lang.js arriving redraws with keep(), so focus and scroll stay');
-  assert.match(html, /UID\(\)!=='he'\?' '\+tu\('חלק מהשמות וההסברים/, 'the checkout says some names and notes stay Hebrew, only for another language');
+  assert.match(html, /UID\(\)!=='he'&&\(!window\.CaesarSpec\|\|!CaesarSpec\.heLeft\|\|CaesarSpec\.heLeft\([^)]*\)[^?]*\)\?' '\+tu\('חלק מהשמות וההסברים/, 'the checkout says some names and notes stay Hebrew, only for another language, and only when one does (spec night 29.12)');
   const chip = vm.runInContext('uiChipL', ctx);
   const want = { en: [/^ guests · 12 tables$/, /^ of about 600 guests · one bar table$/], ru: [/^ гостей · 12 столов$/, /^ из примерно 600 гостей · один барный стол$/], ar: [/^ ضيفًا · 12 طاولة$/, /^ من نحو 600 ضيف · طاولة بار واحدة$/] };
   for (const L of ['en', 'ru', 'ar']) {

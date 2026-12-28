@@ -22,6 +22,16 @@ t('the guess fills the area and says so, until the customer picks one', () => {
   assert.equal(ctx.S.area, 'far'); assert.equal(ctx.els.area.value, 'far'); assert.ok(/לפי הכתובת/.test(ctx.els.areah.textContent));
   ctx.S.areaMine = true; ctx.S.addr = 'הגפן 2, רעננה'; ctx.areaGuess(); assert.equal(ctx.S.area, 'far', 'a picked area stays');
 });
+t('an unknown town asks to check the area once the field is left, not while typing (release 13)', () => {
+  ctx.S.areaMine = false; ctx.S.area = 'sharon'; ctx.els = { area: { value: 'sharon' }, areah: { textContent: '' } };
+  ctx.S.addr = 'השקד 4, כפר לא ידוע'; ctx.areaGuess();
+  assert.equal(ctx.els.areah.textContent, '', 'nothing while typing');
+  ctx.areaGuess(true);
+  assert.ok(/בדקו שהאזור נכון/.test(ctx.els.areah.textContent), 'asked to check on leaving the field');
+  assert.equal(ctx.S.area, 'sharon', 'the area is not changed for them');
+  ctx.S.addr = ''; ctx.areaGuess(true); assert.equal(ctx.els.areah.textContent, '', 'an empty field asks nothing');
+  assert.ok(/id="addr"[^>]*onchange="areaGuess\(true\)"/.test(html), 'the address field checks on leaving');
+});
 t('on the order screen the address comes before the area, and a pick is remembered', () => {
   assert.ok(html.indexOf('<label for="addr">') < html.indexOf('<label for="area">'));
   assert.ok(/onchange="S\.area=this\.value;S\.areaMine=true;keep\(\)"/.test(html));

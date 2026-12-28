@@ -48,7 +48,7 @@
 6. **כל הזרימה בדפדפן אמיתי:** `tools/e2e/README.md` (Playwright, כל הבקשות לשרת מזויפות).
 7. **העלאת גרסת בדיקה (`-next`):** הסעיף "למפתח אנושי" למטה, צעד 3. גרסה חיה רק באישור של נועם.
 
-הקבצים `go-live-runbook.md`, `api-launch.md` ו-`chat-launch.md` שמוזכרים כאן נמצאים בתיקייה המשותפת של הפרויקט (`caesar/`), לא ב-git. מפתח חדש מבקש אותם מנועם.
+הקבצים `api-launch.md` ו-`chat-launch.md` שמוזכרים כאן נמצאים בתיקייה המשותפת של הפרויקט (`caesar/`), לא ב-git; מפתח חדש מבקש אותם מנועם. כל מה שצריך כדי להעלות גרסה נמצא עכשיו ב-`docs/`; הקובץ `go-live-runbook.md` שבתיקייה ההיא לא מעודכן ונשמר להיסטוריה.
 
 ### איך מריצים את הבדיקות
 
@@ -65,8 +65,8 @@ sh tools/test.sh
 - כל גרסה אפשר לפתוח בטלפון דרך `https://raw.githack.com/caesar-events/caesar-events.github.io/<commit>/index.html`. בכתובת כזו האפליקציה רצה במצב דמו ולא שומרת כלום.
 - כל פונקציה בשרת קיימת פעמיים: גרסת בדיקה עם `-next` בסוף (`api-next`, `advise-next`, `visualize-next`, `pano-next`, `admin-next`) והגרסה החיה בלי הסיומת. מפעילים את גרסת הבדיקה מהאתר עם `?api=api-next`, `?chatfn=advise-next`, `?vizfn=visualize-next`, ואת עמוד הניהול עם `?admin=admin-next`.
 - קישור הבדיקה המשותף, עם כל גרסאות הבדיקה: `https://raw.githack.com/caesar-events/caesar-events.github.io/<commit>/index.html?live=1&api=api-next&vizfn=visualize-next&chatfn=advise-next`. בלי `chatfn=advise-next` השיחה פונה לשרת השיחה החי.
-- מעלים קודם לגרסת הבדיקה, ולגרסה החיה רק באישור של נועם. סדר ההעלאה לאוויר כתוב ב-`chat-launch.md` וב-`api-launch.md` (בתיקיית הפרויקט `caesar/`).
-- **חשוב:** ל-`api-next` יש כתובת בדיקה מובנית שנמצאת רק בגרסה שהועלתה, ולא כאן ב-git. צריך להוסיף אותה מחדש בכל העלאה של `api-next`. הפרטים ב-`api-launch.md`.
+- מעלים קודם לגרסת הבדיקה, ולגרסה החיה רק באישור של נועם. איך גרסה עולה לאוויר: `docs/first-day.md` סעיף 6c.
+- **חשוב:** בלי הסוד `TEST_EMAILS_NEXT`, ‏`api-next` שולח מייל רק לכתובת בדיקה מובנית, שריקה ב-git ‏(`TEST_FALLBACK`). הפרטים ב-`api-launch.md`.
 - הקוד של הפונקציות `admin` ו-`brief` נמצא ב-`supabase/functions/`, כפי שהוא רץ היום.
 
 ### למפתח אנושי: מאיפה מתחילים
@@ -76,16 +76,15 @@ sh tools/test.sh
    - כמה ציוד לכל אירוע: `engine/rules.json`. רשימת המוצרים: `engine/catalog.json`. אחרי שינוי בתיקייה `engine/` מריצים `sh tools/sync-engine.sh`, כי השרת מחזיק עותק שלה.
    - שאלות הצ'אט: `chat/questions.js`. העיצוב: `ui/ui.css`. המפרט והשליחה לנציג: `spec/` ו-`supabase/functions/api/`.
    - כל פונקציה בשרת בתיקייה משלה: `supabase/functions/<שם>/`. המפה המלאה: `docs/handover.md`, סעיף 1b.
-3. **העלאת גרסת בדיקה (`-next`):** ה-CLI של Supabase מעלה תיקייה בשם שלה, לכן מעתיקים אותה לשם עם `-next`:
+3. **העלאת גרסת בדיקה (`-next`):** מאז 26.12 כל פונקציה מועלית כעטיפה של שורה אחת שננעלת על commit, גם בלי מחשב. `node tools/launch/slim.mjs api --commit <sha> --out /tmp/api-wrap --check` כותב אותה ובודק כל קובץ; מעלים אותה בשם `api-next` בלי בדיקת JWT. הצעדים והבדיקות אחרי העלאה: `docs/handover.md` סעיף 6. הדרך הישנה עדיין עובדת ממחשב:
    ```
    npx supabase login
    t=$(mktemp -d) && mkdir -p "$t/supabase/functions" && cp -r supabase/functions/api "$t/supabase/functions/api-next"
    (cd "$t" && npx supabase functions deploy api-next --project-ref kizbawgcjjyhyvwvudgg --no-verify-jwt)
-   sh tools/smoke.sh next
    ```
-   מחליפים את `api` בשם הפונקציה. לא מעלים בזמן שמישהו בודק על גרסת הבדיקה. ב-`api-next` צריך להוסיף מחדש את כתובת הבדיקה המובנית (`api-launch.md`).
+   מחליפים את `api` בשם הפונקציה. לא מעלים בזמן שמישהו בודק על גרסת הבדיקה. בלי הסוד `TEST_EMAILS_NEXT`, ‏`api-next` שולח מייל רק לכתובת בדיקה מובנית, שריקה ב-git ‏(`TEST_FALLBACK`, ‏`api-launch.md`).
 4. **אחרי כל העלאה:** `sh tools/smoke.sh next` (או `live`). הבדיקה רק קוראת: אין בה POST, והיא לא שולחת מיילים.
-5. **לאוויר:** רק באישור של נועם, לפי `go-live-runbook.md` (בתיקיית הפרויקט `caesar/`).
+5. **לאוויר:** רק באישור של נועם, גרסה אחת בכל פעם: `docs/first-day.md` סעיף 6c (חמשת הצעדים) ו-`docs/handover.md` סעיפים 6a ו-7 (חזרה לאחור, והסדר ביום שמחברים את דומיין המייל של קיסר).
 
 ### איפה הסודות (שמות בלבד, אין כאן ערכים)
 
@@ -141,7 +140,7 @@ You need git and Node 22.6+. There is no build step and nothing to install.
 6. **The whole flow in a real browser:** `tools/e2e/README.md` (Playwright, every server request faked).
 7. **Deploying a test copy (`-next`):** "For a human developer" below, step 3. The live copy only with Noam's yes.
 
-`go-live-runbook.md`, `api-launch.md` and `chat-launch.md`, named in this file, live in the project's shared folder (`caesar/`), not in git. A new developer asks Noam for them.
+`api-launch.md` and `chat-launch.md`, named in this file, live in the project's shared folder (`caesar/`), not in git; a new developer asks Noam for them. Everything needed to release is in `docs/` now; `go-live-runbook.md` in that folder is out of date and kept for its history.
 
 ### Running the tests
 
@@ -162,8 +161,8 @@ Needs Node 22.6+, installs nothing. `npm test` runs the same. On any failure it 
 - Any commit can be opened on a phone at `https://raw.githack.com/caesar-events/caesar-events.github.io/<commit>/index.html`. There the app runs in demo mode and saves nothing.
 - Every function exists twice: a test copy ending in `-next` (`api-next`, `advise-next`, `visualize-next`, `pano-next`, `admin-next`) and the live one without it. The site uses the test copy with `?api=api-next`, `?chatfn=advise-next`, `?vizfn=visualize-next`; the back office with `?admin=admin-next`.
 - Joint test link, with every test copy: `https://raw.githack.com/caesar-events/caesar-events.github.io/<commit>/index.html?live=1&api=api-next&vizfn=visualize-next&chatfn=advise-next`. Without `chatfn=advise-next` the chat calls the live advise.
-- Deploy to the test copy first; the live copy only on Noam's yes. Go-live order is in `chat-launch.md` and `api-launch.md` (project folder `caesar/`).
-- **Important:** `api-next` has a built-in test address that exists only in the deployed copy, not in git. It must be added again on every `api-next` deploy; details in `api-launch.md`.
+- Deploy to the test copy first; the live copy only on Noam's yes. How a release goes live: `docs/first-day.md` §6c.
+- **Important:** without the `TEST_EMAILS_NEXT` secret, `api-next` mails only a built-in test address that is empty in git (`TEST_FALLBACK`). Details in `api-launch.md`.
 - The code of the `admin` and `brief` functions is in `supabase/functions/`, as it runs today.
 
 ### For a human developer: where to start
@@ -173,16 +172,15 @@ Needs Node 22.6+, installs nothing. `npm test` runs the same. On any failure it 
    - How much equipment each event gets: `engine/rules.json`. The product list: `engine/catalog.json`. After any change in `engine/`, run `sh tools/sync-engine.sh`, because the server keeps its own copy.
    - Chat questions: `chat/questions.js`. Styles: `ui/ui.css`. Spec and sending it to the rep: `spec/` and `supabase/functions/api/`.
    - Each server function has its own folder, `supabase/functions/<name>/`. The full map is in `docs/handover.md`, section 1b.
-3. **Deploying a test copy (`-next`):** the Supabase CLI deploys a folder under its own name, so copy it to a `-next` name first:
+3. **Deploying a test copy (`-next`):** since 26.12 each function is deployed as a one-line wrapper pinned to a commit, from the browser or with no computer at all. `node tools/launch/slim.mjs api --commit <sha> --out /tmp/api-wrap --check` writes it and checks every pinned file; deploy that wrapper as `api-next` with JWT verification off. The steps and the checks after a deploy are in `docs/handover.md` §6. The old way still works from a computer:
    ```
    npx supabase login
    t=$(mktemp -d) && mkdir -p "$t/supabase/functions" && cp -r supabase/functions/api "$t/supabase/functions/api-next"
    (cd "$t" && npx supabase functions deploy api-next --project-ref kizbawgcjjyhyvwvudgg --no-verify-jwt)
-   sh tools/smoke.sh next
    ```
-   Replace `api` with the function's name. Don't deploy while someone is testing on the test copy. `api-next` needs its built-in test address added again (`api-launch.md`).
+   Replace `api` with the function's name. Don't deploy while someone is testing on the test copy. If `api-next` has no `TEST_EMAILS_NEXT` secret, it mails only its built-in test address, which is empty in git (`TEST_FALLBACK`, `api-launch.md`).
 4. **After every deploy:** `sh tools/smoke.sh next` (or `live`). It only reads: no POST, no email.
-5. **Going live:** only with Noam's yes, following `go-live-runbook.md` (project folder `caesar/`).
+5. **Going live:** only with Noam's yes, one release at a time: `docs/first-day.md` §6c (the five steps) and `docs/handover.md` §6a and §7 (undo, and the order on the day Caesar's mail domain is connected).
 
 ### Where the secrets are (names only, no values here)
 

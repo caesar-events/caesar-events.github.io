@@ -227,6 +227,79 @@
       `@font-face{font-family:'Heebo';font-style:normal;font-weight:400 800;font-display:swap;src:url("${new URL('assets/fonts/' + f + '.woff2', base).href}") format('woff2');unicode-range:${range}}`).join('\n');
   }
 
+  // (27.12) a small picture beside each line of the downloaded page: the app's own small copy for its own products (assets/products/t/),
+  // the catalog picture on Caesar's own site for the rest. Absolute, like the fonts, so the printable window and the saved file both find it;
+  // with no web address to build on (tests, a page opened from disk) a relative picture is left out.
+  // the site's root, from this file's own address (spec/spec.js), so a page that loads it from elsewhere (tools/preview) finds the pictures too
+  const ROOT = (() => { try { const c = typeof document !== 'undefined' && document.currentScript; return c && /^https?:/.test(c.src) ? new URL('../', c.src).href : null; } catch (e) { return null; } })();
+  const THUMB_WAIT = 2500; // how long the print sheet waits for the small pictures; past it the page prints without any of them
+  // LIGHT start: made by tools/spec-thumbs.mjs, do not edit by hand
+  const LIGHT = {
+    "2025/08/%D7%93%D7%9C%D7%A4%D7%A7-COUNTER-%D7%A2%D7%A5-4-scaled-1.jpg": "assets/products/site/t/806.webp",
+    "2025/08/%D7%9E%D7%96%D7%A0%D7%95%D7%9F-%D7%91%D7%A8%D7%99%D7%A7%D7%99%D7%9D-scaled-1.jpg": "assets/products/site/t/1144.webp",
+    "2025/08/%D7%9E%D7%96%D7%A0%D7%95%D7%9F-%D7%9B%D7%A4%D7%A8%D7%99-%D7%A2%D7%9D-%D7%92%D7%92%D7%95%D7%9F-1.jpg": "assets/products/site/t/431.webp",
+    "2025/08/%D7%9E%D7%96%D7%A0%D7%95%D7%9F-%D7%9C%D7%91%D7%9F-scaled-1.jpg": "assets/products/site/t/531.webp",
+    "2025/08/%D7%9E%D7%96%D7%A0%D7%95%D7%9F-%D7%A9%D7%97%D7%95%D7%A8-2-scaled-1.jpg": "assets/products/site/t/679.webp",
+    "2025/08/%D7%A7%D7%99%D7%A1%D7%A8-2022-6830-scaled-1.jpg": "assets/products/site/t/1253.webp",
+    "2025/08/%D7%A7%D7%99%D7%A1%D7%A8-2022-6836-scaled-1.jpg": "assets/products/site/t/1254.webp",
+    "2025/08/%D7%A7%D7%99%D7%A1%D7%A8-2022-6867-scaled-1.jpg": "assets/products/site/t/1286.webp",
+    "2025/08/%D7%A7%D7%99%D7%A1%D7%A8-2022-6986-1-scaled-1.jpg": "assets/products/site/t/1287.webp",
+    "2025/08/2024-04-13CEASAREVENTS-18-scaled-1.jpg": "assets/products/site/t/1181.webp",
+    "2025/08/2024-04-13CEASAREVENTS-187-scaled-1.jpg": "assets/products/site/t/1565.webp",
+    "2025/08/2024-04-13CEASAREVENTS-191-scaled-1.jpg": "assets/products/site/t/1606.webp",
+    "2025/08/2024-04-13CEASAREVENTS-22-scaled-1.jpg": "assets/products/site/t/1486.webp",
+    "2025/08/2024-04-13CEASAREVENTS-51-scaled-1.jpg": "assets/products/site/t/1516.webp",
+    "2025/08/2024-04-13CEASAREVENTS-75-scaled-1.jpg": "assets/products/site/t/1495.webp",
+    "2025/08/Antique-style-tin-buffet-tin_1.jpg": "assets/products/site/t/271.webp",
+    "2025/08/Antique-style-tin-buffet-with-attachable-tin-awning-tin-roof_1-1.jpg": "assets/products/site/t/272.webp",
+    "2025/08/Black-wooden-buffet-wood_1-1.jpg": "assets/products/site/t/276.webp",
+    "2025/08/Color-washed-buffet-with-attachable-shelves-buffet_1.jpg": "assets/products/site/t/284.webp",
+    "2025/08/Color-washed-wooden-chest-buffet_1-1.jpg": "assets/products/site/t/283.webp",
+    "2025/08/D821792-2.jpg": "assets/products/site/t/1656.webp",
+    "2025/08/D821823-1.jpg": "assets/products/site/t/1657.webp",
+    "2025/08/D821824-1.jpg": "assets/products/site/t/1797.webp",
+    "2025/08/Forrest-buffet-buffet_1.jpg": "assets/products/site/t/287.webp",
+    "2025/08/Greek-style-buffet-buffet_1.jpg": "assets/products/site/t/290.webp",
+    "2025/08/Greek-style-buffet-with-attachable-shelves-buffet_1.jpg": "assets/products/site/t/332.webp",
+    "2025/08/Natural-cross-back-chair-chair_1.jpg": "assets/products/site/t/335.webp",
+    "2025/08/Natural-wooden-buffet-buffet_1.jpg": "assets/products/site/t/338.webp",
+    "2025/08/Rattan-cross-back-bar-stool-chair-chair_1-3-scaled-1.jpg": "assets/products/site/t/341.webp",
+    "2025/08/Rattan-cross-back-white-bar-stool-chair-chair_1-4-scaled-1.jpg": "assets/products/site/t/342.webp",
+    "2025/08/Stainless-steel-buffet-with-wooden-base-buffet_1-scaled-1.jpg": "assets/products/site/t/343.webp",
+    "2025/08/White-cross-back-chair-ceasar-4094-scaled-1.jpg": "assets/products/site/t/385.webp",
+    "2025/08/White-wooden-bar-counter-counter_1-scaled-1.jpg": "assets/products/site/t/387.webp",
+    "2025/08/White-wooden-buffet-with-attachable-striped-canopy-ceasar-4856-scaled-1.jpg": "assets/products/site/t/388.webp",
+    "2025/08/Wooden-buffet-with-attachable-shelves-buffet_1-scaled-1.jpg": "assets/products/site/t/428.webp",
+    "2025/08/Wooden-country-buffet-buffet_1-scaled-1.jpg": "assets/products/site/t/430.webp",
+    "2025/08/untitled-6_2-scaled-1.jpg": "assets/products/site/t/764.webp",
+    "2025/09/%D7%9E%D7%90%D7%95%D7%95%D7%A8%D7%A8.jpg": "assets/products/site/t/2941.webp",
+    "2025/09/%D7%9E%D7%A0%D7%95%D7%A8%D7%AA-%D7%97%D7%99%D7%9E%D7%95%D7%9D.jpg": "assets/products/site/t/2938.webp",
+    "2025/09/%D7%9E%D7%A6%D7%A0%D7%9F-2.jpg": "assets/products/site/t/3445.webp",
+    "2025/09/%D7%A4%D7%97-%D7%96%D7%91%D7%9C-%D7%A4%D7%9C%D7%A1%D7%98%D7%99%D7%A7-%D7%A9%D7%97%D7%95%D7%A8-1-scaled-1.jpeg": "assets/products/site/t/3035.webp",
+    "2025/09/%D7%A4%D7%98%D7%A8%D7%99%D7%99%D7%AA-%D7%97%D7%99%D7%9E%D7%95%D7%9D-%D7%92%D7%96.png": "assets/products/site/t/2940.webp",
+    "2025/09/%D7%A4%D7%99%D7%A9%D7%AA%D7%9F-1.jpg": "assets/products/site/t/3030.webp",
+    "2025/09/%D7%A7%D7%99%D7%A1%D7%A8-2022-6964-scaled-1.jpg": "assets/products/site/t/3267.webp",
+    "2025/09/D821948-1.jpg": "assets/products/site/t/3477.webp",
+    "2025/09/D852556-1.jpg": "assets/products/site/t/2400.webp",
+    "2025/09/D852599-1.jpg": "assets/products/site/t/2397.webp",
+    "2025/09/D852695.jpg": "assets/products/site/t/5235.webp",
+    "2025/09/D852827.jpg": "assets/products/site/t/2686.webp",
+    "2025/09/D852925.jpg": "assets/products/site/t/6562.webp",
+    "2025/09/DSC_7593-scaled-1.jpg": "assets/products/site/t/3029.webp",
+    "2026/07/D858102.jpg": "assets/products/site/t/8236.webp",
+  };
+  // LIGHT end
+  // (release 11) every picture is a small one, so a 25-line list stays light on a phone: the app's own small copy (assets/products/t/),
+  // the site list's 160 px WebP for a site piece (assets/products/site/t/) and for an engine piece whose only picture is the big one on
+  // Caesar's site (LIGHT). A big picture with no small copy is left out rather than loaded.
+  function thumbSrc(img) {
+    const s = String(img || ''), own = s.match(/^assets\/products\/(f-[\w-]+\.webp)$/), site = s.match(/^assets\/products\/site\/(\d+)\.jpe?g$/);
+    const far = s.match(/^https:\/\/caesarevents\.com\/wp-content\/uploads\/([^\s"'<>()\\]+)$/), light = far && Object.prototype.hasOwnProperty.call(LIGHT, far[1]) ? LIGHT[far[1]] : '';
+    const rel = own ? 'assets/products/t/' + own[1] : site ? 'assets/products/site/t/' + site[1] + '.webp' : light || (/^assets\/products\/[\w/.-]+\.(?:webp|jpe?g|png)$/.test(s) && !s.includes('..') ? s : '');
+    if (rel) { const base = ROOT || (typeof location !== 'undefined' && /^https?:/.test(location.href) ? location.href : null); try { return base ? new URL(rel, base).href : ''; } catch (e) { return ''; } }
+    return ''; // a big picture on Caesar's site with no small copy, or any other host: no picture (the line keeps its name)
+  }
+
   // A text inside a CSS string in the page's <style>: no quote, backslash or line break can end the string, and no "<" can end the style.
   const cssText = (v) => String(v == null ? '' : v).replace(/[\\"]/g, '\\$&').replace(/[\r\n\f]+/g, ' ').replace(/</g, '\\3c ');
   // Printed or saved as PDF the list fits one A4 page up to the biggest event the engine makes (600 guests, 17 lines, a picture
@@ -304,7 +377,7 @@ function file(){try{var h='<!DOCTYPE html>'+document.documentElement.outerHTML,f
 if(!navigator.share||(navigator.canShare&&!navigator.canShare({files:[f]})))return false;navigator.share({files:[f],title:document.title}).catch(function(e){if(!e||e.name!=='AbortError')note(false)});return true}catch(e){return false}}
 function canFile(){try{return !!(navigator.share&&typeof File==='function'&&(!navigator.canShare||navigator.canShare({files:[new File(['x'],'x.html',{type:'text/html'})]})))}catch(e){return false}}
 window.czShare=function(){if(!file())note(false)};
-window.czSave=function(){var seen=false,mark=function(){seen=true};
+window.czSave=function(){var seen=false,mark=function(){seen=true};try{var t=document.querySelectorAll('img.th');for(var k=0;k<t.length;k++)if(!(t[k].complete&&t[k].naturalWidth>0)){document.body.classList.add('nth');break}}catch(e){}
 if(IN.test(navigator.userAgent||'')||typeof window.print!=='function'){if(!file())note(false);return 'share'}
 try{addEventListener('beforeprint',mark);addEventListener('blur',mark);var q=window.matchMedia&&matchMedia('print');if(q&&q.addListener)q.addListener(function(e){if(e.matches)seen=true})}catch(e){}
 try{window.print()}catch(e){}
@@ -319,6 +392,13 @@ setTimeout(function(){removeEventListener('beforeprint',mark);removeEventListene
     return ({ he: `רשימה ל-${g} אורחים מתוך כ-${b}. נציג של קיסר ישלים את השאר.`, en: `A list for ${g} guests out of about ${b}. A Caesar representative will complete the rest.`,
       ru: `Список на ${ruG2(g)} из примерно ${b}. Представитель Caesar дополнит остальное.`, ar: `قائمة لـ${arG2(g)} من نحو ${b}. سيُكمل مندوب قيصر الباقي.` })[L] || '';
   }
+  // (spec night 29.12) "some names and notes are in Hebrew" only when one is: a line with no name in the page's language, or a
+  // note or size the translator left in Hebrew (the Hebrew name small under a translated one is on purpose and doesn't count)
+  const HE = /[\u0590-\u05FF]/;
+  function heLeft(lines, L) {
+    if (L === 'he') return false;
+    return (lines || []).some((l) => !((N && N(l)) || (T(l.name) !== l.name ? T(l.name) : '')) || (l.reason && HE.test(T(forCustomer(l.reason)))) || HE.test(sizeText(l)));
+  }
   function documentHTML(spec) {
     let last = null;
     const L = ['en', 'ru', 'ar'].includes(spec.lang) ? spec.lang : 'he'; // the chat's language (14.12); item names, the place and the customer's note stay as written
@@ -328,13 +408,16 @@ setTimeout(function(){removeEventListener('beforeprint',mark);removeEventListene
     // the group's place, new groups last and kept together (design's note on #681, 22.12)
     const byGroup = forCustomerLines(spec.lines).map((l, n) => ({ l, n })).sort((a, b) => gi(groupOf(a.l.group)) - gi(groupOf(b.l.group))
       || (gi(groupOf(a.l.group)) === GROUPS.length ? String(a.l.group || '').localeCompare(String(b.l.group || '')) : 0) || a.n - b.n).map((x) => x.l);
-    const rows = byGroup.map((l) => {
-      const head = headOf(l.group) !== last ? `<tr><th colspan="2">${esc(up(T(headOf(l.group))))}</th></tr>` : '';
+    // a picture cell only when some line has a picture, so a list with none reads exactly as before
+    const pics = byGroup.map((l) => thumbSrc(l.img)), anyPic = pics.some(Boolean);
+    const rows = byGroup.map((l, i) => {
+      const head = headOf(l.group) !== last ? `<tr><th colspan="${anyPic ? 3 : 2}">${esc(up(T(headOf(l.group))))}</th></tr>` : '';
+      const ph = anyPic ? `<td class="ph">${pics[i] ? `<img class="th" src="${esc(pics[i])}" alt="" loading="eager" decoding="async">` : ''}</td>` : '';
       last = headOf(l.group);
       // the name in the page's language with the Hebrew small under it, as on the screens (spec QA 8, 9): the app's name hook,
       // else the line's Hebrew name through the translator (the tableware set); with neither, the Hebrew name alone
       const he = nameText(l), tn = L === 'he' ? '' : (N && N(l)) || (T(l.name) !== l.name ? T(l.name) : '');
-      return `${head}<tr><td>${tn ? `<b dir="auto">${esc(tn)}</b><small class="hn" lang="he" dir="rtl">${esc(he)}</small>` : `<b dir="auto">${esc(he)}</b>`} ${badges(l, 'b', T)}${sizeText(l) ? `<div class="r"${L === 'he' ? '' : ' lang="he" dir="rtl"'}>${esc(sizeText(l))}</div>` : ''}<div class="r" dir="auto">${esc(T(forCustomer(l.reason)))}</div>${l.room ? `<div class="r">${T(roomNote(l))}</div>` : ''}</td><td class="q">${esc(T(qtyText(l)))}</td></tr>`;
+      return `${head}<tr>${ph}<td>${tn ? `<b dir="auto">${esc(tn)}</b><small class="hn" lang="he" dir="rtl">${esc(he)}</small>` : `<b dir="auto">${esc(he)}</b>`} ${badges(l, 'b', T)}${sizeText(l) ? `<div class="r"${L === 'he' ? '' : ' lang="he" dir="rtl"'}>${esc(sizeText(l))}</div>` : ''}<div class="r" dir="auto">${esc(T(forCustomer(l.reason)))}</div>${l.room ? `<div class="r">${T(roomNote(l))}</div>` : ''}</td><td class="q">${esc(T(qtyText(l)))}</td></tr>`;
     }).join('');
     const gone = (spec.removed || []).length
       // in another language each removed piece by the app's name hook, as on the screens; with none, its Hebrew name marked lang="he"
@@ -360,21 +443,22 @@ setTimeout(function(){removeEventListener('beforeprint',mark);removeEventListene
 <style>
 ${fontFaces()}
 *{box-sizing:border-box}html{background:#FBF9F5}body{font-family:Heebo,Arial,Helvetica,sans-serif;color:#161513;margin:32px auto;padding:40px 48px 32px;line-height:1.55;max-width:800px;background:#fff;border:0;border-radius:28px;box-shadow:0 1px 2px rgba(22,21,19,.05),0 18px 40px -18px rgba(22,21,19,.28)}
-.k{display:flex;align-items:center;gap:10px;margin:0 0 6px;padding-bottom:12px;border-bottom:1px solid #E1DDD6}.k i{margin-inline-start:auto;font-style:normal;color:#6E6962;font-size:12.5px;text-align:end;line-height:1.3}.k i bdi{display:block;color:#1F1F1F;font-weight:700;font-size:14px}.k b{font-family:Georgia,'Times New Roman',serif;font-size:24px;letter-spacing:3px;color:#1F1F1F;direction:ltr}.k span{color:#7E6039;font-weight:700;font-size:14px;padding-inline-start:10px;border-inline-start:1px solid #D3CEC5}
-h1{font-size:34px;font-weight:750;line-height:1.18;margin:28px 0 6px;letter-spacing:-.018em}.sub{color:#55514B;font-weight:500;font-size:17px;margin:0 0 28px}
+.k{display:flex;align-items:center;gap:10px;margin:0 0 6px;padding-bottom:12px;border-bottom:1px solid #E1DDD6}.k i{margin-inline-start:auto;font-style:normal;color:#6E6962;font-size:13px;text-align:end;line-height:1.3}.k i bdi{display:block;color:#1F1F1F;font-weight:700;font-size:14px}.k b{font-family:Georgia,'Times New Roman',serif;font-size:24px;letter-spacing:3px;color:#1F1F1F;direction:ltr}.k span{color:#7E6039;font-weight:700;font-size:14px;padding-inline-start:10px;border-inline-start:1px solid #D3CEC5}
+h1{font-size:34px;font-weight:800;line-height:1.12;margin:28px 0 6px;letter-spacing:-.02em;text-wrap:balance}.sub{color:#55514B;font-weight:500;font-size:17px;margin:0 0 28px}
 .f{display:grid;grid-template-columns:1fr 1fr;gap:0 32px;margin:0 0 28px}
 .f div{display:flex;justify-content:space-between;gap:12px;border-bottom:1px solid #EBE8E3;padding:10px 0}.f span{color:#6E6962}.f b{font-weight:600}
 @media screen{body{display:flex;flex-direction:column}body>*{flex:none}.k,h1,.sub{order:-2}body>img,.cap{order:-1}.sub+.f .fs{display:none}.f .fw{order:-1;grid-column:1/-1}}
-img{width:100%;max-height:460px;object-fit:cover;border-radius:22px;display:block;margin:0 0 8px}.cap{color:#6E6962;font-size:12.5px;margin:0 0 18px}
-.lnote{color:#6E6962;font-size:12.5px;margin:4px 0 8px;width:auto}
+img{width:100%;max-height:460px;object-fit:cover;border-radius:22px;display:block;margin:0 0 8px}.cap{color:#6E6962;font-size:13px;margin:0 0 18px}
+.lnote{color:#6E6962;font-size:13px;margin:4px 0 8px;width:auto}
+td.ph{width:56px;padding-inline-end:12px}img.th{width:44px;height:44px;max-height:none;object-fit:contain;border-radius:8px;background:#FBF9F5;margin:0;display:block}.nth td.ph{display:none}
 table{width:100%;border-collapse:collapse;margin:0 0 18px}td{padding:12px 0;border-bottom:1px solid #EBE8E3;vertical-align:top}td b{font-weight:600}
-th{text-align:start;font-size:18px;font-weight:700;letter-spacing:-.01em;color:#161513;padding:26px 0 4px;border-bottom:0}td.q{text-align:end;white-space:nowrap;padding-inline-start:16px;font-weight:700;font-variant-numeric:tabular-nums}.hn{display:block;color:#6E6962;font-size:12px}.r{color:#6E6962;font-size:13px}html[dir=ltr] td [dir=rtl],html[dir=ltr] td [dir=auto]{text-align:left}
-.b{display:inline-block;font-size:12px;color:#7A5B35;font-weight:600;letter-spacing:.02em}.b.spec-opt{text-decoration:underline;text-underline-offset:3px}
+th{text-align:start;font-size:18px;font-weight:700;letter-spacing:-.01em;color:#161513;padding:26px 0 4px;border-bottom:0}td.q{text-align:end;white-space:nowrap;padding-inline-start:16px;font-weight:700;font-variant-numeric:tabular-nums}.hn{display:block;color:#6E6962;font-size:13px}.r{color:#6E6962;font-size:13px}html[dir=ltr] td [dir=rtl],html[dir=ltr] td [dir=auto]{text-align:left}
+.b{display:inline-block;font-size:12.5px;color:#7A5B35;font-weight:600;letter-spacing:.02em}.b.spec-opt{text-decoration:underline;text-underline-offset:3px}
 h2{font-size:22px;font-weight:700;letter-spacing:-.01em;margin:8px 0 10px;position:relative}h2::after{content:none}
-.st{list-style:none;padding:0;margin:0 0 18px;display:grid;gap:8px;counter-reset:st}.st li{counter-increment:st;display:flex;gap:10px;align-items:baseline}.st li::before{content:counter(st);flex:none;width:22px;height:22px;border-radius:50%;background:#F3ECE2;color:#7E6039;font-weight:800;font-size:12.5px;display:inline-flex;align-items:center;justify-content:center}.s{color:#6E6962;font-size:12.5px;margin-top:22px}
-.p{margin:0 0 18px;overflow-wrap:anywhere}td:first-child{overflow-wrap:anywhere}button{font:inherit;font-weight:bold;border:0;border-radius:18px;min-height:56px;padding:0 28px;background:#B18E66;color:#1C150D;cursor:pointer;box-shadow:none}
+.st{list-style:none;padding:0;margin:0 0 18px;display:grid;gap:8px;counter-reset:st}.st li{counter-increment:st;display:flex;gap:10px;align-items:baseline}.st li::before{content:counter(st);flex:none;width:22px;height:22px;border-radius:50%;background:#F3ECE2;color:#7E6039;font-weight:800;font-size:13px;display:inline-flex;align-items:center;justify-content:center}.s{color:#6E6962;font-size:13px;margin-top:22px}
+.p{margin:0 0 18px;overflow-wrap:anywhere}td:first-child,td.ph+td{overflow-wrap:anywhere}button{font:inherit;font-weight:bold;border:0;border-radius:999px;min-height:56px;padding:0 28px;background:#B18E66;color:#1C150D;cursor:pointer;box-shadow:none}
 .czn{background:#F3ECE1;border-radius:18px;padding:14px 16px}.czn button{display:block;margin-top:10px}button.alt{background:transparent;color:#161513;border:0;box-shadow:inset 0 0 0 1.5px rgba(22,21,19,.16)}
-@media (max-width:480px){body{margin:0;border:0;border-radius:0;box-shadow:none;padding:20px 16px}h1{font-size:23px}td.q{padding-inline-start:10px}.k i{font-size:11.5px}}
+@media (max-width:480px){body{margin:0;border:0;border-radius:0;box-shadow:none;padding:20px 16px}h1{font-size:28px}td.q{padding-inline-start:10px}.k i{font-size:13px}}
 @media (max-width:560px){.f{grid-template-columns:1fr;gap:0;padding:10px 14px}}
 @page{size:A4;margin:12mm 13mm 14mm;@top-right{content:"${cssText(T('קיסר אירועים') + ' · ' + T('המפרט לאירוע') + (spec.no ? ' · ' + spec.no : ''))}";font:8pt Heebo,Arial,sans-serif;color:#444}@bottom-center{content:counter(page) "/" counter(pages);font:8pt Heebo,Arial,sans-serif;color:#444}}
 @page:first{@top-right{content:none}}
@@ -393,6 +477,7 @@ table,table>tbody{display:block}table{margin:0 0 8px}table>tbody{columns:2;colum
 tr{display:flex;align-items:baseline;gap:10px;border-bottom:1px solid #ccc;break-inside:avoid;page-break-inside:avoid}tr:has(th){border:0;break-after:avoid;page-break-after:avoid}
 td{display:block;padding:3px 0;border:0}td:first-child{flex:1;min-width:0}th{display:block;width:100%;color:#000;font-size:9pt;font-weight:800;padding:6px 0 1px;border-bottom:1px solid #000}
 td.q{font-weight:700;font-variant-numeric:tabular-nums;padding-inline-start:0}.r{color:#444;font-size:8pt;line-height:1.25}
+tr:has(td.ph){align-items:flex-start}td.ph{flex:none;width:9mm;padding:3px 0}td.ph+td{flex:1;min-width:0}img.th{width:9mm;height:9mm;max-width:none;max-height:none;margin:0;border:0;border-radius:2px;background:none}
 .b{background:none;color:#000;border:1px solid #000;padding:0 5px;font-size:7.5pt}.b.spec-opt{border-style:dashed;border-color:#000}
 .p{margin:0 0 6px}.s{color:#444;font-size:8pt;margin-top:8px;padding-top:5px;border-top:1px solid #bbb}
 }
@@ -400,7 +485,7 @@ td.q{font-weight:700;font-variant-numeric:tabular-nums;padding-inline-start:0}.r
 <p class="k"><b>CAESAR</b><span>${esc(T('קיסר אירועים'))}</span><i>${esc(T('הוכן בתאריך'))}<bdi dir="ltr">${esc(madeOn(spec.madeAt ? new Date(spec.madeAt) : new Date()))}</bdi></i></p><h1>${esc(T('המפרט לאירוע שלכם'))}</h1>${sub ? `<p class="sub" dir="auto">${sub}</p>` : ''}
 <div class="f">${facts}</div>
 ${spec.picture ? `<img src="${esc(spec.picture)}" alt="${esc(T('הדמיה של האירוע'))}"><p class="cap">${esc(T('ההדמיה להמחשה בלבד. העיצוב שעל השולחנות (פרחים, נרות ותאורה) אינו כלול בציוד, והרשימה שלמטה היא שקובעת.'))}</p>` : ''}
-<h2>${esc(T('הציוד'))}</h2>${bigLine(spec, L) ? `<p class="lnote">${esc(bigLine(spec, L))}</p>` : ''}${L === 'he' ? '' : `<p class="lnote">${esc(T('חלק מהשמות וההסברים ברשימה כתובים בעברית. הנציג יעבור איתכם על הרשימה.'))}</p>`}<table>${rows}</table>
+<h2>${esc(T('הציוד'))}</h2>${bigLine(spec, L) ? `<p class="lnote">${esc(bigLine(spec, L))}</p>` : ''}${heLeft(byGroup, L) ? `<p class="lnote">${esc(T('חלק מהשמות וההסברים ברשימה כתובים בעברית. הנציג יעבור איתכם על הרשימה.'))}</p>` : ''}<table>${rows}</table>
 ${spec.largeNote ? `<p class="p">${esc(largeNoteText(spec.largeNote, L))}</p>` : ''}
 ${spec.siteMore ? `<p class="p">${esc(T(SITE_MORE_NOTE))}</p>` : ''}
 ${gone}${noteShown(spec.note) ? `<h2>${esc(T('הבקשה שלכם'))}</h2><p class="p" dir="auto">${esc(noteShown(spec.note))}</p>` : ''}
@@ -427,9 +512,16 @@ ${gone}${noteShown(spec.note) ? `<h2>${esc(T('הבקשה שלכם'))}</h2><p cla
       w.document.open(); w.document.write(html); w.document.close();
       // the page's own save (SAVE_JS): the print sheet where it opens, else its share button and help line show on the page
       const go = () => { try { w.focus(); if (typeof w.czSave === 'function') w.czSave(); else w.print(); } catch (e) {} };
-      const imgs = [...w.document.images];
+      // the event picture is waited for as before; the small pictures for THUMB_WAIT at most, and if any of them hasn't come
+      // by then (or failed), the page prints with none of them (class nth), so a slow catalog never spoils a list that works
+      const imgs = [...w.document.images], isTh = (i) => /(^|\s)th(\s|$)/.test(i.className || ''), pic = imgs.filter((i) => !isTh(i)), th = imgs.filter(isTh);
+      const done = (i) => (i.complete ? 1 : new Promise((r) => { const f = () => r(); if (i.addEventListener) { i.addEventListener('load', f); i.addEventListener('error', f); } else i.onload = i.onerror = f; }));
+      const shown = (i) => i.complete && i.naturalWidth > 0;
       if (!imgs.length) setTimeout(go, 300);
-      else Promise.all(imgs.map((i) => i.complete ? 1 : new Promise((r) => { i.onload = i.onerror = r; }))).then(() => setTimeout(go, 200));
+      else Promise.all(pic.map(done)).then(() => (th.length ? Promise.race([Promise.all(th.map(done)), new Promise((r) => setTimeout(r, THUMB_WAIT))]) : 0)).then(() => {
+        if (th.some((i) => !shown(i))) try { w.document.body.classList.add('nth'); } catch (e) {}
+        setTimeout(go, 200);
+      });
       return 'print';
     }
     // no new page: the share sheet if the phone has one, else the page as a file
@@ -534,7 +626,8 @@ const MONTHS = [['ינואר', 'january', 'jan'], ['פברואר', 'february', '
     return '';
   }
 
-  const api = { whenLine, noteShown, joinNames, SAVE_HELP, PAGE_HELP, SHARE_WORDS, DOC_STEPS, guestsIn, SAVE_JS, inApp, shareFile, fileName, whiteName, unitNb, sizeText, largeNoteText, setLang, setUiLang, setName, ROOM_NOTE, ROOM_NOTE_SAMPLE, headline, nameText, SAME_AS_SCREEN, COLOR_HE, dateOf, dateFromAnswers, setsOf, annotate, forCustomer, forCustomerLines, fromEngine, GROUPS, GROUP_NAMES, reasonFor, listHTML, rowHTML, documentHTML, download, qtyText, css, DL_ICON, SITE_MORE_NOTE };
+  const api = { thumbSrc, THUMB_WAIT, whenLine, noteShown, joinNames, SAVE_HELP, PAGE_HELP, SHARE_WORDS, DOC_STEPS, guestsIn, SAVE_JS, inApp, shareFile, fileName, whiteName, unitNb, sizeText, largeNoteText, setLang, setUiLang, setName, ROOM_NOTE, ROOM_NOTE_SAMPLE, headline, nameText, SAME_AS_SCREEN, COLOR_HE, dateOf, dateFromAnswers, setsOf, annotate, forCustomer, forCustomerLines, fromEngine, GROUPS, GROUP_NAMES, reasonFor, listHTML, rowHTML, documentHTML, download, qtyText, css, DL_ICON, SITE_MORE_NOTE };
   if (typeof window !== 'undefined') { window.CaesarSpec = api; if (document.readyState !== 'loading') css(); else document.addEventListener('DOMContentLoaded', css); }
+  api.heLeft = heLeft; // own line, so it merges beside other changes to the list above (spec night 29.12)
   if (typeof module !== 'undefined') module.exports = api;
 })();

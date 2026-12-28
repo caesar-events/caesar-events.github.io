@@ -67,12 +67,19 @@ const base = (u, req, r) => {
 
 // home → sample place → 31 guests → the chat opens. A returning customer (signed up on this phone before), so the AI chat
 // runs with their ticket and no sign-up shows; tools/e2e/flow.mjs walks the sign-up after the questions (UX 27.12 night).
-async function toChat(page, see, url, first = "ספרו לי על האירוע שלכם") {
-  await page.addInitScript(() => { try { localStorage.setItem("ks_me", JSON.stringify({ u: "test@example.com", p: "050-0000000", n: "", t: "e2e-ticket" })); } catch {} });
+async function toChat(page, see, url, first = "ספרו לי על האירוע שלכם", fresh = false) {
+  if (!fresh) await page.addInitScript(() => { try { localStorage.setItem("ks_me", JSON.stringify({ u: "test@example.com", p: "050-0000000", n: "", t: "e2e-ticket" })); } catch {} });
   await page.goto(url);
   await see("home screen (hosted)", page.getByRole("button", { name: "להתחיל מתמונה" }));
   await page.getByRole("button", { name: "להתחיל מתמונה" }).click();
-  await page.getByRole("button", { name: /מקום לדוגמה/ }).click();
+  if (fresh) { // release 11: a new customer signs up right after the brown button, then photographs their own place
+    await see("sign-up first", page.getByRole("textbox", { name: "מייל" }), 20000);
+    await page.getByRole("textbox", { name: "מייל" }).fill("test@example.com");
+    await page.getByRole("textbox", { name: "טלפון" }).fill("050-0000000");
+    await page.getByRole("button", { name: /^(להמשיך|לשלוח לי קוד)$/ }).click();
+    await see("photo screen", page.getByRole("heading", { name: /צלמו את המקום|בחרו תמונה של המקום/ }), 30000);
+    await page.locator((await page.locator("#fgal").count()) ? "#fgal" : "#fcam").setInputFiles("assets/venue.jpg");
+  } else await page.getByRole("button", { name: /מקום לדוגמה/ }).click();
   // UX 27.12 night: no guests screen; the chat opens by itself on its page. These tests are about the waits, so the count is
   // set to 31 here and the chat is told not to ask it (flow.mjs answers the count question in the chat).
   await see("conversation page", page.getByRole("heading", { name: "ספרו לנו על האירוע" }), 30000);
@@ -143,8 +150,14 @@ async function chat(browser, mode) {
 // 2. The picture: fails once (one "try again"), fails twice ("go on without a picture" first, "try again" beside it),
 // the connection drops when it is asked for (said at once, not after a minute of looking), then a 10 s picture arrives.
 // A second run: a 40 s picture shows the wait box moving on to its later stage, and arrives.
+// A third run (viz 28.12): a slow phone connection, like a garden at the edge of 3G. The page's own files load through
+// Chromium's network throttling (400 ms, 500 kbit/s each way), and since the fake server answers inside the browser, each
+// request to it also waits for its upload at that speed (its body size over 62.5 KB/s) before a 25 s picture.
+// The wait box must come within 10 s of the list, no failure box may show, and the picture arrives.
+const SLOW = { latency: 400, downloadThroughput: 62500, uploadThroughput: 62500, offline: false };
+const upload = (req) => sleep(400 + ((req.postData() || "").length / SLOW.uploadThroughput) * 1000);
 async function picture(browser, mode) {
-  const how = "picture-" + mode, made = new Set();
+  const how = "picture-" + mode, made = new Set(), sizes = [];
   let asks = 0;
   const fake = async (u, req, r) => {
     const b0 = base(u, req, r); if (b0) return b0;
@@ -152,20 +165,23 @@ async function picture(browser, mode) {
     if (/\/functions\/v1\/visualize$/.test(u)) {
       if (req.method() === "GET") return json(r, { provider: "gemini" });
       const b = bodyOf(req);
+      if (mode.startsWith("slow-net")) { sizes.push(`${b.clear ? "emptying" : b.fetch ? "pick-up" : "picture"} ${Math.round((req.postData() || "").length / 1024)} KB`); await upload(req); }
       if (b.fetch) return made.has(b.fetch) ? json(r, { image: PIC, mime: "image/png", id: b.fetch }) : json(r, { error: "not found" }, 404);
       if (b.clear) return json(r, { error: "not found" }, 404);
       asks++;
       if (mode === "fails" && asks <= 2) return json(r, { error: "server" }, 500);
-      await sleep(mode === "slow-40" ? 40000 : 10000);
+      await sleep(mode === "slow-40" ? 40000 : mode.startsWith("slow-net") ? 25000 : 10000);
       made.add(b.job);
       return json(r, { image: PIC, mime: "image/png", id: b.job, provider: "gemini" });
     }
     return false;
   };
   const { ctx, page, see } = await open(browser, how, fake);
-  await toChat(page, see, BASE + "/index.html?live=1&chat=script");
+  if (mode.startsWith("slow-net")) { const cdp = await ctx.newCDPSession(page); await cdp.send("Network.enable"); await cdp.send("Network.emulateNetworkConditions", SLOW); }
+  await toChat(page, see, BASE + "/index.html?live=1&chat=script", undefined, mode === "slow-net-new");
   await finishChat(page, how);
   await kept(page, see, how);
+  const tList = Date.now();
   const scr = page.locator("#scr"), img = scr.locator('img[alt="הדמיה של המקום ערוך לאירוע עם הציוד שנבחר"]');
   const again = scr.getByRole("button", { name: "לנסות שוב" }), without = scr.getByRole("button", { name: "להמשיך בלי הדמיה" });
   if (mode === "fails") {
@@ -187,6 +203,15 @@ async function picture(browser, mode) {
     if (await again.isVisible().catch(() => false)) await again.click();
   }
   await see("the wait box while the picture is made", scr.locator(".vwait"), 10000);
+  if (mode.startsWith("slow-net")) {
+    step(`${how}: wait box ${Math.round((Date.now() - tList) / 1000)} s after the list`);
+    const failed = scr.getByText(/ההדמיה לא נוצרה|אין חיבור/);
+    for (const end = Date.now() + 60000; Date.now() < end && !(await img.isVisible().catch(() => false));) {
+      if (await failed.first().isVisible().catch(() => false)) await fail(page, `${how}: a failure line showed on a slow connection`);
+      await sleep(500);
+    }
+    step(`${how}: the picture came ${Math.round((Date.now() - tList) / 1000)} s after the list; requests ${sizes.join(", ")}`);
+  }
   if (mode === "slow-40") await see("the wait box moves on to its later stage", scr.locator(".vwait").getByText("בודקים שהמקום נשאר כמו בתמונה שלכם"), 40000);
   await see("the picture arrives", img, 60000);
   await kept(page, see, how);
@@ -261,6 +286,8 @@ try {
   for (const m of ["slow-12", "slow-40", "fail-once", "fail-twice", "offline"]) await chat(browser, m);
   await picture(browser, "fails");
   await picture(browser, "slow-40");
+  await picture(browser, "slow-net");
+  await picture(browser, "slow-net-new"); // release 11's order: a new customer, sign-up first, their own photo (the emptying step uploads it too)
   await send(browser);
 } finally { await browser.close(); }
 if (serverCalls.length) { console.error("FAIL a request went to the server that this test does not answer itself:\n" + serverCalls.join("\n")); process.exit(1); }
