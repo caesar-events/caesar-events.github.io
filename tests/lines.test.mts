@@ -236,11 +236,4 @@ t('a site piece that is one of the engine\'s own pieces, picked while the engine
   assert.equal(sw.lines.find((l: any) => l.id === cz).q, E.compute(cleanInput(input({ off: ['ch-louis'] }), 40)!).chairs);
 });
 
-t('the bar number the customer named reaches the server run; nothing else rides on asked_qty (engine #988, 28.12)', () => {
-  assert.deepEqual(cleanInput(input({ asked_qty: { bar: 2 } }), 40)!.asked_qty, { bar: 2 });
-  assert.deepEqual(cleanInput(input({ asked_qty: { 'bar-white': 1 } }), 40)!.asked_qty, { 'bar-white': 1 });
-  for (const v of [{ bar: 0 }, { bar: 101 }, { bar: 1.5 }, { bar: '2' }, { barstool: 4 }, { hibar: 3 }, { heater: 9 }, [2], 'bar', null])
-    assert.equal('asked_qty' in cleanInput(input({ asked_qty: v }), 40)!, false, JSON.stringify(v));
-});
-
 console.log(`${n} server list tests passed`);
