@@ -38,7 +38,8 @@ const seasonWord=t=>(t=String(t||'').toLowerCase(),/קיץ|קייץ|קיי?צ(?:
 // Product decision 13.12: a known date decides the season, May to October summer and November to April winter (no spring or autumn from a date)
 const monthSeason=m=>{if(!(m>=1&&m<=12))return '';const b=typeof window!=='undefined'&&window.CaesarEngine&&window.CaesarEngine.rules&&window.CaesarEngine.rules.season_by_month,k=b&&Object.keys(b).find(k=>(b[k]||[]).includes(m));return k||(m>=5&&m<=10?'summer':'winter')}; // the engine's rules.season_by_month once loaded, the same months until then
 const MONTH_RX=/(?:^|[^א-ת])(?:[בלמו]|של\s+)?-?(ינואר|פברואר|מרץ|מרס|אפריל|מאי|יוני|יולי|אוגוסט|ספטמבר|אוקטובר|נובמבר|דצמבר)(?![א-ת])|\b(january|february|march|april|june|july|august|september|october|november|december)\b|\b(?:in|of|early|late|mid|end of|beginning of|this|next)\s+(may)\b/i;
-const monthIn=t=>{const x=String(t||'').toLowerCase().match(MONTH_RX);if(!x)return 0;const w=(x[1]||x[2]||x[3]).toLowerCase();const i=MONTHS.findIndex(r=>new RegExp('^(?:'+r+')$').test(w));return i>=0?i+1:MONTHS_EN.indexOf(w.slice(0,3))+1}; // "בדצמבר" with no day is 12; "מאיפה" is no month
+const MONTH_TYPO=[[/\b(?:febuary|feburary|febrary|febraury)\b/g,'february'],[/\b(?:janurary|januray|janury)\b/g,'january'],[/\b(?:agust|augest|augst)\b/g,'august'],[/\b(?:decmber|decembr|dicember)\b/g,'december'],[/\b(?:septmber|septembr|setember)\b/g,'september'],[/\b(?:octber|octobr)\b/g,'october'],[/\b(?:novmber|novembr)\b/g,'november']],monthTypo=t=>MONTH_TYPO.reduce((a,[r,w])=>a.replace(r,w),t); // "febuary", "agust": typed as people type (sweep 28.12)
+const monthIn=t=>{const x=monthTypo(String(t||'').toLowerCase()).match(MONTH_RX);if(!x)return 0;const w=(x[1]||x[2]||x[3]).toLowerCase();const i=MONTHS.findIndex(r=>new RegExp('^(?:'+r+')$').test(w));return i>=0?i+1:MONTHS_EN.indexOf(w.slice(0,3))+1}; // "בדצמבר" with no day is 12; "מאיפה" is no month
 const monthSeasonOf=t=>monthSeason(monthIn(t));
 // The other answers, read the same way: a tapped answer always matches, typed words usually do; the AI reads the rest.
 // The season: a date or a month first (the decision above), then the season words, then "בעוד חודשיים"
@@ -69,14 +70,14 @@ const foodOf=t=>(t=String(t||'').replace(TABLE_FOR,' ').toLowerCase(),/no food|�
 // Numbers as customers type them: digits, or words ("מאה ועשרים", "שלושים וחמש", "a hundred and twenty").
 const NUMW={אחד:1,אחת:1,שניים:2,שתיים:2,שני:2,שתי:2,שלוש:3,שלושה:3,ארבע:4,ארבעה:4,חמש:5,חמישה:5,שש:6,שישה:6,שבע:7,שבעה:7,שמונה:8,תשע:9,תשעה:9,עשר:10,עשרה:10,
  עשרים:20,שלושים:30,ארבעים:40,חמישים:50,שישים:60,שבעים:70,שמונים:80,תשעים:90,מאה:100,מאתיים:200,תריסר:12,
- one:1,two:2,three:3,four:4,five:5,six:6,seven:7,eight:8,nine:9,ten:10,eleven:11,twelve:12,fifteen:15,twenty:20,thirty:30,forty:40,fifty:50,sixty:60,seventy:70,eighty:80,ninety:90,hundred:100,dozen:12};
+ one:1,two:2,three:3,four:4,five:5,fourty:40,six:6,seven:7,eight:8,nine:9,ten:10,eleven:11,twelve:12,fifteen:15,twenty:20,thirty:30,forty:40,fifty:50,sixty:60,seventy:70,eighty:80,ninety:90,hundred:100,dozen:12};
 function numOf(t){t=String(t||'').toLowerCase();const d=t.match(/\d{1,4}/);if(d)return +d[0];
  let n=0,last=0,any=false;for(let w of t.split(/[^a-zא-ת]+/)){if(w.length>2&&/^[ולב]/.test(w)&&NUMW[w.slice(1)]!=null)w=w.slice(1);
   if(w==='מאות'||(w==='hundred'&&last&&last<10)){n+=last*99;last=0;continue}const v=NUMW[w];if(v==null){if(any&&w!=='and'&&w!=='a'&&w!=='')break;continue}any=true;n+=v;last=v}
  return any?n:0}
 // The customer may change their mind later in the chat ("בעצם בפנים, לא בחוץ"): the latest such answer wins.
-const CHANGE=/вообще-то|всё-таки|все-таки|передумал|في الحقيقة|بالأحرى|غيرت رأيي|بعد التفكير|בעצם|בכל זאת|רגע,? לא|לא רגע|שינוי|שיניתי|התחרטתי|במקום|תיקון|טעיתי|התבלבלתי|התכוונתי|actually|instead|changed|change of plans|i meant/i;
-const unsaid=t=>String(t||'').replace(/(^|[^א-ת])ו?לא\s+[^\s,.]+/g,' ').replace(/(^|[^א-ת])במקום\s+[^\s,.]+|\b(not|instead of)\s+\S+/gi,' '); // "לא בחוץ" and "במקום מזנון" say nothing for outdoors or a buffet
+const CHANGE=/вообще-то|всё-таки|все-таки|передумал|في الحقيقة|بالأحرى|غيرت رأيي|بعد التفكير|בעצם|בכל זאת|רגע,? לא|לא רגע|שינוי|שיניתי|התחרטתי|מתחרט|מתחרטת|במקום|(?:^|[^א-ת])(?:תחליף|תחליפו|להחליף|תזיז|תזיזו|להזיז|הזזנו|הקדמנו|דחינו|נדחה|נדחית|הוקדם)(?![א-ת])|כמו שהיה|כמו קודם|תיקון|טעיתי|התבלבלתי|התכוונתי|actually|instead|changed|change of plans|i meant/i;
+const unsaid=t=>String(t||'').replace(/(^|[^א-ת])(?:תחליף|תחליפו|להחליף|תשנה|תשנו|לשנות|תזיז|תזיזו|להזיז)\s+(?:את\s+)?(?:ה)?[^\s,.]+(?=\s+(?:ל|ב)\S)/g,'$1 ').replace(/(^|[^א-ת])ו?לא\s+[^\s,.]+/g,' ').replace(/(^|[^א-ת])במקום\s+[^\s,.]+|\b(not|instead of)\s+\S+/gi,' '); // "לא בחוץ" and "במקום מזנון" say nothing for outdoors or a buffet
 const KIND_SWITCH=['brit','henna','birthday','mitzvah','mimouna','bachelorette','wedding']; // kinds a later "בעצם…" may switch to (words like סדר or צוות mean other things there)
 // A date the customer typed in the chat, as YYYY-MM-DD, from today on ("15 במאי" is this May, or next May once it has passed). '' if none.
 const MONTHS=['ינואר','פברואר','מרץ|מרס','אפריל','מאי','יוני','יולי','אוגוסט','ספטמבר','אוקטובר','נובמבר','דצמבר'],MONTHS_EN=['jan','feb','mar','apr','may','jun','jul','aug','sep','oct','nov','dec'];
