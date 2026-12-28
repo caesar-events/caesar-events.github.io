@@ -65,7 +65,7 @@
   :root .phone:not(.home) .sheet>div.full .cin{margin-top:auto}
   :root .phone:not(.home) .sheet>div.full #chctl .styc{margin-block:var(--v2-4) var(--v2-5)}
   :root .phone:not(.home):has(.sheet.open>div.full){--v2-panel:min(560px,44vw)}
-  :root .phone:not(.home):has(.sheet.open>div.full) .stepbar{visibility:hidden}
+  :root .phone:not(.home):has(.sheet.open>div.full) .stepbar,:root .phone:not(.home):has(.sheet.open>div.full) .top .pill{visibility:hidden} /* the panel's own header says where the customer is; the demo pill alone in the empty corner looked left behind (UX 28.12) */
   :root .phone:not(.home):has(.sheet.open>div.full) .scr{display:flex;flex-direction:column;padding:var(--v2-4) clamp(32px,4vw,64px) var(--v2-6);padding-inline-start:calc(var(--v2-panel) + clamp(32px,4vw,64px));overflow:hidden}
   :root .phone:not(.home):has(.sheet.open>div.full) .scr>:not(.gshot){display:none}
   :root .phone:not(.home):has(.sheet.open>div.full) .gshot{flex:1 1 auto;min-height:0;margin:0;display:flex}
