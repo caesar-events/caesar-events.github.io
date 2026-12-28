@@ -2,7 +2,7 @@
 // really does, and only the parts Caesar must give stay as [..] slots for them to fill.
 const fs = require('fs'), path = require('path');
 const root = path.join(__dirname, '..');
-const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
+const html = (fs.readFileSync(path.join(root, 'index.html'), 'utf8') + '\n' + require('fs').readFileSync(require('path').join(__dirname, '..', 'ui', 'join.js'), 'utf8') /* the sign-up screen moved to ui/join.js (UX 28.12) */);
 const a = html.indexOf('function openPrivacy(){'), b = html.indexOf('\n  $(\'sheet\').classList.add(\'open\')}', a);
 if (a < 0 || b < 0) throw new Error('openPrivacy not found');
 const body = html.slice(a, b);

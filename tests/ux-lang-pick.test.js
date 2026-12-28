@@ -3,7 +3,7 @@
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const vm = require('node:vm');
-const html = fs.readFileSync('index.html', 'utf8'), chat = fs.readFileSync('chat/chat.js', 'utf8');
+const html = (fs.readFileSync('index.html', 'utf8') + '\n' + require('fs').readFileSync(require('path').join(__dirname, '..', 'ui', 'join.js'), 'utf8') /* the sign-up screen moved to ui/join.js (UX 28.12) */), chat = fs.readFileSync('chat/chat.js', 'utf8');
 const ctx = vm.createContext({});
 for (const f of ['words', 'questions', 'lang']) vm.runInContext(fs.readFileSync(`chat/${f}.js`, 'utf8'), ctx, { filename: f });
 const TR = vm.runInContext('TR', ctx), uiLine = vm.runInContext('uiLine', ctx);
@@ -19,7 +19,7 @@ assert.match(chat, /\['en','ru','ar'\]\.includes\(S\.lang\)\?S\.lang:k\}/, 'the 
 const lines = ['מבית קיסר אירועים, ציוד לאירועים.', 'האירוע שלכם,', 'מתמונה אחת.', 'מצלמים את המקום.', 'מקבלים רשימת ציוד והדמיה.', 'נציג חוזר אליכם עם הפרטים.',
   'להתחיל מתמונה', 'בלי התחייבות.', 'פרטיות', 'נגישות', 'בחרו תמונה של המקום', 'צלמו את המקום', 'איך מצלמים?', 'לבחור תמונה', 'לפתוח מצלמה', 'מהגלריה',
   'אין תמונה? להמשיך במקום לדוגמה', 'תמונה טובה', 'כל השטח, מרחוק ומהפינה, בלי אנשים.', 'בדמו התמונה לא יוצאת מהמכשיר הזה.', 'חזרה', 'כמה אורחים?', 'אורח אחד פחות', 'מספר אורחים',
-  'יותר מ-100 אורחים?', 'להמשיך לשאלות על האירוע', 'לדלג ולראות רשימה כללית', 'תמונה אחרת', 'רגע לפני שממשיכים', 'שם', '(לא חובה)', 'מייל', 'טלפון', 'להמשיך', 'הקוד במייל שלכם', 'רגע לפני התמונה', 'רגע לפני השליחה', 'לשלוח לי קוד', 'לשלוח קוד חדש', 'לתקן את המייל'];
+  'יותר מ-100 אורחים?', 'להמשיך לשאלות על האירוע', 'לדלג ולראות רשימה כללית', 'תמונה אחרת', 'רגע לפני שממשיכים', 'שם', '(לא חובה)', 'מייל', 'טלפון', 'להמשיך', 'הקוד במייל שלכם', 'רגע לפני ההדמיה', 'רגע לפני השליחה', 'לשלוח לי קוד', 'לשלוח קוד חדש', 'לתקן את המייל'];
 for (const h of lines) { assert.ok(TR[h] && TR[h].length === 3 && TR[h].every(Boolean), `TR: ${h}`); assert.ok(html.includes(h), `on a screen: ${h}`); }
 // the sign-up line's four shapes are whole keys, as the screen builds them
 for (const b of ['checkout', 'chat', 'analyze', 'event', 'photo']) {

@@ -95,12 +95,13 @@ async function customer(browser, p) {
   const { ctx, page, n, rows, step, v3 } = await slowPhone(browser);
   const home = await step("home (first load)", () => page.goto(BASE + "/index.html"), page.getByRole("button", { name: "להתחיל מתמונה" }));
   await step("photo", () => page.getByRole("button", { name: "להתחיל מתמונה" }).click(), page.getByRole("heading", { name: /צלמו את המקום|בחרו תמונה של המקום/ }));
-  await step("guests", () => page.getByRole("button", { name: /מקום לדוגמה/ }).click(), page.getByRole("heading", { name: "כמה אורחים?" }));
-  if (p.guests) { const g = page.getByRole("slider", { name: "מספר אורחים" }); const v = Math.min(+(await g.getAttribute("max")), +(await g.inputValue()) + p.guests); await g.fill(String(v)); await g.dispatchEvent("change"); }
+  // UX 27.12 night: no guests screen; the conversation page, with the chat opening over it by itself
+  await step("conversation page", () => page.getByRole("button", { name: /מקום לדוגמה/ }).click(), page.getByRole("heading", { name: "ספרו לנו על האירוע" }));
+  if (p.guests) await page.evaluate((d) => { S.guests = Math.min(MAXG, S.guests + d); S.guestsAsk = false; }, p.guests); // the most guests the app takes, as the slider did
   // UX 27.12 night: the questions open without sign-up; sign-up comes once, after the last question, before the list
   const chat = page.getByRole("dialog", { name: "קיסר סטודיו" });
-  const op = await step("chat opens", () => page.getByRole("button", { name: "להמשיך לשאלות על האירוע" }).click(), chat.getByText("ספרו לי על האירוע שלכם"));
-  const bar = page.locator(".cartbar"), goOn = chat.getByRole("button", { name: "לראות את האירוע" }), joinH = page.getByRole("heading", { name: "רגע לפני התמונה" });
+  const op = await step("chat opens", () => page.waitForTimeout(0), chat.getByText("ספרו לי על האירוע שלכם"));
+  const bar = page.locator(".cartbar"), goOn = chat.getByRole("button", { name: "לראות את האירוע" }), joinH = page.getByRole("heading", { name: "רגע לפני ההדמיה" });
   const list = await step("chat answers → event list", async () => {
     for (const until = Date.now() + 150000; Date.now() < until;) {
       if (await goOn.isVisible() || await bar.first().isVisible() || await joinH.isVisible()) break;

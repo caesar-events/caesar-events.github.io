@@ -73,9 +73,12 @@ async function toChat(page, see, url, first = "ספרו לי על האירוע �
   await see("home screen (hosted)", page.getByRole("button", { name: "להתחיל מתמונה" }));
   await page.getByRole("button", { name: "להתחיל מתמונה" }).click();
   await page.getByRole("button", { name: /מקום לדוגמה/ }).click();
-  await see("guests screen", page.getByRole("heading", { name: "כמה אורחים?" }), 30000);
-  await page.getByRole("button", { name: "אורח אחד יותר" }).click();
-  await page.getByRole("button", { name: "להמשיך לשאלות על האירוע" }).click();
+  // UX 27.12 night: no guests screen; the chat opens by itself on its page. These tests are about the waits, so the count is
+  // set to 31 here and the chat is told not to ask it (flow.mjs answers the count question in the chat).
+  await see("conversation page", page.getByRole("heading", { name: "ספרו לנו על האירוע" }), 30000);
+  await page.evaluate(() => { S.guests = 31; S.guestsAsk = false; });
+  await chatOf(page).waitFor({ state: "visible", timeout: 8000 }).catch(() => {});
+  if (!(await chatOf(page).isVisible().catch(() => false))) await page.getByRole("button", { name: /להמשיך לשאלות על האירוע|להמשיך בשיחה/ }).click();
   await see("chat opens", chatOf(page).getByText(first));
 }
 // tap the first ready answer until the chat is done; returns how many answers it took

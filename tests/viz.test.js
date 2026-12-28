@@ -156,7 +156,7 @@ t('one long table with round tables: regular rows, round tables apart (round tab
 });
 t('the picture server does not ask for chairs on the long sides of a round table', () => {
   const srv = require('fs').readFileSync(path.join(__dirname, '..', 'supabase', 'functions', 'visualize', 'index.ts'), 'utf8');
-  assert.ok(srv.includes('on BOTH of its long sides at a long table, evenly all the way around at a round table'), 'rule 4');
+  assert.ok(srv.includes('at a long table on both long sides and, when the order says so, one at each end; evenly all the way around at a round table'), 'rule 4');
   assert.ok(srv.includes('chairs around it, as the order says'), 'the second try');
   assert.ok(!/chairs on both sides\./.test(srv));
 });

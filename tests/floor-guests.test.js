@@ -67,10 +67,9 @@ function mk({ guests = 80, reading, scr = 'guests', viz = false, tu } = {}) {
   await t('the server\'s clear step saying "no floor" updates the line in place on the guests screen', () => {
     assert.ok(html.includes("stopDraw()}else if(r.ok&&d.empty){S.clr='';if(d.floor&&d.floor.size){S.read={why:'',size:d.floor.size};stopDraw()}}else if(r.ok)") && html.includes("if($('groom'))$('groom').textContent=groomText()"));
   });
-  await t('the screen: the line under the count, the slider keeps it current, and no second toast on this screen', () => {
-    const g = cut("guests:()=>`", '\nscan:()=>');
-    assert.ok(g.includes('<p class="gsub" id="gsub">${gsubText()}</p>\n <p class="groom" id="groom" aria-live="polite">${esc(groomText())}</p>'));
-    assert.ok(g.includes("$('groom').textContent=groomText()"));
+  await t('the conversation page: the room line, and no second toast on it', () => {
+    const g = cut('function qsPage(){', '\nfunction openSkip'); // the guests screen went into the chat (UX 28.12 night): its page keeps the room line
+    assert.ok(g.includes('<p class="groom" id="groom" aria-live="polite">${esc(groomText())}</p>'));
     assert.ok(/if\(!was&&overRoom\(\)&&S\.scr!=='guests'\)toast\(/.test(html));
     assert.ok(/\.groom:empty\{display:none\}/.test(html));
   });

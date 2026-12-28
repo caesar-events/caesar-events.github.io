@@ -1,6 +1,6 @@
 // Flow length (UX round 66): fewer taps on the way to the spec, nothing asked that wasn't asked before.
 const fs = require('fs'), path = require('path'), vm = require('vm'), assert = require('assert');
-const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+const html = (fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8') + '\n' + require('fs').readFileSync(require('path').join(__dirname, '..', 'ui', 'join.js'), 'utf8') /* the sign-up screen moved to ui/join.js (UX 28.12) */);
 let n = 0; const t = (name, f) => { f(); n++; console.log('ok ' + name); };
 const grab = (re, what) => { const m = html.match(re); assert.ok(m, what + ' is in index.html'); return m[0]; };
 
@@ -49,7 +49,7 @@ t('round guest counts in one tap, only what the place takes', () => {
   const all = c.guestChips(); assert.equal((all.match(/<button/g) || []).length, 5); assert.ok(/aria-pressed="true" onclick="setGuests\(40-S\.guests\)">40</.test(all));
   c.capV = 64; assert.equal((c.guestChips().match(/<button/g) || []).length, 3, 'a small place: 20, 40, 60');
   c.capV = 30; assert.equal(c.guestChips(), '', 'one chip is no choice');
-  assert.ok(/\$\{guestChips\(\)\}/.test(html), 'on the guests screen');
+  assert.ok(/\$\{guestChips\('skipStep'\)\}/.test(html), 'in the general list\'s count sheet (the guests screen went into the chat, UX 28.12 night)');
   assert.ok(/onclick="bumpGuests\(20-S\.guests\)">20</.test((c.capV=100,c.guestChips('bumpGuests'))) && /\$\{guestChips\('bumpGuests'\)\}/.test(html), 'and in the guests sheet on the result screen (UX 13.12 personas)');
 });
 console.log(`flow length: ${n} tests passed`);

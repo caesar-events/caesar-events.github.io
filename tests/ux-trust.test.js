@@ -1,7 +1,7 @@
 // UX 13.12 trust pass (caesar/ux-trust-13-12.md): a first-time customer from an ad or a WhatsApp link learns who we are, that sending binds them to nothing,
 // why we ask for the photo, email and phone, and that the order is final only after they confirm it with the rep (no prices anywhere, Noam 22.12)
 const assert = require("node:assert/strict");
-const html = require("node:fs").readFileSync(require("node:path").join(__dirname, "../index.html"), "utf8");
+const html = (require("node:fs").readFileSync(require("node:path").join(__dirname, "../index.html"), "utf8") + '\n' + require('fs').readFileSync(require('path').join(__dirname, '..', 'ui', 'join.js'), 'utf8') /* the sign-up screen moved to ui/join.js (UX 28.12) */);
 assert.ok(html.includes('<title>קיסר סטודיו · קיסר אירועים</title>'), "the tab names the company people know");
 assert.ok(html.includes('<meta property="og:title" content="קיסר אירועים · האירוע שלכם, מתמונה אחת">'), "a shared link's preview leads with the company");
 assert.ok(/<p class="fine">בלי התחייבות\. /.test(html) && /ROUTE_FINE=\{ad:'בלי התחייבות\.'/.test(html), "both home screens (before and after the script) say it binds nothing (the route-aware landing, #561, sets the words)");

@@ -131,8 +131,8 @@ export const qtyText = (l: Pick<Line, "id" | "q" | "unit">) =>
   l.id === "crew" ? "כלול" : l.q === 1 && (!l.unit || l.unit === "יחידות") ? "יחידה אחת" : l.q === 1 && l.unit === "זוגות" ? "זוג אחד" : `${l.q} ${l.unit || "יחידות"}`;
 // The event kind as the rep reads it: "חג פסח" when the chat named the holiday, else the kind alone.
 export const kindText = (s: Pick<Spec, "eventType" | "holiday">) => {
-  const h = (s.holiday || "").replace(/^חג\s+/, "").trim();
-  return h ? `${s.eventType || "חג"} ${h}` : s.eventType || "";
+  const h = (s.holiday || "").replace(/^חג\s+/, "").trim(), k = (s.eventType || "").replace(/^חתונה קטנה/, "חתונה"); // a wedding is never called small on what people read; the stored kind keeps it for the rules
+  return h ? `${k || "חג"} ${h}` : k;
 };
 // (26.12, rep read) an event with no kind of its own (a memorial, an engagement, a farewell) reached the rep with no event
 // type at all, so a rep could call a family about a memorial without knowing it. The rep reads the customer's own answer,
