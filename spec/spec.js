@@ -398,12 +398,12 @@ td.q{font-weight:700;font-variant-numeric:tabular-nums;padding-inline-start:0}.r
 }
 </style></head><body data-name="${esc(fileName(spec))}">
 <p class="k"><b>CAESAR</b><span>${esc(T('קיסר אירועים'))}</span><i>${esc(T('הוכן בתאריך'))}<bdi dir="ltr">${esc(madeOn(spec.madeAt ? new Date(spec.madeAt) : new Date()))}</bdi></i></p><h1>${esc(T('המפרט לאירוע שלכם'))}</h1>${sub ? `<p class="sub" dir="auto">${sub}</p>` : ''}
-<div class="f">${facts}</div>
+<div class="f">${facts}</div>${NOTE_SOFT_RE.test(spec.note || '') ? `<p class="p">${esc(T(NOTE_SOFT))}</p>` : ''}
 ${spec.picture ? `<img src="${esc(spec.picture)}" alt="${esc(T('הדמיה של האירוע'))}"><p class="cap">${esc(T('ההדמיה להמחשה בלבד. העיצוב שעל השולחנות (פרחים, נרות ותאורה) אינו כלול בציוד, והרשימה שלמטה היא שקובעת.'))}</p>` : ''}
 <h2>${esc(T('הציוד'))}</h2>${bigLine(spec, L) ? `<p class="lnote">${esc(bigLine(spec, L))}</p>` : ''}${L === 'he' ? '' : `<p class="lnote">${esc(T('חלק מהשמות וההסברים ברשימה כתובים בעברית. הנציג יעבור איתכם על הרשימה.'))}</p>`}<table>${rows}</table>
 ${spec.largeNote ? `<p class="p">${esc(largeNoteText(spec.largeNote, L))}</p>` : ''}
 ${spec.siteMore ? `<p class="p">${esc(T(SITE_MORE_NOTE))}</p>` : ''}
-${gone}${spec.note ? `<h2>${esc(T('הבקשה שלכם'))}</h2><p class="p" dir="auto">${esc(spec.note)}</p>` : ''}
+${gone}${noteShown(spec.note) ? `<h2>${esc(T('הבקשה שלכם'))}</h2><p class="p" dir="auto">${esc(noteShown(spec.note))}</p>` : ''}
 <h2>${esc(T('מה קורה עכשיו'))}</h2><p class="p">${esc(T('זו בקשה לנציג, לא הזמנה.'))}</p><ol class="st">${DOC_STEPS.map((x) => `<li>${esc(T(x))}</li>`).join('')}</ol>
 <button onclick="czSave()">${esc(T('שמירה כ-PDF או הדפסה'))}</button>
 <p class="p czn" id="czn" role="status" hidden>${esc(T(PAGE_HELP))} <button id="czs" class="alt" onclick="czShare()" hidden>${esc(T(SHARE_WORDS))}</button></p>
@@ -507,6 +507,16 @@ const MONTHS = [['ינואר', 'january', 'jan'], ['פברואר', 'february', '
     const day = m >= 1 && m <= 12 ? `${+d[2]} ב${MONTHS[m - 1][0]}` : mo || SEASON_NOUN[seasonWord(s.whenText)] || seasonWord(s.whenText); // no day picked yet: the season the customer told the chat ("בחורף")
     return [txt(s.eventType && kindShown(s.eventType), 60), day, TIME_HE[s.time] || ''].filter(Boolean).map((p) => (t ? t(p) : p)).join(' · ');
   }
+  // The order's note joins the customer's own words with the app's labels (chat/chat.js finishChat: "שאלה מהשיחה:", the
+  // count typed below the minimum, "יותר מ-100 אורחים"; index.html SOFT_NOTE). On the downloaded file the customer reads
+  // their own words once and none of the labels; the rough-date sentence gets a line of its own, in their language. The
+  // rep mail keeps the labels (deliver.ts noteParts) to put the questions on top. Spec, 28.12.
+  const NOTE_SOFT = 'התאריך משוער, עוד לא סגרנו יום.', NOTE_SOFT_RE = /^\s*התאריך משוער, עוד לא סגרנו יום\.?\s*/;
+  function noteShown(note) {
+    return String(note || '').replace(NOTE_SOFT_RE, '').split(/\s*(?=שאלה מהשיחה:|מספר האורחים שנכתב בשיחה:|יותר מ-100 אורחים)/)
+      .map((p) => p.trim()).filter((p) => p && !/^מספר האורחים שנכתב בשיחה:/.test(p) && !/^יותר מ-100 אורחים[.\s]*$/.test(p))
+      .map((p) => p.replace(/^שאלה מהשיחה:\s*/, '')).filter(Boolean).join(' ');
+  }
   // The newest answer in the chat that names a date wins ("בעצם ב-20 במאי").
   function dateFromAnswers(answers, todayIso) {
     const a = Array.isArray(answers) ? answers : [];
@@ -514,7 +524,7 @@ const MONTHS = [['ינואר', 'january', 'jan'], ['פברואר', 'february', '
     return '';
   }
 
-  const api = { joinNames, SAVE_HELP, PAGE_HELP, SHARE_WORDS, DOC_STEPS, guestsIn, SAVE_JS, inApp, shareFile, fileName, whiteName, unitNb, sizeText, largeNoteText, setLang, setUiLang, setName, ROOM_NOTE, ROOM_NOTE_SAMPLE, headline, nameText, SAME_AS_SCREEN, COLOR_HE, dateOf, dateFromAnswers, setsOf, annotate, forCustomer, forCustomerLines, fromEngine, GROUPS, GROUP_NAMES, reasonFor, listHTML, rowHTML, documentHTML, download, qtyText, css, DL_ICON, SITE_MORE_NOTE };
+  const api = { noteShown, joinNames, SAVE_HELP, PAGE_HELP, SHARE_WORDS, DOC_STEPS, guestsIn, SAVE_JS, inApp, shareFile, fileName, whiteName, unitNb, sizeText, largeNoteText, setLang, setUiLang, setName, ROOM_NOTE, ROOM_NOTE_SAMPLE, headline, nameText, SAME_AS_SCREEN, COLOR_HE, dateOf, dateFromAnswers, setsOf, annotate, forCustomer, forCustomerLines, fromEngine, GROUPS, GROUP_NAMES, reasonFor, listHTML, rowHTML, documentHTML, download, qtyText, css, DL_ICON, SITE_MORE_NOTE };
   if (typeof window !== 'undefined') { window.CaesarSpec = api; if (document.readyState !== 'loading') css(); else document.addEventListener('DOMContentLoaded', css); }
   if (typeof module !== 'undefined') module.exports = api;
 })();

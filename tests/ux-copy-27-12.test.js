@@ -10,6 +10,6 @@ assert.equal(H({ eventType: 'יום הולדת', whenText: 'באביב', month: 
 const lang = fs.readFileSync(__dirname + '/../chat/lang.js', 'utf8');
 assert.ok(lang.includes("'נובמבר':['November','ноябрь','تشرين الثاني']"), 'the month noun is translated');
 const html = fs.readFileSync(__dirname + '/../index.html', 'utf8');
-assert.ok(html.includes("month:typeof monthIn==='function'&&S.event?(S.event.answers||[]).map(x=>monthIn(x&&x.a)).find(Boolean)||0:0,"), 'the screens pass the month');
+assert.ok(html.includes("month:typeof saidMonth==='function'?saidMonth(S.event):0,"), 'the screens pass the month');
 assert.ok(html.includes("esc(UID()==='ru'?t.charAt(0).toLowerCase()+t.slice(1):t)"), 'Russian names are lowercased mid-sentence');
 console.log('ux-copy-27-12: passed');
