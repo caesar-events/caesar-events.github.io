@@ -268,6 +268,6 @@ h3.cat:has(+.rail:not(.v2-open)) small,h3.cat:has(+.rail:not(.v2-open)) .rnav{di
 /* The code didn't work: the field says so too, not only the message that goes away */
 .v2-otp[aria-invalid="true"]{box-shadow:inset 0 0 0 2px var(--v2-warn)}
 /* "Sign-up opens soon": the title had no room above its line, and on a computer the line was small and the button as wide as the screen's column */
-.soon h2{margin:0 0 var(--v2-3)}
+.soon h2{margin:0 0 var(--v2-4)}
 .soon .sub{font-size:var(--v2-t-body);line-height:1.55;max-width:36ch;margin:0 auto var(--v2-5)}
 @media (min-width:640px){.scr:has(>.soon)>.stack{max-width:360px;margin-inline:auto}}

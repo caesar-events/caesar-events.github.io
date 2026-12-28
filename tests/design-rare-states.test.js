@@ -16,7 +16,7 @@ ok(html.includes("function codeIn(el){const c=(el.value||'').replace(/\\D/g,'');
 ok(scr.includes('.v2-otp[aria-invalid="true"]{box-shadow:inset 0 0 0 2px var(--v2-warn)}'), 'the mark is the warn frame');
 ok(prev.includes("'הרשמה: קוד לא מתאים'"), 'the preview shows the state');
 // 3. "sign-up opens soon" gets room under its title, its line at body size, and a button of a sensible width on a computer
-ok(scr.includes('.soon h2{margin:0 0 var(--v2-3)}'), 'room under the title');
+ok(scr.includes('.soon h2{margin:0 0 var(--v2-4)}'), 'room under the title');
 ok(scr.includes('.soon .sub{font-size:var(--v2-t-body)'), 'the line at body size');
 ok(scr.includes('@media (min-width:640px){.scr:has(>.soon)>.stack{max-width:360px;margin-inline:auto}}'), 'the button is not as wide as the column');
 console.log(`design-rare-states: ${n} checks passed`);
