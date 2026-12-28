@@ -1,0 +1,29 @@
+// Release 10, design: a 0 the customer sets for the tables or the chairs stays a 0, on the page and in the picture's order (code's review 28.12:
+// nTables and nChairs read a number, not truthiness). The minus at the last one takes it to 0 with "להחזיר", which hands the count back to the engine.
+const fs = require('fs'), path = require('path'), assert = require('assert');
+const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
+const line = (start) => { const i = html.indexOf(start); assert.ok(i >= 0, start); return html.slice(i, html.indexOf('\n', i)).replace(/\s*\/\/.*$/, ''); };
+const tSrc = line('const nTables=()=>'), cSrc = line('const nChairs=()=>');
+const mk = (S, out) => new Function('S', 'engOut', 'SEATS', tSrc.replace(/,nBar=.*$/, ';') + '\n' + cSrc.replace(/,perTable=.*$/, ';') + '\nreturn{nTables,nChairs};')(S, () => out, 10);
+
+// 1. the customer's own 0 is a 0
+let f = mk({ guests: 30, layout: 'rows', pick: { table: 't1', chair: 'c1' }, hq: { t1: 0, c1: 0 } }, { tables: 3, chairs: 30 });
+ok(f.nTables() === 0 && f.nChairs() === 0, 'a 0 set by hand stays 0');
+// 2. a count set by hand wins over the engine's
+f = mk({ guests: 30, layout: 'rows', pick: { table: 't1', chair: 'c1' }, hq: { c1: 33 } }, { tables: 3, chairs: 30 });
+ok(f.nChairs() === 33 && f.nTables() === 3, 'the hand count wins, the other keeps the engine\'s');
+// 3. the engine's own 0 is a number too, and no number falls back to the guests
+f = mk({ guests: 30, layout: 'rows', pick: { table: 't1', chair: 'c1' } }, { tables: 0, chairs: 0 });
+ok(f.nTables() === 0 && f.nChairs() === 0, 'an engine 0 is not the default count');
+f = mk({ guests: 30, layout: 'rows', pick: { table: 't1', chair: 'c1' } }, null);
+ok(f.nTables() === 3 && f.nChairs() === 30, 'with no engine, the guests decide');
+// 4. a standing event keeps its own count
+f = mk({ guests: 30, layout: 'bar', pick: { table: 't1', chair: 'c1' }, hq: { t1: 0 } }, { tables: 0, chairs: 0 });
+ok(f.nTables() === 3 && f.nChairs() === 30, 'bar layout is not touched');
+// 5. the minus reaches 0 for a seat, with an undo that gives the count back; the picture gets the page's numbers
+ok(/n=Math\.max\(0,Math\.min\(1000,cur\+d\)\),seat=CHAIRS\.includes\(id\)\|\|TABLES\.includes\(id\);/.test(html), 'the minus floor is 0');
+ok(html.includes("if(!n&&seat){keep();undoToast(id,k=>{delete S.hq[k];keep()});return}"), 'the last one off offers "להחזיר"');
+ok(html.includes("b.onclick=()=>{hideToast();(back||choose)(id)}"), 'the undo runs the given way back');
+ok(html.includes("CaesarViz.plan({...eo,lines,...(S.layout!=='bar'&&typeof nTables==='function'?{tables:nTables(),chairs:nChairs()}:{})}"), 'the picture is ordered with the page\'s counts');
+console.log(`design-zero: ${n} checks passed`);

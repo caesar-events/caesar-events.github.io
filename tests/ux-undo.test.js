@@ -4,7 +4,7 @@ const fs = require('fs'), assert = require('assert/strict');
 const html = fs.readFileSync(__dirname + '/../index.html', 'utf8'), css = fs.readFileSync(__dirname + '/../ui/ui.css', 'utf8');
 const lang = fs.readFileSync(__dirname + '/../chat/lang.js', 'utf8');
 const cut = (a) => { const i = html.indexOf(a); assert.ok(i > 0, a); let d = 0, k = html.indexOf('{', i); for (; k < html.length; k++) { if (html[k] === '{') d++; else if (html[k] === '}' && !--d) break } return html.slice(i, k + 1) };
-const src = cut('function choose(id){') + '\n' + cut('function undoToast(id){');
+const src = cut('function choose(id){') + '\n' + cut('function undoToast(id,back){');
 const run = (ids) => {
   const on = { bar: true, heat: false }, log = [], t = { dataset: {}, parts: [], append(...p) { this.parts.push(...p) } };
   const env = {
