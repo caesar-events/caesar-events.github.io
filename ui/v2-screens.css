@@ -362,3 +362,14 @@ h3.cat:has(+.rail:not(.v2-open)) small,h3.cat:has(+.rail:not(.v2-open)) .rnav{di
 #sheetBody.full:has(#chat) form.cin .mic[aria-pressed=true]{background:var(--v2-gold-wash);color:var(--v2-gold-ink);animation:v2mic 1.4s ease-in-out infinite}
 @keyframes v2mic{50%{box-shadow:0 0 0 6px rgba(177,142,102,.18)}}
 @media (prefers-reduced-motion:reduce){#sheetBody.full:has(#chat) form.cin .mic[aria-pressed=true]{animation:none}}
+/* one message per turn (chat's next-chat-short): the chat's short reply and its next question are one bubble, joined at span.cj. The reply keeps its own line and plain weight, and the question under it stands out (and is big at the opening) */
+#sheetBody.full #chat .cb .cj{display:block;height:2px}
+#sheetBody.full #chat .cb:not(.me):not(.dots):last-child:has(.cj)::first-line{font-size:17px;font-weight:400;letter-spacing:0}
+@media (min-width:1024px){#sheetBody.full #chat .cb:not(.me):not(.dots):last-child:has(.cj)::first-line{font-size:18px}}
+/* the chat team's mic hook is button#cmic, hidden until the browser can take dictation */
+#sheetBody.full:has(#chat) form.cin #cmic{flex:none;display:grid;place-items:center;width:44px;height:44px;min-height:44px;padding:0;border:0;border-radius:50%;background:none;box-shadow:none;color:var(--v2-ink-2);cursor:pointer}
+#sheetBody.full:has(#chat) form.cin #cmic[hidden]{display:none}
+#sheetBody.full:has(#chat) form.cin #cmic svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+#sheetBody.full:has(#chat) form.cin #cmic:focus-visible{outline:2px solid var(--v2-gold);outline-offset:2px}
+#sheetBody.full:has(#chat) form.cin #cmic[aria-pressed=true]{background:var(--v2-gold-wash);color:var(--v2-gold-ink);animation:v2mic 1.4s ease-in-out infinite}
+@media (prefers-reduced-motion:reduce){#sheetBody.full:has(#chat) form.cin #cmic[aria-pressed=true]{animation:none}}
