@@ -197,13 +197,13 @@ async function picture(browser, mode) {
   }
   await see("the wait box while the picture is made", scr.locator(".vwait"), 10000);
   if (mode === "slow-net") {
-    step(`${how}: wait box ${Math.round((Date.now() - tList) / 1000)} s after the list; requests ${sizes.join(", ")}`);
+    step(`${how}: wait box ${Math.round((Date.now() - tList) / 1000)} s after the list`);
     const failed = scr.getByText(/ההדמיה לא נוצרה|אין חיבור/);
     for (const end = Date.now() + 60000; Date.now() < end && !(await img.isVisible().catch(() => false));) {
       if (await failed.first().isVisible().catch(() => false)) await fail(page, `${how}: a failure line showed on a slow connection`);
       await sleep(500);
     }
-    step(`${how}: the picture came ${Math.round((Date.now() - tList) / 1000)} s after the list`);
+    step(`${how}: the picture came ${Math.round((Date.now() - tList) / 1000)} s after the list; requests ${sizes.join(", ")}`);
   }
   if (mode === "slow-40") await see("the wait box moves on to its later stage", scr.locator(".vwait").getByText("בודקים שהמקום נשאר כמו בתמונה שלכם"), 40000);
   await see("the picture arrives", img, 60000);
