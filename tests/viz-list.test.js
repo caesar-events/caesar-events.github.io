@@ -48,6 +48,7 @@ t('no list heading: nothing happens', () => {
   const r = load({ noHead: true }); r.api.toList(); assert.equal(r.seen.scrolled, null);
 });
 t('the result screen puts the line right under the picture', () => {
-  assert.ok(html.includes("<div class=\"stick\">${shot('toggle')}</div>${vMiniBtn()}${vizListLine()}"));
+  // the picture block may hold the "להזיז" hint for a computer (design, next release); the line still follows the block directly
+  assert.ok(/<div class="stick">\$\{shot\('toggle'\)\}(\$\{mvHint\?`<p class="vnote v2-hintd">\$\{mvHint\}<\/p>`:''\})?<\/div>\$\{vMiniBtn\(\)\}\$\{vizListLine\(\)\}/.test(html));
 });
 console.log(n + ' tests passed');
