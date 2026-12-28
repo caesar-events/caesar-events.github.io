@@ -147,7 +147,8 @@ t('a photo that takes over 0.6 s to open says it is opening; a quick one or a fa
 });
 // ---- UX round 49: a reload on the code screen (the customer went to copy the code from mail) keeps them there ----
 {
-  const keepSrc = cut('var KEEP=', '\n// UX round 49'), restoreSrc = cut('  try{const o=JSON.parse(SAVED', '\n},0)}');
+  const keepSrc = cut('var KEEP=', '\n// UX round 49'), restoreSrc = 'let BACK=null,SENT=null;const loadEv=()=>null,loadSent=()=>null,evsLoad=()=>[],render=()=>{},tabReload=()=>true;\n'
+    + cut('function restoreTab(o,ph){', '\nif(LIVE){document') + '\n' + cut('  try{const o=JSON.parse(SAVED', '\n},0)}'); // a reload goes on in place (UX 28.12)
   const store = () => { const m = {}; return { m, getItem: k => k in m ? m[k] : null, setItem: (k, v) => { m[k] = String(v); }, removeItem: k => { delete m[k]; } }; };
   const stashOf = (S, ss) => new Function('S', 'LIVE', 'sessionStorage', 'saveEv', keepSrc + '\nstash();')(S, true, ss, () => {});
   const restoreOf = (S, ss, signed) => { const went = []; new Function('S', 'SAVED', 'sessionStorage', 'go', 'signedUp', 'recover', 'CHAIRS', 'TABLES', 'MING', 'MAXG', 'KEEP', restoreSrc)(S, ss.getItem('ks_s'), ss, s => { went.push(s); S.scr = s; }, () => signed, () => {}, ['c1'], ['t1'], 10, 100, new Function(keepSrc + '\nreturn KEEP;')()); return went; };
@@ -206,7 +207,7 @@ t('no customer copy speaks to one person ("ראה אצלך", "צור הדמיה"
     const store = () => ({ m: {}, getItem(k) { return k in this.m ? this.m[k] : null; }, setItem(k, v) { this.m[k] = String(v); }, removeItem(k) { delete this.m[k]; } });
     const ls = store(), ss = store(), went = [], me = { on: signed };
     const api = new Function('S', 'LIVE', 'localStorage', 'go', 'render', 'CHAIRS', 'TABLES', 'clampG', 'fresh', 'today', 'esc', 'signedUp', 'sessionStorage',
-      evSrc + '\nreturn {saveEv,dropEv,loadEv,resumeEvent,newEvent,evLine,get BACK(){return BACK},set BACK(v){BACK=v}};')(
+      'const resetAll=()=>{BACK=null;go("reset")};\n' + evSrc + '\nreturn {saveEv,dropEv,loadEv,resumeEvent,newEvent,evsResume,evsRemove,evsLoad,evLine,get BACK(){return BACK},set BACK(v){BACK=v}};')(
       S, live, ls, x => went.push(x), () => went.push('render'), ['c1', 'c2'], ['t1'], n => Math.min(100, Math.max(10, n)), () => ({ chair: 'c1', table: 't1' }), () => '2027-01-10', x => String(x), () => me.on, ss);
     return { api, ls, ss, went, me };
   };
@@ -233,17 +234,39 @@ t('no customer copy speaks to one person ("ראה אצלך", "צור הדמיה"
     assert.deepEqual(went, ['photo']); assert.equal(S.guests, 40); assert.equal(S.advised, true); assert.deepEqual(S.pick, { chair: 'c2', table: 't1' });
     assert.equal(S.date, '', 'the date passed since'); assert.equal(api.BACK, null);
   });
-  t('"start a new event" forgets the kept event', () => {
-    const { api, ls, went } = mk(ev()); api.saveEv(); api.BACK = { guests: 40 }; api.newEvent();
-    assert.ok(!ls.m.ks_ev); assert.equal(api.BACK, null); assert.deepEqual(went, ['render']);
+  t('"start a new event" puts the kept event aside on this phone and starts clean (UX 28.12: "ולא לשנות את הקיים")', () => {
+    const { api, ls, went } = mk(ev()); api.saveEv(); api.BACK = api.loadEv(Date.now()); api.newEvent();
+    assert.ok(!ls.m.ks_ev, 'no longer the event in progress'); assert.equal(api.BACK, null);
+    const kept = JSON.parse(ls.m.ks_evs); assert.equal(kept.length, 1); assert.equal(kept[0].o.guests, 40); assert.equal(kept[0].o.style, 'עסקי נקי');
+    for (const k of ['addr', 'phone', 'mail', 'photo', 'job', 'vid']) assert.ok(!(k in kept[0].o), 'not kept: ' + k);
+    assert.deepEqual(went, ['reset', 'photo'], 'the new event starts on the photo');
+  });
+  t('the back arrow to the opening screen in the middle of an event offers that event, same screen and photo kept (UX 28.12)', () => {
+    const S = { ...ev(), scr: 'result' }, r = mk(S);
+    const v = new Function('S', 'LIVE', 'EV_KEEP', 'evOf', line(/function evLive\(from\)\{.*\}/) + '\nreturn evLive("result");')(S, true, ['guests', 'advised'], o => ({ guests: o.guests, advised: o.advised }));
+    assert.deepEqual(v, { guests: 40, advised: true, live: 'result', pic: true });
+    r.api.BACK = v; r.api.resumeEvent(); assert.deepEqual(r.went, ['result'], 'back to the list, nothing reset');
+    assert.equal(new Function('S', 'LIVE', 'evOf', line(/function evLive\(from\)\{.*\}/) + '\nreturn evLive("guests");')({ guests: 30 }, true, o => o), null, 'nothing started: the usual opening screen');
+    assert.ok(cut('function go(s){', '\n').includes("if(s==='home'&&S.scr&&S.scr!=='home'&&!BACK&&typeof evLive==='function')BACK=evLive("));
+  });
+  t('a saved event comes back with one tap, and the one in progress is put aside in its place; three at most', () => {
+    const S = { guests: 30, pick: { chair: 'c1', table: 't1' } }, r = mk(S);
+    r.ls.m.ks_evs = JSON.stringify([{ t: Date.now(), o: { guests: 80, advised: true, pick: { chair: 'c2', table: 't1' } } }]);
+    r.api.BACK = { guests: 50, advised: true }; r.api.evsResume(0);
+    assert.equal(S.guests, 80); assert.deepEqual(r.went, ['photo']);
+    const kept = JSON.parse(r.ls.m.ks_evs); assert.deepEqual(kept.map(v => v.o.guests), [50], 'the other one waits in the list');
+    r.ls.m.ks_evs = JSON.stringify([1, 2, 3, 4].map(g => ({ t: Date.now(), o: { guests: g, advised: true } }))); assert.equal(r.api.evsLoad().length, 3);
+    r.ls.m.ks_evs = JSON.stringify([{ t: Date.now() - 8 * 864e5, o: { guests: 9, advised: true } }]); assert.equal(r.api.evsLoad().length, 0, 'gone after 7 days');
+    r.api.evsRemove(0); r.me.on = false; assert.equal(r.api.evsLoad().length, 0, 'before sign-up the list is in this tab only');
+    assert.ok(line(/function notMe\(\)\{.*\n/).includes("typeof evsDrop==='function'&&evsDrop();"), '"לא אתם?" forgets the list too');
   });
   t('the home screen offers the kept event in plain words, with a way to start a new one', () => {
     const { api } = mk({});
     assert.equal(api.evLine({ guests: 40, date: '2027-03-20' }), 'האירוע שלכם ל־40 אורחים, ב־20.3 שמור במכשיר הזה.');
     assert.equal(api.evLine({ guests: 40, date: '2026-12-01' }), 'האירוע שלכם ל־40 אורחים שמור במכשיר הזה.', 'a passed date is not shown');
     const home = cut('home:()=>', ',\njoin:');
-    assert.ok(home.includes('onclick="resumeEvent()">להמשיך את האירוע</button>') && home.includes('onclick="newEvent()">להתחיל אירוע חדש</button>'));
-    assert.ok(home.includes('התמונה לא נשמרת במכשיר, אז נבקש אותה שוב.'));
+    assert.ok(home.includes('onclick="resumeEvent()">להמשיך באירוע שלכם</button>') && home.includes('onclick="newEvent()">להתחיל אירוע חדש</button>'));
+    assert.ok(home.includes("${BACK.pic?'':'התמונה לא נשמרת במכשיר, אז נבקש אותה שוב. '}"), 'the photo line only when the photo is not kept (another day)');
   });
   t('after "לא אתם?" (no sign-up any more) the event is not written back, until the next person signs up', () => {
     let r = mk({ ...ev(), meOff: true }, true, false); r.api.saveEv(); assert.ok(!r.ls.m.ks_ev, 'nothing kept after "לא אתם?" until a sign-up');
@@ -288,7 +311,7 @@ t('no customer copy speaks to one person ("ראה אצלך", "צור הדמיה"
     assert.ok(cut('function resetAll(){', '\n').startsWith('function resetAll(){dropEv();'));
     assert.ok(line(/function notMe\(\)\{.*\n/).includes('dropEv();'));
     assert.ok(html.includes("dropEv();keepSent(S.order);SENT=null;go('done');"));
-    assert.ok(html.includes("if(S.scr==='home'&&((BACK=loadEv(Date.now()))||(SENT=loadSent(Date.now()))))render();"), 'a kept event comes first; only without one does the home screen recall a sent spec');
+    assert.ok(html.includes("if(S.scr==='home'&&(BACK||(BACK=loadEv(Date.now()))||(SENT=loadSent(Date.now()))||evsLoad().length))render();"), 'a kept event comes first; only without one does the home screen recall a sent spec');
     assert.ok(html.includes('והתשובות בשיחה, 7 ימים,'), 'the privacy notice says so');
   });
 }
@@ -697,3 +720,36 @@ t('engDate skips a chat date the customer called wrong (date_off)', () => {
 }
 
 console.log(n + ' tests passed');
+// ---- UX 28.12: a saved event is named by its kind, guests and date, in the screen's language ----
+{
+  const src = cut('const evSaid=', '\nconst evsHtml=');
+  const name = (o, L) => new Function('today', 'UID', 'tu', 'ruN', src + '\nreturn evShort;')(() => '2027-01-10', () => L, x => ({ 'יום הולדת': 'Birthday', 'אירוע': 'Event' })[x] && L !== 'he' ? ({ 'יום הולדת': 'Birthday', 'אירוע': 'Event' })[x] : x, (n, a, b, c) => { const r = n % 100, d = n % 10; return r > 10 && r < 20 ? c : d === 1 ? a : d > 1 && d < 5 ? b : c; })(o);
+  t('a saved event reads "יום הולדת · 40 אורחים · 20.3", and a bare one still has a name', () => {
+    assert.equal(name({ guests: 40, date: '2027-03-20', event: { kind: 'birthday' } }, 'he'), 'יום הולדת · 40 אורחים · 20.3');
+    assert.equal(name({ guests: 40, date: '2026-12-01', event: { kind: 'birthday' } }, 'en'), 'Birthday · 40 guests', 'a passed date is left out');
+    assert.equal(name({ guests: 21 }, 'ru'), '21 гость');
+    assert.equal(name({}, 'he'), 'אירוע');
+    const chat = { qs: [['ספרו לי', [], 'kind'], ['כמה אורחים?', [], 'guests']], a: ['אירוע חברה'] };
+    assert.equal(name({ guests: 30, chat }, 'he'), 'אירוע חברה', 'a chat left midway: its kind, and no guest count before it was answered');
+    assert.equal(name({ guests: 40, chat: { ...chat, a: ['יום הולדת', '40'] } }, 'he'), 'יום הולדת · 40 אורחים');
+  });
+}
+// ---- UX 28.12 (coordinator): a way out on the list screen too, a sent event never comes back, each event its own id ----
+{
+  t('"אירוע חדש" on the list screen keeps this event; deleting it is the quiet choice; the demo still says it goes', () => {
+    const ask = cut('function askReset(){', '\n  typeof uiSweep');
+    assert.ok(ask.includes('<button class="btn" onclick="closeSheet();startNew()">כן, אירוע חדש</button>') && ask.includes('האירוע הזה יחכה לכם במסך הפתיחה.') && ask.includes('onclick="closeSheet();resetAll()">למחוק את האירוע הזה</button>'));
+    assert.ok(ask.includes('האירוע שבניתם יימחק.'), 'demo');
+    assert.ok(html.includes("onclick=\"askReset()\">${tu(LIVE?'אירוע חדש':'מהתחלה')}</button>"));
+    assert.ok(line(/function startNew\(\)\{.*\n/).includes('BACK=typeof evLive===\'function\'?evLive('), 'put aside through the same path as the opening screen');
+    for (const k of ['להתחיל אירוע חדש?', 'האירוע הזה יחכה לכם במסך הפתיחה.', 'כן, אירוע חדש', 'למחוק את האירוע הזה']) assert.ok(fs.readFileSync(__dirname + '/../chat/lang.js', 'utf8').includes("'" + k + "':["), 'translated: ' + k);
+  });
+  t('after sending, the tab forgets the screen, so a return within the 20 minutes still lands on the opening screen', () => {
+    assert.ok(html.includes("  try{sessionStorage.removeItem('ks_s')}catch(e){} // a sent event never comes back on return") && html.indexOf("try{sessionStorage.removeItem('ks_s')}catch(e){} // a sent event") < html.indexOf("dropEv();keepSent(S.order);SENT=null;go('done');"));
+  });
+  t('each event has its own id, kept with it, cleared for a new one, and sent with the order key', () => {
+    assert.ok(/var KEEP=\[[^\]]*'evId'/.test(html) && /EV_KEEP=\['evId'/.test(html));
+    assert.ok(cut('function resetAll(){', '\n  if(S.photo)').length > 0 && html.includes("dark:false,evId:''});go('home')}"));
+    assert.ok(html.includes('{ev:S.evId||(S.evId=CaesarOrder.uuid()),onRetry:'));
+  });
+}
