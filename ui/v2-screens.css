@@ -65,7 +65,7 @@
   :root .phone:not(.home) .sheet>div.full .cin{margin-top:auto}
   :root .phone:not(.home) .sheet>div.full #chctl .styc{margin-block:var(--v2-4) var(--v2-5)}
   :root .phone:not(.home):has(.sheet.open>div.full){--v2-panel:min(560px,44vw)}
-  :root .phone:not(.home):has(.sheet.open>div.full) .stepbar{visibility:hidden}
+  :root .phone:not(.home):has(.sheet.open>div.full) .stepbar,:root .phone:not(.home):has(.sheet.open>div.full) .top .pill{visibility:hidden} /* the panel's own header says where the customer is; the demo pill alone in the empty corner looked left behind (UX 28.12) */
   :root .phone:not(.home):has(.sheet.open>div.full) .scr{display:flex;flex-direction:column;padding:var(--v2-4) clamp(32px,4vw,64px) var(--v2-6);padding-inline-start:calc(var(--v2-panel) + clamp(32px,4vw,64px));overflow:hidden}
   :root .phone:not(.home):has(.sheet.open>div.full) .scr>:not(.gshot){display:none}
   :root .phone:not(.home):has(.sheet.open>div.full) .gshot{flex:1 1 auto;min-height:0;margin:0;display:flex}
@@ -148,6 +148,10 @@ h3.cat:has(+.rail:not(.v2-open)) small,h3.cat:has(+.rail:not(.v2-open)) .rnav{di
 .scr:has(>.stick) .gencard{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 8px;margin:var(--v2-3) 0 0;padding:0;background:none;box-shadow:none;border:0}
 .scr:has(>.stick) .gencard p{margin:0;color:var(--v2-ink-2);font-size:var(--v2-t-sm)}
 .scr:has(>.stick) .gencard .chipb.go{min-height:44px;padding:0;background:none;box-shadow:none;color:var(--v2-gold-ink);font-weight:600;font-size:var(--v2-t-sm);text-decoration:underline;text-decoration-color:var(--v2-line-2);text-underline-offset:4px}
+/* "לשמור או לשתף" is a secondary act: a quiet outlined button, so the screen has one dark button, the spec bar that moves on (design polish 28.12) */
+.scr:has(>.stick) .vact .vb.vzb:not(.go){background:var(--v2-surface);color:var(--v2-ink);box-shadow:inset 0 0 0 1.5px var(--v2-line-2);font-weight:600}
+.scr:has(>.stick) .vact .vb.vzb:not(.go) svg{stroke:var(--v2-gold-ink)}
+@media (hover:hover){.scr:has(>.stick) .vact .vb.vzb:not(.go):hover{box-shadow:inset 0 0 0 1.5px var(--v2-ink)}}
 /* the title and the count share one row, so the list starts sooner; the hint line sits under them */
 .scr:has(>.stick) .head{display:flex;flex-wrap:wrap;align-items:center;column-gap:var(--v2-3)}
 .scr:has(>.stick) .head h2{flex:1 1 auto;margin-block:0}
@@ -159,7 +163,8 @@ h3.cat:has(+.rail:not(.v2-open)) small,h3.cat:has(+.rail:not(.v2-open)) .rnav{di
 @media (max-width:639px){
   .scr:has(>.stick) .stick:has(.shot.vz)~.head{margin-top:var(--v2-4)}
   .scr:has(>.stick) .head{column-gap:var(--v2-2)}
-  .scr:has(>.stick) .head h2{font-size:17px;font-weight:700}
+  .scr:has(>.stick) .head h2{flex-basis:100%;font-size:var(--v2-t-h2);font-weight:750;letter-spacing:-.01em} /* the title gets its own line on a phone; the count and "מהתחלה" sit under it instead of squeezing beside it (design polish 28.12) */
+  .scr:has(>.stick) .head .chipsrow{margin-top:var(--v2-2)}
   .scr:has(>.stick) .head .chipsrow{gap:2px}
   .scr:has(>.stick) .head .chipsrow .chipb{padding-inline:10px;font-size:14px}
   .scr:has(>.stick) .head .chipsrow .chipb.ghost{padding-inline:8px}
@@ -167,6 +172,9 @@ h3.cat:has(+.rail:not(.v2-open)) small,h3.cat:has(+.rail:not(.v2-open)) .rnav{di
 }
 /* the group tabs keep their height in the computer's two-column result (a scrolling box in a grid row could shrink and clip its pills) */
 .scr:has(>.stick) .ljump{min-height:calc(var(--h-touch,44px) + 20px);flex:none}
+/* the group tabs scroll sideways: their far edge fades, so the row reads as "more this way" instead of a pill cut in half (design polish 28.12) */
+.scr:has(>.stick) .ljump{-webkit-mask-image:linear-gradient(to right,transparent 0,#000 64px);mask-image:linear-gradient(to right,transparent 0,#000 64px)}
+.scr:has(>.stick) .ljump:dir(ltr){-webkit-mask-image:linear-gradient(to left,transparent 0,#000 64px);mask-image:linear-gradient(to left,transparent 0,#000 64px)}
 /* the picture is the hero on a phone: a 3:4 photo fills the width and most of the first screen, a wide one keeps its own shape (never cropped) */
 @media (max-width:639px){.scr:has(>.stick) .stick .shot.vz img{max-height:72cqh}}
 .scr:has(>.stick) .stick .vnote{margin:var(--v2-2) 0 0;text-align:center;color:var(--v2-ink-3);font-size:var(--v2-t-xs)}
@@ -180,6 +188,10 @@ h3.cat:has(+.rail:not(.v2-open)) small,h3.cat:has(+.rail:not(.v2-open)) .rnav{di
 .scr:has(>.gshot) .groom{color:var(--v2-ink);font-weight:600}
 .scr:has(>.gshot) .stack{justify-items:stretch;gap:var(--v2-1);margin-top:var(--v2-5);max-width:560px}
 .scr:has(>.gshot) .stack .lnk{justify-self:start;min-height:44px;padding:0;color:var(--v2-ink-2);font-weight:600;text-decoration:underline;text-decoration-color:var(--v2-line-2);text-underline-offset:4px}
+/* the two quiet ways out ("לדלג…" and "תמונה אחרת") share one row under the button, instead of two loose lines (design polish 28.12) */
+.scr:has(>.gshot) .stack{display:flex;flex-wrap:wrap;align-items:center;column-gap:var(--v2-5)}
+.scr:has(>.gshot) .stack>:not(.lnk){flex:1 0 100%}
+.scr:has(>.gshot) .stack .lnk{flex:0 0 auto}
 .scr:has(>.gshot) .sty{margin-top:var(--v2-4)}
 @container (max-height:585px){.scr:has(>.gshot) .gshot{display:block}.scr:has(>.gshot) .gshot .shot{max-height:34cqh}}
 /* the small count window of the general list (openSkip): a plain title, one big number between two quiet rounds, the ready counts as pills */
