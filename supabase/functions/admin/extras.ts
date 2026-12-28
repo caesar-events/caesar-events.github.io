@@ -34,7 +34,10 @@ export function detailsText(d: unknown): string {
   const lang = own({ en: "השיחה באנגלית", ru: "השיחה ברוסית", ar: "השיחה בערבית" }, str(o.lang, 4));
   const fell = own({ slow: "הצ'אט החכם לא ענה", down: "הצ'אט החכם לא ענה", cap: "הצ'אט החכם לא ענה", offline: "הצ'אט החכם לא ענה", cut: "הצ'אט החכם לא ענה" }, str(o.fallback, 8)); // fallback, 13.12
   // a call-back request is not here: the desk names its reason at the top of the card (callbackOf, UX rep audit 13.12)
-  return [when, word(o, "setting"), word(o, "food"), word(o, "seating"), lang, fell].filter(Boolean).join(" · ");
+  // release 12: a place or seating the chat chose without asking reads as a question, as in the rep's mail (api/deliver.ts)
+  const g = Array.isArray(o.guessed) ? o.guessed.map(String) : [], mine = (k: string) => (g.includes(k) ? "" : word(o, k));
+  const ask = [g.includes("setting") && word(o, "setting") ? "לא נשאל בפנים או בחוץ" : "", g.includes("seating") && word(o, "seating") ? "לא נשאל איך יושבים" : ""].filter(Boolean).join(", ");
+  return [when, mine("setting"), word(o, "food"), mine("seating"), ask, lang, fell].filter(Boolean).join(" · ");
 }
 // The chat's own text: also no direction marks, so a typed line cannot turn the rest of the card around
 // (26.12 night, spec) also the customer's name: a direction mark in it could turn the rest of the card's line around on the desk
