@@ -128,7 +128,10 @@ async function customer(browser, lang, i) {
       const k = await chips.count().catch(() => 0);
       if (k && await vis(chips)) {
         await look(page, lang, who, `chat, question ${answers + 1}`);
-        await chips.nth((i + answers) % 2 && k > 1 ? 1 : 0).click(); answers++; await page.waitForTimeout(400);
+        // the chips can be drawn again between the count and the click (a new question comes in), so a chip that is gone is
+        // looked for again rather than waited on for 30 s (en#8 on #1019, ru#6 on #1017, 28.12)
+        if (await chips.nth((i + answers) % 2 && k > 1 ? 1 : 0).click({ timeout: 4000 }).then(() => true, () => false)) answers++;
+        await page.waitForTimeout(400);
       } else await page.waitForTimeout(250);
     }
     await bar.first().waitFor({ timeout: 30000 });
