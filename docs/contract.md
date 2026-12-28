@@ -285,12 +285,21 @@ Which set, when the customer named no style:
 - The extras above are on only when the customer chose the style; with no style, only what they asked for or the event needs.
 
 ## A count the customer sets on a card (28.12, release 10, design's shop list)
-- `hand_qty: { id: n }` (optional): the count the customer set with − and + for a catalog id, a whole number 0 to 1000, at most 80 ids. Anything else is dropped, on the page's engine and in the server's cleanInput alike.
+- `hand_qty: { id: n }` (optional): the count the customer set with − and + for a catalog id, a whole number 0 to 5000, at most 80 ids (5000 since 28.12: 1000 left − and + unable to change a line above 1000, like 1,104 plates at 350 guests, where + even dropped it to 1000). Anything else is dropped, on the page's engine and in the server's cleanInput alike.
 - The customer's number wins over every rule. 0 takes the line off (in `removed`, "הלקוח הסיר"). The line gets `origin: 'picked'`, `hand: true` and the reason "N כמו שקבעתם (לפי החישוב שלנו: M)", or "N כמו שקבעתם" for a piece no rule added. `off` still wins over hand_qty.
 - The count stays the customer's when the guest number changes later: the page keeps sending the same `hand_qty`, and the reason still shows our own count beside theirs, so the rep sees it was set by hand.
 - Ids, kinds, holidays and styles are read as the catalog's and the rules' own keys only: "constructor", "__proto__" or "toString" from a page pass as nothing.
 - Tables or chairs below what the seated guests need still go through. The rep reads an assumption line ("נבחרו 4 שולחנות, שמושיבים עד 40 מתוך 60 היושבים..."), and the cloths follow the tables the customer set.
 - (release 10) A 0 takes the line off, the dining tables and chairs too: `tables` and `chairs` then read 0 (a number, never missing, so the page and the picture order never fall back to a default count), no cloth follows, and the rep reads a line ("בחרתם בלי שולחנות אוכל…" / "בחרתם בלי כיסאות…"). One table or one chair reads in the singular.
+
+## A place the chat only guessed (event.guessed, release 12, 28.12)
+
+- `event.guessed` (optional): what the short chat filled in without asking the customer, a list of `"setting"` and `"seating"`, each at most once. Anything else is dropped, on the page's engine and in the server's cleanInput alike. The spec reads the same field for the rep's lines (deliver.ts `GUESSABLE`, #1052).
+- `"setting"` guessed: the engine adds nothing that hangs on the place, that is, the rules whose `when` names a setting (heaters, umbrellas, and an umbrella or heater the style brings). Each comes back in `offers: [{ id, qty, reason }]` at the count the rule would add, for the page to show as an item the customer can add with + (a hand_qty count). The engine writes one assumption line, "לא נשאל אם האירוע בפנים או בחוץ, לכן לא נוספו שמשיות או פטריות חימום.", word for word the spec's GUESS_NOTE (deliver.ts, #1052), so the rep's mail shows the spec's own question in its place and never both.
+- A piece the customer picked (`mine`), asked for in words (`asked`) or set a count for (`hand_qty`) is added as before, and leaves `offers`. Fans follow the season only, so they stay.
+- When the customer said the place, or the photo reading did, the chat doesn't name it in `guessed`, and the CEO's ratio applies exactly as written.
+- `"seating"` guessed changes no count: the list is built for everyone seated, as when the customer says so. The rep's line about it is the spec's (#1052).
+- `offers` is always a list, empty when nothing is guessed.
 
 ## A drinks bar picked from Caesar's list (bar_pick, 28.12)
 

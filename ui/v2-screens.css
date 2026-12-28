@@ -244,6 +244,7 @@ h3.cat:has(+.rail:not(.v2-open)) small,h3.cat:has(+.rail:not(.v2-open)) .rnav{di
   :root .phone:not(.home) .scr>.v2-jpic{display:block;grid-column:2;grid-row:1 / span 9;position:sticky;top:0;height:calc(100cqh - 2 * var(--v2-4));margin:var(--v2-4) 0}
   :root .phone:not(.home) .scr>.v2-jpic .shot{width:100%;height:100%;max-width:none;aspect-ratio:auto;border-radius:var(--v2-r-l);overflow:hidden;animation:none;box-shadow:none}
   :root .phone:not(.home) .scr>.v2-jpic .shot img{width:100%;height:100%;object-fit:cover}
+  :root .phone:not(.home) .scr>.v2-jpic .v2-scene{height:100%;margin:0}
   :root .phone:not(.home) .scr:has(>.v2-jpic)>:not(.v2-jpic){grid-column:1;min-width:0;max-width:520px}
   /* the step bar spans both columns, as the form and the photo do, instead of a narrow strip in the middle */
   :root .phone:has(>.scr>.v2-jpic) .stepbar{width:calc(100% - 2 * clamp(32px,4vw,64px))}

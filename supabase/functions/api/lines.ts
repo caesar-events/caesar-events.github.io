@@ -52,7 +52,13 @@ export function kindName(v: unknown) {
 export const holidayName = (v: unknown) => { const t = str(v, 40); return HOLIDAY_NAMES.includes(t) ? t : ""; };
 // (26.12) the customer's own words for an event with no known kind ("אזכרה לאבא"): one short plain line, for the rep only,
 // always shown in quotes as the customer's (deliver.ts kindOrSaid), never as a name the system gives
-export const saidText = (v: unknown) => str(typeof v === "string" ? v.replace(/[\u0000-\u001f\u007f<>"`]/g, " ") : "", 120).replace(/\s+/g, " ").trim().slice(0, 60).replace(/[\ud800-\udbff]$/, "").trim();
+// cut at a word, not inside one, with "…" (night 29.12: the desk showed "…על הגג, קו"); still at most 60 characters
+export const saidText = (v: unknown) => {
+  const t = str(typeof v === "string" ? v.replace(/[\u0000-\u001f\u007f<>"`]/g, " ") : "", 120).replace(/\s+/g, " ").trim();
+  if (t.length <= 60) return t;
+  const c = t.slice(0, 59), sp = c.lastIndexOf(" ");
+  return (sp >= 30 ? c.slice(0, sp) : c).replace(/[\ud800-\udbff]$/, "").replace(/[\s,.;:\-–]+$/, "") + "…";
+};
 
 // The engine input, cut down to what the engine reads. Strings are bounded; nothing here is ever shown to the rep:
 // the engine writes its reasons from rules.json and catalog.json, with numbers only.
@@ -61,17 +67,16 @@ export const saidText = (v: unknown) => str(typeof v === "string" ? v.replace(/[
 export function cleanInput(v: unknown, guests: number, date = ""): Record<string, unknown> | null {
   if (!v || typeof v !== "object") return null;
   const i = v as Record<string, unknown>, ev0 = (i.event && typeof i.event === "object" ? i.event : {}) as Record<string, unknown>;
-  const event: Record<string, string | string[]> = {};
+  const event: Record<string, string> = {};
   for (const k of ["kind", "holiday", "season", "time", "setting", "food", "seating", "layout", "style"]) { const s = str(ev0[k], 40); if (s) event[k] = s; }
-  // (release 12) the place or seating the chat chose by itself: the engine then adds no umbrellas or heaters for an outdoors nobody
-  // said (coordinator 28.12). Only the two known codes pass, so the server's list matches the one the customer saw.
-  const guessed = [...new Set((Array.isArray(ev0.guessed) ? ev0.guessed : []).map(String).filter((k) => k === "setting" || k === "seating"))];
-  if (guessed.length) event.guessed = guessed;
   // the customer's own words for the event type: the engine only tests them against rules.json's kids' event words
   const kt = str(ev0.kind_text, 120); if (kt) event.kind_text = kt;
+  // (release 12, short chat) what the chat filled in without asking: only "setting" and "seating", once each. The engine then offers
+  // what hangs on a guessed place (heaters, umbrellas) instead of adding it (engine.js guessed, contract.md)
+  const guessed = Array.isArray(ev0.guessed) ? [...new Set(ev0.guessed.filter((k) => k === "setting" || k === "seating"))] as string[] : [];
   const table = str(i.table, 40), chair = str(i.chair, 40);
   return {
-    guests, event, date: /^\d{4}-\d{2}-\d{2}$/.test(date) ? date : "", table: ID.test(table) ? table : "", chair: ID.test(chair) ? chair : "",
+    guests, event: guessed.length ? { ...event, guessed } : event, date: /^\d{4}-\d{2}-\d{2}$/.test(date) ? date : "", table: ID.test(table) ? table : "", chair: ID.test(chair) ? chair : "",
     cloth: i.cloth === true ? true : i.cloth === "style" ? "style" : false,
     tableware: i.tableware === "yes" || i.tableware === "no" ? i.tableware : "ask",
     off: ids(i.off), want: ids(i.want), mine: ids(i.mine), asked: ids(i.asked), asked_qty: barCounts(i.asked_qty), hand_qty: handCounts(i.hand_qty), site: siteLines(i.site),
@@ -81,13 +86,13 @@ export function cleanInput(v: unknown, guests: number, date = ""): Record<string
 // a number of bars the customer named (engine asked_qty): only drinks-bar ids (never a stool or a high bar table) with a whole
 // number 1 to 100, at most 4 keys; everything else is dropped, so the server's own run gives the same count the page showed
 const DRINKS_BAR = /^bar(-(?!stool)|$)/;
-// a count the customer set with − and + on a card (engine hand_qty, release 10): catalog-shaped ids only, whole numbers 0 to 1000,
+// a count the customer set with − and + on a card (engine hand_qty, release 10): catalog-shaped ids only, whole numbers 0 to 5000,
 // at most 80 keys; the engine drops an id it doesn't know, so the saved order counts what the phone showed and nothing else
 function handCounts(v: unknown): Record<string, number> {
   const out: Record<string, number> = {};
   if (!v || typeof v !== "object" || Array.isArray(v)) return out;
   for (const [k, n] of Object.entries(v as Record<string, unknown>).slice(0, 80)) {
-    if (ID.test(k) && Number.isInteger(n) && (n as number) >= 0 && (n as number) <= 1000) out[k] = n as number;
+    if (ID.test(k) && Number.isInteger(n) && (n as number) >= 0 && (n as number) <= 5000) out[k] = n as number;
   }
   return out;
 }

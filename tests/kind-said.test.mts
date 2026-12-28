@@ -71,6 +71,7 @@ await t('the words are one short plain line: no markup, quotes or line breaks, c
   assert.ok(line, 'a type line');
   const inner = line.replace('סוג האירוע: "', '').replace('" (במילים של הלקוח)', '');
   assert.ok(!/[<>"\n]/.test(inner) && inner.length <= 60, inner);
+  assert.ok(inner.endsWith('…') && !/\s…$/.test(inner), 'a cut is marked and falls between words: ' + inner);
 });
 await t('send again from the back office keeps the line', async () => {
   const { no } = await spec({ kind: 'other', kind_text: 'אזכרה לאבא' }, 'e@example.com');

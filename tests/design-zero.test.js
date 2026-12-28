@@ -22,14 +22,14 @@ ok(f.nTables() === 3 && f.nChairs() === 30, 'with no engine, the guests decide')
 f = mk({ guests: 30, layout: 'bar', pick: { table: 't1', chair: 'c1' }, hq: { t1: 0 } }, { tables: 0, chairs: 0 });
 ok(f.nTables() === 3 && f.nChairs() === 30, 'bar layout is not touched');
 // 5. the minus reaches 0 for a seat, with an undo that gives the count back; the picture gets the page's numbers
-ok(/n=Math\.max\(0,Math\.min\(1000,cur\+d\)\),seat=CHAIRS\.includes\(id\)\|\|TABLES\.includes\(id\);/.test(html), 'the minus floor is 0');
+ok(/n=Math\.max\(0,Math\.min\(5000,cur\+d\)\),seat=CHAIRS\.includes\(id\)\|\|TABLES\.includes\(id\);/.test(html), 'the minus floor is 0');
 ok(html.includes("if(!n&&seat){keep();undoToast(id,k=>{delete S.hq[k];keep()});return}"), 'the last one off offers "להחזיר"');
 ok(html.includes("b.onclick=()=>{hideToast();(back||choose)(id)}"), 'the undo runs the given way back');
 ok(html.includes("CaesarViz.plan({...eo,lines,...(S.layout!=='bar'&&typeof nTables==='function'?{tables:nTables(),chairs:nChairs()}:{})}"), 'the picture is ordered with the page\'s counts');
 console.log(`design-zero: ${n} checks passed`);
 // 6. every card the engine counts gets − and +, and every sheet offers "להסיר מהאירוע" (UX walk 28.12); the bar's notice names the engine's model
 const ok2 = (c, m) => { assert.ok(c, m); console.log('ok - ' + m); };
-ok2(html.includes("hq=HANDQ()&&(P[id]||Object.keys(engCat(id)).length)&&!/^site-/.test(id)&&!l.items&&!l.parts;"), 'cards the engine added have steppers');
+ok2(html.includes("hq=HANDQ()&&(P[id]||Object.keys(engCat(id)).length)&&!site&&!l.items&&!l.parts,"), 'cards the engine added have steppers');
 ok2(html.includes('function shRemove(id)') && html.includes("tu('להסיר מהאירוע')"), 'the sheet has a remove link');
 ok2(html.includes("if(!b.querySelector('.shrm'))b.insertAdjacentHTML('beforeend',shRmLink(id))"), 'the app\'s own sheet gets the link too');
 ok2(html.includes("engToggle(id);undoToast(id,k=>engToggle(k),nm)"), 'a piece the engine added comes back with "להחזיר"');

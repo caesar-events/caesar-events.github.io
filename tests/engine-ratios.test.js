@@ -119,8 +119,8 @@ t('hand_qty: the customer count wins, 0 removes, cloths follow, a short count is
   assert.equal(o.tables, 4);
   assert.ok(o.assumptions.some(a => a.startsWith('נבחרו 4 שולחנות')), 'a short table count is noted');
   assert.ok(!o.assumptions.some(a => a.startsWith('נבחרו 70 כיסאות')), 'enough chairs: no note');
-  // nonsense is dropped: unknown ids, fractions, negatives, strings, over 1000
-  const z = E.compute({ guests: 60, event: ev, hand_qty: { nope: 4, heater: 2.5, fan: -1, umb: '3', tablecloth: 1001 } });
+  // nonsense is dropped: unknown ids, fractions, negatives, strings, over 5000
+  const z = E.compute({ guests: 60, event: ev, hand_qty: { nope: 4, heater: 2.5, fan: -1, umb: '3', tablecloth: 5001 } });
   assert.ok(!z.lines.some(l => l.hand), 'nothing set');
   for (const bad of [null, [], 'x', 7]) assert.ok(!E.compute({ guests: 60, event: ev, hand_qty: bad }).lines.some(l => l.hand));
 });
@@ -175,6 +175,34 @@ console.log(n, 'tests passed');
   const o1 = E.compute({ ...b, hand_qty: { [t]: 1, [c]: 1 } });
   assert.strictEqual(o1.tables, 1); assert.ok(o1.assumptions.some(x => x.startsWith('נבחר שולחן אחד, שמושיב')) && o1.assumptions.some(x => x.startsWith('נבחר כיסא אחד')), 'one reads in the singular');
   console.log('ok hand_qty 0 for a whole kind is none');
+}
+
+// (28.12, engine's sweep of the 32 samples) a line above 1000 still takes the customer's − and +: 350 guests at a buffet
+// count 1,104 plates, and a cap of 1000 dropped 1,105 (and the page's + went down to 1000)
+{ const b = { guests: 350, event: { kind: 'mimouna', setting: 'outdoor', season: 'mid', time: 'evening', food: 'buffet', style: 'קלאסי' } };
+  const base = qty(E.compute(b), /^plate$/); assert.ok(base > 1000, 'the sample counts over 1000 plates: ' + base);
+  for (const n of [base + 1, base - 1, 5000]) { const o = E.compute({ ...b, hand_qty: { plate: n } }), l = o.lines.find(x => x.id === 'plate');
+    assert.strictEqual(l.qty, n, 'plate ' + n); assert.ok(l.hand && l.origin === 'picked', 'set by hand'); }
+  assert.strictEqual(qty(E.compute({ ...b, hand_qty: { plate: 5001 } }), /^plate$/), base, 'above 5000 is dropped');
+  console.log('ok a count above 1000 is the customer\'s too');
+}
+
+// (release 12) a place the short chat only guessed: what hangs on it is offered, not added; the customer's own word adds it
+{ const ev = { kind: 'wedding', setting: 'outdoor', season: 'winter', time: 'evening', food: 'buffet', style: 'כפרי' };
+  const said = E.compute({ guests: 60, event: ev }), g = E.compute({ guests: 60, event: { ...ev, guessed: ['setting', 'seating'] } });
+  assert.strictEqual(qty(said, /^heater$/), 12, 'said outside in winter: the CEO\'s 12 heaters'); assert.deepStrictEqual(said.offers, []);
+  assert.strictEqual(qty(g, /^heater$/), 0, 'guessed: no heater on the list');
+  assert.deepStrictEqual(g.offers.map(o => [o.id, o.qty]), [['heater', 12]], 'offered at the rule\'s count');
+  assert.ok(g.assumptions.some(a => a.startsWith('לא נשאל אם האירוע בפנים או בחוץ')), 'the rep reads why');
+  assert.strictEqual(g.chairs, said.chairs, 'a guessed seating changes no count');
+  assert.strictEqual(qty(E.compute({ guests: 60, event: { ...ev, guessed: ['seating'] } }), /^heater$/), 12, 'only the seating guessed: heaters as said');
+  for (const extra of [{ hand_qty: { heater: 5 } }, { asked: ['heater'] }, { want: ['heater'], mine: ['heater'] }]) {
+    const o = E.compute({ guests: 60, event: { ...ev, guessed: ['setting'] }, ...extra });
+    assert.ok(qty(o, /^heater$/) > 0 && !o.offers.length, 'the customer adds it: ' + JSON.stringify(extra)); }
+  const day = E.compute({ guests: 60, event: { ...ev, season: 'summer', time: 'day', guessed: ['setting'] } });
+  assert.deepStrictEqual(day.offers.map(o => o.id), ['umb'], 'a summer day: umbrellas offered'); assert.ok(qty(day, /^fan$/) > 0, 'fans follow the season only');
+  for (const bad of [['place'], 'setting', [1], null]) assert.strictEqual(qty(E.compute({ guests: 60, event: { ...ev, guessed: bad } }), /^heater$/), 12, 'nonsense guessed: as said ' + JSON.stringify(bad));
+  console.log('ok a guessed place offers what hangs on it');
 }
 
 { const E = require('../engine/engine.js'); assert.strictEqual(E.hand_qty, true); assert.strictEqual(E.bar_pick, true); console.log('ok the engine says it takes hand_qty and bar_pick'); }
