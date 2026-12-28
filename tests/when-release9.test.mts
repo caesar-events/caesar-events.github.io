@@ -42,3 +42,9 @@ t('the rep desk', () => {
 });
 t('the order screen sends the open-date sentence and the spec gets the flags', () => { const h = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8'); assert.ok(h.includes("const soft=S.dateOpen?OPEN_NOTE:S.dateSoft||S.dateChat&&S.date?SOFT_NOTE:''") && h.includes("dateSoft:!!(S.dateSoft||S.dateChat&&S.date),dateOpen:!!S.dateOpen")); });
 console.log(`when-release9: ${n} checks passed`);
+// #1017: a count the customer set on a card reaches the rep as theirs, on top, beside our own number; the customer keeps "כמו שקבעתם"
+import { oddLines } from '../supabase/functions/api/deliver.ts';
+{ const hs: any = { ...base, lines: [{ id: 'bin', name: 'פח אשפה', q: 3, reason: '3 כמו שקבעתם (לפי החישוב שלנו: 8)', origin: 'picked' }, { id: 'bar-white', name: 'בר לבן', q: 1, reason: '1 כמו שקבעתם', origin: 'picked' }] };
+  const odd = oddLines(hs); assert.ok(odd.includes('הלקוח קבע כמות בעצמו: פח אשפה 3 (לפי החישוב שלנו: 8).'), odd.join(' | '));
+  const r = repEmail(hs, '').text; assert.ok(r.includes('הלקוח קבע 3 (לפי החישוב שלנו: 8)') && r.includes('הלקוח קבע 1') && !r.includes('כמו שקבעתם'));
+  assert.ok(customerText(hs, '').includes('3 כמו שקבעתם (לפי החישוב שלנו: 8)')); console.log('ok a hand-set count reads as the customer\'s for the rep'); }

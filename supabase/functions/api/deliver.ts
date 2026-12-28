@@ -250,7 +250,10 @@ const CUST_REASON: Record<string, string> = { "הלקוח ביקש": "בחרתם
 // ("בחרתם") in the mail's language (night 27.12: it stayed Hebrew in the Russian and Arabic mails). The engine's other reasons stay as written.
 // own keys only: on the older order path the reason is the phone's own text, and "constructor" must not find Object's function (code, 27.12)
 const custWord = (r: string) => (Object.hasOwn(CUST_REASON, r) ? CUST_REASON[r] : "");
-const whyFor = (r: string, forRep: boolean, w: (t: string) => string) => whiteName(forRep ? r : custWord(r) ? w(custWord(r)) : r.replace(/, לבקשת הלקוח$/, ""));
+// the engine's reason for a count the customer set ("50 כמו שקבעתם (לפי החישוב שלנו: 32)") speaks to the customer; the rep reads who set it
+export const HAND_RE = /^(\d+) כמו שקבעתם(?: \(לפי החישוב שלנו: (\d+)\))?$/;
+const handForRep = (r: string) => r.replace(HAND_RE, (_, n, m) => `הלקוח קבע ${n}${m ? ` (לפי החישוב שלנו: ${m})` : ""}`);
+const whyFor = (r: string, forRep: boolean, w: (t: string) => string) => whiteName(forRep ? handForRep(r) : custWord(r) ? w(custWord(r)) : r.replace(/, לבקשת הלקוח$/, ""));
 
 function b64(u: Uint8Array) {
   let s = "";
@@ -304,6 +307,10 @@ export function oddLines(s: Pick<Spec, "app" | "guests" | "overMax" | "unchecked
   const opt = (s.lines || []).filter((l) => l.optional), tw = opt.filter(inSet), rest = opt.filter((l) => !inSet(l));
   const recs = [...rest.map((l) => `${nameText(l)} × ${l.q}`), ...(tw.length ? ["כלי האוכל שברשימה"] : [])];
   if (recs.length) out.push(`המלצה שלנו, לאשר עם הלקוח: ${joinNames(recs)}.`);
+  // a count the customer set with − and + (engine hand_qty, #1017): on top, with our own number beside it, so the rep sees a
+  // count far from the rules before calling (release 9/10)
+  const hand = (s.lines || []).map((l) => [l, HAND_RE.exec(String(l.reason || ""))] as const).filter(([, m]) => m && m[2] && +m[1] !== +m[2]);
+  if (hand.length) out.push(`הלקוח קבע כמות בעצמו: ${joinNames(hand.map(([l, m]) => `${nameText(l)} ${m![1]} (לפי החישוב שלנו: ${m![2]})`))}.`);
   return out;
 }
 export function checkPlanPng(raw: unknown): string {
