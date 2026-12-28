@@ -382,10 +382,13 @@ function gemini(key: string): VisualizationProvider {
         // side-by-side counts of the nearest clear tables (night 28.12: one number per table read 8 where 6 stood)
         const n0 = (v: unknown) => { const x = Math.round(Number(v)); return Number.isFinite(x) && x >= 0 && x <= 20 ? x : 0; };
         const detail = Array.isArray(ans?.tables_detail) ? ans.tables_detail.slice(0, 4).filter((d: unknown) => d && typeof d === "object").map((d: Record<string, unknown>) => n0(d.near_side) + n0(d.far_side) + n0(d.left_end) + n0(d.right_end)).filter((x: number) => x > 0) : [];
+        // viz 28.12 night: how many of those chairs stand at the two short ends, logged only. The three live pictures of 28.12 drew
+        // [8,8,8] where 10 a table (4+4+1+1) were asked: this tells from the next real pictures whether the end chairs are the missing ones.
+        const ends = Array.isArray(ans?.tables_detail) ? ans.tables_detail.slice(0, 4).filter((d: unknown) => d && typeof d === "object").map((d: Record<string, unknown>) => n0(d.left_end) + n0(d.right_end)) : [];
         const hidden = Math.max(0, Math.min(60, Math.round(Number(ans?.hidden_tables)) || 0));
         const bad = place && (ans?.glitches === "bad" || ans?.arrangement === "bad") ? (String(ans?.why || "").slice(0, 160) || (ans?.glitches === "bad" ? "a piece of furniture is broken or melted" : "the furniture is badly arranged")) : "";
         const seen: Seen = { tables: nums.length, chairs: nums.reduce((a: number, x: number) => a + x, 0), at: detail.length ? detail : nums.slice(0, 8), ...(hidden ? { hidden } : {}), ...(same === undefined ? {} : { same }), ...(place ? { bad } : {}) };
-        console.log("seat check tables", seen.tables, "chairs", seen.chairs, JSON.stringify(nums), "same place", seen.same, "quality", seen.bad ? "bad: " + seen.bad : "ok", "ms", Date.now() - t0);
+        console.log("seat check tables", seen.tables, "chairs", seen.chairs, JSON.stringify(nums), "same place", seen.same, "quality", seen.bad ? "bad: " + seen.bad : "ok", "at ends", JSON.stringify(ends), "ms", Date.now() - t0);
         return seen;
       } catch (e) { console.error("seat check failed", cleanErr(e)); return null; }
     },
