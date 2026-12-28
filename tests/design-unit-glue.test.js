@@ -15,4 +15,6 @@ const en = mk('en', { 'שולחן': ['Table 1.2 m, 3 men', '', ''] });
 ok(en('שולחן') === 'Table 1.2' + NB + 'm, 3 men', 'English metres glued, "3 men" left alone');
 const he = mk('he', {});
 ok(he('שולחן 75 ס״מ') === 'שולחן 75 ס״מ', 'Hebrew stays as written');
+const scr = fs.readFileSync(path.join(__dirname, '..', 'ui', 'v2-screens.css'), 'utf8');
+ok(scr.includes(':root .phone:not(.home):has(.sheet.open>div.full) .top .pill{visibility:hidden}'), 'the demo pill hides while the chat panel is open on a computer');
 console.log(`ok design unit glue (${n} checks)`);
