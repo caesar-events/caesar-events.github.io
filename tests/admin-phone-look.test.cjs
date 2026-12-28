@@ -8,7 +8,7 @@ ok(grid > 0 && hide > grid, 'computer hides the fold button after the phone styl
 ok(/\.ox\[aria-expanded=true\] b::after\{transform:/.test(html), 'the chevron turns when open');
 ok(/@media\(prefers-reduced-motion:reduce\)\{\.ox,\.ox b::after\{transition:none\}\}/.test(html), 'no motion when asked');
 // the "new since last time" mark sits outside the received line, as a pill with a dot, on the card and in the computer list
-ok(/<small>התקבל \$\{when\(o\.created_at\)\}<\/small>\$\{fresh\(o\)\?'<i class="fn">/.test(html), 'mark is its own pill, not inside the received line');
+ok(/<small>התקבל <bdi dir="ltr">\$\{when\(o\.created_at\)\}<\/bdi><\/small>\$\{fresh\(o\)\?'<i class="fn">/.test(html), 'mark is its own pill, not inside the received line (the date reads left to right, UX 28.12)');
 ok(/\.ord header \.fn::before,\.olist \.ofl \.fn::before\{content:""/.test(html), 'same dot on the card and in the list');
 // try tomorrow is the quiet action, and keeps a full tap height
 ok(/\.ct \.pr\.tm\{background:none;box-shadow:none;color:var\(--c-gold-deep\)/.test(html), 'quiet third action');
