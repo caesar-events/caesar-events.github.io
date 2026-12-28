@@ -67,15 +67,16 @@ h2{letter-spacing:-.015em}
    one quiet line and the languages at the bottom. No photo, no example pictures. DRAFT: not merged until Noam picks. */
 .hero.dark.plain .hin{align-items:stretch;text-align:start}
 .hero.dark.plain .hin .brand,.hero.dark.plain .hin:has(.langs) .brand{justify-content:flex-start;margin-bottom:0}
-.hero.dark.plain .v2-scene{width:clamp(150px,50cqi,212px);height:auto;aspect-ratio:1;margin:auto 0 var(--v2-4);margin-inline-start:-8px;border-radius:0;overflow:visible;background:url(../assets/v2-event.svg) center/contain no-repeat}
+.hero.dark.plain .v2-scene{width:clamp(180px,66cqi,264px);height:auto;aspect-ratio:1;margin:auto 0 var(--v2-4);margin-inline-start:-8px;border-radius:0;overflow:visible;background:url(../assets/v2-event.svg) center/contain no-repeat}
 .hero.dark.plain .v2-scene::after{content:none}
 .hero.dark.plain .hi{margin:0 0 var(--v2-2);text-align:start}
+.hero.dark.plain #rhi{display:none} /* the 'where you came from' line is not in the approved sketch; a greeting or a saved event's line still shows */
 .hero.dark.plain h1{font-size:clamp(40px,13.4cqi,52px);line-height:1.02;letter-spacing:-.03em;text-align:start}
 .hero.dark.plain .say{margin:var(--v2-4) 0 0;max-width:30ch;text-align:start;font-size:18px;line-height:1.45;text-wrap:balance}
 .hero.dark.plain .cta{margin:auto 0 0;max-width:none;border-radius:999px}
 .hero.dark.plain .fine{margin:var(--v2-3) 0 0;text-align:center;justify-content:center;font-size:13px;color:var(--v2-ink-3);opacity:1}
 .hero.dark.plain .langs{margin:var(--v2-4) 0 0;padding-top:var(--v2-3);border-top:1px solid var(--v2-line);text-align:center}
-@container (max-height:640px){.hero.dark.plain .v2-scene{width:clamp(110px,30cqh,160px)}}
+@container (max-height:700px){.hero.dark.plain .v2-scene{width:clamp(120px,32cqh,200px)}}
 @media (min-width:1024px){
   :root .hero.dark.plain .v2-scene{width:min(100%,56vh,460px);height:auto;aspect-ratio:1;justify-self:center;margin:0;background-size:contain}
   :root .hero.dark.plain h1{font-size:clamp(64px,6.6vw,96px);letter-spacing:-.035em}
