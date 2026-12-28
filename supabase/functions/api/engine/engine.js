@@ -222,8 +222,11 @@
     // the reason names only the stations that are really in the list (UX round 6)
     const at = [lines.some(l => l.group === 'buffet') && 'מזנון', lines.some(l => /^bar(-|$)/.test(l.id)) && 'בר משקאות'].filter(Boolean).join(' ו');
     add('bin', bins, bins > q(rt.bin) ? `פח עץ ליד כל ${at}` : at ? `פח לכל ${rt.bin.per} אורחים: ליד כל ${at}, ועוד ברחבי האירוע` : `פח לכל ${rt.bin.per} אורחים, ברחבי האירוע`, 'ratios.bin');
-    if (matches(rt.umb.when, ev)) add('umb', q(rt.umb), `אירוע יום בחוץ: שמשיה לכל ${rt.umb.per} אורחים`, 'ratios.umb');
-    if (matches(rt.heater.when, ev)) add('heater', q(rt.heater), `אירוע בחוץ בחודשים הקרירים: פטריית חימום לכל ${rt.heater.per} אורחים`, 'ratios.heater');
+    // a place the chat chose by itself (event.guessed has 'setting', coordinator 28.12) adds nothing: no umbrellas or heaters for an outdoors nobody said
+    const evC = Array.isArray(ev.guessed) && ev.guessed.includes('setting') ? Object.assign({}, ev, { setting: '' }) : ev;
+    if (evC !== ev && ['outdoor', 'both'].includes(ev.setting)) assumptions.push('לא נשאל אם האירוע בפנים או בחוץ, לכן לא נוספו שמשיות או פטריות חימום.');
+    if (matches(rt.umb.when, evC)) add('umb', q(rt.umb), `אירוע יום בחוץ: שמשיה לכל ${rt.umb.per} אורחים`, 'ratios.umb');
+    if (matches(rt.heater.when, evC)) add('heater', q(rt.heater), `אירוע בחוץ בחודשים הקרירים: פטריית חימום לכל ${rt.heater.per} אורחים`, 'ratios.heater');
     if (matches(rt.fan.when, ev)) add('fan', q(rt.fan), `אירוע בחודשים החמים: מאוורר לכל ${rt.fan.per} אורחים`, 'ratios.fan');
     if (!ev.season) assumptions.push('לא ידוע אם האירוע בקיץ או בחורף, לכן לא נוספו מאווררים או פטריות חימום.');
     if (!ev.setting) assumptions.push('לא ידוע אם האירוע בפנים או בחוץ.');
@@ -232,7 +235,7 @@
     // an extra the style or the AI turned on says so, and shows under what we added
     // a comfort piece the style brings (umbrella, heater, fan) keeps its own rule's when: no umbrella at an evening or indoor event (UX round 7)
     const comfortRule = id => ['umb', 'heater', 'fan'].includes(id.split('-')[0]) ? rt[id.split('-')[0]] : null;
-    const fitsEvent = id => ownPick(id) || asked.has(id) || !comfortRule(id) || matches(comfortRule(id).when, ev);
+    const fitsEvent = id => ownPick(id) || asked.has(id) || !comfortRule(id) || matches(comfortRule(id).when, evC);
     // a drinks bar comes from the bar ratio above; one the customer picked or asked for at an event with no bar ratio comes once, in the style's model.
     // A bar on screen that nobody picked (on by default) adds no bar of its own (UX night pass, 12.12).
     const hasBar = lines.some(l => isDrinksBar(l.id));
