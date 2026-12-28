@@ -23,7 +23,7 @@ ok(!/reason|spec-badge|twb/.test(card), 'no reason or badge on the card');
 ok(card.includes('!l.parts') && card.includes('HANDQ()'), 'the steppers wait for the engine, and the place setting stays one card');
 ok(card.includes("tu('פחות {x}')") && card.includes("tu('עוד {x}')") && card.includes("tu('ברשימה')"), 'the steppers are named for a screen reader in UX\'s words');
 ok(body.includes("tu('לשנות')") && body.includes('ROOM_LINE()'), 'the guests line reads "לשנות", and the room line shows once above the cards');
-ok(html.includes("tu('להסיר מהרשימה')") && /spec-badge[^\n]*tu\(l\.optional\?'לאישורכם':'הוספנו'\)/.test(item), 'removing is a quiet link, and "הוספנו" or "לאישורכם" sits in the sheet');
+ok(html.includes("tu('להסיר מהאירוע')") && html.includes('function shRemove(id)') && /spec-badge[^\n]*tu\(l\.optional\?'לאישורכם':'הוספנו'\)/.test(item), 'removing is a quiet link, and "הוספנו" or "לאישורכם" sits in the sheet');
 
 // 4. plates, forks, glasses and napkins read as one place-setting card
 ok(/gOf\(l\)==='tableware'/.test(lines) && lines.includes("{id:'dish',q:nSets(),group:'tableware',parts:tw"), 'tableware folds into one card');
