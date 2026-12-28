@@ -43,3 +43,5 @@ ok2(/const barNm=\(\)=>\{const o=engOut\(\),b=o&&\(\[\.\.\.\(o\.lines\|\|\[\]\),
   const f = new Function('engOut', 'isDrinksBar', 'uiLn', src + ';return barNm')(() => ({ lines: [], removed: [{ id: 'bar-white', name: 'בר משקאות לבן' }] }), (id) => /^bar(-|$)/.test(id), () => '');
   ok2(f() === 'בר משקאות לבן', 'a removed white bar is still called the white bar'); }
 ok2(html.includes("const shNm=id=>shName({id});") && html.includes("l.id==='bar'&&typeof barNm==='function'&&barNm()||uiNm(l.id)||uiLn(l.id)||pn(l.id)"), 'cards and rows share one naming, with uiLn for site pieces');
+const css = fs.readFileSync(path.join(__dirname, '..', 'ui', 'v2-screens.css'), 'utf8');
+ok2(css.includes('.shc .shn,.shm .shn{overflow-wrap:anywhere;hyphens:auto}'), 'a long word in a translated name breaks inside the card instead of being clipped');
