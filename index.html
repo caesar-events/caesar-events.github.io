@@ -566,6 +566,7 @@ function uiDir(){const L=UID(),h=document.documentElement;if(h.lang!==L){h.lang=
 // The desktop side panel and the turn-your-phone line sit outside the phone screen, so render() never redraws them: their Hebrew follows the language here (UX walk 26.12).
 const STATIC_HE=new WeakMap();function uiStatic(){document.querySelectorAll('.pitch .live-only,.rot .live-only').forEach(el=>{const w=document.createTreeWalker(el,4);for(let n;(n=w.nextNode());){if(!STATIC_HE.has(n))STATIC_HE.set(n,n.nodeValue);const o=STATIC_HE.get(n),t=o.trim();if(t)n.nodeValue=o.replace(t,tu(t))}});document.querySelectorAll('.pitch .demo-only').forEach(el=>{const w=document.createTreeWalker(el,4);for(let n;(n=w.nextNode());){if(!STATIC_HE.has(n))STATIC_HE.set(n,n.nodeValue);const o=STATIC_HE.get(n),t=o.trim();if(t)n.nodeValue=o.replace(t,tu(t))}}); /* the demo's side panel too (UX walk 27.12) */
   const pl=document.querySelector('.top .pill'),L=UID();if(pl){pl.textContent=tu('דמו');pl.lang=L;pl.dir=(L==='he'||L==='ar')?'rtl':'ltr'} /* the demo label in the screen's language */
+  document.title=tu('קיסר סטודיו')+' · '+tu('קיסר אירועים'); /* the browser tab in the customer's language too; the logo stays Caesar's Hebrew mark (UX walk 28.12) */
 }
 // the guests chip on the result screen: "120 guests · 12 tables", in the screens' language once lang.js is here
 const uiChip=(g,big,bar,n)=>{const L=UID();return L!=='he'&&typeof uiChipL==='function'?uiChipL(g,big,bar,n,L):`${big?` מתוך כ־${big}`:''} אורחים · ${bar?(n==1?'שולחן בר אחד':n+' שולחנות בר'):tblN(n)}`};
@@ -759,12 +760,12 @@ if(LIVE)fetch('https://kizbawgcjjyhyvwvudgg.supabase.co/rest/v1/products?select=
   if(!['join','checkout','scan'].includes(S.scr)&&!$('sheet').classList.contains('open'))keep()}).catch(()=>{});
 // Flow length (UX round 66): the code checks itself once its 6 digits are in, so there is nothing to tap after the phone fills it in from the mail.
 // A pasted "482 915" fits too. A wrong code says so as before, and the next change tries again.
-function codeIn(el){const c=(el.value||'').replace(/\D/g,'');if(c.length===6&&!S.busy&&el.dataset.tried!==c){el.dataset.tried=c;verifyCode()}}
+function codeIn(el){const c=(el.value||'').replace(/\D/g,'');if(el.dataset.tried!==c&&el.removeAttribute)el.removeAttribute('aria-invalid');if(c.length===6&&!S.busy&&el.dataset.tried!==c){el.dataset.tried=c;verifyCode()}}
 async function verifyCode(){
   const c=($('code').value||'').replace(/\D/g,'');if(c.length!==6){toast('הקוד שקיבלתם במייל הוא 6 ספרות.','warn');return}if(S.busy)return;
   S.busy=true;jBusy(1,'בודקים את הקוד…');let r=null,ne=null,lost=false;const ask=()=>call('verify',{email:S.verify,code:c,phone:S.phone||undefined},tmo(20000));try{r=await ask()}catch(e){ne=e}if(!r){lost=true;jBusy(1,'אין חיבור לאינטרנט כרגע. ננסה שוב כשהוא יחזור…');await netWait();try{r=await ask()}catch(e){ne=e}}S.busy=false;jBusy(0);
   if(!r){toast(NET_MSG(ne),'warn');return}
-  if(!r.ok||!r.d.ticket){toast(r.status===429?'היו יותר מדי ניסיונות. בקשו קוד חדש.':lost&&r.status===400?'ייתכן שהקוד כבר נקלט רגע לפני שהחיבור נפל, ולכן הוא לא עובד שוב. בקשו קוד חדש בכפתור ״מייל אחר או קוד חדש״.':r.status===409?'הקוד הקודם שהקלדתם עוד בבדיקה. נסו שוב בעוד רגע.':'הקוד לא מתאים, או שעברו 10 דקות. בדקו את המייל האחרון מאיתנו, או בקשו קוד חדש.','warn');return}
+  if(!r.ok||!r.d.ticket){toast(r.status===429?'היו יותר מדי ניסיונות. בקשו קוד חדש.':lost&&r.status===400?'ייתכן שהקוד כבר נקלט רגע לפני שהחיבור נפל, ולכן הוא לא עובד שוב. בקשו קוד חדש בכפתור ״מייל אחר או קוד חדש״.':r.status===409?'הקוד הקודם שהקלדתם עוד בבדיקה. נסו שוב בעוד רגע.':'הקוד לא מתאים, או שעברו 10 דקות. בדקו את המייל האחרון מאיתנו, או בקשו קוד חדש.','warn');const cf=$('code');if(cf&&r.status!==409)cf.setAttribute('aria-invalid','true');return} // design 28.12: the field itself shows the code didn't work, not only the toast that leaves
   TICKET=r.d.ticket;const u=S.verify;S.verify=null;try{localStorage.setItem('ks_me',JSON.stringify({u,p:S.phone,n:S.name||'',t:TICKET}))}catch(e){}
   S.user=u;const b=S.back;S.back=null;afterJoin(b); // back to the order screen when sending asked for the code
 }
@@ -2086,7 +2087,7 @@ function warmAll(){if(warmed)return;warmed=true;const cn=navigator.connection||{
   idle=f=>(window.requestIdleCallback||(g=>setTimeout(g,200)))(f);setTimeout(()=>idle(next),1500)} // kept in memory so a swap never flashes
 addEventListener('load',()=>{if(S.scr!=='home')warmAll()}); // a customer who comes back mid-way
 // a lost connection: say so once, and keep everything the customer entered (the tab saves it as they go)
-const offbar=on=>{const b=$('offbar');if(!b)return;b.hidden=on;if(!on){const t=b.lastChild;t.textContent='';setTimeout(()=>t.textContent=tu('אין חיבור כרגע. כל מה שבחרתם שמור, ונמשיך כשהחיבור יחזור.'),80)}}; // no connection: a strip that stays until it's back, not a toast that leaves while the problem stays
+const offbar=on=>{const b=$('offbar');if(!b)return;b.hidden=on;if(!on){const t=b.lastChild;t.textContent='';setTimeout(()=>t.textContent=tu('אין חיבור כרגע. כל מה שבחרתם שמור, ונמשיך כשהחיבור יחזור.'),80)}const ph=b.parentNode;if(ph&&ph.style){if(on)ph.style.removeProperty('--offmsg');else ph.style.setProperty('--offmsg',JSON.stringify(tu('אין חיבור כרגע. כל מה שבחרתם שמור, ונמשיך כשהחיבור יחזור.')))}}; // no connection: a strip that stays until it's back, not a toast that leaves while the problem stays. --offmsg (design 28.12): the same line drawn at the top of the chat, which covers the strip on a phone
 addEventListener('offline',()=>offbar(false));addEventListener('online',()=>{offbar(true);toast(S.scr==='checkout'&&($('senderr')||{}).textContent?'החיבור חזר. אפשר לשלוח את המפרט עכשיו.':'החיבור חזר, אפשר להמשיך.','on');lostCheck()});if(navigator.onLine===false)offbar(false);
 addEventListener('pagehide',stash);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')stash();else lostCheck()});
 </script>
