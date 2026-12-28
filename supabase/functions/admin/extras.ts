@@ -34,7 +34,18 @@ export function detailsText(d: unknown): string {
   const lang = own({ en: "השיחה באנגלית", ru: "השיחה ברוסית", ar: "השיחה בערבית" }, str(o.lang, 4));
   const fell = own({ slow: "הצ'אט החכם לא ענה", down: "הצ'אט החכם לא ענה", cap: "הצ'אט החכם לא ענה", offline: "הצ'אט החכם לא ענה", cut: "הצ'אט החכם לא ענה" }, str(o.fallback, 8)); // fallback, 13.12
   // a call-back request is not here: the desk names its reason at the top of the card (callbackOf, UX rep audit 13.12)
-  return [when, word(o, "setting"), word(o, "food"), word(o, "seating"), lang, fell].filter(Boolean).join(" · ");
+  // release 12: a place or seating the chat chose without asking reads as a question, as in the rep's mail (api/deliver.ts)
+  const g = Array.isArray(o.guessed) ? o.guessed.map(String) : [], mine = (k: string) => (g.includes(k) ? "" : word(o, k));
+  // the questions themselves go first on the card, under "לשאול כשמתקשרים ללקוח" (guessAsks, night 29.12), as in the mail
+  return [when, mine("setting"), word(o, "food"), mine("seating"), lang, fell].filter(Boolean).join(" · ");
+}
+// release 12: what the chat chose without asking, as the rep's questions for the call, in the rep mail's words (api/deliver.ts repSummary)
+export function guessAsks(d: unknown): string[] {
+  const o = d && typeof d === "object" ? d as Record<string, unknown> : {}, g = Array.isArray(o.guessed) ? o.guessed.map(String) : [];
+  return [
+    g.includes("setting") ? "לא נשאל איפה האירוע, בפנים או בחוץ, ולכן לא נוספו שמשיות או פטריות חימום. לברר עם הלקוח." : "",
+    g.includes("seating") ? `לא נשאל איך יושבים. הרשימה בנויה לכך ש${word(o, "seating") || "כולם יושבים ליד שולחנות"}, לברר עם הלקוח.` : "",
+  ].filter(Boolean);
 }
 // The chat's own text: also no direction marks, so a typed line cannot turn the rest of the card around
 // (26.12 night, spec) also the customer's name: a direction mark in it could turn the rest of the card's line around on the desk
@@ -87,7 +98,8 @@ const ZERO_REP: [RegExp, (n: string) => string][] = [
 function goneOf(p: Record<string, unknown>): { gone?: string[]; zero?: string[] } {
   const gone = (Array.isArray(p.removed) ? p.removed : []).slice(0, 30).map((x) => str((x as Record<string, unknown> | null)?.name, 120).replace(/["`]/g, "")).filter(Boolean);
   const zero = (Array.isArray(p.assumptions) ? p.assumptions : []).flatMap((a) => { for (const [re, f] of ZERO_REP) { const m = typeof a === "string" ? re.exec(a) : null; if (m) return [f(m[1])]; } return []; });
-  return { ...(gone.length ? { gone } : {}), ...(zero.length ? { zero } : {}) };
+  const asks = [...guessAsks(p.details), ...zero]; // the desk shows each as "• …" under the questions for the call
+  return { ...(gone.length ? { gone } : {}), ...(asks.length ? { zero: asks } : {}) };
 }
 export function extrasOf(props: unknown, name: unknown, nameOf?: (id: string) => string): Extras {
   const p = props && typeof props === "object" ? props as Record<string, unknown> : {};

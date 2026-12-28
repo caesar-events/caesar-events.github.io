@@ -48,9 +48,13 @@ export type Spec = {
 // sameEvent (release 10): true when the earlier spec came from the same event on the page, false from another event,
 // absent when the earlier spec carried no event id
 export type Repeat = { count: number; no: string; at: string; eventDate: string; sameEvent?: boolean };
-export type Details = { season?: string; time?: string; setting?: string; food?: string; seating?: string; lang?: string; callback?: string[]; fallback?: string };
+// guessed (release 12, chat's short flow): the fields the chat filled for the customer without asking (the place outside, everyone
+// seated). The rep's line leaves them out, and the rep reads them as a question to ask instead of as the customer's answer.
+export type Details = { season?: string; time?: string; setting?: string; food?: string; seating?: string; lang?: string; callback?: string[]; fallback?: string; guessed?: string[] };
+export const GUESSABLE = ["setting", "seating"] as const;
+const guessedOf = (d?: Details) => (Array.isArray(d?.guessed) ? d!.guessed.filter((k) => (GUESSABLE as readonly string[]).includes(k)) : []);
 // The chat's answers in the rep's words (codes from the app's eventProfile; anything else is dropped by the api)
-const DETAIL_NAMES: Record<Exclude<keyof Details, "lang" | "callback" | "fallback">, Record<string, string>> = {
+const DETAIL_NAMES: Record<Exclude<keyof Details, "lang" | "callback" | "fallback" | "guessed">, Record<string, string>> = {
   season: { summer: "קיץ", mid: "אביב או סתיו", winter: "חורף" },
   time: { morning: "בבוקר", noon: "בצהריים", day: "בצהריים", evening: "בערב" }, // the chat keeps "צהריים" as day (release 9)
   setting: { outdoor: "בחוץ", indoor: "בפנים", both: "בחוץ ובפנים" },
@@ -62,7 +66,8 @@ const own = (m: Record<string, string>, k: unknown) => (typeof k === "string" &&
 const detailName = (d: Details | undefined, k: keyof typeof DETAIL_NAMES) => (d ? own(DETAIL_NAMES[k], d[k]) : "");
 export function detailsText(d?: Details) { // e.g. "קיץ, בערב · בחוץ · מזנון · חלק יושבים וחלק עומדים"
   const when = [detailName(d, "season"), detailName(d, "time")].filter(Boolean).join(", ");
-  return [when, detailName(d, "setting"), detailName(d, "food"), detailName(d, "seating")].filter(Boolean).join(" · ");
+  const g = guessedOf(d), own = (k: "setting" | "seating") => (g.includes(k) ? "" : detailName(d, k));
+  return [when, own("setting"), detailName(d, "food"), own("seating")].filter(Boolean).join(" · ");
 }
 export type Channel = "rep_mail" | "customer_mail" | "crm";
 export type Result = { channel: Channel; ok: boolean; detail: string };
@@ -225,6 +230,13 @@ export function repSummary(s: Spec) {
   const asks = n.asks.map((q) => `"${q.replace(/\s+/g, " ")}"`);
   if (n.few > 0 && n.few < s.guests) asks.push(`בשיחה נכתב שיגיעו ${n.few} אורחים. המפרט בנוי ל-${s.guests}.`);
   if (openDate(s)) asks.unshift("התאריך עוד פתוח: לשאול את הלקוח מתי האירוע, כדי לבדוק שהציוד פנוי.");
+  // a field the chat chose without asking: a question for the rep, with what the list was built on (release 12)
+  const g = guessedOf(s.details);
+  // the engine adds no umbrellas or heaters for a place nobody said (release 12), and says so in its notes; the rep reads it here once
+  if (g.includes("setting")) asks.push((s.lines || []).some((l) => /^(?:heater|umb)$/.test(l.id) && l.origin === "auto")
+    ? "לא נשאל איפה האירוע, בפנים או בחוץ. הרשימה בנויה לאירוע בחוץ, לברר עם הלקוח." // an engine from before release 12
+    : "לא נשאל איפה האירוע, בפנים או בחוץ, ולכן לא נוספו שמשיות או פטריות חימום. לברר עם הלקוח.");
+  if (g.includes("seating")) asks.push(`לא נשאל איך יושבים. הרשימה בנויה לכך ש${detailName(s.details, "seating") || "כולם יושבים ליד שולחנות"}, לברר עם הלקוח.`);
   if (n.over && !s.overMax) asks.push(`בשיחה נבחר "${OVER}". המפרט בנוי ל-${s.guests}.`); // was inside the customer's words (spec 28.12)
   return { how, style: s.style || "", asks, wish: n.wish, lang: langText(s.details), callback: callbackText(s.details), fallback: fallbackText(s.details) };
 }
@@ -265,7 +277,11 @@ const ZERO_RE = [
   [/^בחרתם בלי כיסאות ליד השולחנות\. הנציג יעבור על זה איתכם\.$/, () => "הלקוח בחר בלי כיסאות ליד השולחנות. לברר איתו אם זה בכוונה."],
 ] as const;
 export const assumeForRep = (a: string) => { for (const [re, f] of ZERO_RE) { const m = re.exec(a); if (m) return (f as (n: string) => string)(m[1]); } return a; };
-const repAssumptions = (s: Pick<Spec, "assumptions">) => (s.assumptions || []).filter((a) => !ZERO_RE.some(([re]) => re.test(a)));
+// the engine's note for a guessed place is already the rep's question (repSummary), so it is not listed twice
+const GUESS_NOTE = "לא נשאל אם האירוע בפנים או בחוץ, לכן לא נוספו שמשיות או פטריות חימום.";
+// over 100 guests the rep already reads it first, under what's unusual, with what to do about it; the engine's own line is not repeated
+const OVER_RE = /עד 100 אורחים/;
+const repAssumptions = (s: Pick<Spec, "assumptions" | "overMax">) => (s.assumptions || []).filter((a) => !ZERO_RE.some(([re]) => re.test(a)) && a !== GUESS_NOTE && !(s.overMax && OVER_RE.test(a)));
 const zeroLines = (s: Pick<Spec, "assumptions">) => (s.assumptions || []).filter((a) => ZERO_RE.some(([re]) => re.test(a))).map(assumeForRep);
 const handForRep = (r: string) => r.replace(HAND_RE, (_, n, m) => `הלקוח קבע ${n}${m ? ` (לפי החישוב שלנו: ${m})` : ""}`);
 const whyFor = (r: string, forRep: boolean, w: (t: string) => string) => whiteName(forRep ? handForRep(r) : custWord(r) ? w(custWord(r)) : r.replace(/, לבקשת הלקוח$/, ""));
@@ -371,7 +387,7 @@ export function crmPayload(s: Spec, now = Date.now()) {
     customer: { name: s.customer.name || null, email: s.customer.email, phone: s.customer.phone, whatsapp: wa || null,
       repeat: s.repeat ? { previous_specs: s.repeat.count, last_order_no: s.repeat.no, last_sent_at: s.repeat.at, last_event_date: s.repeat.eventDate, same_event_update: isUpdate(s, now), same_event: s.repeat.sameEvent ?? null } : null },
     event: { date: s.date, weekday: weekday(s.date) || null, days_until: daysUntil(s.date, now), address: s.address, area: s.area, area_name: s.areaName, guests: s.guests, guests_said: s.app?.big && s.app.big > s.guests ? s.app.big : null, date_soft: softDate(s), date_open: openDate(s), over_max: !!s.overMax, type: s.eventType || null, holiday_name: s.holiday || null, style: s.style, layout: s.layout || "rows", note: s.note,
-      details: { season: s.details?.season || null, time: s.details?.time || null, setting: s.details?.setting || null, food: s.details?.food || null, seating: s.details?.seating || null, lang: own(LANG_NAMES, s.details?.lang) ? s.details!.lang! : null, callback: callbackIds(s.details), fallback: own(FALLBACK_NAMES, s.details?.fallback) ? s.details!.fallback! : null },
+      details: { season: s.details?.season || null, time: s.details?.time || null, setting: s.details?.setting || null, food: s.details?.food || null, seating: s.details?.seating || null, lang: own(LANG_NAMES, s.details?.lang) ? s.details!.lang! : null, callback: callbackIds(s.details), fallback: own(FALLBACK_NAMES, s.details?.fallback) ? s.details!.fallback! : null, guessed: guessedOf(s.details) },
       // the rep's short summary, as on top of the rep mail: how it runs, the style, what to answer the customer, and the request alone
       summary: repSummary(s),
       // the chat brief and the chat itself (chatbrief.ts): worries and things outside the catalog as Hebrew names, the
