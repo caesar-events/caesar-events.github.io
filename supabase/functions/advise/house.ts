@@ -12,7 +12,7 @@ const COMPANY = /אירוע חברה|חברה|עובדים|צוות|company|corp
 const WEDDING = /חתונה|אירוסין|wedding|engagement|свадьб|помолвк|عرس|زفاف|خطوب/i;
 // the set for this event: the page's own base when it is one of the three, otherwise from the event's kind or its words
 export function houseOf(base: unknown, kind: string, words: string): string {
-  if (typeof base === "string" && base in HOUSE) return base;
+  if (typeof base === "string" && Object.hasOwn(HOUSE, base)) return base; // own keys only: "constructor" or "__proto__" is no set (code review 28.12)
   if (kind === "company" || COMPANY.test(words)) return "business";
   if (kind === "wedding" || WEDDING.test(words)) return "classic";
   return "white";
