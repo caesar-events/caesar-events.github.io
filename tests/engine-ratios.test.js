@@ -158,3 +158,20 @@ console.log(n, 'tests passed');
   assert.equal(bars(E.compute({ ...base, want: ['bar', 'bar-white'], mine: ['bar-white'] })), 'bar-whitex3');
   console.log('ok bar_pick: a picked bar counts toward the ratio');
 }
+
+// (28.12, code + viz) the dining table and chair keep at least 1 on the cards, as the page's − does: never 0 tables with seated guests,
+// and the counts are numbers the page and the picture order can trust
+{
+  const E = require('../engine/engine.js'); E.use(require('../engine/rules.json'), require('../engine/catalog.json'));
+  const b = { guests: 60, event: { kind: 'birthday', food: 'buffet' } };
+  const a = E.compute(b), t = a.lines.find(l => l.group === 'tables').id, c = a.lines.find(l => l.group === 'seating').id;
+  const o = E.compute({ ...b, hand_qty: { [t]: 0, [c]: 0 } });
+  assert.strictEqual(o.lines.find(l => l.id === t).qty, 1); assert.strictEqual(o.lines.find(l => l.id === c).qty, 1);
+  assert.strictEqual(typeof o.tables, 'number'); assert.strictEqual(typeof o.chairs, 'number');
+  assert.ok(!o.removed.some(r => r.id === t || r.id === c), 'the dining table and chair are not removed by a 0');
+  const h = a.lines.find(l => l.group !== 'tables' && l.group !== 'seating' && l.qty > 1);
+  if (h) assert.ok(E.compute({ ...b, hand_qty: { [h.id]: 0 } }).removed.some(r => r.id === h.id), 'any other piece at 0 is removed');
+  console.log('ok hand_qty keeps the dining table and chair at 1 at least');
+}
+
+{ const E = require('../engine/engine.js'); assert.strictEqual(E.hand_qty, true); assert.strictEqual(E.bar_pick, true); console.log('ok the engine says it takes hand_qty and bar_pick'); }
