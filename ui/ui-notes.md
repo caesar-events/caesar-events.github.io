@@ -95,7 +95,7 @@ With the picture no longer pinned, the drawing on the photo can use the full wid
 
 ## The floating items bar
 
-the floating "פריטים במפרט" bar: the page fades out at the bottom of the screen behind it, so no line of text shows
+the floating "פריטים ברשימה" bar: the page fades out at the bottom of the screen behind it, so no line of text shows
 half-cut around the pill or between it and the phone's own bottom bar (Noam's phone 25.12). The fade sticks to the
 screen's bottom edge just under the bar, takes no room of its own and lets taps through
 

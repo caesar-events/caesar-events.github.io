@@ -259,3 +259,17 @@ h3.cat:has(+.rail:not(.v2-open)) small,h3.cat:has(+.rail:not(.v2-open)) .rnav{di
 .csum .csx{margin:0;padding:var(--v2-2);border-top:1px solid var(--v2-line);color:var(--v2-ink-3);font-size:var(--v2-t-sm)}
 .sheet.kb .csum{flex:0 1 auto;min-height:88px;overflow-y:auto}
 @media (max-height:560px){.csum{flex:0 1 auto;min-height:88px;overflow-y:auto}}
+
+/* ---------- design 28.12, the states people see less often ---------- */
+/* No connection while the chat is open: on a phone the chat covers the strip, so the same line opens the chat (index.html sets
+   --offmsg); on a computer the strip's words start past the chat panel, where they can be seen. */
+@media (max-width:1023px){.phone:has(#offbar:not([hidden])) .sheet>div.full::before{content:var(--offmsg);content:var(--offmsg)/"";display:block;margin:calc(-1 * max(14px,env(safe-area-inset-top,0px))) calc(-1 * var(--pad,22px)) var(--v2-2);padding:calc(9px + env(safe-area-inset-top,0px)) var(--pad,22px) 9px;background:#FBEDE8;color:#7A2E1C;border-block:1px solid #EBCFC6;font-size:var(--v2-t-sm);font-weight:500;line-height:1.4;text-align:start}}
+@media (min-width:1024px){:root .phone:not(.home):has(.sheet.open>div.full) .offbar{padding-inline-start:calc(var(--v2-panel) + clamp(32px,4vw,64px))}}
+/* The code didn't work: the field says so too, not only the message that goes away */
+.v2-otp[aria-invalid="true"]{box-shadow:inset 0 0 0 2px var(--v2-warn)}
+/* "Sign-up opens soon": the title had no room above its line, and on a computer the line was small and the button as wide as the screen's column */
+.soon h2{margin:0 0 var(--v2-4)}
+.soon .sub{font-size:var(--v2-t-body);line-height:1.55;max-width:36ch;margin:0 auto var(--v2-5)}
+@media (min-width:640px){.scr:has(>.soon)>.stack{max-width:360px;margin-inline:auto}}
+/* The "passed to the rep" icon in the chat points forward in left-to-right languages too, not back (UX walk 28.12) */
+[dir=ltr] .cb.wr.rep::before{transform:scaleX(-1)}
