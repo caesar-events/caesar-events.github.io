@@ -339,7 +339,6 @@ h3.cat:has(+.rail:not(.v2-open)) small,h3.cat:has(+.rail:not(.v2-open)) .rnav{di
 #sheetBody.full:has(#chat) form.cin:focus-within{box-shadow:inset 0 0 0 1.5px var(--v2-gold),0 6px 24px rgba(22,21,19,.08)}
 #sheetBody.full:has(#chat) form.cin input{border:0;background:none;box-shadow:none;min-height:44px;padding:0;font:400 16px/1.3 var(--v2-font);color:var(--v2-ink)}
 #sheetBody.full:has(#chat) form.cin input:focus{box-shadow:none;background:none}
-#sheetBody.full:has(#chat) form.cin .snd{width:44px;height:44px;min-height:44px}
 @media (min-width:1024px){ /* the computer: one quiet column in the middle of the screen */
  #sheetBody.full:has(#chat)>.chat,#sheetBody.full:has(#chat)>#chctl>*,#sheetBody.full:has(#chat) #chctl>*{width:min(720px,100%);margin-inline:auto}
  #sheetBody.full #chat .cb{font-size:18px}
@@ -348,8 +347,6 @@ h3.cat:has(+.rail:not(.v2-open)) small,h3.cat:has(+.rail:not(.v2-open)) .rnav{di
  #sheetBody.full #chat .cb:not(.me){background:none;box-shadow:none}
  #sheetBody.full:has(#chat) form.cin,#sheetBody.full:has(#chat) #chctl .styc[role=group]>.chipb{background:var(--v2-surface)}
 }
-#sheetBody.full #chat .cb:not(.me):not(.dots):last-child{font-weight:600} /* the question being asked now stands out a little, as in the sketch */
-#sheetBody.full #chat:not(:has(.cb.me)) .cb:not(.me):not(.dots):last-child{font-size:24px;line-height:1.3;letter-spacing:-.2px} /* the opening: one big question before the first answer */
 /* the approximate date in the new chat: a white pill like the field, and the confirm as a small gold pill beside it */
 #sheetBody.full:has(#chat) .dpick .dlab{font:500 13px/1.3 var(--v2-font);color:var(--v2-ink-2)}
 #sheetBody.full:has(#chat) .dpick #cdt{flex:1;min-width:0;min-height:44px;border:0;border-radius:999px;background:var(--v2-surface);box-shadow:inset 0 0 0 1px var(--v2-line-2);padding:0 16px;font:400 16px/1 var(--v2-font);color:var(--v2-ink)}
@@ -363,9 +360,6 @@ h3.cat:has(+.rail:not(.v2-open)) small,h3.cat:has(+.rail:not(.v2-open)) .rnav{di
 @keyframes v2mic{50%{box-shadow:0 0 0 6px rgba(177,142,102,.18)}}
 @media (prefers-reduced-motion:reduce){#sheetBody.full:has(#chat) form.cin .mic[aria-pressed=true]{animation:none}}
 /* one message per turn (chat's next-chat-short): the chat's short reply and its next question are one bubble, joined at span.cj. The reply keeps its own line and plain weight, and the question under it stands out (and is big at the opening) */
-#sheetBody.full #chat .cb .cj{display:block;height:2px}
-#sheetBody.full #chat .cb:not(.me):not(.dots):last-child:has(.cj)::first-line{font-size:17px;font-weight:400;letter-spacing:0}
-@media (min-width:1024px){#sheetBody.full #chat .cb:not(.me):not(.dots):last-child:has(.cj)::first-line{font-size:18px}}
 /* the chat team's mic hook is button#cmic, hidden until the browser can take dictation */
 #sheetBody.full:has(#chat) form.cin #cmic{flex:none;display:grid;place-items:center;width:44px;height:44px;min-height:44px;padding:0;border:0;border-radius:50%;background:none;box-shadow:none;color:var(--v2-ink-2);cursor:pointer}
 #sheetBody.full:has(#chat) form.cin #cmic[hidden]{display:none}
@@ -373,3 +367,44 @@ h3.cat:has(+.rail:not(.v2-open)) small,h3.cat:has(+.rail:not(.v2-open)) .rnav{di
 #sheetBody.full:has(#chat) form.cin #cmic:focus-visible{outline:2px solid var(--v2-gold);outline-offset:2px}
 #sheetBody.full:has(#chat) form.cin #cmic[aria-pressed=true],#sheetBody.full:has(#chat) form.cin #cmic.on{background:var(--v2-gold-wash);color:var(--v2-gold-ink);animation:v2mic 1.4s ease-in-out infinite}
 @media (prefers-reduced-motion:reduce){#sheetBody.full:has(#chat) form.cin #cmic[aria-pressed=true],#sheetBody.full:has(#chat) form.cin #cmic.on{animation:none}}
+/* the chat, matched to the sketch Noam approved (28.12, "כן, לבנות ככה") */
+/* the header is the brand: Caesar's logo and "סטודיו" (chat.js draws img.clogo when it has it; until then the name shows as text) */
+#sheetBody.full:has(#chat) .chead b[data-dlg-name]{display:flex;align-items:center;gap:8px}
+#sheetBody.full:has(#chat) .chead .clogo{display:block;height:22px;width:auto}
+#sheetBody.full:has(#chat) .chead .clogo+span{padding-inline-start:8px;border-inline-start:1px solid var(--v2-line)}
+/* the conversation starts under the header and grows down; nothing hangs at the bottom */
+#sheetBody.full #chat>:first-child{margin-top:0!important}
+#sheetBody.full:has(#chat) #chat{flex:1 1 auto;justify-content:flex-start}
+/* the opening: one big question in the middle, one quiet line under it; the kinds and the field wait at the bottom */
+#sheetBody.full #chat:not(:has(.cb.me)){justify-content:center}
+#sheetBody.full #chat:not(:has(.cb.me)) .cb:not(.dots){align-self:center;max-width:24ch;text-align:center;font:600 26px/1.25 var(--v2-font);letter-spacing:-.3px}
+#sheetBody.full #chat:not(:has(.cb.me)) .cb .cj{display:block;height:10px}
+#sheetBody.full #chat .cb .csub{display:block;font:400 16px/1.5 var(--v2-font);letter-spacing:0;color:var(--v2-ink-2)}
+#sheetBody.full #chat:not(:has(.cb.me)) .cb:has(.cj):not(:has(.csub))::first-line{font-size:17px;font-weight:400;letter-spacing:0} /* until the opening has its line: "היי!" stays small over the big question */
+/* after that, the short reply and the question run on as one line where they fit, the question in bold */
+#sheetBody.full #chat:has(.cb.me) .cb .cj{display:inline}
+#sheetBody.full #chat .cb .cq{font-weight:600}
+/* typing dots before each reply, and every new line comes in softly */
+#sheetBody.full #chat .cb.dots{background:none;box-shadow:none;padding:8px 0;gap:5px}
+#sheetBody.full #chat .cb.dots i{background:var(--v2-ink-3,#8A847B)}
+#sheetBody.full #chat .cb{animation:v2in .32s ease-out backwards}
+@keyframes v2in{from{opacity:0;transform:translateY(6px)}}
+@media (prefers-reduced-motion:reduce){#sheetBody.full #chat .cb{animation:none}}
+/* send is a round button inside the field: quiet while empty, gold once there is something to send */
+#sheetBody.full:has(#chat) form.cin{padding:6px;padding-inline-start:18px}
+#sheetBody.full:has(#chat) form.cin .snd{flex:none;display:grid;place-items:center;width:42px;height:42px;min-height:42px;padding:0;border-radius:50%;background:var(--v2-gold-wash);color:var(--v2-gold-ink);box-shadow:none}
+#sheetBody.full:has(#chat) form.cin:has(#cti:not(:placeholder-shown)) .snd{background:var(--v2-gold);color:#fff}
+#sheetBody.full:has(#chat) form.cin .snd svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+/* the summary at the end: quiet rows, a short label and the value; what the chat filled in itself reads lighter */
+#sheetBody.full:has(#chat) .csum{border-block:1px solid var(--v2-line);margin:var(--v2-3) 0}
+#sheetBody.full:has(#chat) .csr{display:flex;align-items:baseline;gap:var(--v2-2);min-height:44px;padding:10px 2px;font:400 16px/1.4 var(--v2-font);background:none;box-shadow:none;border-radius:0}
+#sheetBody.full:has(#chat) .csr+.csr{border-top:0}
+#sheetBody.full:has(#chat) .csr .csl{flex:none;min-width:5.5em;font-style:normal;color:var(--v2-ink-2)}
+#sheetBody.full:has(#chat) .csr>span{flex:1;min-width:0}
+#sheetBody.full:has(#chat) .csr[data-guess]>span{color:var(--v2-ink-3,#8A847B)}
+/* the one brown button at the end */
+#sheetBody.full:has(#chat) #chctl .cgo .btn{width:100%;min-height:52px;border-radius:999px;background:var(--v2-gold);color:var(--v2-on-gold,#1C150D);font:600 17px/1 var(--v2-font);box-shadow:none}
+@media (min-width:1024px){
+ :root .phone:not(.home) .sheet>#sheetBody.full #chat{flex:1 1 auto}
+ #sheetBody.full #chat:not(:has(.cb.me)) .cb:not(.dots){font-size:32px}
+}
