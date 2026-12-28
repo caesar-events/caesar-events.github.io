@@ -9,7 +9,7 @@ export type AppNotes = { big: number; tight: string[]; nofit: string[]; sample: 
 // customer's typed words with their language; chat: the full chat, one tap away on the rep page (rep brief, 13.12).
 // app: what the phone noticed (props.app, saved by the api from cleanAppNotes: catalog ids and a number), with the ids turned
 // into the catalog's names; callback: why the customer asked a rep to call, in the rep email's words (UX rep audit 13.12)
-export type Extras = { kind: string; kind_said: string; holiday: string; details: string; lang: "" | "en" | "ru" | "ar"; name: string; from: string; callback: string; app: AppNotes | null; brief: string[]; quotes: ChatQuote[]; chat: ChatTurn[] };
+export type Extras = { kind: string; kind_said: string; holiday: string; details: string; lang: "" | "en" | "ru" | "ar"; name: string; from: string; callback: string; app: AppNotes | null; brief: string[]; quotes: ChatQuote[]; chat: ChatTurn[]; gone?: string[]; zero?: string[] };
 // where the customer came from (api saves "from" and, for Caesar's site, "place"; UX 14.12)
 export const FROM_NAMES: Record<string, string> = { ad: "מודעה", site: "האתר של קיסר", rep: "קישור מנציג" };
 const PLACE_NAMES: Record<string, string> = { home: "עמוד הבית", header: "הכותרת", product: "עמוד מוצר", thanks: "אחרי צור קשר" };
@@ -77,10 +77,22 @@ export function appOf(props: unknown, nameOf: (id: string) => string = (id) => i
 }
 // the catalog name the api kept with the order (api index.ts flaggedNames, 26.12), for a piece the live products table doesn't list
 const savedName = (p: Record<string, unknown>, id: string) => { const m = p.app_names; return m && typeof m === "object" && Object.hasOwn(m, id) ? str((m as Record<string, unknown>)[id], 60) : ""; };
+// Release 10 (spec, with engine #1034): what the customer took off (the server engine's removed[], kept on the order event by
+// the api) and its notes for a 0 count of tables or chairs, read for the rep. Only when the order has them, so older orders
+// and every other field stay as they were.
+const ZERO_REP: [RegExp, (n: string) => string][] = [
+  [/^בחרתם בלי שולחנות אוכל, אז (\d+) היושבים לא מקבלים שולחן\. הנציג יעבור על זה איתכם\.$/, (n) => `הלקוח בחר בלי שולחנות אוכל: ${n} יושבים בלי שולחן. לברר איתו איפה הם יושבים.`],
+  [/^בחרתם בלי כיסאות ליד השולחנות\. הנציג יעבור על זה איתכם\.$/, () => "הלקוח בחר בלי כיסאות ליד השולחנות. לברר איתו אם זה בכוונה."],
+];
+function goneOf(p: Record<string, unknown>): { gone?: string[]; zero?: string[] } {
+  const gone = (Array.isArray(p.removed) ? p.removed : []).slice(0, 30).map((x) => str((x as Record<string, unknown> | null)?.name, 120).replace(/["`]/g, "")).filter(Boolean);
+  const zero = (Array.isArray(p.assumptions) ? p.assumptions : []).flatMap((a) => { for (const [re, f] of ZERO_REP) { const m = typeof a === "string" ? re.exec(a) : null; if (m) return [f(m[1])]; } return []; });
+  return { ...(gone.length ? { gone } : {}), ...(zero.length ? { zero } : {}) };
+}
 export function extrasOf(props: unknown, name: unknown, nameOf?: (id: string) => string): Extras {
   const p = props && typeof props === "object" ? props as Record<string, unknown> : {};
   const f = own(FROM_NAMES, str(p.from, 8)), pl = f && str(p.from, 8) === "site" ? own(PLACE_NAMES, str(p.place, 10)) : "";
-  return { kind: str(p.kind, 40), kind_said: str(p.kind, 40) ? "" : str(p.kind_said, 60).replace(/["`]/g, ""), holiday: str(p.holiday, 40), details: detailsText(p.details), lang: chatLang(p.details), name: txt(name, 60), from: f ? f + (pl ? ", " + pl : "") : "", callback: callbackOf(p.details), app: appOf(p, (id) => nameOf?.(id) || savedName(p, id)), ...chatOf(p) };
+  return { kind: str(p.kind, 40), kind_said: str(p.kind, 40) ? "" : str(p.kind_said, 60).replace(/["`]/g, ""), holiday: str(p.holiday, 40), details: detailsText(p.details), lang: chatLang(p.details), name: txt(name, 60), from: f ? f + (pl ? ", " + pl : "") : "", callback: callbackOf(p.details), app: appOf(p, (id) => nameOf?.(id) || savedName(p, id)), ...chatOf(p), ...goneOf(p) };
 }
 
 // Specs sent in the stats period by where the customer came from (UX 14.12). Orders sent before the app kept it, and visits

@@ -254,6 +254,15 @@ const CUST_REASON: Record<string, string> = { "הלקוח ביקש": "בחרתם
 const custWord = (r: string) => (Object.hasOwn(CUST_REASON, r) ? CUST_REASON[r] : "");
 // the engine's reason for a count the customer set ("50 כמו שקבעתם (לפי החישוב שלנו: 32)") speaks to the customer; the rep reads who set it
 export const HAND_RE = /^(\d+) כמו שקבעתם(?: \(לפי החישוב שלנו: (\d+)\))?$/;
+// Release 10 (#1034): the engine writes its 0-tables and 0-chairs notes to the customer ("בחרתם בלי…, הנציג יעבור על זה איתכם");
+// the rep reads them about the customer, and on top of the mail, since a seated event with no tables is the first thing to ask about
+const ZERO_RE = [
+  [/^בחרתם בלי שולחנות אוכל, אז (\d+) היושבים לא מקבלים שולחן\. הנציג יעבור על זה איתכם\.$/, (n: string) => `הלקוח בחר בלי שולחנות אוכל: ${n} יושבים בלי שולחן. לברר איתו איפה הם יושבים.`],
+  [/^בחרתם בלי כיסאות ליד השולחנות\. הנציג יעבור על זה איתכם\.$/, () => "הלקוח בחר בלי כיסאות ליד השולחנות. לברר איתו אם זה בכוונה."],
+] as const;
+export const assumeForRep = (a: string) => { for (const [re, f] of ZERO_RE) { const m = re.exec(a); if (m) return (f as (n: string) => string)(m[1]); } return a; };
+const repAssumptions = (s: Pick<Spec, "assumptions">) => (s.assumptions || []).filter((a) => !ZERO_RE.some(([re]) => re.test(a)));
+const zeroLines = (s: Pick<Spec, "assumptions">) => (s.assumptions || []).filter((a) => ZERO_RE.some(([re]) => re.test(a))).map(assumeForRep);
 const handForRep = (r: string) => r.replace(HAND_RE, (_, n, m) => `הלקוח קבע ${n}${m ? ` (לפי החישוב שלנו: ${m})` : ""}`);
 const whyFor = (r: string, forRep: boolean, w: (t: string) => string) => whiteName(forRep ? handForRep(r) : custWord(r) ? w(custWord(r)) : r.replace(/, לבקשת הלקוח$/, ""));
 
@@ -297,8 +306,9 @@ export function appNoteLines(s: Pick<Spec, "app" | "guests">): string[] {
 // ללקוח" block has it (admin.html askLines), so the rep can make the call without scrolling: past 100 guests, what the phone
 // noticed about the room, a list that was not checked, the pieces marked to check the room, and the recommendations to confirm.
 export const ODD_WORDS = "מה חריג במפרט:";
-export function oddLines(s: Pick<Spec, "app" | "guests" | "overMax" | "unchecked" | "lines">): string[] {
+export function oddLines(s: Pick<Spec, "app" | "guests" | "overMax" | "unchecked" | "lines"> & { assumptions?: string[] }): string[] {
   const out: string[] = [];
+  out.push(...zeroLines(s));
   if (s.overMax) out.push(`אירוע של ${s.guests} אורחים, מעל 100: הכמויות הן הערכה של המערכת, כדאי לבנות אותן יחד עם הלקוח.`);
   out.push(...appNoteLines(s));
   if (s.unchecked) out.push("הרשימה לא נבדקה מול כללי הכמויות (גרסה ישנה של האפליקציה). כדאי לבדוק את הכמויות לפני שחוזרים ללקוח.");
@@ -539,7 +549,7 @@ ${s.unchecked ? mailBox("margin:0 0 12px;padding:10px 12px;background:#fdeee6;bo
 ${mailTitle(`הציוד${auto ? ` <span style="font-weight:normal;color:#6B6863;font-size:13px">(${autoWords(auto)})</span>` : ""}`)}
 ${table(itemRows(s.lines, true))}
 ${removedHtml(s, "מה שהלקוח הוריד")}
-${s.assumptions && s.assumptions.length ? `${mailTitle(`הנחות של המערכת שכדאי לבדוק`)}<ul style="margin:0 0 18px;padding-right:20px;padding-left:0">${s.assumptions.map((a) => `<li>${esc(a)}</li>`).join("")}</ul>` : ""}
+${repAssumptions(s).length ? `${mailTitle(`הנחות של המערכת שכדאי לבדוק`)}<ul style="margin:0 0 18px;padding-right:20px;padding-left:0">${repAssumptions(s).map((a) => `<li>${esc(a)}</li>`).join("")}</ul>` : ""}
 ${picture ? `${mailTitle(`ההדמיה שהלקוח ראה`)}${mailPicture(esc(picture), "הדמיה", 12)}<p style="margin:0 0 18px;color:#6B6863;font-size:13px">להמחשה בלבד. העיצוב על השולחנות לא כלול בציוד.${picture.startsWith("cid:") ? " התמונה מצורפת גם כקובץ." : vizLinkLine(picture, undefined, true)}</p>` : ""}
 ${s.plan ? `<p style="margin:0 0 18px">תרשים הושבה פשוט מצורף כקובץ: השולחנות וכמה יושבים בכל אחד, המזנונים, הברים ועמדת הקבלה. סקיצה לתכנון, לא בקנה מידה. ${PLAN_WORDS}</p>` : ""}
 <table role="presentation" dir="rtl" align="right" cellpadding="0" cellspacing="0" style="margin:0 0 14px"><tr>${button(adminPage(s.test) + "#" + s.no, "לרשום שיחה בעמוד הניהול", false)}</tr></table><div style="clear:both;height:0;line-height:0;font-size:0">&nbsp;</div>
@@ -629,7 +639,7 @@ export function repText(s: Spec, picture: string, now = Date.now()) {
     s.unchecked && "הרשימה לא נבדקה מול כללי הכמויות. היא הגיעה מגרסה ישנה של האפליקציה, וכדאי לבדוק את הכמויות לפני שחוזרים ללקוח.",
     `הציוד${auto ? ` (${autoWords(auto)})` : ""}`, itemText(s.lines, true), GAP,
     (s.removed || []).length > 0 && "מה שהלקוח הוריד: " + joinNames((s.removed || []).map((x) => oneLine(whiteName(x.name)))) + "\n",
-    (s.assumptions || []).length > 0 && lines("הנחות של המערכת שכדאי לבדוק:", ...(s.assumptions || []).map((a) => "- " + oneLine(a))) + "\n",
+    repAssumptions(s).length > 0 && lines("הנחות של המערכת שכדאי לבדוק:", ...repAssumptions(s).map((a) => "- " + oneLine(a))) + "\n",
     pictureText(picture, "ההדמיה שהלקוח ראה מצורפת כקובץ (להמחשה בלבד, העיצוב על השולחנות לא כלול בציוד).", "ההדמיה שהלקוח ראה:"),
     s.plan && "תרשים הושבה פשוט מצורף כקובץ. " + PLAN_WORDS, GAP,
     `לרשום שיחה בעמוד הניהול: ${adminPage(s.test)}#${s.no}`,

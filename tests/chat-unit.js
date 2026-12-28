@@ -229,7 +229,7 @@ for(const [t,w] of [['מסיבת רווקה לאחותי','bachelorette'],['מס
   assert.equal(q[2],'place','a clash asks the place');assert.ok(q[0].includes('מקום פתוח')&&q[0].includes('בפנים'),'naming both: '+q[0]);await f.ctx.answer('בפנים');await idle(f);
   assert.equal(vm.runInContext("ansOf('place')",f.ctx),'בפנים');assert.notEqual(f.ctx.CH.qs[f.ctx.CH.a.length][2],'place','asked once');}
  {const f=run('?live=1&chat=script',()=>null);f.ctx.S.guests=50;f.ctx.S.photo=null;f.ctx.S.sample=true;f.ctx.openChat();await idle(f); // a garden wedding on the sample place: no clash, and the customer's own place is said back, not the sample's sea (spec cross-check 27.12)
-  await f.ctx.answer('חתונה קטנה בגינה, בערב');await idle(f);await f.ctx.answer('חורף, בערב');await idle(f);assert.ok(vm.runInContext('sumRows(t=>t,t=>t)',f.ctx).includes('>בחוץ<')&&!f.els.view().includes('מול הים'),'night 28.12: the summary says their own place')}
+  await f.ctx.answer('חתונה קטנה בגינה, בערב');await idle(f);await f.ctx.answer('חורף, בערב');await idle(f);assert.ok(vm.runInContext('sumRows(t=>t,t=>t)',f.ctx).includes('>בחוץ<')&&!f.els.view().includes('על הדשא'),'night 28.12: the summary says their own place')}
  {const f=run('?live=1&chat=script',()=>null);f.ctx.S.guests=50;f.ctx.S.photo=null;f.ctx.S.sample=true;f.ctx.openChat();await idle(f); // UX round 18: indoor words on the sample place, no photo was sent, so the question names the sample place
   await f.ctx.answer('חינה לבת שלי באולם קטן, בערב, יהיה מזנון');await idle(f);await f.ctx.answer('חורף, בערב');await idle(f);const q=f.ctx.CH.qs[f.ctx.CH.a.length];
   assert.equal(q[2],'place','a clash asks the place');assert.ok(q[0].startsWith('המקום לדוגמה נמצא בחוץ')&&!q[0].includes('בתמונה'),'no photo word: '+q[0]);}
@@ -242,7 +242,7 @@ for(const [t,w] of [['מסיבת רווקה לאחותי','bachelorette'],['מס
   const k=run(q,b=>b.size?{ok:true,seated:80,setting:'indoor'}:stub(b));k.ctx.TICKET='t';k.ctx.S.photo=null;k.ctx.S.sample=true;k.ctx.openChat();await idle(k);
   await k.ctx.answer('חגיגה');await idle(k);await k.ctx.answer('קיץ, ביום');await idle(k);
   assert.notEqual((k.ctx.CH.qs[k.ctx.CH.a.length]||[])[2],'place',q+': sample place not asked');
-  assert.ok(Object.values(plain(k.ctx.CH.auto)).includes('המקום לדוגמה נמצא בחוץ, מול הים.')||(/chat=script/.test(q)&&Object.values(plain(k.ctx.CH.auto)).includes('\u2063')),q+': says the sample place is outdoors (night 28.12: the rules chat says it in the summary)');
+  assert.ok(Object.values(plain(k.ctx.CH.auto)).includes('המקום לדוגמה נמצא בחוץ, על הדשא.')||(/chat=script/.test(q)&&Object.values(plain(k.ctx.CH.auto)).includes('\u2063')),q+': says the sample place is outdoors (night 28.12: the rules chat says it in the summary)');
   assert.ok(k.ctx.CH.a.includes('בחוץ (המקום לדוגמה)'),q+': answer recorded');
  }
  ok('place read from the photo');
@@ -1288,7 +1288,7 @@ for(const [t,w] of [['מסיבת רווקה לאחותי','bachelorette'],['מס
   const sum=h=>vm.runInContext('sumRows(t=>t,t=>t)',h.ctx).replace(/<[^>]+>/g,' ').replace(/\s+/g,' ');
   const go=async(ask,says)=>{const h=run('?live=1&chat=script',()=>null);h.ctx.S.guests=30;if(ask)h.ctx.S.guestsAsk=true;h.ctx.openChat();await idle(h);for(const a of says){if(a.startsWith('EDIT:')){h.ctx.chatEdit(a.slice(5));await idle(h);continue}await h.ctx.answer(a);await idle(h)}return h};
   let h=await go(true,['יום הולדת']);assert.equal(h.ctx.CH.qs[h.ctx.CH.a.length][2],'guests','no count in the first answer: the count question comes second');
-  assert.deepEqual(plain(h.ctx.CH.qs[h.ctx.CH.a.length][1]),['20','40','60','80','100','יותר מ-100'],'the page\'s quick numbers');assert.ok(h.els.chctl.innerHTML.includes('class="cgs"')&&h.els.chctl.innerHTML.includes('chatGStep(10)'),'and a stepper');
+  assert.deepEqual(plain(h.ctx.CH.qs[h.ctx.CH.a.length][1]),['20','40','60','80','100','מספר אחר','יותר מ-100'],'the page\'s quick numbers, and "מספר אחר"');assert.ok(!h.els.chctl.innerHTML.includes('class="cgs"'),'the buttons only (coordinator 28.12)');await h.ctx.answer('מספר אחר');await idle(h);assert.ok(h.els.chctl.innerHTML.includes('class="cgs"')&&h.els.chctl.innerHTML.includes('chatGStep(10)'),'"מספר אחר" opens the stepper');
   vm.runInContext('chatGStep(10);chatGStep(10)',h.ctx);assert.equal(h.ctx.CH.gv,50,'the stepper moves by ten');vm.runInContext('for(let k=0;k<9;k++)chatGStep(10)',h.ctx);assert.equal(h.ctx.CH.gv,100,'and stops at 100');vm.runInContext('chatGStep(-50)',h.ctx);await h.ctx.answer(String(h.ctx.CH.gv));await idle(h);
   assert.equal(h.ctx.S.guests,50,'the stepper\'s number is the count');assert.equal(h.ctx.CH.qs[h.ctx.CH.a.length][2],'when');assert.ok(!h.els.chat.innerHTML.includes('הבנתי שיגיעו 50'),'no line saying it back');
   h=await go(true,['חתונה ל-80 איש','קיץ, בערב']);assert.ok(!h.ctx.CH.qs.slice(0,h.ctx.CH.a.length).some((q,i)=>q[2]==='guests'&&!h.ctx.CH.auto[i]),'a count in the first answer: not asked');assert.equal(h.ctx.S.guests,80);

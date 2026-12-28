@@ -51,7 +51,7 @@ t('while the comparison shows their photo, the photo opens', () => {
   load({ CMP: 1, S: { photo: 'blob:mine' } }).api.vizOpen();
   assert.equal(img().src, 'blob:mine'); assert.equal(img().alt, 'התמונה שצילמתם של המקום');
   load({ CMP: 1, S: { photo: '' } }).api.vizOpen();
-  assert.equal(img().src, 'assets/venue.jpg'); assert.equal(img().alt, 'רחבה מרוצפת עם פרגולה לבנה מול הים');
+  assert.equal(img().src, 'assets/venue.jpg'); assert.equal(img().alt, 'מדשאה רחבה עם גדר חיה ודקלים');
 });
 t('nothing opens while a picture is being made, or with no picture', () => {
   load({ VZ: { img: 'x', busy: true } }).api.vizOpen(); assert.equal(G.open, null);

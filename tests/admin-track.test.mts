@@ -34,6 +34,15 @@ t("names and notes are plain text, capped", () => {
   assert.ok(r.handler.length <= 40 && r.rep_note.length <= 300);
   assert.equal(r.handler.slice(0, 9), "b יוסי /b");
 });
+t("the cut never leaves half an emoji, which the database would refuse with the whole save (26.12)", () => {
+  const lone = /[\ud800-\udbff](?![\udc00-\udfff])|(?<![\ud800-\udbff])[\udc00-\udfff]/;
+  const r = cleanTrack({ handler: "x".repeat(39) + "😀", rep_note: "y".repeat(299) + "😀😀" }, today) as Record<string, string>;
+  assert.ok(!lone.test(r.handler) && !lone.test(r.rep_note));
+  assert.equal(r.handler, "x".repeat(39)); assert.equal(r.rep_note, "y".repeat(299));
+  assert.equal((cleanTrack({ handler: "😀".repeat(30) }, today) as Record<string, string>).handler, "😀".repeat(20), "whole emojis stay");
+  assert.equal((cleanTrack({ rep_note: "a\ud83db\udc00c" }, today) as Record<string, string>).rep_note, "abc", "a lone half from a malformed request goes too");
+  assert.deepEqual(cleanTrack({ handler: "\ud83d" }, today), { handler: null });
+});
 t("due: overdue, today, or nothing", () => {
   assert.equal(dueOf("2026-12-11", today), "overdue");
   assert.equal(dueOf("2026-12-12", today), "today");
