@@ -1586,9 +1586,10 @@ const shGroup=id=>CHAIRS.includes(id)||/^site-/.test(id)&&engCat(id).group==='se
 const shName=l=>P[l.id]?(uiNm(l.id)||pn(l.id)):(uiLn(l.id,l.name||engCat(l.id).name||'')||l.name||engCat(l.id).name||'');
 const shNm=id=>P[id]?(uiNm(id)||pn(id)):shName({id}); // a piece the engine adds (heater, fan, bin) has no app entry: its name comes from the engine's catalog
 const shPic=(id,img)=>{const x=P[id],src=img||(x&&(x.img||x.q&&tsrc(x.q)))||engCat(id).img||'';return src?`<img src="${esc(src)}" alt="" loading="lazy" decoding="async">`:lgGl(shGroup(id))};
-function shopLines(){const sp=window.CaesarSpec?specNow():null,L=(sp&&sp.lines||[]).filter(l=>l.id!=='crew'&&(l.q||l.items));
-  return L.map((l,i)=>({l,i,o:SHOP_ORDER.indexOf(shGroup(l.id))})).sort((a,b)=>(a.o<0?99:a.o)-(b.o<0?99:b.o)||a.i-b.i).map(x=>x.l)} // furniture and the bar first, the practical pieces (bins, kitchen) last
-function shopCard(l){const id=l.id,nm=shName(l),q=l.q||0,hq=HANDQ()&&P[id]&&!l.items;
+function shopLines(){const sp=window.CaesarSpec?specNow():null,L=(sp&&sp.lines||[]).filter(l=>l.id!=='crew'&&(l.q||l.items)),gOf=l=>l.group&&!P[l.id]?l.group:shGroup(l.id);
+  const tw=L.filter(l=>gOf(l)==='tableware'&&l.id!=='dish'),M=tw.length>1?[...L.filter(l=>!tw.includes(l)&&l.id!=='dish'),{id:'dish',q:nSets(),group:'tableware',parts:tw}]:L; // plates, forks, glasses and napkins read as one card, the place setting (Noam 28.12: "מקסימום פשוט"); its sheet lists them
+  return M.map((l,i)=>({l,i,o:SHOP_ORDER.indexOf(gOf(l))})).sort((a,b)=>(a.o<0?99:a.o)-(b.o<0?99:b.o)||a.i-b.i).map(x=>x.l)} // furniture and the bar first, the practical pieces (bins, kitchen) last
+function shopCard(l){const id=l.id,nm=shName(l),q=l.q||0,hq=HANDQ()&&P[id]&&!l.items&&!l.parts;
   return `<div class="shc" data-id="${esc(id)}"><button type="button" class="shp" onclick="shopItem('${esc(id)}')" aria-label="${esc(nm)}">${shPic(id,l.img)}</button><button type="button" class="shn" onclick="shopItem('${esc(id)}')" tabindex="-1" aria-hidden="true"${heL(nm)}>${esc(nm)}</button>${hq?`<div class="shs"><button type="button" aria-label="${esc(nm+', '+tu('אחד פחות'))}" onclick="handQty('${id}',-1)">−</button><b aria-live="polite">${q}</b><button type="button" aria-label="${esc(nm+', '+tu('אחד יותר'))}" onclick="handQty('${id}',1)">+</button></div>`:`<div class="shs ro"><b>${l.items||!P[id]?esc(tu(CaesarSpec.qtyText(l))):unitQty(id,q)}</b></div>`}</div>`}
 function shopRows(){const by={};for(const id of addIds()){if(id==='crew')continue;const g=lgOf(id);(by[g]=by[g]||[]).push(id)}
   return LG.filter(([g])=>by[g]&&by[g].length).map(([g,t])=>`<h3 class="shr">${tu(t)}</h3><div class="shrow">${by[g].map(id=>{const ex=ENG_X.includes(id),on=ex?engQ(id)>0:isOn(id),q=ex?engQ(id):qtyOf(id),nm=shNm(id);return `<div class="shm${on?' on':''}"><button type="button" class="shp" onclick="${ex?'shopItem':'openItem'}('${id}')" aria-label="${esc(nm)}">${shPic(id)}</button>${on?`<span class="shq" aria-label="${esc(nm+', '+unitQty(id,q))}">${q}</span>`:`<button type="button" class="sha" aria-label="${esc(uiAct('להוסיף',nm))}" onclick="${ex?'engToggle':'choose'}('${id}')">+</button>`}<span class="shn"${heL(nm)}>${esc(nm)}</span></div>`}).join('')}</div>`).join('')}
@@ -1600,7 +1601,7 @@ function shopBody(){const g=S.guests;
  <h2 class="shadd">${tu('להוסיף עוד')}</h2>${shopRows()}
  <button type="button" class="catopen shall" onclick="openCat()"><span class="t"><b>${tu('לכל הציוד של קיסר')}</b></span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
  <p class="shstart"><button type="button" class="lnk" onclick="askReset()">${tu('מהתחלה')}</button></p></div>`}
-function shopBar(){const k=specCount().all||lines().length,w=tu('לסיום ההזמנה');
+function shopBar(){const k=shopLines().length||specCount().all||lines().length, /* the number of cards above it */w=tu('לסיום ההזמנה');
   return `<button class="cartbar shbar" aria-label="${esc(w+', '+k+' '+(UID()==='ru'?ruN(k,'позиция','позиции','позиций'):tu(k===1?'פריט':'פריטים')))}" onclick="go('checkout')"><span class="t" aria-hidden="true">${w}</span><span class="n" aria-hidden="true">${k}</span></button>`}
 // a card's sheet: the big picture, why it's on the list, the count, another model and remove
 function shopItem(id){const sp=window.CaesarSpec?specNow():null,l=sp&&(sp.lines||[]).find(x=>x.id===id);if(P[id]&&!l)return openItem(id);if(P[id]&&!/^site-/.test(id)&&!l.items){openItem(id);shopSheetExtra(id,l);return}
