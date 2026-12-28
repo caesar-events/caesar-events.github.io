@@ -1,6 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -40 400 520" preserveAspectRatio="xMidYMid slice">
-<!-- design 27.12: an empty garden drawn in gold lines (pergola with string lights, two palms, a hedge, the paving in perspective).
-     No furniture and no example picture: the customer's own place fills it. It draws itself once; still when motion is reduced. -->
+<!-- design 28.12 (release 11): a general home garden drawn in gold lines (the corner of a house, a fence, a tree, string lights, a lawn with a
+     stepping-stone path). It no longer recalls the seaside venue of the old sample photo (Noam 28.12). No furniture and no example picture:
+     the customer's own place fills it. It draws itself once; still when motion is reduced. -->
 <style>
 path,line{fill:none;stroke:#B18E66;stroke-width:1.4;stroke-linecap:round;stroke-linejoin:round;vector-effect:non-scaling-stroke}
 .s{opacity:.45}.l{stroke-width:2.6}
@@ -11,12 +12,11 @@ path,line{fill:none;stroke:#B18E66;stroke-width:1.4;stroke-linecap:round;stroke-
 @media (prefers-color-scheme:dark){path,line{stroke:#C9A67A}}
 </style>
 <line class="s d" pathLength="1" x1="0" y1="250" x2="400" y2="250"/>
-<path class="d" pathLength="1" d="M70 250V172M70 172H262M262 172V250M118 172V250M166 172V250M214 172V250M60 166H272M60 166l10 6M272 166l-10 6"/>
-<path class="d e" pathLength="1" d="M70 172l-14 10V250M262 172l14 10V250M56 182H276"/>
-<path class="d c l" pathLength="1" d="M76 182q47 22 94 0q46 22 92 0M84 184v0M100 189v0M116 192v0M132 193v0M148 191v0M162 186v0M178 186v0M194 191v0M210 193v0M226 192v0M242 188v0M256 183v0"/>
-<path class="d b" pathLength="1" d="M318 250V150c0-14 2-30 6-44M324 106c-14-6-32-4-44 6M324 106c-4-14-14-24-28-28M324 106c12-12 28-16 44-12M324 106c16-2 32 6 40 18M324 106c2-16 12-28 26-32"/>
-<path class="s d b" pathLength="1" d="M366 250V196c0-8 1-16 4-24M370 172c-9-4-20-2-28 4M370 172c-2-9-9-15-18-17M370 172c8-7 18-9 28-6M370 172c10 0 19 5 24 12"/>
-<path class="s d c" pathLength="1" d="M200 250L-60 500M200 250L60 500M200 250L200 500M200 250L340 500M200 250L460 500M150 300H250M108 350H292M56 410H344M0 470H400"/>
-<path class="s d c" pathLength="1" d="M0 222c10-10 22-12 30-4c8-10 22-12 30-2c8-8 20-8 28 2c6-6 14-6 20 0"/>
-<path class="s d e" pathLength="1" d="M0 236c40-8 70-10 100-2s60 6 96-4"/>
+<path class="d" pathLength="1" d="M-10 250V140L60 96L130 140V250M-10 140H130M30 250V196H62V250M84 170H112V198H84ZM98 170V198M84 184H112"/>
+<path class="s d b" pathLength="1" d="M130 214H400M130 230H400M146 206V250M174 206V250M202 206V250M230 206V250M258 206V250M286 206V250M314 206V250M342 206V250M370 206V250M398 206V250"/>
+<path class="d b" pathLength="1" d="M318 250V176M318 196l-14-12M318 186l12-10M318 176c-30 2-48-16-42-36c-14-14-4-38 16-38c4-22 34-28 46-10c20-6 38 12 30 30c16 10 10 38-10 40c-8 14-28 16-40 14"/>
+<path class="d c l" pathLength="1" d="M122 150q86 40 176 26M140 160v0M158 167v0M176 172v0M194 176v0M212 179v0M230 180v0M248 180v0M266 179v0M284 177v0"/>
+<path class="s d c" pathLength="1" d="M200 250L-60 500M200 250L60 500M200 250L340 500M200 250L460 500M150 300H250M108 350H292M56 410H344M0 470H400"/>
+<path class="d e" pathLength="1" d="M186 270q14-6 28 0q-14 6-28 0M176 310q22-8 44 0q-22 8-44 0M162 360q30-10 60 0q-30 10-60 0M146 420q38-12 76 0q-38 12-76 0"/>
+<path class="s d e" pathLength="1" d="M134 250c6-12 18-14 26-6c8-8 20-6 24 6M356 250c4-10 14-12 20-4c6-6 16-4 20 4"/>
 </svg>
