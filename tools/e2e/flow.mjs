@@ -174,7 +174,7 @@ async function customer(browser, how, w, { upload = false, dateChip = false } = 
   step(`${how}: list has ${items} items`);
   await scr.locator(".cartbar").click();
 
-  await see("spec screen", page.getByRole("heading", { name: "המפרט שלכם" }));
+  await see("spec screen", page.getByRole("heading", { name: "סיום ההזמנה" }));
   await fits(page, how, "spec screen");
   if (!(await scr.locator(".row").count())) await fail(page, `${how}: the spec has no rows`);
   await page.locator("#addr").fill("הרצל 1, תל אביב");
@@ -424,7 +424,7 @@ async function phoneChat(browser, w, ios) {
   // since the guests screen went into the chat (UX 28.12 night, #966): the count comes second, then the date
   await see("second question (the count)", chat.getByText("כמה אורחים בערך?", { exact: false }));
   await chipsOf(page).first().click();
-  await see("third question", chat.getByText("מתי בערך?", { exact: false }));
+  await see("third question", chat.getByText("מתי בערך", { exact: false }));
   if (!(await page.evaluate(() => document.querySelector("#chat").firstElementChild === window.__first))) await fail(page, `${how}: the chat log was redrawn, so a screen reader would read it all again`);
   step(`${how}: polite log, only new lines added`);
   // an English answer in a Hebrew chat, with a phone number: the customer's words run left to right, the number in one piece
@@ -589,7 +589,7 @@ async function liveSend(browser) {
   await signUpLate(page, see);
   await see("event screen with the list", scr.locator(".cartbar"), 30000);
   await scr.locator(".cartbar").click();
-  await see("spec screen", page.getByRole("heading", { name: "המפרט שלכם" }));
+  await see("spec screen", page.getByRole("heading", { name: "סיום ההזמנה" }));
   await page.locator("#addr").fill("הרצל 1, תל אביב");
   await page.locator("#date").fill(inDays(40));
   await page.locator("#knob").click();

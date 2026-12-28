@@ -413,7 +413,7 @@ t('compare: the photo view adds the cmp class; a freshly arrived picture fades i
 t('a picture that failed: a problem notice and "try again"', () => {
   const { h } = result({ VZ: { err: 'ההדמיה לא נוצרה הפעם. נסו שוב.', code: 500 } });
   assert.ok(has(h, 'class="notice prob"') && has(h, '<b>ההדמיה לא נוצרה</b>') && has(h, '<p>נסו שוב.</p>'));
-  assert.ok(btn(h, 'לנסות שוב') && !btn(h, 'להמשיך למפרט') && !btn(h, 'ליצור הדמיה לאירוע'));
+  assert.ok(btn(h, 'לנסות שוב') && !btn(h, 'לסיום ההזמנה') && !btn(h, 'ליצור הדמיה לאירוע'));
 });
 t('a second failure in a row: try again, or go on without a picture', () => {
   const one = result({ VZ: { err: 'ההדמיה לא נוצרה הפעם. נסו שוב.', code: 500, fails: 1 } }).h;
@@ -421,7 +421,7 @@ t('a second failure in a row: try again, or go on without a picture', () => {
   const two = result({ VZ: { err: 'ההדמיה לא נוצרה הפעם. נסו שוב.', code: 500, fails: 2 } }).h;
   // UX edge screens 14.12: the second failure says so plainly, and going on without a picture becomes the main button
   assert.ok(has(two, `<button class="vb vzb go" onclick="go('checkout')">להמשיך בלי הדמיה</button><button class="vb alt" onclick="realistic()">לנסות שוב</button>`));
-  assert.ok(has(two, '<b>ההדמיה לא נוצרה גם הפעם</b>') && has(two, 'ההדמיה רק להמחשה. אפשר להמשיך למפרט בלי הדמיה, והנציג יחזור אליכם כרגיל.'));
+  assert.ok(has(two, '<b>ההדמיה לא נוצרה גם הפעם</b>') && has(two, 'ההדמיה רק להמחשה. אפשר לעבור לסיום ההזמנה בלי הדמיה, והנציג יחזור אליכם כרגיל.'));
 });
 t('the phone stopped waiting and the server may still finish: its own title, the same body, "try again" looks first (UX 20.12)', () => {
   const LOST = /const LOST_MSG='([^']+)'/.exec(html)[1];
@@ -442,10 +442,10 @@ t('a photo the server can\'t use while an older picture is still shown: the same
   assert.ok(!btn(h, 'לעדכן את ההדמיה') && !btn(h, 'לנסות שוב') && !has(h, 'vpano'));
 });
 t('the daily picture limit: go on to the spec, no "try again", no 360', () => {
-  const err = 'נגמרו ההדמיות להיום. אפשר להמשיך למפרט בלי הדמיה, או לנסות שוב מחר.';
+  const err = 'נגמרו ההדמיות להיום. אפשר לעבור לסיום ההזמנה בלי הדמיה, או לנסות שוב מחר.';
   for (const VZ of [{ err, code: 429 }, { ...PIC, err, code: 429 }]) {
     const { h } = result({ VZ });
-    assert.ok(has(h, '<b>נגמרו ההדמיות להיום</b>') && has(h, `<button class="vb vzb go" onclick="go('checkout')">להמשיך למפרט</button>`), VZ.img ? 'with an earlier picture' : 'with no picture');
+    assert.ok(has(h, '<b>נגמרו ההדמיות להיום</b>') && has(h, `<button class="vb vzb go" onclick="go('checkout')">לסיום ההזמנה</button>`), VZ.img ? 'with an earlier picture' : 'with no picture');
     assert.ok(!btn(h, 'לנסות שוב') && !has(h, 'vpano'));
   }
 });
@@ -604,7 +604,8 @@ t('every screen change past home puts the guard in place, and the photo and gues
 t('the list screen send bar says what the number counts: "11 פריטים ברשימה", with the full purpose for a screen reader', () => {
   const r = cut('result:()=>', '\ncheckout:()=>');
   assert.ok(!/<span class="t">לשליחה לנציג</.test(r));
-  assert.ok(/k===1\?'פריט ברשימה':'פריטים ברשימה'/.test(r) && /aria-label="\$\{UID\(\)==='ar'&&k===2\?'':k\+' '\}\$\{w\}\$\{UID\(\)==='ar'\?'،':','\} \$\{tu\('לבדיקה ולשליחה לנציג'\)\}"/.test(r));
+  // Noam 28.12: the bar's main label is "לסיום ההזמנה"; the count sits small under it and is read after it
+  assert.ok(/k===1\?'פריט ברשימה':'פריטים ברשימה'/.test(r) && r.includes("const c=(UID()==='ar'&&k===2?'':k+' ')+w;") && r.includes(`aria-label="\${tu('לסיום ההזמנה')}\${UID()==='ar'?'،':','} \${c}"`));
 });
 
 // ---- UX round 36: a returning customer is greeted by first name ------------------------------------------------

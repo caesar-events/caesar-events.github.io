@@ -9,11 +9,11 @@ const lines = h => [...h.els.chat.innerHTML.matchAll(/<p class="cb([^"]*)">(.*?)
 (async () => {
   let { h } = await drive(['white chairs', 'script', 100, '', 'חתונה בספטמבר בערב באולם עם הגשה לשולחנות', { wish: 'שולחן אבירים ארוך לזוג וכיסאות לבנים' }]);
   assert.equal(h.ctx.S.pick.chair, 'ch-nap');
-  assert.ok(lines(h).includes('כיסאות לבנים: נכנס למפרט.'), lines(h).join(' | '));
+  assert.ok(lines(h).includes('כיסאות לבנים: נכנס לרשימה.'), lines(h).join(' | '));
   ({ h } = await drive(['white chairs en', 'script', 80, '', 'wedding in June, evening, outdoors, buffet', { wish: 'white chairs please' }]));
   assert.ok(lines(h).includes('white chairs please: Added to the list.'), lines(h).join(' | '));
   ({ h } = await drive(['reception', 'script', 70, '', 'כנס לקוחות של החברה, 70 איש, בבוקר במשרדים, כיבוד קל וקפה', { wish: 'עמדת קבלה ושולחנות בר' }]));
-  assert.ok(lines(h).includes('עמדת קבלה: נכנס למפרט.'), lines(h).join(' | '));
+  assert.ok(lines(h).includes('עמדת קבלה: נכנס לרשימה.'), lines(h).join(' | '));
   ({ h } = await drive(['chatan family', 'script', 45, '', 'שבת חתן, ארוחת שישי בערב בבית הכנסת, הגשה לשולחנות', {}]));
   assert.equal(h.ctx.S.event.kind, 'family'); assert.ok(lines(h).includes('מזל טוב!') && !lines(h).includes('נשמע נהדר.'), lines(h).join(' | '));
   ({ h } = await drive(['chatan en', 'script', 40, '', 'shabbat chatan dinner', {}]));
@@ -32,12 +32,12 @@ const lines = h => [...h.els.chat.innerHTML.matchAll(/<p class="cb([^"]*)">(.*?)
   assert.equal(h.ctx.S.event.seating, 'full', 'everyone sits still wins');
   // a stage alone is named a stage; tent and chuppah together keep the group name
   ({ h } = await drive(['stage', 'script', 60, '', 'אירוע חברה', { wish: 'במה קטנה להרצאה' }]));
-  assert.ok(lines(h).includes('במה: את זה אני לא מוסיף לרשימה, אבל רשמתי לנציג, כדי שיתכנן את המקום.'), lines(h).join(' | '));
+  assert.ok(lines(h).includes('במה: זה לא ברשימה, אבל רשמתי לנציג לתכנן את המקום.'), lines(h).join(' | '));
   ({ h } = await drive(['stage ru', 'script', 50, '', 'корпоратив в офисе зимой вечером, фуршет', { wish: 'нужна сцена для выступления' }]));
   assert.ok(lines(h).some(l => l.startsWith('Сцена: ')) && !lines(h).some(l => /хуп/i.test(l)), lines(h).join(' | '));
   // spec's walk: a cake and a gift table are said once, not again in the wish pass
   ({ h } = await drive(['tables once', 'script', 60, '', 'בר מצווה', { wish: 'שולחן לעוגה ושולחן למתנות, והכל בלבן גם המפות' }]));
   const l2 = lines(h); assert.equal(l2.filter(l => l.includes('שולחן לעוגה')).length, 1, l2.join(' | '));
-  assert.ok(l2.includes('הכל בלבן גם המפות: המפות נכנסו למפרט, ואת שאר הבקשה העברתי לנציג.'), l2.join(' | '));
+  assert.ok(l2.includes('הכל בלבן גם המפות: המפות נכנסו לרשימה, ואת שאר הבקשה העברתי לנציג.'), l2.join(' | '));
   console.log('chat-walk-evening: ok');
 })().catch(e => { console.error(e); process.exit(1) });
