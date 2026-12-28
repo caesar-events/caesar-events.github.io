@@ -16,5 +16,5 @@ ok(ui.includes('.dfld:has(.dshow:empty)>input:not(:focus),.dfld:has(.dshow:empty
 ok(ui.includes('.dfld:has(.dshow:empty)>input::-webkit-calendar-picker-indicator{position:absolute;inset:0;'), 'a tap anywhere opens the picker');
 ok(/@supports selector\(::-webkit-calendar-picker-indicator\)\{\.dfld::after\{[^}]*pointer-events:none\}\}/.test(ui), 'the calendar mark never takes the tap');
 // 5. the group tabs fade at their far edge in both directions
-ok(scr.includes('.scr:has(>.stick) .ljump{-webkit-mask-image:linear-gradient(to left,transparent 0,#000 48px)') && scr.includes('.scr:has(>.stick) .ljump:dir(ltr){'), 'tabs fade at the far edge, RTL and LTR');
+ok(scr.includes('.scr:has(>.stick) .ljump{-webkit-mask-image:linear-gradient(to right,transparent 0,#000 64px)') && scr.includes('.scr:has(>.stick) .ljump:dir(ltr){'), 'tabs fade at the far edge, RTL and LTR');
 console.log(`ok design polish 28 (${n} checks)`);
