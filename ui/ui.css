@@ -1121,4 +1121,4 @@ div.itm:active{opacity:1;transform:none}
 .cskip{display:block;margin:var(--s-2) auto 0;font-size:.92em;color:var(--c-mute)}
 .v2-hintd{display:none} /* the "להזיז" hint under the large picture is for a computer only (ui/v2-screens.css shows it from 1024) */
 /* UX 28.12: the events put aside on this phone, under the opening screen's buttons; quiet, like the fine line */
-.evs{margin-top:6px}.evs .fine{margin:0}.evs ul{list-style:none;margin:2px 0 0;padding:0}.evs li{font-size:.86em;margin:4px 0;opacity:.9}
+.evs{margin-top:6px}.evs .fine{margin:0}.evs ul{list-style:none;margin:2px 0 0;padding:0}.evs li{font-size:.86em;display:flex;flex-wrap:wrap;justify-content:center;align-items:center;column-gap:4px}.evs .lnk.inl{min-height:var(--h-touch);display:inline-flex;align-items:center;padding-inline:6px}

@@ -719,3 +719,14 @@ t('engDate skips a chat date the customer called wrong (date_off)', () => {
 }
 
 console.log(n + ' tests passed');
+// ---- UX 28.12: a saved event is named by its kind, guests and date, in the screen's language ----
+{
+  const src = cut('const EV_KIND=', '\nconst evsHtml=');
+  const name = (o, L) => new Function('today', 'UID', 'tu', 'ruN', src + '\nreturn evShort;')(() => '2027-01-10', () => L, x => ({ 'יום הולדת': 'Birthday', 'אירוע': 'Event' })[x] && L !== 'he' ? ({ 'יום הולדת': 'Birthday', 'אירוע': 'Event' })[x] : x, (n, a, b, c) => { const r = n % 100, d = n % 10; return r > 10 && r < 20 ? c : d === 1 ? a : d > 1 && d < 5 ? b : c; })(o);
+  t('a saved event reads "יום הולדת · 40 אורחים · 20.3", and a bare one still has a name', () => {
+    assert.equal(name({ guests: 40, date: '2027-03-20', event: { kind: 'birthday' } }, 'he'), 'יום הולדת · 40 אורחים · 20.3');
+    assert.equal(name({ guests: 40, date: '2026-12-01', event: { kind: 'birthday' } }, 'en'), 'Birthday · 40 guests', 'a passed date is left out');
+    assert.equal(name({ guests: 21 }, 'ru'), '21 гость');
+    assert.equal(name({}, 'he'), 'אירוע');
+  });
+}

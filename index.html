@@ -740,8 +740,11 @@ function evsPark(){const c=evCur();if(c&&(c.advised||c.chat||c.made||c.advice)){
 function newEvent(){evsPark();resetAll();go('photo')} // the one before is put aside first, so resetAll's dropEv no longer reaches it
 function evsResume(i){const a=evsLoad(),v=a[i];if(!v)return;a.splice(i,1);evsSave(a);evsPark();BACK=v.o;resumeEvent()}
 function evsRemove(i){const a=evsLoad();a.splice(i,1);evsSave(a);render()}
-const evShort=o=>{const g=Math.round(+o.guests)||0,d=/^\d{4}-\d{2}-\d{2}$/.test(o.date||'')&&o.date>=today()?o.date.split('-'):null,dt=d?`${+d[2]}.${+d[1]}`:'',L=typeof UID==='function'?UID():'he';
-  return L==='en'?`Event for ${g} guests${dt?', '+dt:''}`:L==='ru'?`Мероприятие на ${g} ${typeof ruN==='function'?ruN(g,'гостя','гостей','гостей').replace(/^\d+\s*/,''):'гостей'}${dt?', '+dt:''}`:L==='ar'?`مناسبة لـ${g} ${g%100>=3&&g%100<=10?'ضيوف':'ضيفًا'}${dt?'، '+dt:''}`:`אירוע ל־${g} אורחים${dt?`, ב־${dt}`:''}`};
+const EV_KIND={wedding:'חתונה',mitzvah:'בר / בת מצווה',birthday:'יום הולדת',company:'אירוע חברה',brit:'ברית / בריתה',family:'אירוח משפחתי'};
+const evShort=o=>{const g=Math.round(+o.guests)||0,d=/^\d{4}-\d{2}-\d{2}$/.test(o.date||'')&&o.date>=today()?o.date.split('-'):null,L=typeof UID==='function'?UID():'he',T=typeof tu==='function'?tu:(x=>x),
+  id=o.event&&o.event.kind,k=EV_KIND[id]||(typeof KINDS==='object'&&(KINDS.find(x=>x.id===id)||{}).n)||'',
+  gw=L==='en'?`${g} guests`:L==='ru'?`${g} ${typeof ruN==='function'?ruN(g,'гость','гостя','гостей'):'гостей'}`:L==='ar'?`${g} ${g%100>=3&&g%100<=10?'ضيوف':'ضيفًا'}`:`${g} אורחים`;
+  return [k?T(k):'',g?gw:'',d?`${+d[2]}.${+d[1]}`:''].filter(Boolean).join(' · ')||T('אירוע')}; // "יום הולדת · 40 אורחים · 20.3", so two saved events can be told apart
 const evsHtml=()=>{const a=LIVE?evsLoad():[];if(!a.length)return '';const T=typeof tu==='function'?tu:(x=>x);
   return `<div class="evs"><p class="fine">${esc(T('אירועים ששמרתם'))}</p><ul>${a.map((v,i)=>`<li><span>${esc(evShort(v.o))}</span> <button class="lnk inl" onclick="evsResume(${i})">${esc(T('להמשיך'))}</button> · <button class="lnk inl" onclick="evsRemove(${i})" aria-label="${esc(T('להסיר')+': '+evShort(v.o))}">${esc(T('להסיר'))}</button></li>`).join('')}</ul></div>`};
 // A sent spec is remembered for 30 days (only its request number and the event date, never the address), so a customer who
