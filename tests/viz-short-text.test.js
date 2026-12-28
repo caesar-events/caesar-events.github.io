@@ -28,4 +28,12 @@ for (const table of tables) for (const layout of ['', 'long']) for (const cloth 
   }
 // the per-side words and the sum reach the text
 assert.match(V.shortText({ guests: 20, tables: 2, chairs: 20, table: 'tb-oval', layout: '', cloth: '' }), /4 chairs on each long side and 1 at each end \(4\+4\+1\+1=10\)/);
+// counts the customer sets by hand (release 10, hand_qty): zero tables or chairs are said plainly, and one chair is one chair
+const st = (t, ch) => V.shortText({ guests: 30, tables: t, chairs: ch, table: 'tb-oak', layout: '', cloth: 'white' });
+assert.match(st(0, 32), /NO dining tables in this picture; exactly 32 chairs/); assert.doesNotMatch(st(0, 32), /tablecloth|per table|at \d+ table/);
+assert.match(st(3, 0), /Exactly 3 dining tables with NO chairs at them/); assert.match(st(3, 0), /white tablecloth/);
+assert.match(st(0, 0), /NO dining tables and NO dining chairs/);
+assert.match(st(1, 1), /Exactly ONE dining table, never two, and 1 chair in total: 1 chair at 1 table/);
+assert.match(st(3, 1), /1 chair at 1 table and no chairs at 2 tables/);
+for (const [t, ch] of [[2, 7], [5, 32], [3, 31], [1, 32]]) { const s = st(t, ch); const sum = (s.match(/(\d+) chairs? at (\d+) tables?/g) || []).map((x) => x.match(/\d+/g).map(Number)).reduce((a, [c, n]) => a + c * n, 0); assert.equal(sum, ch, `per-table counts add up for ${t} tables and ${ch} chairs`); }
 console.log('viz-short-text: ' + n + ' orders, the counts, layout and cloth always in the first 690 characters');
