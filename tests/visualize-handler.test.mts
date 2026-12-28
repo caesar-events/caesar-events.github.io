@@ -960,5 +960,9 @@ await t('SEAT_LABEL: off unless "on"; on, the seats per table stand beside the t
   assert.equal(VZM.seatLabel([REF('שולחן', 3), REF('כיסא', 31)] as any, 0, ''), ' Each of these 3 tables seats its guests: 11 chairs at 1 of them and 10 at the other 2. Count the chairs at each table before you answer; a table with fewer is wrong.');
   assert.equal(VZM.seatLabel([REF('שולחן', 3), REF('כיסא', 30)] as any, 0, 'ONE long banquet table'), '', 'one long table: no per-table words');
   assert.equal(VZM.seatLabel([REF('שולחן', 3), REF('כיסא', 30)] as any, 2, ''), '', 'other products: nothing added');
+  // viz 28.12 night: above 8 a table at a long table, the two end chairs are named (live pictures drew 8 of 10: the ends)
+  assert.match(VZM.seatLabel([REF('שולחן', 3), REF('כיסא', 30)] as any, 0, 'Each dining table has a long RECTANGULAR top'), /one chair at the head and one at the foot.*a long table with chairs on its long sides only is wrong\. Count the chairs/);
+  assert.ok(!/head and one at the foot/.test(VZM.seatLabel([REF('שולחן', 3), REF('כיסא', 24)] as any, 0, '')), '8 a table: no end chairs to name');
+  assert.ok(!/head and one at the foot/.test(VZM.seatLabel([REF('שולחן', 3), REF('כיסא', 30)] as any, 0, '30 chairs evenly around each round table')), 'a round table has no ends');
 });
 console.log('visualize-handler: ' + n + ' passed');

@@ -234,8 +234,13 @@ export function seatLabel(refs: Ref[], n: number, items: string): string {
   if (n > 1 || t < 1 || ch < t * 4 || /ONE long banquet table/.test(items)) return "";
   const per = Math.floor(ch / t), more = ch % t;
   const at = more ? `${per + 1} chairs at ${more} of them and ${per} at the other ${t - more}` : `${per} chairs at every one of them`;
+  // viz 28.12 night: the live pictures drew 8 at long tables where 10 were asked (4+4+1+1): the two end chairs went missing.
+  // Above 8 at a long table, the end chairs are named here as the head and the foot, and a table without them is called wrong.
+  const ends = per >= 9 && /RECTANGULAR|each long side|one long side/.test(items) // only where the order text itself says the tables are long
+    ? ` At a long table the chairs above 8 stand at its two short ends: one chair at the head and one at the foot, facing along the table. Those end chairs are part of the count; a long table with chairs on its long sides only is wrong.`
+    : "";
   return n === 0
-    ? ` Each of these ${t} table${t > 1 ? "s" : ""} seats its guests: ${at}. Count the chairs at each table before you answer; a table with fewer is wrong.`
+    ? ` Each of these ${t} table${t > 1 ? "s" : ""} seats its guests: ${at}.${ends} Count the chairs at each table before you answer; a table with fewer is wrong.`
     : ` These ${ch} chairs stand at the ${t} dining table${t > 1 ? "s" : ""}: ${at}, none left over and none standing apart.`;
 }
 const labelOf = (i: Input) => (r: Ref, n: number) => label(r, n, i.seatLabels ? seatLabel(i.refs, n, i.items) : "");
