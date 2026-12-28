@@ -1656,7 +1656,7 @@ function shopSheetExtra(id,l){const b=$('sheetBody');if(!b||!l)return;const r=l.
   if(k){const x=document.createElement('button');x.type='button';x.className='btn ghost shmdl';x.textContent=tu('דגם אחר');x.onclick=()=>{closeSheet();openCat('',k)};b.appendChild(x)}
   if(!b.querySelector('.shrm'))b.insertAdjacentHTML('beforeend',shRmLink(id))}
 // the customer's own count: the engine takes it and gives the line back (0 takes a piece off; a chair or a table stays at least one)
-function handQty(id,d){const sp=window.CaesarSpec?specNow():null,l=sp&&(sp.lines||[]).find(x=>x.id===id),cur=S.hq&&S.hq[id]!=null?S.hq[id]:l?l.q:qtyOf(id),n=Math.max(0,Math.min(1000,cur+d)),seat=CHAIRS.includes(id)||TABLES.includes(id);
+function handQty(id,d){const sp=window.CaesarSpec?specNow():null,l=sp&&(sp.lines||[]).find(x=>x.id===id),cur=S.hq&&S.hq[id]!=null?S.hq[id]:l?l.q:qtyOf(id),n=Math.max(0,Math.min(5000,cur+d)),seat=CHAIRS.includes(id)||TABLES.includes(id);
   S.hq=Object.assign({},S.hq,{[id]:n});S.edited=true;if(!n&&seat){keep();undoToast(id,k=>{delete S.hq[k];keep()});return} // the last chair or table off: a 0 to the engine and the picture, and "להחזיר" hands the count back to us
   if(!n){delete S.hq[id];shRemove(id);return}keep()} // the minus at one takes the piece off the usual way (its toast offers "להחזיר"), and putting it back returns it to our count
 const LG=[['lounge','פינות ישיבה'],['bar','בר'],['buffet','מזנונים'],['comfort','נוחות במקום'],['lighting','תאורה'],['decor','עיצוב ואווירה'],['textile','מפות וטקסטיל'],['tableware','כלי אוכל'],['service','שירות ואירוח'],['kitchen','ציוד מטבח'],['custom','מבנים וחזיתות'],['more','ציוד נוסף']]; // kitchen and custom: the site catalog's groups (engine/site-catalog.json, 22.12)
