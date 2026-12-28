@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>סקיצה: מסך הפתיחה הבהיר, סבב 2 (28.12)</title>
+<!-- Design sketch only (28.12, release 12): round 2 of the light direction Noam picked. Two graphics that show the idea at a glance, in line work. Not loaded by the app. -->
+<style>
+@font-face{font-family:Heebo;src:url(../../../assets/fonts/heebo-hebrew.woff2) format('woff2');font-weight:100 900;unicode-range:U+0590-05FF,U+200C-2010,U+20AA,U+25CC,U+FB1D-FB4F}
+@font-face{font-family:Heebo;src:url(../../../assets/fonts/heebo-latin.woff2) format('woff2');font-weight:100 900}
+:root{--paper:#FBF9F5;--ink:#161513;--ink2:#55514B;--ink3:#8A847B;--line:rgba(22,21,19,.10);--gold:#B18E66;--goldink:#7A5B35;--wash:#F3ECE1}
+*{box-sizing:border-box}
+body{margin:0;background:#E9E5DE;font-family:Heebo,Rubik,Arial,sans-serif;color:var(--ink);padding:28px}
+h1{font-size:20px;margin:0 0 4px}h2{font-size:17px;margin:34px 0 4px}.sub{color:var(--ink2);font-size:14px;margin:0 0 14px;max-width:900px;line-height:1.55}
+.row{display:flex;gap:28px;flex-wrap:wrap;align-items:flex-start}.cap{font-size:13px;color:var(--ink2);margin:0 0 8px}
+
+/* the graphics: line work in Caesar's gold ink, one fine detail, quiet movement */
+.g{display:block;overflow:visible}
+.g .fr{fill:none;stroke:var(--goldink);stroke-width:2.2;stroke-linecap:round}
+.g .soft{fill:none;stroke:var(--gold);stroke-width:1.4;stroke-linecap:round;opacity:.55}
+.g .ln{fill:none;stroke:var(--ink);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.g .tk{fill:none;stroke:var(--goldink);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.g .dot{fill:var(--gold)}
+.g .tb{fill:var(--paper);stroke:var(--goldink);stroke-width:1.8}
+.g .ch{fill:var(--gold)}
+/* graphic 1: a photo turns into a list. The rows come in one after the other */
+.g1 .r{animation:rin 3.6s ease-out infinite both}
+.g1 .r2{animation-delay:.25s}.g1 .r3{animation-delay:.5s}
+@keyframes rin{0%{opacity:0;transform:translateY(-6px)}18%,85%{opacity:1;transform:none}100%{opacity:1}}
+/* graphic 2: a photo turns into the event, seen from above. A fine line moves over it, as if reading the photo */
+.g2 .scan{animation:scan 3.2s ease-in-out infinite alternate}
+@keyframes scan{from{transform:translateY(0)}to{transform:translateY(120px)}}
+@media (prefers-reduced-motion:reduce){.g *{animation:none!important}}
+body.still .g *{animation:none!important}
+
+/* link preview in a chat on a phone (a generic chat, not any app's own design), at real size */
+.msgphone{width:390px;height:470px;border-radius:40px;background:#EFE7DE;box-shadow:0 0 0 10px #1c1b19;overflow:hidden;padding:72px 14px 0;position:relative}
+.msgphone .bar{position:absolute;top:0;inset-inline:0;height:58px;background:#F6F6F6;display:flex;align-items:center;padding:0 18px;font-weight:600;font-size:15px;border-bottom:1px solid #ddd}
+.msg{background:#E2F3D6;border-radius:12px;padding:5px;max-width:300px;margin-inline-start:auto;box-shadow:0 1px 1px rgba(0,0,0,.08)}
+.msg .card{border-radius:8px;overflow:hidden;background:rgba(0,0,0,.04)}
+.msg .card .t{padding:8px 10px 2px;font-size:14px;font-weight:600}
+.msg .card .d{padding:0 10px 4px;font-size:12.5px;color:#555;line-height:1.35}
+.msg .card .u{padding:0 10px 8px;font-size:12px;color:#888;direction:ltr;text-align:right}
+.msg .txt{padding:6px 6px 2px;font-size:14px;direction:ltr;text-align:right;color:#1a73c9}
+.msg .tm{font-size:11px;color:#777;text-align:left;padding:0 6px 2px}
+/* the link's picture, 1200x630: no address inside (the chat shows it under the picture), the headline big enough to read at chat size */
+.og{width:1200px;height:630px;position:relative;overflow:hidden;background:var(--paper);display:flex;align-items:center;justify-content:space-between;padding:0 104px}
+.ogs{width:290px;height:152px}.ogs .og{transform:scale(.24167);transform-origin:top right}
+.og .ot{display:flex;flex-direction:column;gap:30px}
+.og .em{width:92px}
+.og .hl{font-size:108px;font-weight:700;line-height:1.02;letter-spacing:-2.5px;margin:0}
+.og .hl em{font-style:normal;color:var(--goldink)}
+.og .g{width:360px;height:360px}
+
+/* the opening screen */
+.phone{width:390px;height:844px;border-radius:44px;box-shadow:0 0 0 10px #1c1b19;overflow:hidden;position:relative;display:flex;flex-direction:column;padding:58px 26px 22px;background:var(--paper)}
+.brand{display:flex;align-items:center;gap:9px;font-size:14px;font-weight:600;color:var(--goldink)}
+.brand img{height:24px}.brand span{padding-inline-start:9px;border-inline-start:1px solid var(--line)}
+.mid{flex:1;display:flex;flex-direction:column;justify-content:center;gap:22px;padding-bottom:12px}
+.phone .g{width:176px;height:176px;margin-inline-start:-6px}
+.hl2{font-size:52px;line-height:1.02;font-weight:700;letter-spacing:-1.4px;margin:0}
+.hl2 em{font-style:normal;color:var(--goldink)}
+.lead{font-size:18px;line-height:1.45;margin:0;color:var(--ink2)}
+.cta{display:block;text-align:center;border-radius:999px;padding:18px;font-size:17px;font-weight:600;background:var(--gold);color:#1C150D}
+.fine{text-align:center;font-size:13px;color:var(--ink3);margin:14px 0 0}
+.fine u{text-underline-offset:3px;text-decoration-color:var(--line)}
+.langs{display:flex;justify-content:center;gap:16px;font-size:13px;color:var(--ink3);margin-top:18px;padding-top:14px;border-top:1px solid var(--line)}
+.langs b{color:var(--ink);font-weight:600}
+/* computer */
+.desk{width:1440px;height:900px;border-radius:14px;overflow:hidden;position:relative;display:flex;flex-direction:column;padding:44px 112px 36px;background:var(--paper)}
+.desk .brand{font-size:16px}.desk .brand img{height:28px}
+.desk .mid{flex-direction:row;align-items:center;justify-content:space-between;gap:80px;padding:0}
+.desk .txtc{display:flex;flex-direction:column;gap:26px;max-width:640px}
+.desk .hl2{font-size:96px;letter-spacing:-3px}
+.desk .lead{font-size:21px}
+.desk .cta{width:320px;font-size:18px;margin-top:8px}
+.desk .fine{text-align:start;margin:0}
+.desk .g{width:440px;height:440px}
+.desk .langs{justify-content:flex-start;margin:0}
+
+.note{font-size:14px;color:var(--ink2);line-height:1.6;max-width:900px}
+html{scrollbar-width:none}::-webkit-scrollbar{display:none}
+body.one{padding:0;overflow:hidden;display:grid;place-items:center;height:100vh}
+</style>
+</head>
+<body>
+<h1>מסך הפתיחה הבהיר, סבב 2</h1>
+<p class="sub">שתי גרסאות של הכיוון הבהיר. ההבדל הוא בציור. בשתיהן: מרכז אחד ברור, כותרת גדולה יותר, שורה קצרה בשתי שורות מאוזנות, ופחות שורות קטנות. הקישור לחזרה לאירוע שמור מופיע רק למי שיש אירוע שמור, במקום השורה "בלי התחייבות".</p>
+
+<template id="g1"><svg class="g g1" viewBox="0 0 240 240" aria-hidden="true">
+ <!-- the camera's frame -->
+ <path class="fr" d="M42 30H26a6 6 0 0 0-6 6v16M198 30h16a6 6 0 0 1 6 6v16M20 108v16a6 6 0 0 0 6 6h16M220 108v16a6 6 0 0 1-6 6h-16"/>
+ <!-- the place in the photo: a floor seen from where you stand -->
+ <path class="soft" d="M58 112L88 62h64l30 50M74 86h92M98 62L90 112M142 62l8 50M120 62v50"/>
+ <!-- from the photo to the list -->
+ <path class="soft" d="M120 140v14" stroke-dasharray="2 5"/>
+ <!-- the list -->
+ <g class="r r1"><path class="tk" d="M38 172l6 6 10-11"/><path class="ln" d="M70 172h110"/></g>
+ <g class="r r2"><path class="tk" d="M38 196l6 6 10-11"/><path class="ln" d="M70 196h80"/></g>
+ <g class="r r3"><path class="tk" d="M38 220l6 6 10-11"/><path class="ln" d="M70 220h126"/></g>
+</svg></template>
+
+<template id="g2"><svg class="g g2" viewBox="0 0 240 240" aria-hidden="true">
+ <!-- the camera's frame -->
+ <path class="fr" d="M46 24H28a8 8 0 0 0-8 8v18M194 24h18a8 8 0 0 1 8 8v18M20 190v18a8 8 0 0 0 8 8h18M220 190v18a8 8 0 0 1-8 8h-18"/>
+ <!-- the event, from above: round tables with their chairs, and a bar -->
+ <defs><g id="t"><circle class="tb" r="15"/><g class="ch"><circle cx="0" cy="-22" r="3"/><circle cx="19" cy="-11" r="3"/><circle cx="19" cy="11" r="3"/><circle cx="0" cy="22" r="3"/><circle cx="-19" cy="11" r="3"/><circle cx="-19" cy="-11" r="3"/></g></g></defs>
+ <use href="#t" x="76" y="84"/><use href="#t" x="164" y="84"/><use href="#t" x="76" y="160"/><use href="#t" x="164" y="160"/>
+ <rect class="tb" x="104" y="112" width="32" height="10" rx="5" transform="rotate(90 120 117)"/>
+ <!-- the one moving detail: a fine line reading the photo -->
+ <g class="scan"><path class="fr" d="M30 48h180" style="stroke:var(--gold);stroke-width:1.4;opacity:.8"/></g>
+</svg></template>
+
+<script>
+/* the page writes both versions from one template, so they differ only in the graphic */
+const V=[['1','צילום שהופך לרשימה','מסגרת של מצלמה, ובתוכה המקום. ממנה יוצאת רשימה, שורה אחרי שורה. מסביר בשנייה: מצלמים, ומקבלים רשימה.','g1'],
+ ['2','צילום שהופך לאירוע','מסגרת של מצלמה, ובתוכה האירוע מלמעלה: שולחנות עגולים, כיסאות ובר. קו דק עובר על התמונה, כאילו היא נקראת. מסביר בשנייה: מצלמים, ורואים את האירוע.','g2']];
+const og=g=>`<div class="og"><div class="ot"><img class="em" src="../../../assets/logo/caesar-emblem.png" alt=""><p class="hl">האירוע שלכם,<br><em>מתמונה אחת.</em></p></div>${g}</div>`;
+let h='';for(const [n,name,why,gid] of V){const g=document.getElementById(gid).innerHTML;
+ h+=`<h2>גרסה ${n}: ${name}</h2><p class="sub">${why}</p><div class="V${n}"><div class="row">
+ <div><p class="cap">א. הקישור בשיחה בטלפון (בגודל אמיתי)</p><div class="msgphone" data-f="chat"><div class="bar">שיחה</div><div class="msg"><div class="card"><div class="ogs">${og(g)}</div><div class="t">קיסר אירועים · האירוע שלכם, מתמונה אחת</div><div class="d">מצלמים את המקום, ומקבלים רשימת ציוד והדמיה.</div><div class="u">caesarevents.co.il</div></div><div class="txt">caesarevents.co.il</div><div class="tm">21:55</div></div></div></div>
+ <div><p class="cap">ב. מסך הפתיחה בטלפון</p><div class="phone" data-f="phone"><div class="brand"><img src="../../../assets/caesar-logo.png" alt="קיסר"><span>סטודיו</span></div>
+ <div class="mid">${g}<p class="hl2">האירוע שלכם,<br><em>מתמונה אחת.</em></p><p class="lead">מצלמים את המקום,<br>ומקבלים רשימת ציוד והדמיה.</p></div>
+ <span class="cta">להתחיל מתמונה</span><p class="fine">בלי התחייבות · <u>פרטיות</u> · <u>נגישות</u></p>
+ <div class="langs"><b>עברית</b><span>English</span><span>Русский</span><span>العربية</span></div></div></div>
+ </div><p class="cap" style="margin-top:28px">ג. מסך הפתיחה במחשב (1440)</p>
+ <div class="desk" data-f="desk"><div class="brand"><img src="../../../assets/caesar-logo.png" alt="קיסר"><span>סטודיו</span></div>
+ <div class="mid"><div class="txtc"><p class="hl2">האירוע שלכם,<br><em>מתמונה אחת.</em></p><p class="lead">מצלמים את המקום, ומקבלים רשימת ציוד והדמיה.<br>נציג של קיסר חוזר אליכם עם הפרטים.</p><span class="cta">להתחיל מתמונה</span><p class="fine">בלי התחייבות · <u>פרטיות</u> · <u>נגישות</u></p></div>${g}</div>
+ <div class="langs"><b>עברית</b><span>English</span><span>Русский</span><span>العربية</span></div></div>
+ <p class="cap" style="margin-top:28px">ד. התמונה של הקישור בגודל מלא (1200×630)</p><div data-f="og">${og(g)}</div></div>`}
+document.currentScript.insertAdjacentHTML('afterend',h+'<p class="note">נשאר בשתי הגרסאות: הכפתור החום (שמוביל להרשמה), השפות למטה, פרטיות ונגישות, ושום תמונה לדוגמה. הציור הוא קוד ולא תמונה, אז המסך נשאר קל. התנועה עדינה ונעצרת למי שביקש פחות תנועה בטלפון.</p>');
+/* ?f=1-phone shows one frame alone, enlarged to fill the window, for close pictures; &still stops the movement */
+const m=/[?&]f=(\d)-(\w+)/.exec(location.search);if(m){addEventListener('DOMContentLoaded',()=>{const w=document.querySelector('.V'+m[1]+' [data-f="'+m[2]+'"]');if(!w)return;const k=w.cloneNode(true),hold=document.createElement('div');hold.className='V'+m[1];hold.appendChild(k);document.body.innerHTML='';document.body.className='one'+(/still/.test(location.search)?' still':'');document.body.appendChild(hold);const fit=()=>{k.style.zoom=1;const r=k.getBoundingClientRect(),pad=m[2]==='phone'||m[2]==='chat'?28:24;k.style.zoom=Math.min((innerWidth-pad)/r.width,(innerHeight-pad)/r.height)};fit();addEventListener('resize',fit)})}
+</script>
+</body></html>
