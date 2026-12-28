@@ -8,6 +8,12 @@ import { chatOf, BRIEF_HEADS, extrasOf } from '../supabase/functions/admin/extra
 let n = 0; const t = (name: string, f: () => void) => { try { f(); n++; } catch (e) { console.error('FAIL', name); throw e; } };
 const T = (a: string, q = 'משהו נוסף?') => ({ q, a, free: true });
 
+t('a bare "במה" in a list is a stage, "במה מדובר" is not; "קוקטייל" alone is a standing reception, not alcohol (spec 28.12 night)', () => {
+  assert.ok(chatBrief([T('בר מצווה ל-300 איש עם בר, במה, רחבת ריקודים ופינת ישיבה')]).outside.includes('אוהל, במה או חופה'));
+  assert.ok(!chatBrief([T('במה מדובר? במהלך הערב נרקוד')]).outside.includes('אוהל, במה או חופה'));
+  assert.ok(!chatBrief([T('קבלת פנים לעומדים על הגג, קוקטייל')]).outside.includes('ברמן ואלכוהול'));
+  assert.ok(chatBrief([T('ערב קוקטיילים עם ברמן')]).outside.includes('ברמן ואלכוהול'));
+});
 t('worries and things outside the catalog come out as Hebrew topic names, in any of the four languages', () => {
   const he = chatBrief([T('אנחנו חוששים שירד גשם, ויש מדרגות בכניסה'), T('יהיה גם דיג׳יי ונביא פרחים')]);
   assert.deepEqual(he.worries, ['מזג האוויר', 'נגישות ומדרגות']);

@@ -68,9 +68,9 @@ const OUTSIDE: Topic[] = [
   { he: "תאורה", re: any(he("תאורה|תאורת|אורות|שרשרת נורות|לדים"), en("lighting|lights|fairy lights|string lights"), "освещ|гирлянд|подсвет", "إضاءة|أضواء") },
   { he: "פרחים, נרות ועיצוב", re: any(he("פרחים|נרות|בלונים|מרכזי שולחן|עיצוב שולחנות"), en("flowers|floral|centerpieces?|candles|balloons|decorations?"), "цвет(?:ы|ов|ами)|свеч|шар(?:ы|ов|ики)|декор|украшен", "زهور|ورود|شموع|بالونات|زينة") },
   { he: "מלצרים", re: any(he("מלצר|מלצרים|מלצריות|מלצרית"), en("waiters?|waitress|servers"), "официант", "نادل|نُدُل") },
-  { he: "ברמן ואלכוהול", re: any(he("ברמן|ברמנים|ברמנית|אלכוהול|קוקטייל|קוקטיילים"), en("bartenders?|alcohol|cocktails?"), "бармен|алкогол|коктейл", "نادل البار|كحول") }, // not drinks or wine: the catalog has drinks bars and wine glasses
+  { he: "ברמן ואלכוהול", re: any(he("ברמן|ברמנים|ברמנית|אלכוהול|קוקטיילים"), en("bartenders?|alcohol|cocktails"), "бармен|алкогол|коктейл(?:и|ей|ями)", "نادل البار|كحول") }, // not drinks or wine: the catalog has drinks bars and wine glasses. Only the plural "קוקטיילים": "קוקטייל" alone is a standing reception (spec 28.12), as chat/chat.js reads it
   { he: "צלם", re: any(heEnd("צלם|צלמת|צלמים"), en("photographers?|photo booth"), "фотограф", "مصور") },
-  { he: "אוהל, במה או חופה", re: any(he("אוהל|אוהלים|הבמה|במה קטנה|במה גדולה|במה מוגבהת|במה ללהקה|במה לדיג|חופה|פרגולה"), en("tents?|stage|canopy|chuppah|huppah|pergola"), "шат[её]р|сцен|хуп", "خيمة|منصة|مسرح") },
+  { he: "אוהל, במה או חופה", re: any(he("אוהל|אוהלים|הבמה|במה קטנה|במה גדולה|במה מוגבהת|במה ללהקה|במה לדיג|חופה|פרגולה"), "(?:^|[,،]\\s*|(?:^|\\s)(?:עם|גם|צריך|צריכה|צריכים|רוצה|רוצים|ועם|וגם)\\s+|\\sו)במה(?=\\s*(?:[,.،!]|$|ו[\\u05d0-\\u05ea]|ל(?:להקה|דיג)))", en("tents?|stage|canopy|chuppah|huppah|pergola"), "шат[её]р|сцен|хуп", "خيمة|منصة|مسرح") },
   { he: "גנרטור", re: any(he("גנרטור"), en("generator"), "генератор", "مولد") },
   { he: "אטרקציות לילדים", re: any(he("מתנפח|מתנפחים|אטרקציה|אטרקציות|קוסם|ליצן"), en("bouncy|inflatable|attractions?|magician|clown"), "батут|аниматор|фокусник|клоун", "نطاطة|ساحر|مهرج") },
   { he: "עוגה", re: any(he("עוגה|עוגות"), en("cakes?"), "торт", "كعكة|كيك") },
