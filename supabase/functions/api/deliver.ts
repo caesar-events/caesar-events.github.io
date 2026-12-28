@@ -21,6 +21,7 @@ export type Line = {
   group?: string | null; unit?: string | null; optional?: boolean; rule?: string | null;
   size?: string | null; // (23.12) a piece from Caesar's site: its size as the site list writes it (lines.ts, engine #697)
   room?: boolean; // the phone found no floor for this piece in the customer's photo (app_notes.tight): the customer reads ROOM_NOTE, the rep the app's note
+  ln?: string; lr?: string; // (spec night 29.12) the name and note in the customer's language, from the page (index.ts localNames): their own copy only
 };
 export type Spec = {
   orderId: string; no: string; createdAt?: string;
@@ -170,6 +171,9 @@ export const unitNb = (t: string) => t.replace(/(\d)\s*(ס["״]מ|ס&quot;מ|מ[
 // no second line when the site's name already holds the whole size ("מבנה דיספליי אובלי 120/160" / "120/160", spec.js sizeText, 24.12)
 const flat = (t: string) => t.replace(/[\s\u00a0]+/g, " ").trim();
 const sizeOf = (l: Line) => { const z = typeof l.size === "string" ? unitNb(l.size.trim().slice(0, 80)) : ""; return z && !flat(unitNb(l.name || "")).includes(flat(z)) ? z : ""; };
+// the name in the customer's language for their own copy: the page's word (ln) or the mail's own table (the set names); '' when none
+const localOf = (l: Line, L: MailLang) => L === "he" ? "" : l.ln || ((w) => (w !== l.name ? w : ""))(mailWords(L)(l.name));
+const allLocal = (ls: Line[], L: MailLang) => L !== "he" && ls.length > 0 && ls.every((l) => localOf(l, L));
 const nameText = (l: Line) => unitNb(whiteName(l.name)) + (l.color && Object.hasOwn(COLOR_NAMES, l.color) ? " · " + COLOR_NAMES[l.color] : ""); // own keys only: "constructor" is not a colour (code review 20.12)
 
 // The app joins three things into the order's note (chat/chat.js): the customer's own request, each question they asked
@@ -432,7 +436,8 @@ function customerLines(lines: Line[]): Line[] {
   const sets = Math.min(...tw.map((l) => l.q).filter((n) => n > 0));
   const one: Line = { id: "tableware", name: setName(tw), q: isFinite(sets) ? sets : tw.length, unit: isFinite(sets) ? "סטים" : "סוגים", group: "tableware",
     origin: tw.every((l) => l.origin === "auto") ? "auto" : "picked", optional: tw.some((l) => l.optional),
-    reason: tw.map((l) => `${l.name.replace(/\s*\([^)]*\)/g, "").trim()} ${l.q}`).join(", ") };
+    reason: tw.map((l) => `${l.name.replace(/\s*\([^)]*\)/g, "").trim()} ${l.q}`).join(", "),
+    ...(tw.every((l) => l.ln) ? { lr: tw.map((l) => `${l.ln!.replace(/\s*\([^)]*\)/g, "").trim()} ${l.q}`).join(", ") } : {}) };
   const out: Line[] = []; let put = false;
   for (const l of lines) { if (!inSet(l)) out.push(l); else if (!put) { out.push(one); put = true; } }
   return out;
@@ -496,7 +501,7 @@ function itemRows(lines: Line[], forRep: boolean, sample = false, L: MailLang = 
   // a long list reads by group: a stable sort by the group's place (lines.ts GROUPS), unnamed groups last, so a heading never repeats
   lines = byGroup(lines);
   const head = (l: Line) => { const h = headOf(l.group); if (lines.length < LONG_LIST || h === last) return ""; last = h; return `<tr><td colspan="2" align="right" style="padding:20px 0 6px;border-bottom:1px solid #EBE8E3;color:#1F1F1F;font-size:15px;font-weight:bold">${esc(forRep ? h : w(h))}</td></tr>`; };
-  return lines.map((l) => `${head(l)}<tr><td align="right" style="${ROW}"><b${rtl}>${esc(nameText(l))}</b>${l.origin === "auto" ? ` <span style="${TAG}">${forRep ? "נוסף אוטומטית" : esc(w("הוספנו"))}</span>` : ""}${l.optional ? ` <span style="${TAG};background:#fff;border:1px solid #7E6039;padding:1px 8px">${forRep ? "המלצה, לאשר עם הלקוח" : esc(w("לאישורכם"))}</span>` : ""}${forRep && l.room ? ` <span style="${TAG};background:#fdeee6;color:#8a3b12">${ROOM_TAG}</span>` : ""}${sizeOf(l) ? `<div${rtl} style="color:#6B6863;font-size:13px;text-align:right">${esc(sizeOf(l))}</div>` : ""}${l.reason ? `<div${!forRep && custWord(l.reason) ? "" : rtl} style="color:#6B6863;font-size:13px;text-align:right">${esc(whyFor(l.reason, forRep, w))}</div>` : ""}${!forRep && l.room ? `<div style="color:#8a3b12;font-size:13px">${esc(w(sample ? ROOM_NOTE_SAMPLE : ROOM_NOTE))}</div>` : ""}</td><td align="left" style="${ROW};text-align:left;white-space:nowrap;padding-right:12px">${esc(qtyIn(qtyText(l), L))}</td></tr>`).join("");
+  return lines.map((l) => `${head(l)}<tr><td align="right" style="${ROW}">${!forRep && localOf(l, L) ? `<b>${esc(localOf(l, L))}</b><div${rtl} style="color:#6B6863;font-size:12px;text-align:right">${esc(nameText(l))}</div>` : `<b${rtl}>${esc(nameText(l))}</b>`}${l.origin === "auto" ? ` <span style="${TAG}">${forRep ? "נוסף אוטומטית" : esc(w("הוספנו"))}</span>` : ""}${l.optional ? ` <span style="${TAG};background:#fff;border:1px solid #7E6039;padding:1px 8px">${forRep ? "המלצה, לאשר עם הלקוח" : esc(w("לאישורכם"))}</span>` : ""}${forRep && l.room ? ` <span style="${TAG};background:#fdeee6;color:#8a3b12">${ROOM_TAG}</span>` : ""}${sizeOf(l) ? `<div${rtl} style="color:#6B6863;font-size:13px;text-align:right">${esc(sizeOf(l))}</div>` : ""}${!forRep && L !== "he" && l.lr ? `<div style="color:#6B6863;font-size:13px">${esc(l.lr)}</div>` : l.reason ? `<div${!forRep && custWord(l.reason) ? "" : rtl} style="color:#6B6863;font-size:13px;text-align:right">${esc(whyFor(l.reason, forRep, w))}</div>` : ""}${!forRep && l.room ? `<div style="color:#8a3b12;font-size:13px">${esc(w(sample ? ROOM_NOTE_SAMPLE : ROOM_NOTE))}</div>` : ""}</td><td align="left" style="${ROW};text-align:left;white-space:nowrap;padding-right:12px">${esc(qtyIn(qtyText(l), L))}</td></tr>`).join("");
 }
 // Mail look: Gmail on a phone keeps only inline styles, ignores logical CSS (the start-side border and padding) and may left-align
 // tables, so every block says right-to-left and right-aligned itself, with physical sides. No outside pictures: the
@@ -588,7 +593,7 @@ ${mailBox("margin:0 0 18px;padding:16px 18px;background:#F3ECE2;border-radius:18
 <p style="margin:0 0 4px;font-weight:bold">${esc(w(STEPS_TITLE))}</p><ol style="margin:0 0 18px;padding-right:20px;padding-left:0">${STEPS.map((t) => `<li>${esc(w(t))}</li>`).join("")}</ol>
 <p style="margin:0 0 18px">${esc(he ? warm(s.style || "", s.app?.big || s.guests) : warmIn(s.style || "", s.app?.big || s.guests, L))}</p>
 ${mailTitle(esc(w("הציוד, ולמה הוא ברשימה")), 18)}
-${he ? "" : `<p style="margin:0 0 8px;color:#6B6863;font-size:13px">${esc(w("שמות הפריטים וחלק מההסברים לידם כתובים בעברית. הנציג יעבור איתכם על הרשימה."))}</p>`}
+${he || allLocal(customerLines(s.lines), L) ? "" : `<p style="margin:0 0 8px;color:#6B6863;font-size:13px">${esc(w("שמות הפריטים וחלק מההסברים לידם כתובים בעברית. הנציג יעבור איתכם על הרשימה."))}</p>`}
 ${bigLineIn(s.guests, s.app?.big, L) ? `<p style="margin:0 0 8px;color:#6B6863;font-size:13px">${esc(bigLineIn(s.guests, s.app?.big, L))}</p>` : ""}${table(itemRows(customerLines(s.lines), false, !!s.app?.sample, L))}
 ${s.app?.more ? `<p style="margin:0 0 18px;color:#6B6863;font-size:13px">${esc(w(SITE_MORE_NOTE))}</p>` : ""}
 ${removedHtml(s, w("מה שהורדנו לבקשתכם"), L)}
@@ -621,8 +626,8 @@ function itemText(list: Line[], forRep: boolean, sample = false, L: MailLang = "
   const head = (l: Line) => { const h = headOf(l.group); if (!long || h === last) return ""; const first = !last; last = h; return (first ? "" : "\n") + (forRep ? h : w(h)) + "\n"; };
   return byGroup(list).map((l) => head(l) + (() => {
     const tags = [l.origin === "auto" ? (forRep ? "נוסף אוטומטית" : w("הוספנו")) : "", l.optional ? (forRep ? "המלצה, לאשר עם הלקוח" : w("לאישורכם")) : "", forRep && l.room ? ROOM_TAG : ""].filter(Boolean);
-    const why = l.reason ? whyFor(l.reason, forRep, w) : "";
-    return lines(`- ${oneLine(nameText(l))}: ${qtyIn(qtyText(l), L)}${tags.length ? ` (${tags.join(L === "ar" ? "، " : ", ")})` : ""}`, sizeOf(l) && `  ${oneLine(sizeOf(l))}`, why && `  ${oneLine(why)}`, !forRep && l.room && `  ${w(sample ? ROOM_NOTE_SAMPLE : ROOM_NOTE)}`);
+    const why = !forRep && L !== "he" && l.lr ? l.lr : l.reason ? whyFor(l.reason, forRep, w) : "", loc = forRep ? "" : localOf(l, L);
+    return lines(`- ${oneLine(loc ? `${loc} (${nameText(l)})` : nameText(l))}: ${qtyIn(qtyText(l), L)}${tags.length ? ` (${tags.join(L === "ar" ? "، " : ", ")})` : ""}`, sizeOf(l) && `  ${oneLine(sizeOf(l))}`, why && `  ${oneLine(why)}`, !forRep && l.room && `  ${w(sample ? ROOM_NOTE_SAMPLE : ROOM_NOTE)}`);
   })()).join("\n");
 }
 // the picture in words: attached (cid), a link when the file could not be read, or nothing
@@ -673,7 +678,7 @@ export function customerText(s: Spec, picture: string, canReply = false) {
     w("קיסר אירועים") + " · " + (he ? (s.customer.name ? oneLine(s.customer.name) + ", " : "") + "המפרט שלכם אצלנו" : hiIn(s.customer.name ? oneLine(s.customer.name) : "", L)), GAP,
     `${nextWords(L)}${s.customer.phone.replace(/[^\d+]/g, "") ? `${L === "ar" ? "،" : ","} ${w("במייל, או בטלפון למספר")} ${s.customer.phone}` : ""}. ${w(canReply ? REPLY_WORDS : CHANGE_WORDS)}` + (officeLine(L) ? " " + officeLine(L) : ""), GAP,
     w(STEPS_TITLE), ...STEPS.map((t, i) => `${i + 1}. ${w(t)}`), GAP, oneLine(he ? warm(s.style || "", s.app?.big || s.guests) : warmIn(s.style || "", s.app?.big || s.guests, L)), GAP,
-    w("הציוד, ולמה הוא ברשימה"), !he && w("שמות הפריטים וחלק מההסברים לידם כתובים בעברית. הנציג יעבור איתכם על הרשימה."), bigLineIn(s.guests, s.app?.big, L), itemText(customerLines(s.lines), false, !!s.app?.sample, L), GAP,
+    w("הציוד, ולמה הוא ברשימה"), !he && !allLocal(customerLines(s.lines), L) && w("שמות הפריטים וחלק מההסברים לידם כתובים בעברית. הנציג יעבור איתכם על הרשימה."), bigLineIn(s.guests, s.app?.big, L), itemText(customerLines(s.lines), false, !!s.app?.sample, L), GAP,
     s.app?.more && w(SITE_MORE_NOTE),
     (s.removed || []).length > 0 && w("מה שהורדנו לבקשתכם") + ": " + joinNames((s.removed || []).map((x) => oneLine(whiteName(x.name))), L) + "\n",
     (note.wish || note.asks.length > 0) && w("הבקשה המיוחדת שלכם") + ":", note.wish && quoted(note.wish), note.asks.length > 0 && w(ASKED_NOTE), (note.wish || note.asks.length > 0) && GAP,
