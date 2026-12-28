@@ -1339,7 +1339,7 @@ for(const [t,w] of [['מסיבת רווקה לאחותי','bachelorette'],['מס
    assert.notEqual(vm.runInContext('eventProfile().kind',h.ctx),'family','the guessed kind is not taken');
    // what was dropped is asked instead: "a company event on the lawn" read with a made-up evening still asks "ביום או בערב?"
    h=await go(P({kind:'company',time:'evening',season:'mid',setting:'outdoor'},120),['אירוע חברה על הדשא באביב, בערך 120 עובדים']);
-   const at=h.ctx.CH.qs.findIndex((q,j)=>q[2]==='when'&&!h.ctx.CH.auto[j]);assert.ok(at>=0,'the when question is asked');assert.equal(h.ctx.CH.qs[at][0],'ביום או בערב?','only the time, which the words did not give');
+   const at=h.ctx.CH.qs.findIndex((q,j)=>q[2]==='when'&&!h.ctx.CH.auto[j]);assert.ok(at>=0,'the when question is asked');assert.ok(String(h.ctx.CH.qs[at][0]).endsWith(vm.runInContext('TIME_Q',h.ctx)),'only the time, which the words did not give (Noam\'s time step, 28.12): '+h.ctx.CH.qs[at][0]);
    assert.notEqual(vm.runInContext('eventProfile().time',h.ctx),'evening','the made-up evening is not taken');
    // a served dinner says nothing about seating: no seating comes from the model
    h=await go(P({kind:'mitzvah',setting:'indoor',food:'served',seating:'full'}),["We're doing a bat mitzvah in a hall, with a served dinner"]);
