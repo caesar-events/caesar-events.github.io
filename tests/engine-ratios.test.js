@@ -68,4 +68,17 @@ t('every table type: tables follow its seats per table, round tables bring their
   assert.equal(bar.seated, 0); assert.equal(qty(bar, /^hibar$/), up(40 / R.bar_table.per));
 });
 
+// (next release, coordinator) a bar the customer asked for or picked at an event whose rule adds none comes by the CEO's ratio,
+// one per rt.bar.per guests, and never on top of the bars the ratio already put on the list
+t('a bar asked for at a family meal or with no food comes by the ratio, never doubled', () => {
+  for (const g of [1, 10, 20, 21, 40, 60, 99, 120]) {
+    for (const event of [{ kind: 'family', food: 'buffet' }, { kind: 'wedding', food: 'none' }]) {
+      const o = E.compute({ guests: g, want: ['bar'], asked: ['bar'], mine: [], event });
+      assert.equal(qty(o, /^bar(-|$)/), up(g / rt.bar.per), `asked bar, ${event.kind}/${event.food}, ${g} guests`);
+      assert.equal(E.compute({ guests: g, event }).lines.filter(l => /^bar(-|$)/.test(l.id)).length, 0, `no bar unasked (${g})`);
+    }
+    const ratio = E.compute({ guests: g, want: ['bar'], asked: ['bar'], mine: [], event: { kind: 'wedding', food: 'buffet' } });
+    assert.equal(qty(ratio, /^bar(-|$)/), up(g / rt.bar.per), `no second bar on the ratio's (${g})`);
+  }
+});
 console.log(n, 'tests passed');

@@ -204,7 +204,9 @@
     const standFor = id => !(id === barTableId && alt === 0 && layout !== 'bar') || ownPick(id) || asked.has(id);
     for (const id of want) {
       if (lines.some(l => l.id === id) || !fitsEvent(id) || !standFor(id)) continue;
-      if (isDrinksBar(id)) { if (!hasBar && (ownPick(id) || asked.has(id))) add(id === 'bar' ? byStyle(R.bar_by_style, ev.style) : id, 1, ownPick(id) ? 'בחרתם' : 'לפי מה שביקשתם', 'want', { origin: 'picked' }); continue; }
+      // (next release, coordinator) a bar they picked or asked for at an event whose rule adds none (a family meal, no food) comes by the
+      // CEO's ratio, one for every rt.bar.per guests, not a single bar for 120 guests. Never on top of a bar the ratio already put on the list.
+      if (isDrinksBar(id)) { if (!hasBar && (ownPick(id) || asked.has(id))) add(id === 'bar' ? byStyle(R.bar_by_style, ev.style) : id, q(rt.bar), `${kids ? `בר לשתייה קלה בלבד לכל ${rt.bar.per} אורחים` : `בר משקאות לכל ${rt.bar.per} אורחים`}, ${mine && mine.has(id) ? 'כמו שבחרתם' : 'לפי מה שביקשתם'}`, 'want', { origin: 'picked' }); continue; }
       add(id, 1, ownPick(id) ? 'בחרתם' : asked.has(id) ? 'לפי מה שביקשתם' : 'לפי סגנון האירוע', 'want');
     }
 
