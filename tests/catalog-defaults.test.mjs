@@ -16,7 +16,7 @@ let n = 0; const t = (name, f) => { f(); n++; console.log("ok", name); };
 t("#10 the 52 back-office products wait at price 0, and the customer reads that the rep gives the price", () => {
   assert.equal(res.problems.price.length, 52, "prices arrived? update this count and item 10");
   assert.ok(page.includes("const NO_PRICE='את המחיר ייתן לכם הנציג'"));
-  assert.match(page, /Number\(P\[id\]\.p\)>0\?Number\(P\[id\]\.p\):0/, "a price of 0 adds nothing to the total");
+  assert.match(page, /const priceOf=\(\)=>0;/, "no price is in the page, so nothing is added to a total (release 10)");
 });
 
 t("#11 cotton napkin and cotton tablecloth share one picture", () => {
