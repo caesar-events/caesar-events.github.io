@@ -163,7 +163,7 @@ const nameText = (l: Line) => unitNb(whiteName(l.name)) + (l.color && Object.has
 // The app joins three things into the order's note (chat/chat.js): the customer's own request, each question they asked
 // during the chat ("שאלה מהשיחה: ..."), and a guest count they typed below the app's minimum. The rep mail shows the
 // questions on top, where the rep sees what to answer, and the request alone in the customer's block below.
-const ASKED = "שאלה מהשיחה:", FEW = "מספר האורחים שנכתב בשיחה:";
+const ASKED = "שאלה מהשיחה:", FEW = "מספר האורחים שנכתב בשיחה:", OVER = "יותר מ-100 אורחים"; // OVER: the chat's "יותר מ-100" chip with no number (chat.js finishChat), the app's words and not the customer's
 // The app's "עוד לא סגרנו יום" (index.html SOFT_NOTE) puts this sentence first in the note: the date is a rough one.
 export const SOFT_WORDS = "התאריך משוער, עוד לא סגרנו יום";
 const SOFT_RE = /^\s*התאריך משוער, עוד לא סגרנו יום\.?\s*/;
@@ -171,16 +171,17 @@ export const softDate = (s: Pick<Spec, "note">) => SOFT_RE.test(String(s.note ||
 // The note without the app's date sentence: the date lines already say it, and the customer did not type it.
 export const noSoft = (note: string) => String(note || "").replace(SOFT_RE, "");
 export function noteParts(note: string) {
-  const parts = String(note || "").split(/\s*(?=שאלה מהשיחה:|מספר האורחים שנכתב בשיחה:)/);
+  const parts = String(note || "").split(/\s*(?=שאלה מהשיחה:|מספר האורחים שנכתב בשיחה:|יותר מ-100 אורחים)/);
   const wish: string[] = [], asks: string[] = [];
-  let few = 0;
+  let few = 0, over = false;
   parts.forEach((p, i) => {
     const t = (i < parts.length - 1 ? p.trim().replace(/\.$/, "") : p).trim(); // the app put ". " between parts
     if (t.startsWith(ASKED)) { const q = t.slice(ASKED.length).trim(); if (q && !asks.includes(q)) asks.push(q); }
     else if (t.startsWith(FEW)) { const n = parseInt(t.slice(FEW.length).trim(), 10); if (n > 0) few = n; }
+    else if (/^יותר מ-100 אורחים[.\s]*$/.test(t)) over = true;
     else if (t) wish.push(t);
   });
-  return { wish: wish.join(" "), asks, few };
+  return { wish: wish.join(" "), asks, few, over };
 }
 // How the tables stand, when the customer chose something other than the usual rows.
 const LAYOUT_NAMES: Record<string, string> = { long: "שולחן אחד ארוך", bar: "שולחנות בר גבוהים" };
@@ -208,6 +209,7 @@ export function repSummary(s: Spec) {
   const how = [detailsText(s.details), LAYOUT_NAMES[s.layout] || ""].filter(Boolean).join(" · ");
   const asks = n.asks.map((q) => `"${q.replace(/\s+/g, " ")}"`);
   if (n.few > 0 && n.few < s.guests) asks.push(`בשיחה נכתב שיגיעו ${n.few} אורחים. המפרט בנוי ל-${s.guests}.`);
+  if (n.over && !s.overMax) asks.push(`בשיחה נבחר "${OVER}". המפרט בנוי ל-${s.guests}.`); // was inside the customer's words (spec 28.12)
   return { how, style: s.style || "", asks, wish: n.wish, lang: langText(s.details), callback: callbackText(s.details), fallback: fallbackText(s.details) };
 }
 export const ASKS_WORDS = "לענות ללקוח על מה ששאל בשיחה:";
