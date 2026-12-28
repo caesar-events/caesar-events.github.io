@@ -57,15 +57,6 @@ export const saidText = (v: unknown) => str(typeof v === "string" ? v.replace(/[
 // The engine input, cut down to what the engine reads. Strings are bounded; nothing here is ever shown to the rep:
 // the engine writes its reasons from rules.json and catalog.json, with numbers only.
 // date: the order's own event date (YYYY-MM-DD); the engine takes the season from it (rules.season_by_month).
-// "שני ברים": the number of drinks bars the customer named in the chat (engine #988). Only a drinks-bar id and a whole number 1 to 100,
-// so the saved order counts the same bars as the phone; anything else is dropped.
-function askedQty(v: unknown): { asked_qty?: Record<string, number> } {
-  if (!v || typeof v !== "object" || Array.isArray(v)) return {};
-  const o: Record<string, number> = {};
-  for (const [k, n] of Object.entries(v as Record<string, unknown>).slice(0, 5)) if (/^bar(-(?!stool)[a-z0-9-]{1,30}|)$/.test(k) && Number.isInteger(n) && (n as number) >= 1 && (n as number) <= 100) o[k] = n as number;
-  return Object.keys(o).length ? { asked_qty: o } : {};
-}
-
 export function cleanInput(v: unknown, guests: number, date = ""): Record<string, unknown> | null {
   if (!v || typeof v !== "object") return null;
   const i = v as Record<string, unknown>, ev0 = (i.event && typeof i.event === "object" ? i.event : {}) as Record<string, unknown>;
@@ -79,7 +70,6 @@ export function cleanInput(v: unknown, guests: number, date = ""): Record<string
     cloth: i.cloth === true ? true : i.cloth === "style" ? "style" : false,
     tableware: i.tableware === "yes" || i.tableware === "no" ? i.tableware : "ask",
     off: ids(i.off), want: ids(i.want), mine: ids(i.mine), asked: ids(i.asked), site: siteLines(i.site),
-    ...askedQty(i.asked_qty),
   };
 }
 
