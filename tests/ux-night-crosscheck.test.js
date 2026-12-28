@@ -6,7 +6,7 @@ const html = fs.readFileSync(__dirname + '/../index.html', 'utf8'), chat = fs.re
 const words = fs.readFileSync(__dirname + '/../chat/words.js', 'utf8');
 assert.ok(/\.gq \.chipb'\)\.forEach\(b=>b\.setAttribute\('aria-pressed',String\(\+b\.textContent===S\.guests\)\)\)/.test(chat), 'the chat updates the quick pick with the count');
 // the date hint
-const src = html.match(/const saidMonth=.*;\n/)[0] + html.match(/const dateHint=\(\)=>\{.*?\};/)[0]; // the month said last (spec 28.12)
+const src = html.match(/const dateHint=\(\)=>\{.*?\};/)[0];
 const MONTHS = eval(words.match(/const MONTHS=(\[[^\]]+\])/)[1]);
 const monthIn = t => { const i = MONTHS.findIndex(m => new RegExp(m.replace('|', '|')).test(String(t || ''))); return i + 1; };
 const hint = (e) => new Function('S', 'eventFacts', 'monthIn', 'MONTHS', src + '\nreturn dateHint();')({ event: e }, () => ({ whenText: 'בחורף, בערב' }), monthIn, MONTHS);
