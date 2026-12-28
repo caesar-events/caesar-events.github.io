@@ -233,11 +233,71 @@
   // the site's root, from this file's own address (spec/spec.js), so a page that loads it from elsewhere (tools/preview) finds the pictures too
   const ROOT = (() => { try { const c = typeof document !== 'undefined' && document.currentScript; return c && /^https?:/.test(c.src) ? new URL('../', c.src).href : null; } catch (e) { return null; } })();
   const THUMB_WAIT = 2500; // how long the print sheet waits for the small pictures; past it the page prints without any of them
+  // LIGHT start: made by tools/spec-thumbs.mjs, do not edit by hand
+  const LIGHT = {
+    "2025/08/%D7%93%D7%9C%D7%A4%D7%A7-COUNTER-%D7%A2%D7%A5-4-scaled-1.jpg": "assets/products/site/t/806.webp",
+    "2025/08/%D7%9E%D7%96%D7%A0%D7%95%D7%9F-%D7%91%D7%A8%D7%99%D7%A7%D7%99%D7%9D-scaled-1.jpg": "assets/products/site/t/1144.webp",
+    "2025/08/%D7%9E%D7%96%D7%A0%D7%95%D7%9F-%D7%9B%D7%A4%D7%A8%D7%99-%D7%A2%D7%9D-%D7%92%D7%92%D7%95%D7%9F-1.jpg": "assets/products/site/t/431.webp",
+    "2025/08/%D7%9E%D7%96%D7%A0%D7%95%D7%9F-%D7%9C%D7%91%D7%9F-scaled-1.jpg": "assets/products/site/t/531.webp",
+    "2025/08/%D7%9E%D7%96%D7%A0%D7%95%D7%9F-%D7%A9%D7%97%D7%95%D7%A8-2-scaled-1.jpg": "assets/products/site/t/679.webp",
+    "2025/08/%D7%A7%D7%99%D7%A1%D7%A8-2022-6830-scaled-1.jpg": "assets/products/site/t/1253.webp",
+    "2025/08/%D7%A7%D7%99%D7%A1%D7%A8-2022-6836-scaled-1.jpg": "assets/products/site/t/1254.webp",
+    "2025/08/%D7%A7%D7%99%D7%A1%D7%A8-2022-6867-scaled-1.jpg": "assets/products/site/t/1286.webp",
+    "2025/08/%D7%A7%D7%99%D7%A1%D7%A8-2022-6986-1-scaled-1.jpg": "assets/products/site/t/1287.webp",
+    "2025/08/2024-04-13CEASAREVENTS-18-scaled-1.jpg": "assets/products/site/t/1181.webp",
+    "2025/08/2024-04-13CEASAREVENTS-187-scaled-1.jpg": "assets/products/site/t/1565.webp",
+    "2025/08/2024-04-13CEASAREVENTS-191-scaled-1.jpg": "assets/products/site/t/1606.webp",
+    "2025/08/2024-04-13CEASAREVENTS-22-scaled-1.jpg": "assets/products/site/t/1486.webp",
+    "2025/08/2024-04-13CEASAREVENTS-51-scaled-1.jpg": "assets/products/site/t/1516.webp",
+    "2025/08/2024-04-13CEASAREVENTS-75-scaled-1.jpg": "assets/products/site/t/1495.webp",
+    "2025/08/Antique-style-tin-buffet-tin_1.jpg": "assets/products/site/t/271.webp",
+    "2025/08/Antique-style-tin-buffet-with-attachable-tin-awning-tin-roof_1-1.jpg": "assets/products/site/t/272.webp",
+    "2025/08/Black-wooden-buffet-wood_1-1.jpg": "assets/products/site/t/276.webp",
+    "2025/08/Color-washed-buffet-with-attachable-shelves-buffet_1.jpg": "assets/products/site/t/284.webp",
+    "2025/08/Color-washed-wooden-chest-buffet_1-1.jpg": "assets/products/site/t/283.webp",
+    "2025/08/D821792-2.jpg": "assets/products/site/t/1656.webp",
+    "2025/08/D821823-1.jpg": "assets/products/site/t/1657.webp",
+    "2025/08/D821824-1.jpg": "assets/products/site/t/1797.webp",
+    "2025/08/Forrest-buffet-buffet_1.jpg": "assets/products/site/t/287.webp",
+    "2025/08/Greek-style-buffet-buffet_1.jpg": "assets/products/site/t/290.webp",
+    "2025/08/Greek-style-buffet-with-attachable-shelves-buffet_1.jpg": "assets/products/site/t/332.webp",
+    "2025/08/Natural-cross-back-chair-chair_1.jpg": "assets/products/site/t/335.webp",
+    "2025/08/Natural-wooden-buffet-buffet_1.jpg": "assets/products/site/t/338.webp",
+    "2025/08/Rattan-cross-back-bar-stool-chair-chair_1-3-scaled-1.jpg": "assets/products/site/t/341.webp",
+    "2025/08/Rattan-cross-back-white-bar-stool-chair-chair_1-4-scaled-1.jpg": "assets/products/site/t/342.webp",
+    "2025/08/Stainless-steel-buffet-with-wooden-base-buffet_1-scaled-1.jpg": "assets/products/site/t/343.webp",
+    "2025/08/White-cross-back-chair-ceasar-4094-scaled-1.jpg": "assets/products/site/t/385.webp",
+    "2025/08/White-wooden-bar-counter-counter_1-scaled-1.jpg": "assets/products/site/t/387.webp",
+    "2025/08/White-wooden-buffet-with-attachable-striped-canopy-ceasar-4856-scaled-1.jpg": "assets/products/site/t/388.webp",
+    "2025/08/Wooden-buffet-with-attachable-shelves-buffet_1-scaled-1.jpg": "assets/products/site/t/428.webp",
+    "2025/08/Wooden-country-buffet-buffet_1-scaled-1.jpg": "assets/products/site/t/430.webp",
+    "2025/08/untitled-6_2-scaled-1.jpg": "assets/products/site/t/764.webp",
+    "2025/09/%D7%9E%D7%90%D7%95%D7%95%D7%A8%D7%A8.jpg": "assets/products/site/t/2941.webp",
+    "2025/09/%D7%9E%D7%A0%D7%95%D7%A8%D7%AA-%D7%97%D7%99%D7%9E%D7%95%D7%9D.jpg": "assets/products/site/t/2938.webp",
+    "2025/09/%D7%9E%D7%A6%D7%A0%D7%9F-2.jpg": "assets/products/site/t/3445.webp",
+    "2025/09/%D7%A4%D7%97-%D7%96%D7%91%D7%9C-%D7%A4%D7%9C%D7%A1%D7%98%D7%99%D7%A7-%D7%A9%D7%97%D7%95%D7%A8-1-scaled-1.jpeg": "assets/products/site/t/3035.webp",
+    "2025/09/%D7%A4%D7%98%D7%A8%D7%99%D7%99%D7%AA-%D7%97%D7%99%D7%9E%D7%95%D7%9D-%D7%92%D7%96.png": "assets/products/site/t/2940.webp",
+    "2025/09/%D7%A4%D7%99%D7%A9%D7%AA%D7%9F-1.jpg": "assets/products/site/t/3030.webp",
+    "2025/09/%D7%A7%D7%99%D7%A1%D7%A8-2022-6964-scaled-1.jpg": "assets/products/site/t/3267.webp",
+    "2025/09/D821948-1.jpg": "assets/products/site/t/3477.webp",
+    "2025/09/D852556-1.jpg": "assets/products/site/t/2400.webp",
+    "2025/09/D852599-1.jpg": "assets/products/site/t/2397.webp",
+    "2025/09/D852695.jpg": "assets/products/site/t/5235.webp",
+    "2025/09/D852827.jpg": "assets/products/site/t/2686.webp",
+    "2025/09/D852925.jpg": "assets/products/site/t/6562.webp",
+    "2025/09/DSC_7593-scaled-1.jpg": "assets/products/site/t/3029.webp",
+    "2026/07/D858102.jpg": "assets/products/site/t/8236.webp",
+  };
+  // LIGHT end
+  // (release 11) every picture is a small one, so a 25-line list stays light on a phone: the app's own small copy (assets/products/t/),
+  // the site list's 160 px WebP for a site piece (assets/products/site/t/) and for an engine piece whose only picture is the big one on
+  // Caesar's site (LIGHT). A big picture with no small copy is left out rather than loaded.
   function thumbSrc(img) {
-    const s = String(img || ''), own = s.match(/^assets\/products\/(f-[\w-]+\.webp)$/);
-    const rel = own ? 'assets/products/t/' + own[1] : /^assets\/products\/[\w/.-]+\.(?:webp|jpe?g|png)$/.test(s) && !s.includes('..') ? s : '';
+    const s = String(img || ''), own = s.match(/^assets\/products\/(f-[\w-]+\.webp)$/), site = s.match(/^assets\/products\/site\/(\d+)\.jpe?g$/);
+    const far = s.match(/^https:\/\/caesarevents\.com\/wp-content\/uploads\/([^\s"'<>()\\]+)$/), light = far && Object.prototype.hasOwnProperty.call(LIGHT, far[1]) ? LIGHT[far[1]] : '';
+    const rel = own ? 'assets/products/t/' + own[1] : site ? 'assets/products/site/t/' + site[1] + '.webp' : light || (/^assets\/products\/[\w/.-]+\.(?:webp|jpe?g|png)$/.test(s) && !s.includes('..') ? s : '');
     if (rel) { const base = ROOT || (typeof location !== 'undefined' && /^https?:/.test(location.href) ? location.href : null); try { return base ? new URL(rel, base).href : ''; } catch (e) { return ''; } }
-    return /^https:\/\/caesarevents\.com\/[^\s"'<>()\\]+$/.test(s) ? s : ''; // Caesar's own picture host only (as index.html barPic): one bad catalog row never loads a stranger's picture
+    return ''; // a big picture on Caesar's site with no small copy, or any other host: no picture (the line keeps its name)
   }
 
   // A text inside a CSS string in the page's <style>: no quote, backslash or line break can end the string, and no "<" can end the style.
