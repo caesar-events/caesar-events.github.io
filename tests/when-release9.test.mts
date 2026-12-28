@@ -40,7 +40,7 @@ t('the rep desk', () => {
   assert.equal(c.whenOf({ note: 'התאריך משוער, עוד לא סגרנו יום.', event_date: '2027-06-12' }, d), 'בערך 12.6.2027'); assert.equal(c.whenOf({ note: 'התאריך עוד פתוח.', event_date: '2027-06-12' }, d), 'התאריך עוד פתוח');
   assert.ok(html.includes("if(typeof openOf==='function'&&openOf(o))a.push('• התאריך עוד פתוח: לשאול את הלקוח"));
 });
-t('the order screen sends the open-date sentence and the spec gets the flags', () => { const h = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8'); assert.ok(h.includes("const soft=S.dateOpen||S.event&&S.event.date_open?OPEN_NOTE:S.dateSoft||S.dateChat&&S.date?SOFT_NOTE:''") && h.includes("dateOpen:!!(S.dateOpen||S.event&&S.event.date_open),") && h.includes("function softDate(v){S.dateSoft=v;if(!v){S.dateOpen=false;if(S.event)delete S.event.date_open}")); });
+t('the order screen sends the open-date sentence and the spec gets the flags', () => { const h = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8'); assert.ok(h.includes("const soft=S.event&&S.event.date_open?OPEN_NOTE:S.dateSoft||S.dateChat&&S.date?SOFT_NOTE:''") && h.includes("date_open:!!(S.event&&S.event.date_open),") && h.includes("function softDate(v){S.dateSoft=v;if(!v&&S.event)delete S.event.date_open;")); });
 console.log(`when-release9: ${n} checks passed`);
 // #1017: a count the customer set on a card reaches the rep as theirs, on top, beside our own number; the customer keeps "כמו שקבעתם"
 import { oddLines } from '../supabase/functions/api/deliver.ts';
