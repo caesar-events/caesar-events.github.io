@@ -371,5 +371,5 @@ h3.cat:has(+.rail:not(.v2-open)) small,h3.cat:has(+.rail:not(.v2-open)) .rnav{di
 #sheetBody.full:has(#chat) form.cin #cmic[hidden]{display:none}
 #sheetBody.full:has(#chat) form.cin #cmic svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 #sheetBody.full:has(#chat) form.cin #cmic:focus-visible{outline:2px solid var(--v2-gold);outline-offset:2px}
-#sheetBody.full:has(#chat) form.cin #cmic[aria-pressed=true]{background:var(--v2-gold-wash);color:var(--v2-gold-ink);animation:v2mic 1.4s ease-in-out infinite}
-@media (prefers-reduced-motion:reduce){#sheetBody.full:has(#chat) form.cin #cmic[aria-pressed=true]{animation:none}}
+#sheetBody.full:has(#chat) form.cin #cmic[aria-pressed=true],#sheetBody.full:has(#chat) form.cin #cmic.on{background:var(--v2-gold-wash);color:var(--v2-gold-ink);animation:v2mic 1.4s ease-in-out infinite}
+@media (prefers-reduced-motion:reduce){#sheetBody.full:has(#chat) form.cin #cmic[aria-pressed=true],#sheetBody.full:has(#chat) form.cin #cmic.on{animation:none}}
