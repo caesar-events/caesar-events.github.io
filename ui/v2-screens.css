@@ -412,3 +412,6 @@ h3.cat:has(+.rail:not(.v2-open)) small,h3.cat:has(+.rail:not(.v2-open)) .rnav{di
 }
 /* a line that scrolls up under the header fades out instead of being cut in half */
 #sheetBody.full:has(#chat) #chat{-webkit-mask-image:linear-gradient(to bottom,transparent 0,transparent 6px,#000 34px);mask-image:linear-gradient(to bottom,transparent 0,transparent 6px,#000 34px)}
+/* the summary's last line: what the chat chose for them ("בחרנו בשבילכם: …"), lighter than what they said, with one "לשנות" */
+#sheetBody.full:has(#chat) .csum .csg,#sheetBody.full:has(#chat) .csr.guess{color:var(--v2-ink-3,#8A847B);font-size:15px}
+#sheetBody.full:has(#chat) .csr.guess>span{color:var(--v2-ink-3,#8A847B)}
