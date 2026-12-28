@@ -728,5 +728,8 @@ console.log(n + ' tests passed');
     assert.equal(name({ guests: 40, date: '2026-12-01', event: { kind: 'birthday' } }, 'en'), 'Birthday · 40 guests', 'a passed date is left out');
     assert.equal(name({ guests: 21 }, 'ru'), '21 гость');
     assert.equal(name({}, 'he'), 'אירוע');
+    const chat = { qs: [['ספרו לי', [], 'kind'], ['כמה אורחים?', [], 'guests']], a: ['אירוע חברה'] };
+    assert.equal(name({ guests: 30, chat }, 'he'), 'אירוע חברה', 'a chat left midway: its kind, and no guest count before it was answered');
+    assert.equal(name({ guests: 40, chat: { ...chat, a: ['יום הולדת', '40'] } }, 'he'), 'יום הולדת · 40 אורחים');
   });
 }
