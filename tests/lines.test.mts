@@ -250,6 +250,9 @@ t('asked_qty: the named bar count is kept on the server, everything else is drop
   for (const bad of [null, [], 'bar', 7, { bar: -1 }]) assert.deepEqual(cleanInput(input({ asked_qty: bad }), 40)!.asked_qty, {});
   const many: Record<string, number> = { bar: 1, 'bar-white': 1, 'bar-greek': 1, 'bar-black': 1, 'bar-x': 1, 'bar-y': 1 };
   assert.ok(Object.keys(cleanInput(input({ asked_qty: many }), 40)!.asked_qty as object).length <= 4);
+  // from chat's #990: a named model keeps its count, the ends of the range are dropped
+  assert.deepEqual(cleanInput(input({ asked_qty: { 'bar-white': 1 } }), 40)!.asked_qty, { 'bar-white': 1 });
+  for (const v of [{ bar: 0 }, { bar: 101 }, { barstool: 4 }, { heater: 9 }]) assert.deepEqual(cleanInput(input({ asked_qty: v }), 40)!.asked_qty, {}, JSON.stringify(v));
 });
 
 console.log(`${n} server list tests passed`);

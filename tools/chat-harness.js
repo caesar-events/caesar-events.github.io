@@ -57,7 +57,7 @@ async function drive([name,mode,guests,photo,first,ans,fin]){
   assert.ok(!next()&&h.ctx.S.event,name+': the chat did not finish');
   const CH=h.ctx.CH,auto=plain(CH.auto),S=h.ctx.S,ev=plain(S.event);
   const path_=CH.qs.map((q,i)=>(auto[i]?'='+q[2]:q[2]));
-  const x=S.pick.x||{},o=E.compute({guests:S.guests,event:Object.assign({},S.event,{layout:S.layout||'rows',style:S.style||S.event.style||''}),table:S.pick.table,chair:S.pick.chair,cloth:S.add.cloth?(S.clothMine?true:'style'):false,tableware:'ask',off:Object.keys(x).filter(k=>x[k]===false),want:Object.keys(x).filter(k=>x[k]===true),mine:Object.keys(S.xMine||{})}); // as the page's engineIn()
+  const x=S.pick.x||{},o=E.compute({guests:S.guests,event:Object.assign({},S.event,{layout:S.layout||'rows',style:S.style||S.event.style||''}),table:S.pick.table,chair:S.pick.chair,cloth:S.add.cloth?(S.clothMine?true:'style'):false,tableware:'ask',off:Object.keys(x).filter(k=>x[k]===false),want:Object.keys(x).filter(k=>x[k]===true),mine:Object.keys(S.xMine||{}),asked:Object.keys(S.xWish||{}),asked_qty:Object.fromEntries(Object.entries(S.xWish||{}).filter(([,v])=>Number.isInteger(v)))}); // as the page's engineIn() (asked and asked_qty too, 28.12)
   const last=h.calls.filter(c=>c.u==='advise-next').pop();
   const got={path:path_.join(' '),said:Object.values(auto),
    event:Object.fromEntries(Object.entries(ev).filter(([k,v])=>k!=='answers'&&v!==''&&v!==null&&v!==undefined&&!(Array.isArray(v)&&!v.length))),
