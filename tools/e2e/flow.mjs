@@ -424,7 +424,7 @@ async function phoneChat(browser, w, ios) {
   // since the guests screen went into the chat (UX 28.12 night, #966): the count comes second, then the date
   await see("second question (the count)", chat.getByText("כמה אורחים בערך?", { exact: false }));
   await chipsOf(page).first().click();
-  await see("third question", chat.getByText("מתי בערך?", { exact: false }));
+  await see("third question", chat.getByText("מתי בערך", { exact: false }));
   if (!(await page.evaluate(() => document.querySelector("#chat").firstElementChild === window.__first))) await fail(page, `${how}: the chat log was redrawn, so a screen reader would read it all again`);
   step(`${how}: polite log, only new lines added`);
   // an English answer in a Hebrew chat, with a phone number: the customer's words run left to right, the number in one piece
