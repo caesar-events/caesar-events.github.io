@@ -134,7 +134,7 @@ const AI_WAIT=11000; // the server gives each of two models 4 s (advise CHAT_MS)
 async function chatTurn(finish){ // one step: the next question with its tappable answers, or the finished choice
   if(offline())throw 'offline';
   let place;if(S.photo){try{place=await(CH.place||(CH.place=jpegOf(S.photo,768)))}catch(e){}}
-  let r;try{r=await fetch(ADVISE,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({ticket:TICKET,lang:chatLang(),chat:true,finish:!!finish||undefined,guests:S.guests,session:typeof SID==='string'?SID:'',place,turns:turnsNow()}),signal:quit(AI_WAIT)})}
+  let r;try{r=await fetch(ADVISE,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({ticket:TICKET,lang:chatLang(),base:houseBase(),chat:true,finish:!!finish||undefined,guests:S.guests,session:typeof SID==='string'?SID:'',place,turns:turnsNow()}),signal:quit(AI_WAIT)})}
   catch(e){throw offline()?'offline':e&&(e.name==='TimeoutError'||e.name==='AbortError')?'slow':'down'}
   if(r.status===401){reJoin('chat');throw 'down'}
   if(r.status===429)throw 'cap';
@@ -305,6 +305,7 @@ function kbFit(){
 }
 if(typeof window==='object'&&window.visualViewport&&typeof window.visualViewport.addEventListener==='function'){visualViewport.addEventListener('resize',kbFit);visualViewport.addEventListener('scroll',kbFit)}
 const nextQ=()=>{CH.typing=true;drawChat();setTimeout(()=>{CH.typing=false;if(chatOpen())drawChat()},chatDelay())};
+const houseBase=()=>styleKeyOf(ansOf('style'))?undefined:({business:'business',classic:'classic'})[kindStyle(CH.a.join(' '))]||'white'; // the set advise starts from, the same as ruleAdvice's (house.ts, coordinator 28.12)
 const kindStyle=t=>{const kd=(kindOf(ansOf('kind'))||{}).id;return kd==='company'||/חברה|עובדים|צוות/.test(t)?'business':kd==='wedding'||/חתונה/.test(t)?'classic':''};
 function ruleAdvice(){ // the fallback: the same style rules as before, nudged by what the customer told the chat
   const t=CH.a.filter((a,i)=>a!==NOSKIP&&CH.qs[i][2]!=='lay').join(' '),ts=CH.a.filter((a,i)=>a!==NOSKIP&&!['lay','place'].includes(CH.qs[i][2])).join(' '); // the style the customer tapped wins; the place answer ("בחצר") never picks a style
@@ -452,7 +453,7 @@ async function answer(v){
   layAsk(just);
   autoFill();seatSkip();if(QS[CH.a.length]===Q.wish)QS[CH.a.length]=wishQ();if(CH.a.length<QS.length)return nextQ();
   const lay=ansOf('lay');S.note=noWish(ansOf('wish'))?'':ansOf('wish').replace(/ ⟨[^⟩]*⟩/g,'');S.layout=!CH.lay?'':/בר|קליל|עמיד/.test(lay)?'bar':/ארוך|אחד/.test(lay)?'long':'';CH.busy=true;drawChat();let d=null;
-  if(LIVE&&TICKET&&!['slow','cap','offline'].includes(CH.fell)&&!offline())try{const r=await fetch(ADVISE,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({ticket:TICKET,lang:chatLang(),guests:S.guests,session:typeof SID==='string'?SID:'',answers:turnsNow().filter((x,i)=>!['wish','lay'].includes(CH.qs[i][2])).map(({q,a})=>({q,a})),note:S.note||undefined}),signal:quit(20000)});if(r.ok)d=await r.json()}catch(e){}
+  if(LIVE&&TICKET&&!['slow','cap','offline'].includes(CH.fell)&&!offline())try{const r=await fetch(ADVISE,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({ticket:TICKET,lang:chatLang(),base:houseBase(),guests:S.guests,session:typeof SID==='string'?SID:'',answers:turnsNow().filter((x,i)=>!['wish','lay'].includes(CH.qs[i][2])).map(({q,a})=>({q,a})),note:S.note||undefined}),signal:quit(20000)});if(r.ok)d=await r.json()}catch(e){}
   CH.read=d&&d.profile||null;if(!d||!CHAIRS.includes(d.chair)||!TABLES.includes(d.table))d=ruleAdvice();
   finishChat(d);
 }
@@ -482,7 +483,7 @@ async function answerAI(v){ // the AI-led chat: send the answer, get the next qu
   if(d&&d.done&&CHAIRS.includes(d.chair)&&TABLES.includes(d.table)){S.layout=d.layout==='bar'||d.layout==='long'?d.layout:'';CH.read=d.profile||null}
   else{ // the AI dropped out mid-way: the simpler picker works from what was already said
     S.layout='';d=null;CH.read=null;
-    if(LIVE&&TICKET&&!offline())try{const r=await fetch(ADVISE,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({ticket:TICKET,lang:chatLang(),guests:S.guests,session:typeof SID==='string'?SID:'',answers:turnsNow().map(({q,a})=>({q,a}))}),signal:quit(20000)});if(r.ok)d=await r.json()}catch(e){}
+    if(LIVE&&TICKET&&!offline())try{const r=await fetch(ADVISE,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({ticket:TICKET,lang:chatLang(),base:houseBase(),guests:S.guests,session:typeof SID==='string'?SID:'',answers:turnsNow().map(({q,a})=>({q,a}))}),signal:quit(20000)});if(r.ok)d=await r.json()}catch(e){}
     if(CH.run!==run)return;
     CH.read=d&&d.profile||null;if(!d||!CHAIRS.includes(d.chair)||!TABLES.includes(d.table))d=ruleAdvice();
   }
