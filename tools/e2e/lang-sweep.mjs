@@ -93,8 +93,11 @@ async function customer(browser, lang, i) {
     // before the chat: Hebrew by design
     await page.goto(BASE + "/index.html");
     await page.getByRole("button", { name: "להתחיל מתמונה" }).click();
+    // release 11 (Noam 28.12): sign-up comes first, right after the brown button, before the language is known (Hebrew, like the photo step)
+    await page.locator("#scr .jn #em").fill(`sweep${i}@example.com`); await page.locator("#scr .jn #ph").fill("050-0000000");
+    await page.locator("#scr .jn .v2-dock button").click();
     await page.getByRole("button", { name: /מקום לדוגמה/ }).click();
-    // UX 27.12 night: no guests screen; the chat opens by itself, and sign-up comes after the questions, in their language.
+    // UX 27.12 night: no guests screen; the chat opens by itself. Nothing after the questions asks for mail or phone again (failed below).
     // The sweep sets its own count so the lists differ (the chat then doesn't ask it).
     await page.getByRole("heading", { name: "ספרו לנו על האירוע" }).waitFor({ timeout: 30000 });
     await page.evaluate((g) => { S.guests = g; S.guestsAsk = false; }, GUESTS[i]);
@@ -113,11 +116,7 @@ async function customer(browser, lang, i) {
     let answers = 0, joined = false;
     const join = page.locator("#scr .jn #em");
     for (const end = Date.now() + 120000; Date.now() < end;) {
-      if (!joined && await vis(join)) { // the sign-up after the last question
-        await page.waitForTimeout(600); await look(page, lang, who, "sign-up");
-        await join.fill(`sweep${i}@example.com`); await page.locator("#scr .jn #ph").fill("050-0000000");
-        if (await page.locator("#scr .jn .v2-dock button").click({ timeout: 4000 }).then(() => true, () => false)) joined = true; continue; // a button drawn again before the click is tried again, like the chips (ru#7 on #1029, 28.12)
-      }
+      if (!joined && await vis(join)) throw new Error("mail and phone were asked again after the questions (release 11: sign-up is at the start)");
       if (await vis(goOn)) { await look(page, lang, who, "chat, done"); await goOn.first().click({ timeout: 4000 }).catch(() => {}); continue; }
       if (await vis(bar)) break;
       if (await vis(page.locator("#chctl:not(.wait) #cdt"))) { // the date step's open field (Noam 28.12; not while the studio types: it then stays faded and inactive). A full date answers on change; the button is the fallback

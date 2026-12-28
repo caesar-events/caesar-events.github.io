@@ -250,16 +250,14 @@ async function resume(browser) {
   await backLine(page, how);
   await page.waitForTimeout(600);
 
-  // before sign-up the event stays in its own tab (code 27.12 night: on a shared phone the next visitor doesn't find it):
-  // a new tab on the same phone gets the plain home screen
+  // release 11: the customer signed up before the questions, so a new tab on the same phone offers to go on with the event
+  // (code 27.12 night kept an event in its own tab only before sign-up; now there is no event before sign-up)
   const other = how + "-other-tab", pageO = await ctx.newPage();
   watch(pageO, other);
   await pageO.goto(URL0);
-  await seer(pageO, other)("home screen in a new tab", pageO.getByRole("button", { name: "להתחיל מתמונה" }));
-  await pageO.waitForTimeout(800);
-  if (await pageO.getByRole("button", { name: /^להמשיך(:| באירוע שלכם)/ }).count()) await fail(pageO, `${other}: a visitor who never signed up left the event on the phone for the next tab`);
+  await seer(pageO, other)("home in a new tab offers the event", pageO.getByRole("button", { name: /^להמשיך(:| באירוע שלכם)/ }));
   await pageO.close();
-  step(`${other}: before sign-up the event stays in its tab`);
+  step(`${other}: signed up first, so a new tab offers to go on with the event`);
   // once signed up, the event is kept on the phone (stash() on the next redraw moves it)
   await page.evaluate(() => { TICKET = "e2e-ticket"; render(); });
   await page.waitForTimeout(300);
