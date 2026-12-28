@@ -6,7 +6,7 @@ const html = fs.readFileSync(path.join(__dirname, "../index.html"), "utf8");
 const spec = require("../spec/spec.js");
 const i = html.indexOf("המפרט ששלחתם");
 assert.ok(i > 0, "done screen list found");
-const near = html.slice(i, i + 400);
+const near = html.slice(i, i + 1200); // design 29.12: the list sits in the fold "המפרט ששלחתם", after when, where and what
 assert.match(near, /CaesarSpec\.forCustomerLines\(o\.spec\.lines\)\.map\(l=>CaesarSpec\.rowHTML\(/);
 const lines = [
   { id: "plate", name: "צלחת לבנה", q: 96, group: "tableware", origin: "auto" },
