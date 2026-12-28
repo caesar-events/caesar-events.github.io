@@ -119,8 +119,17 @@ async function answerChat(page, how, { dateChip = "", stopAfter = 0, idea = fals
   if (idea && !stopAfter && !tappedIdea) await fail(page, `${how}: no summary to write a wish at`);
   return { goOn, bar, answers, tappedIdea };
 }
+// release 11 (Noam 28.12): the brown button opens sign-up first; a customer already signed up on this phone goes straight to the photo
+const firstJoinOf = (page) => page.getByRole("heading", { name: "נרשמים ומתחילים" });
 async function toGuests(page, see, upload = false) {
   await page.getByRole("button", { name: "להתחיל מתמונה" }).click();
+  const photoH = page.getByRole("heading", { name: /צלמו את המקום|בחרו תמונה של המקום/ });
+  await photoH.or(firstJoinOf(page)).first().waitFor({ state: "visible", timeout: 15000 }).catch(() => {});
+  if (await firstJoinOf(page).isVisible()) {
+    await page.getByRole("textbox", { name: "מייל" }).fill("test@example.com");
+    await page.getByRole("textbox", { name: "טלפון" }).fill("050-0000000");
+    await page.getByRole("button", { name: /^(להמשיך|לשלוח לי קוד)$/ }).click();
+  }
   // a phone says "צלמו את המקום", a computer "בחרו תמונה של המקום"
   await see("photo screen", page.getByRole("heading", { name: /צלמו את המקום|בחרו תמונה של המקום/ }));
   // on a phone the gallery link (#fgal) is how a saved photo comes in; a computer has only #fcam
@@ -128,17 +137,15 @@ async function toGuests(page, see, upload = false) {
   else await page.getByRole("button", { name: /מקום לדוגמה/ }).click();
   await see("conversation page", page.getByRole("heading", { name: "ספרו לנו על האירוע" }), 30000); // UX 27.12 night: no guests screen; the count is asked in the chat
 }
-// UX 27.12 night: the questions open without sign-up; sign-up comes once, after the last question, before the list (signUpLate)
+// release 11: sign-up comes once, at the start; nothing after the questions asks for mail or phone again (noLateSignUp)
 async function signUp(page, see) { // the chat opens by itself on its page; the questions button is the way back into it
   await chatOf(page).waitFor({ state: "visible", timeout: 8000 }).catch(() => {});
   if (!(await chatOf(page).isVisible().catch(() => false))) await page.getByRole("button", { name: /להמשיך לשאלות על האירוע|להמשיך בשיחה/ }).click();
 }
 const joinOf = (page) => page.getByRole("heading", { name: "רגע לפני ההדמיה" });
-async function signUpLate(page, see) {
-  await see("sign-up screen, after the questions", joinOf(page), 30000);
-  await page.getByRole("textbox", { name: "מייל" }).fill("test@example.com");
-  await page.getByRole("textbox", { name: "טלפון" }).fill("050-0000000");
-  await page.getByRole("button", { name: /^(להמשיך|לשלוח לי קוד)$/ }).click();
+async function noLateSignUp(page, how) {
+  await page.waitForTimeout(600);
+  if (await joinOf(page).isVisible() || await page.getByRole("textbox", { name: "טלפון" }).isVisible()) await fail(page, `${how}: mail and phone were asked again after the questions`);
 }
 // a returning customer, signed up on this phone before: the AI chat runs with their ticket and no sign-up shows
 const returning = (page) => page.addInitScript(() => { try { localStorage.setItem("ks_me", JSON.stringify({ u: "test@example.com", p: "050-0000000", n: "", t: "e2e-ticket" })); } catch {} });
@@ -162,7 +169,7 @@ async function customer(browser, how, w, { upload = false, dateChip = false } = 
   if (!(await goOn.isVisible()) && !(await bar.first().isVisible()) && !(await joinOf(page).isVisible())) await fail(page, `${how}: the chat did not finish after ${answers} answers`);
   step(`${how}: chat answered (${answers} answers${tappedIdea ? `, wish at the summary: ${tappedIdea}` : ""})`);
   if (await goOn.isVisible()) await goOn.click();
-  await signUpLate(page, see);
+  await noLateSignUp(page, how);
 
   await see("event screen with the list", scr.locator(".cartbar"), 30000);
   await fits(page, how, "event screen");
@@ -224,7 +231,7 @@ async function resume(browser) {
   await toGuests(page, see);
   await signUp(page, see);
   await see("chat opens", chatOf(page).getByText("ספרו לי על האירוע שלכם"));
-  if (asked.includes("join")) await fail(page, `${how}: sign-up came before the questions`);
+  if (!asked.includes("join")) await fail(page, `${how}: sign-up did not come first, right after the brown button`);
 
   const { answers } = await answerChat(page, how, { stopAfter: 2 });
   if (answers < 2) await fail(page, `${how}: the chat took only ${answers} answers`);
@@ -583,7 +590,7 @@ async function liveSend(browser) {
   const { goOn, bar, answers } = await answerChat(page, how);
   if (!(await goOn.isVisible()) && !(await bar.first().isVisible()) && !(await joinOf(page).isVisible())) await fail(page, `${how}: the chat did not finish after ${answers} answers`);
   if (await goOn.isVisible()) await goOn.click();
-  await signUpLate(page, see);
+  await noLateSignUp(page, how);
   await see("event screen with the list", scr.locator(".cartbar"), 30000);
   await scr.locator(".cartbar").click();
   await see("spec screen", page.getByRole("heading", { name: "סיום ההזמנה" }));
