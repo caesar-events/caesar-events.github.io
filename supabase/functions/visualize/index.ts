@@ -608,7 +608,7 @@ Deno.serve(withCors(async (req: Request) => {
   }))).filter((r): r is Ref => !!r);
   const input: Input = {
     // NEXT: the order line, the style and the wish lose addresses, long numbers and price signs (words.ts), so the picture cannot carry them
-    place: placePic, refs, items: plain(b.items, ITEMS_MAX), style: styleEn(styleWords(b.style, 60)), seatLabels: seatLabelOn((k) => Deno.env.get(k), NEXT),
+    place: placePic, refs, items: plain(b.items, ITEMS_MAX), style: styleEn(styleWords(b.style, 60)), seatLabels: b.dining !== false && seatLabelOn((k) => Deno.env.get(k), NEXT), // never for a standing event (code, 28.12)
     note: plain(b.note, 300), aspect, cleared: false, fix: "", reception: b.reception === true,
   };
   const g = b.guide as Record<string, unknown> | undefined;

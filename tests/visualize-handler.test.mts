@@ -954,6 +954,9 @@ await t('SEAT_LABEL: off unless "on"; on, the seats per table stand beside the t
   reset({ SEAT_LABEL_NEXT: 'on' } as any); const d = await customer(); seenNext = [{ tables: 3, chairs: 30, same: true }];
   await call(scene(d.ticket, order), { next: true });
   assert.match(JSON.stringify(pictureCalls()[0].body), /These 30 chairs stand at the 3 dining tables: 10 chairs at every one of them, none left over/);
+  reset({ SEAT_LABEL_NEXT: 'on' } as any); const e = await customer(); seenNext = [{ tables: 3, chairs: 30, same: true }];
+  await call(scene(e.ticket, { ...order, dining: false }), { next: true });
+  assert.ok(!has(), 'a standing event (dining: false) never gets a seat line');
   assert.equal(VZM.seatLabel([REF('שולחן', 3), REF('כיסא', 31)] as any, 0, ''), ' Each of these 3 tables seats its guests: 11 chairs at 1 of them and 10 at the other 2. Count the chairs at each table before you answer; a table with fewer is wrong.');
   assert.equal(VZM.seatLabel([REF('שולחן', 3), REF('כיסא', 30)] as any, 0, 'ONE long banquet table'), '', 'one long table: no per-table words');
   assert.equal(VZM.seatLabel([REF('שולחן', 3), REF('כיסא', 30)] as any, 2, ''), '', 'other products: nothing added');
