@@ -115,7 +115,8 @@ for (const [phone, engine, dev] of PHONES) {
           keep();
           const sc = $("scr"), W = innerWidth, wt = sc.querySelector(".vwait"), out = { wide: Math.max(document.documentElement.scrollWidth, sc.scrollWidth) - W, buttons: [], W };
           if (wt) { const r = wt.getBoundingClientRect(); out.wait = { l: r.left, r: r.right, cut: [...wt.querySelectorAll("b,small,span")].reduce((c, e) => Math.max(c, e.scrollWidth - e.clientWidth), 0) }; }
-          for (const b of sc.querySelectorAll(".stick .vact button, .stick .vpano")) {
+          out.onPic = sc.querySelectorAll(".stick .vold button").length; // UX 27.12 night: an outdated picture has its update button on the picture
+          for (const b of sc.querySelectorAll(".stick .vact button, .stick .vpano, .stick .vold button")) {
             b.scrollIntoView({ block: "center" });
             const r = b.getBoundingClientRect(), hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
             out.buttons.push({ t: b.textContent.trim().replace(/\s+/g, " "), l: r.left, r: r.right, h: r.height, cut: b.scrollWidth - b.clientWidth, hit: !!hit && (hit === b || b.contains(hit)) });
@@ -126,6 +127,7 @@ for (const [phone, engine, dev] of PHONES) {
         if (st.busy) { m.wait ? ok() : bad(`${who}: no waiting box while the picture is made`);
           if (m.wait) { m.wait.l >= -1 && m.wait.r <= m.W + 1 ? ok() : bad(`${who}: the waiting box is outside the screen`); m.wait.cut <= 1 ? ok() : bad(`${who}: the waiting box's words are cut by ${m.wait.cut} px`); } }
         else m.buttons.length ? ok() : bad(`${who}: no buttons under the picture`);
+        if (st.pic === "old") m.onPic === 1 ? ok() : bad(`${who}: the update button is not on the outdated picture (${m.onPic})`);
         for (const b of m.buttons) {
           b.l >= -1 && b.r <= m.W + 1 ? ok() : bad(`${who}: "${b.t}" is outside the screen (${Math.round(b.l)} to ${Math.round(b.r)} of ${m.W})`);
           b.h >= 44 ? ok() : bad(`${who}: "${b.t}" is ${Math.round(b.h)} px high, under 44`);

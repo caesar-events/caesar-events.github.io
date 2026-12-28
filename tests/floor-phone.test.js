@@ -49,6 +49,12 @@ const DO = 'צלמו שוב רק את האזור של האירוע, בלי אנ�
     b.S.guests = 12; assert.equal(b.photoStop(), ''); b.startClear(); await b.CLR.p;
     assert.equal(b.log.asked.length, 2); assert.equal(b.S.clrOk, true); assert.equal(b.photoStop(), '');
   });
+  await t('an already clear floor: no emptied photo to wait for, the picture goes on the photo itself', async () => {
+    const a = app({ S: { guests: 20 }, reply: { cleared: false, empty: true, floor: { usable: true, size: 30 } } }); a.startClear(); await a.CLR.p;
+    assert.equal(a.S.clr, ''); assert.equal(a.S.clrOk, false); assert.equal(a.photoStop(), '');
+    await a.analyze(); assert.equal(a.log.went.at(-1), 'result');
+    a.S.guests = 80; assert.equal(a.photoStop(), 'small', 'the size reading still counts');
+  });
   await t('a good photo whose size is known is checked again when the guest count goes up', async () => {
     const a = app({ S: { guests: 20 }, reply: { cleared: true, floor: { usable: true, size: 30 } } }); a.startClear(); await a.CLR.p;
     assert.equal(a.S.clrOk, true); assert.equal(a.photoStop(), ''); a.S.guests = 40; assert.equal(a.photoStop(), ''); a.S.guests = 80; assert.equal(a.photoStop(), 'small');
@@ -76,7 +82,7 @@ const DO = 'צלמו שוב רק את האזור של האירוע, בלי אנ�
     assert.ok(a.log.gstop.startsWith('[]המקום נראה קטן ל־60 אורחים|' + AREA)); assert.ok(a.log.gstop.includes('onclick="go(\'photo\')">לצלם שוב</button>'));
     a.stopSeen(); await a.analyze(); assert.equal(a.log.went.at(-1), 'result');
     a.S.guests = 12; assert.equal(a.stopBox(), '', 'the box follows the count');
-    const g = cut('guests:()=>`', '\nscan:()=>'); assert.equal(g.split('stopSeen();').length - 1, 3, 'every way on from the screen'); assert.ok(g.includes('<div id="gstop" aria-live="polite">${stopBox()}</div>'));
+    const g = cut('function qsPage(){', '\nfunction openSkip'); assert.ok(g.includes('<div id="gstop" aria-live="polite">${stopBox()}</div>'), 'the conversation page shows the photo warning'); assert.equal(g.split('stopSeen();').length - 1, 4, 'every way on from the page: the questions, the general list, and after the chat the event or the list without its answers');
   });
   await t('the picture is not asked for: checked after the emptying was waited for, before anything is sent', () => {
     const rz = html.match(/async function realistic\(again\)\{[\s\S]*?\n\}\n/)[0];

@@ -9,7 +9,7 @@ const code = [pick(/function dropTicket\(\)\{[^\n]*\}/), pick(/function dropEv\(
 const store = { ks_me: '{"u":"a@b.co","p":"050","t":"T"}', ks_ev: '{}', ks_sent: '{}' }, calls = [];
 const env = {
   TICKET: "T", BACK: null, SENT: null, S: { user: "a@b.co", mail: "a@b.co", verify: "a@b.co", phone: "050", name: "דנה", back: "" },
-  localStorage: { removeItem: (k) => delete store[k] },
+  localStorage: { removeItem: (k) => delete store[k] }, sessionStorage: { removeItem: (k) => delete store['tab:' + k] },
   stash: () => calls.push("stash"), go: (s) => calls.push("go:" + s),
 };
 new Function("env", `with(env){${code}\nnotMe();}`)(env);

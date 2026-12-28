@@ -2,7 +2,7 @@
 // sign-up errors stay under the fields and point at their field, the short-screen rule hides no fine print
 // but the old dark hero's, and each colour group names its item.
 const fs = require('fs'), assert = require('assert/strict');
-const html = fs.readFileSync(__dirname + '/../index.html', 'utf8');
+const html = (fs.readFileSync(__dirname + '/../index.html', 'utf8') + '\n' + require('fs').readFileSync(require('path').join(__dirname, '..', 'ui', 'join.js'), 'utf8') /* the sign-up screen moved to ui/join.js (UX 28.12) */);
 let n = 0; const t = (name, f) => { f(); n++; console.log('ok', name); };
 const line = re => { const m = html.match(re); assert.ok(m, 'missing in index.html: ' + re); return m[0]; };
 
@@ -31,7 +31,7 @@ t('typing in the marked field clears the error; typing in another field leaves i
 t('every sign-up field error goes through joinErr, not a toast', () => {
   const j = line(/async function join\(\)\{[\s\S]*?S\.busy=true;/);
   for (const m of ['כתבו מייל', 'כתבו טלפון', 'המייל לא נראה שלם', 'מספר הטלפון לא נראה שלם']) assert.ok(new RegExp("joinErr\\('(em|ph)','" + m).test(j), m);
-  assert.ok(/<\/div><p class="err jerr" id="jerr" role="alert"><\/p>/.test(html));
+  assert.ok(/<\/div><p class="v2-err jerr" id="jerr" role="alert"><\/p>/.test(html));
   assert.equal((html.match(/oninput="joinOk\(this\)"/g) || []).length, 2);
 });
 t('on a short screen only the old dark hero hides its fine print; the home line with privacy and accessibility stays', () => {

@@ -3,6 +3,8 @@
 // representative instead of "in the spec"; bar tables answer the seating question; a stage alone is named a stage; a cake table is said once; an Arabic month in the customer's own naming ("تشرين الثاني", not "نوفمبر"); and "שבת חתן, ארוחת שישי…" read as a family meal got "נשמע נהדר" instead of "מזל טוב".
 const assert = require('node:assert/strict');
 const { drive, unesc } = require('../tools/chat-harness.js');
+const vm = require('vm');
+const sumAr = h => vm.runInContext('sumRows(t=>tr(t,chatLang()),t=>TR[t]&&TR[t][TRI[chatLang()]]||tr(t,chatLang()))', h.ctx).replace(/<[^>]+>/g, ' '); // night 28.12: the month stands in the summary, in the customer's own naming
 const lines = h => [...h.els.chat.innerHTML.matchAll(/<p class="cb([^"]*)">(.*?)<\/p>/g)].filter(m => !/\bme\b/.test(m[1])).map(m => unesc(m[2].replace(/<[^>]+>/g, '')).replace(/^[^:]{0,14}:\s*/, ''));
 (async () => {
   let { h } = await drive(['white chairs', 'script', 100, '', 'חתונה בספטמבר בערב באולם עם הגשה לשולחנות', { wish: 'שולחן אבירים ארוך לזוג וכיסאות לבנים' }]);
@@ -20,9 +22,9 @@ const lines = h => [...h.els.chat.innerHTML.matchAll(/<p class="cb([^"]*)">(.*?)
   assert.ok(lines(h).includes('נשמע נהדר.'), 'a plain family dinner keeps its own line');
   // UX final walk: an Arabic month is repeated in the customer's own naming
   ({ h } = await drive(['ar month lev', 'script', 30, '', 'عيد ميلاد في تشرين الثاني بالمسا', {}]));
-  assert.ok(lines(h).some(l => l.includes('في تشرين الثاني')) && !lines(h).some(l => l.includes('نوفمبر')), lines(h).join(' | '));
+  assert.ok(sumAr(h).includes('تشرين الثاني') && !sumAr(h).includes('نوفمبر'), sumAr(h));
   ({ h } = await drive(['ar month', 'script', 30, '', 'عيد ميلاد في نوفمبر بالمسا', {}]));
-  assert.ok(lines(h).some(l => l.includes('في نوفمبر')), lines(h).join(' | '));
+  assert.ok(sumAr(h).includes('نوفمبر'), sumAr(h));
   // coordinator's list: bar tables in the first sentence answer the seating question (some stand)
   ({ h } = await drive(['bar tables', 'script', 70, '', 'ערב גיבוש לעובדים במשרד, שולחנות בר וכיבוד קל', {}]));
   assert.equal(h.ctx.S.event.seating, 'mixed'); assert.ok(!h.ctx.CH.qs.some((q, i) => q[2] === 'seating' && !h.ctx.CH.auto[i]), 'the seating question is not asked');

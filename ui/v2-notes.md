@@ -1,0 +1,41 @@
+# ui/v2.css, notes
+
+The comments that used to sit in ui/v2.css, kept here so the file the customer downloads stays small (the home screen has a download budget, tools/perf/walks.mjs). Same idea as ui/ui-notes.md.
+
+- Caesar Studio, design direction 2 (UI design team, night 27-28.12.2026) The new base: tokens and the shared pieces every screen is built from. Loaded after ui.css. Everything here starts with --v2- or .v2- so it can land screen by screen without breaking the screens not moved yet.  The idea in one line: calm paper, strong type, the customer's place as the hero, one gold accent, and space instead of boxes. Fewer borders, fewer pills; a line or a change of tone separates things instead.  Brand kept: Caesar gold #B18E66 (buttons with dark text, selection, progress), the Caesar wordmark and emblem, Heebo. Hebrew right-to-left first; every rule uses logical sides (inline-start / inline-end) so English, Russian and Arabic follow by themselves.
+- colour: paper, ink, one accent
+- the page: warm white, not grey
+- raised things: sheets, the chat panel
+- quiet wells: the photo frame, an input
+- text: 17:1 on paper
+- secondary text: 7.5:1 on paper
+- hints and small print: 5.2:1 on paper, 4.6:1 on the gold wash
+- the one accent
+- gold as text on paper: 5.9:1
+- gold for display-size words only: 4.2:1, large text needs 3:1
+- the customer's own answers, a picked option
+- text on a gold button: 6.0:1, 4.6:1 on the pressed gold
+- type: one family, a real scale
+- the opening line
+- a screen's title
+- a group's title
+- what Claude asks
+- space: an 8 pt rhythm with a few big steps for air
+- shape
+- motion: quick, calm, never in the way
+- ---------- base ----------
+- ---------- type ----------
+- ---------- buttons ----------
+- ---------- the top bar ----------
+- ---------- progress: a hairline that fills ----------
+- ---------- the picture (the hero of every screen it is on) ----------
+- ---------- answer options: rows you tap, not pills ----------
+- ---------- the chat ----------
+- ---------- the list: rows and hairlines, no cards ----------
+- ---------- a bar that stays at the bottom on a phone ----------
+- ---------- motion ----------
+- ---------- the summary card: what we understood, every line a tap to change (chat's new flow) ----------
+- ---------- fields (sign-up): large, calm, one line of help ----------
+- the code: one field (one-time-code autofill, numeric keyboard, paste), wide spacing so it reads like boxes
+- ---------- words on a picture: the outdated picture, no picture this time ----------
+- ---------- waiting for the picture: their photo with a light passing, steps that tick ----------

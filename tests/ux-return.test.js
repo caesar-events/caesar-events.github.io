@@ -27,7 +27,7 @@ assert.ok(sent.includes('src="data:new"') && sent.includes('שלחנו אליכ�
 // the spec page: one line under the list when the picture on hand is from before a change. It lives in lazy
 // ui/catalog.js (loaded on the list screen, before the spec page) so the home download stays in its budget.
 const k = html.indexOf('${picNote()}');
-assert.ok(k > html.indexOf('checkout:()=>{') && k < html.indexOf("<span>${tu('לאן ומתי')}</span>"), 'the note sits on the spec page, above where and when');
+assert.ok(k > html.indexOf('checkout:()=>{') && k > html.indexOf('<div id="cklist">') && k < html.indexOf('<div class="ckside">'), 'the note sits on the spec page, right under the list (where and when moved above the list, night 28.12)');
 assert.ok(/catNote=\(\)=>'',picNote=\(\)=>''/.test(html), 'picNote has a stand-in until ui/catalog.js loads');
 {
   const line = cat.split('\n').find(l => l.startsWith('picNote='));

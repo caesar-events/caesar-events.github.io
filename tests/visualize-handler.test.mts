@@ -572,6 +572,32 @@ await t('floor check on, a usable floor: emptied as before, and the reading (num
   assert.deepEqual(r.body.floor.floor.farRight, [78, 60]); assert.ok(!('place' in r.body.floor));
   assert.deepEqual(rows().map((x) => x.provider), ['gemini:clear']);
 });
+await t('skip switched on (CLEAR_SKIP=on) and the floor already clear: not emptied, no picture call, no row left, the picture is drawn on the photo', async () => {
+  reset({ FLOOR_CHECK: 'on', CLEAR_SKIP: 'on' });
+  const c = await customer(), job = uuid();
+  floorAns = { ...FLOOR_OK, loose: false };
+  const r = await call({ ticket: c.ticket, clear: true, job, place: PLACE });
+  assert.equal(r.status, 200);
+  assert.deepEqual([r.body.cleared, r.body.empty, r.body.floor.usable, r.body.floor.empty], [false, true, true, true]);
+  assert.equal(pictureCalls().length, 0); assert.ok(!db.files.has('viz/' + c.id + '/' + job + '.jpg'));
+  assert.deepEqual(rows(), [], 'no picture was made, so the row is removed (not given back: that would use up RETURNS_PER_DAY)');
+  assert.equal((await info()).skips_clear_when_empty, true);
+  // loose furniture, or no answer to the question: emptied as today
+  for (const loose of [true, undefined, 'no']) {
+    reset({ FLOOR_CHECK: 'on', CLEAR_SKIP: 'on' }); const c2 = await customer(); floorAns = { ...FLOOR_OK, loose };
+    const r2 = await call({ ticket: c2.ticket, clear: true, job: uuid(), place: PLACE });
+    assert.equal(r2.body.cleared, true, String(loose)); assert.equal(pictureCalls().length, 1);
+  }
+  // the test copy has its own switch
+  reset({ FLOOR_CHECK_NEXT: 'on', CLEAR_SKIP_NEXT: 'on' }); const c4 = await customer(); floorAns = { ...FLOOR_OK, loose: false };
+  assert.equal((await call({ ticket: c4.ticket, clear: true, job: uuid(), place: PLACE }, { next: true })).body.empty, true);
+});
+await t('skip off by default (code 27.12): a clear floor is emptied as today', async () => {
+  reset({ FLOOR_CHECK: 'on' }); const c3 = await customer(); floorAns = { ...FLOOR_OK, loose: false };
+  assert.equal((await call({ ticket: c3.ticket, clear: true, job: uuid(), place: PLACE })).body.cleared, true);
+  assert.equal(pictureCalls().length, 1);
+  assert.equal((await info()).skips_clear_when_empty, false);
+});
 await t('floor check on but the fast model is down or odd: emptied as before', async () => {
   reset({ FLOOR_CHECK: 'on' });
   const c = await customer();
@@ -781,7 +807,7 @@ await t('seat check: SEAT_CHECK=off switches off only live, SEAT_CHECK_NEXT=off 
     assert.equal(r.status, 200); assert.equal(r.body.tries, 2); assert.equal(r.body.image, PNG2);
     const pc = pictureCalls(); assert.match(JSON.stringify(pc[1].body), /guests were left without a seat/);
   });
-  await t('a missing table makes one more try; an extra table or a few extra chairs do not (28.12 night)', async () => {
+  await t('a missing table makes one more try; up to 4 tables an extra one does too, above 4 it does not (28.12 night)', async () => {
     reset(); let c = await customer();
     const two = { refs: [REF('שולחן', 2), REF('כיסא', 20)] };
     seenNext = [{ tables: 1, chairs: 10, same: true }, { tables: 2, chairs: 20, same: true }];
@@ -789,9 +815,14 @@ await t('seat check: SEAT_CHECK=off switches off only live, SEAT_CHECK_NEXT=off 
     assert.equal(r.body.tries, 2); assert.equal(r.body.image, PNG2);
     assert.match(JSON.stringify(pictureCalls()[1].body), /showed only about 1 dining tables and 10 chairs, although 2 tables and 20 chairs/);
     reset(); c = await customer();
-    seenNext = [{ tables: 2, chairs: 15, same: true }];
+    seenNext = [{ tables: 2, chairs: 15, same: true }, { tables: 1, chairs: 11, same: true }];
     r = await call(scene(c.ticket, one)); await settledQ();
-    assert.equal(r.body.tries, 1);
+    assert.equal(r.body.tries, 2); assert.equal(r.body.image, PNG2, 'the exact count wins');
+    assert.match(JSON.stringify(pictureCalls()[1].body), /showed 2 dining tables, but the order is exactly 1 dining table\. Draw exactly 1, not 2/);
+    reset(); c = await customer();
+    seenNext = [{ tables: 7, chairs: 60, same: true }];
+    r = await call(scene(c.ticket, { refs: [REF('שולחן', 6), REF('כיסא', 60)] })); await settledQ();
+    assert.equal(r.body.tries, 1, 'above 4 tables one more table is no second picture');
   });
   await t('within the slack (11 ordered, 10 seen) the first picture stands, with no second picture', async () => {
     reset(); const c = await customer();
