@@ -17,8 +17,8 @@ const walk=async(first,q,lang)=>{const c=await start(q);if(lang)c.ctx.S.lang=lan
  // 4. the time of day comes at once after a date, with no line between
  {const c=await start();await c.ctx.answer('בר מצווה, 60 איש');await idle(c);await c.ctx.answer('15 באוגוסט');assert.equal(c.ctx.CH.typing,false,'no typing pause');assert.equal(c.ctx.CH.qs[c.ctx.CH.a.length][0],'מתי ביום?');assert.equal(bot(c).pop(),'מתי ביום?')}ok();
  // 5. two kinds in one sentence: one short question; the pick is the event; a holiday said only as the time is no second kind
- {const {c,asks,b}=await walk('מסיבת חנוכה לעובדים, 60 איש');assert.equal(asks[0],'kindfix');assert.ok(b.includes('אירוע חברה או אירוע חג?'),b.join(' | '));assert.equal(vm.runInContext('eventProfile()',c.ctx).kind,'company');assert.equal(vm.runInContext('eventProfile()',c.ctx).season,'winter','Hanukkah still gives the season')}
- {const c=await start();await c.ctx.answer('ערב פורים לצוות');await idle(c);await c.ctx.answer('אירוע חג');await idle(c);const e=vm.runInContext('eventProfile()',c.ctx);assert.equal(e.kind,'holiday');assert.equal(e.holiday,'purim')}
+ for(const t of ['מסיבת חנוכה לעובדים, 60 איש','ערב פורים לצוות, 40 איש']){const {c,asks}=await walk(t);assert.ok(!asks.includes('kindfix'),t+': the people it is for decide it');assert.equal(vm.runInContext('eventProfile()',c.ctx).kind,'company',t);assert.equal(vm.runInContext('eventProfile()',c.ctx).season,'winter',t+': the holiday still gives the season')}
+ {const {c,asks,b}=await walk('מסיבת חנוכה במשרד, office party, 40 איש');assert.equal(asks[0],'kindfix');assert.ok(b.includes('אירוע חברה או אירוע חג?'),b.join(' | '));const c2=await start();await c2.ctx.answer('מסיבת פורים, office party');await idle(c2);await c2.ctx.answer('אירוע חג');await idle(c2);const e=vm.runInContext('eventProfile()',c2.ctx);assert.equal(e.kind,'holiday');assert.equal(e.holiday,'purim')}
  {const {c,asks}=await walk('כנס משפחה בפסח, 40 איש');assert.ok(!asks.includes('kindfix'));assert.equal(vm.runInContext('eventProfile()',c.ctx).kind,'family')}
  for(const t of ['ארוחת ראש השנה עם כל המשפחה','ליל הסדר עם כל המשפחה','אירוע חברה בחנוכה','בר מצווה בחנוכה']){const {asks}=await walk(t);assert.ok(!asks.includes('kindfix'),t)}ok();
  // 6. kind words that were missing
@@ -30,7 +30,7 @@ const walk=async(first,q,lang)=>{const c=await start(q);if(lang)c.ctx.S.lang=lan
  // 9. the microphone: shown only with the browser's dictation; it fills the field, never sends, and stops when the answer goes
  {const c=await start();await c.ctx.answer('יום הולדת');await idle(c);assert.ok(!c.els.chctl.innerHTML.includes('id="cmic"'),'no dictation, no button')}
  {let inst;class SR{constructor(){inst=this}start(){}stop(){this.onend&&this.onend()}abort(){this.ab=1}}
-  const c=await start('?live=1&chat=script',{window:{webkitSpeechRecognition:SR}});await c.ctx.answer('יום הולדת');await idle(c);vm.runInContext('drawChat()',c.ctx);assert.ok(c.els.chctl.innerHTML.includes('id="cmic"'),'the button shows');
+  const c=await start('?live=1&chat=script',{window:{webkitSpeechRecognition:SR}});await c.ctx.answer('יום הולדת');await idle(c);vm.runInContext('drawChat()',c.ctx);assert.ok(c.els.chctl.innerHTML.includes('id="cmic" class="mic" aria-pressed="false" aria-label="לדבר במקום להקליד"'),'the button shows, as design drew it');
   vm.runInContext('chatMic()',c.ctx);assert.equal(inst.lang,'he-IL');inst.onresult({results:[[{transcript:'בערך חמישים'}]]});assert.equal(c.els.cti.value,'בערך חמישים','the words go into the field');assert.equal(c.ctx.CH.a.length,1,'nothing is sent by itself');
   await c.ctx.answer(c.els.cti.value);assert.equal(inst.ab,1,'sending stops the dictation');assert.equal(c.ctx.CH.mic,null)}ok();
  console.log(`chat one turn: ${n} checks passed`)})().catch(e=>{console.error(e);process.exit(1)});
