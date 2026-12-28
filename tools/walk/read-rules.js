@@ -1,3 +1,4 @@
+// The 23 open answers written by the chat team for the #971 read check (read-30.json; none from a real chat), played through the rules alone.
 const h=require('../chat-harness.js'),vm=require('vm'),fs=require('fs');
 const list=JSON.parse(fs.readFileSync(__dirname+'/read-30.json','utf8')).filter(c=>c.q==='kind');
 const FQ={kind:'kind',guests:'guests',season:'when',time:'when',setting:'place',food:'food',seating:'seating'};

@@ -1,4 +1,4 @@
-// node first-100.run.js — 100 ordinary first sentences through the rules chat (no model): what's read wrong, what's asked although said, odd replies.
+// node tools/walk/first-100.run.js — 100 ordinary first sentences, written by the chat team as test lines (none from a real chat), through the rules chat (no model): what's read wrong, what's asked although said, odd replies.
 const h=require('../chat-harness.js'),vm=require('vm'),fs=require('fs');
 const list=JSON.parse(fs.readFileSync(__dirname+'/first-100.json','utf8'));
 const FQ={k:'kind',g:'guests',s:'when',t:'when',p:'place',f:'food'};

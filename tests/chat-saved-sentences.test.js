@@ -1,4 +1,4 @@
-// Saved real sentences that the rules misread or asked again (release 11, 28.12): a welcome home is family, "כל אחד לוקח" is a buffet.
+// Written test sentences (realistic, none from a real chat) that the rules misread or asked again (release 11, 28.12): a welcome home is family, "כל אחד לוקח" is a buffet.
 const assert=require('assert'),vm=require('vm'),{run,idle}=require('../tools/chat-harness.js');
 (async()=>{let n=0;const c=run('?live=1&chat=script',()=>null);const k=t=>vm.runInContext(`kindOf(kindSelf(${JSON.stringify(t)})).id`,c.ctx),f=t=>vm.runInContext(`foodOf(${JSON.stringify(t)})`,c.ctx);
  for(const [t,v] of [['אנחנו עושים משהו קטן לסבתא שחוזרת מחול','family'],['מסיבה לבן שחוזר מחו"ל','family'],['יום הולדת 80 לסבתא','birthday'],['בר מצווה לנכד','mitzvah'],['ברית לנכד של סבא','brit']]){assert.equal(k(t),v,t);n++}
