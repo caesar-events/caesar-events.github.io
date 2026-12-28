@@ -52,7 +52,13 @@ export function kindName(v: unknown) {
 export const holidayName = (v: unknown) => { const t = str(v, 40); return HOLIDAY_NAMES.includes(t) ? t : ""; };
 // (26.12) the customer's own words for an event with no known kind ("אזכרה לאבא"): one short plain line, for the rep only,
 // always shown in quotes as the customer's (deliver.ts kindOrSaid), never as a name the system gives
-export const saidText = (v: unknown) => str(typeof v === "string" ? v.replace(/[\u0000-\u001f\u007f<>"`]/g, " ") : "", 120).replace(/\s+/g, " ").trim().slice(0, 60).replace(/[\ud800-\udbff]$/, "").trim();
+// cut at a word, not inside one, with "…" (night 29.12: the desk showed "…על הגג, קו"); still at most 60 characters
+export const saidText = (v: unknown) => {
+  const t = str(typeof v === "string" ? v.replace(/[\u0000-\u001f\u007f<>"`]/g, " ") : "", 120).replace(/\s+/g, " ").trim();
+  if (t.length <= 60) return t;
+  const c = t.slice(0, 59), sp = c.lastIndexOf(" ");
+  return (sp >= 30 ? c.slice(0, sp) : c).replace(/[\ud800-\udbff]$/, "").replace(/[\s,.;:\-–]+$/, "") + "…";
+};
 
 // The engine input, cut down to what the engine reads. Strings are bounded; nothing here is ever shown to the rep:
 // the engine writes its reasons from rules.json and catalog.json, with numbers only.
