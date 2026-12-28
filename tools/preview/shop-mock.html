@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>קיסר סטודיו · הרשימה כחנות (סקיצה)</title>
+<!-- Design sketch only (28.12): the list screen as a shop, for Noam to see before it is built into the app. Real catalog photos,
+     an event of 20. ?sheet=1 opens one item's sheet. Not loaded by the app. No prices anywhere. -->
+<link rel="stylesheet" href="../../ui/v2.css">
+<style>
+*{box-sizing:border-box}html,body{margin:0;background:var(--v2-paper);color:var(--v2-ink);font-family:var(--v2-font);-webkit-font-smoothing:antialiased}
+.app{max-width:560px;margin:0 auto;padding:0 20px 120px}
+.top{display:flex;align-items:center;justify-content:space-between;padding:14px 0 10px}
+.brand{display:flex;align-items:center;gap:8px}.brand img{height:26px}.brand i{font-style:normal;font-weight:700;color:var(--v2-gold-ink);font-size:15px;border-inline-start:1px solid var(--v2-line-2);padding-inline-start:8px}
+.steps{display:flex;gap:4px;margin-bottom:16px}.steps i{flex:1;height:3px;border-radius:2px;background:var(--v2-gold)}.steps i:last-child{background:var(--v2-sunk)}
+.viz{display:flex;align-items:center;gap:12px;background:var(--v2-surface);border-radius:var(--v2-r-m);padding:8px;box-shadow:inset 0 0 0 1px var(--v2-line)}
+.viz img{width:64px;height:64px;border-radius:12px;object-fit:cover}.viz b{font-size:16px;flex:1}.viz span{color:var(--v2-gold-ink);font-weight:600;font-size:15px}
+.ev{display:flex;align-items:baseline;justify-content:space-between;margin:24px 0 4px}
+h2{font-size:24px;font-weight:800;letter-spacing:-.02em;margin:0}
+.ev a,.more a{color:var(--v2-gold-ink);font-weight:600;font-size:15px;text-decoration:none}
+.sub{color:var(--v2-ink-3);font-size:15px;margin:0 0 16px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.card{background:var(--v2-surface);border-radius:var(--v2-r-m);box-shadow:inset 0 0 0 1px var(--v2-line);overflow:hidden;display:flex;flex-direction:column}
+.ph{aspect-ratio:1/1;background:#fff;display:grid;place-items:center;padding:10px}.ph img{width:100%;height:100%;object-fit:contain}
+.nm{font-size:15px;font-weight:600;line-height:1.3;padding:0 12px;min-height:2.6em;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.st{display:flex;align-items:center;justify-content:space-between;margin:8px 8px 10px;background:var(--v2-gold-wash);border-radius:999px;padding:2px}
+.st button{width:44px;height:44px;border:0;border-radius:50%;background:var(--v2-surface);font:600 22px/1 var(--v2-font);color:var(--v2-ink);box-shadow:0 1px 2px rgba(22,21,19,.12)}
+.st b{font-size:17px;font-variant-numeric:tabular-nums}
+.sec{display:flex;align-items:baseline;justify-content:space-between;margin:32px 0 12px}
+.sec h3{font-size:19px;font-weight:750;margin:0}
+.row{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;margin:0 -20px;padding:0 20px 4px;scrollbar-width:none}
+.row::-webkit-scrollbar{display:none}
+.mini{flex:0 0 136px;scroll-snap-align:start;position:relative}
+.mini .ph{border-radius:var(--v2-r-m);box-shadow:inset 0 0 0 1px var(--v2-line)}
+.mini .nm{padding:8px 2px 0;font-weight:500;font-size:14px}
+.add{position:absolute;inset-inline-end:8px;top:96px;width:44px;height:44px;border-radius:50%;border:0;background:var(--v2-ink);color:#fff;font:500 24px/1 var(--v2-font);box-shadow:0 4px 10px -4px rgba(22,21,19,.5)}
+.all{display:flex;align-items:center;justify-content:center;gap:8px;margin:32px 0 0;padding:16px;border-radius:var(--v2-r-m);background:var(--v2-surface);box-shadow:inset 0 0 0 1px var(--v2-line);font-weight:600;color:var(--v2-ink)}
+.all small{color:var(--v2-ink-3);font-weight:400}
+.dock{position:fixed;inset-inline:0;bottom:0;padding:12px 20px calc(14px + env(safe-area-inset-bottom));background:linear-gradient(to top,var(--v2-paper) 70%,rgba(251,249,245,0))}
+.dock button{display:flex;align-items:center;justify-content:space-between;width:100%;max-width:520px;margin:0 auto;min-height:58px;border:0;border-radius:999px;background:var(--v2-gold);color:var(--v2-on-gold);font:700 18px var(--v2-font);padding:0 10px 0 24px;box-shadow:var(--v2-lift)}
+.dock .cnt{background:var(--v2-ink);color:#fff;border-radius:999px;padding:9px 14px;font-size:15px;font-weight:600}
+.scrim{position:fixed;inset:0;background:rgba(16,16,20,.42)}
+.sheet{position:fixed;inset-inline:0;bottom:0;background:var(--v2-paper);border-radius:28px 28px 0 0;padding:10px 20px 24px;max-width:560px;margin:0 auto}
+.sheet .grab{width:40px;height:4px;border-radius:2px;background:var(--v2-line-2);margin:0 auto 12px}
+.sheet .big{aspect-ratio:4/3;background:#fff;border-radius:var(--v2-r-m);display:grid;place-items:center;padding:16px}.sheet .big img{max-width:100%;max-height:100%;object-fit:contain}
+.sheet h3{font-size:22px;font-weight:800;margin:16px 0 4px}
+.sheet p{color:var(--v2-ink-2);font-size:16px;line-height:1.55;margin:0 0 16px}
+.sheet .st{margin:0 0 16px;max-width:220px}
+.sheet .acts{display:flex;gap:10px}
+.sheet .acts button{flex:1;min-height:52px;border-radius:999px;font:600 16px var(--v2-font);border:0;background:var(--v2-surface);box-shadow:inset 0 0 0 1.5px var(--v2-line-2);color:var(--v2-ink)}
+.sheet .acts .rm{color:var(--v2-warn)}
+.x{position:absolute;inset-inline-end:16px;top:16px;width:44px;height:44px;border-radius:50%;border:0;background:var(--v2-surface);font-size:18px;box-shadow:inset 0 0 0 1px var(--v2-line)}
+</style></head><body>
+<div class="app" id="app"></div>
+<script>
+const D={"picked": [{"n": "כיסא ביירון מושב שמנת", "img": "assets/products/site/2196.jpg", "q": 21}, {"n": "שולחן עץ אלון ענק", "img": "assets/products/site/1508.jpg", "q": 2}, {"n": "בר משקאות כפרי", "img": "assets/products/site/758.jpg", "q": 1}, {"n": "ספה מודולרית מייזי – שמנת", "img": "assets/products/site/8954.jpg", "q": 1}, {"n": "מזנון עץ שוק כפרי", "img": "assets/products/site/430.jpg", "q": 1}, {"n": "פח אשפה דקורטיבי מעץ", "img": "assets/products/site/3267.jpg", "q": 4}], "rows": [{"t": "פינות ישיבה", "items": [{"n": "ספה מודולרית מייזי – ירוק", "img": "assets/products/site/9589.jpg"}, {"n": "שולחן אינדונזי TULUM", "img": "assets/products/site/8281.jpg"}, {"n": "סט שולחנות אורן סלוני עגול עץ", "img": "assets/products/site/8301.jpg"}, {"n": "שולחן סלוני טיק", "img": "assets/products/site/8312.jpg"}]}, {"t": "עיצוב ואווירה", "items": [{"n": "עששית קוני אנטרופולגי בשלושה גדלים", "img": "assets/products/site/3422.jpg"}, {"n": "עששית זכוכית זהב גדולה/קטנה", "img": "assets/products/site/3302.jpg"}, {"n": "עששית ברונזה", "img": "assets/products/site/3301.jpg"}, {"n": "פנס שולחן תלת-רגליים", "img": "assets/products/site/3220.jpg"}]}, {"t": "נוחות במקום", "items": [{"n": "שמשיה שמנת עם פרנזים", "img": "assets/products/site/8642.jpg"}, {"n": "שמשיה ריביירה שמנת – שוליים אדומים", "img": "assets/products/site/8415.jpg"}, {"n": "שמשיה לבנה – שוליים פרנזים לבנים", "img": "assets/products/site/8336.jpg"}]}, {"t": "כלי אוכל", "items": [{"n": "צלחת מלאמין לבנה", "img": "assets/products/site/2759.jpg"}, {"n": "צלחת מלאמין מנדלה", "img": "assets/products/site/2758.jpg"}, {"n": "כוס יין ירוקה ווינטאג'", "img": "assets/products/site/2795.jpg"}, {"n": "כוס יין כחולה ווינטאג'", "img": "assets/products/site/2794.jpg"}]}]};
+const q=new URLSearchParams(location.search),esc=s=>s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const card=i=>`<div class="card"><div class="ph"><img src="../../${i.img}" alt=""></div><div class="nm">${esc(i.n)}</div><div class="st"><button aria-label="להוריד אחד">−</button><b>${i.q}</b><button aria-label="להוסיף אחד">+</button></div></div>`;
+const mini=i=>`<div class="mini"><div class="ph"><img src="../../${i.img}" alt=""></div><button class="add" aria-label="להוסיף ${esc(i.n)}">+</button><div class="nm">${esc(i.n)}</div></div>`;
+document.getElementById('app').innerHTML=`<div class="top"><div class="brand"><img src="../../assets/caesar-logo.webp" alt="קיסר"><i>סטודיו</i></div></div><div class="steps"><i></i><i></i><i></i><i></i><i></i></div>
+<div class="viz"><img src="../../assets/venue-thumb.webp" alt=""><b>ההדמיה שלכם</b><span>לראות</span></div>
+<div class="ev"><h2>מה שבחרנו לכם</h2><a href="#">20 אורחים · לשנות</a></div><p class="sub">אפשר לשנות כמויות, או ללחוץ על פריט לפרטים.</p>
+<div class="grid">${D.picked.map(card).join('')}</div>
+${D.rows.map(r=>`<div class="sec"><h3>${r.t}</h3></div><div class="row">${r.items.map(mini).join('')}</div>`).join('')}
+<a class="all" href="#">לכל הציוד של קיסר <small>· 828 פריטים</small></a>`
++`<div class="dock"><button><span>לסיום ההזמנה</span><span class="cnt">${D.picked.length} פריטים</span></button></div>`
++(q.get('sheet')?`<div class="scrim"></div><div class="sheet" role="dialog" aria-label="${esc(D.picked[0].n)}"><div class="grab"></div><button class="x" aria-label="סגירה">✕</button><div class="big"><img src="../../${D.picked[0].img}" alt=""></div><h3>${esc(D.picked[0].n)}</h3><p>כיסא לכל אחד מ־20 האורחים, ועוד רזרבה קטנה. עץ כהה, גב קלוע ומושב מרופד.</p><div class="st"><button aria-label="להוריד אחד">−</button><b>21</b><button aria-label="להוסיף אחד">+</button></div><div class="acts"><button>דגם אחר</button><button class="rm">להסיר מהרשימה</button></div></div>`:'');
+</script></body></html>
