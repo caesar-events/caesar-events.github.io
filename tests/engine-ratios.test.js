@@ -135,6 +135,8 @@ t('built-in names ("constructor", "__proto__", "toString") pass as nothing', () 
     assert.equal(typeof o.per_table, 'number');
     assert.ok(!o.lines.some(l => l.hand), `no hand count for ${k}`);
     assert.equal(o.lines.find(l => l.group === 'tables').id, plain.lines.find(l => l.group === 'tables').id);
+    const w = E.compute({ guests: 40, date: '2027-01-20', event: { kind: 'family', season: k } });
+    assert.ok(!w.assumptions.some(a => /function|native code|\[object/.test(a)), `season ${k} with a date`);
   }
 });
 console.log(n, 'tests passed');

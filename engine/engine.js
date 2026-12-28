@@ -48,7 +48,7 @@
     const bym = R.season_by_month || {}, fromDate = dm && Object.keys(bym).find(k => (bym[k] || []).includes(+dm[2]));
     if (fromDate) {
       const SN = { summer: 'קיץ', winter: 'חורף', mid: 'אביב או סתיו' };
-      if (ev.season && ev.season !== fromDate) assumptions.push(`לפי תאריך האירוע (${+dm[3]}.${+dm[2]}) זה אירוע ${SN[fromDate] || fromDate}, ולא ${SN[ev.season] || ev.season} כמו שנאמר בשיחה.`);
+      if (ev.season && ev.season !== fromDate) assumptions.push(`לפי תאריך האירוע (${+dm[3]}.${+dm[2]}) זה אירוע ${own(SN, fromDate) || fromDate}, ולא ${own(SN, ev.season) || ev.season} כמו שנאמר בשיחה.`);
       ev.season = fromDate; season_from = 'date';
     } else if (!ev.season && ev.holiday && own(R.season_by_holiday, ev.holiday)) {
       // (13.12) no date and no season answered: the holiday's usual month (chat/words.js HOLIDAYS, same seasons).
