@@ -312,7 +312,7 @@
       if (names.length) large_note = ln.text.replace('{max}', String(R.max_guests)).replace('{items}', join);
     }
     const offered = offers.filter(o => !lines.some(l => l.id === o.id) && !off.has(o.id));
-    if (offered.length) assumptions.push('לא נשאל אם האירוע בפנים או בחוץ, לכן מה שתלוי בזה (פטריות חימום, שמשיות) לא נוסף לרשימה. הלקוח יכול להוסיף מהרשימה.');
+    if (offered.length) assumptions.push('לא נשאל אם האירוע בפנים או בחוץ, לכן לא נוספו שמשיות או פטריות חימום.'); // the same words as spec's GUESS_NOTE (deliver.ts, #1052), which keeps it out of the rep's mail once its own line asks it
     return {
       v: 1, rules_version: R.version, profile, seat_pct: layout === 'bar' ? 0 : pct, large_note,
       event_type: ev.kind || '', season: ev.season || '', season_from, guests, over_max, seated, seated_guests: seated, alt, reserve_pct: R.spare_pct || 0,
