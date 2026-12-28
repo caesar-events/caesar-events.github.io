@@ -343,7 +343,7 @@ setTimeout(function(){removeEventListener('beforeprint',mark);removeEventListene
     const TV = new Set(['סוג האירוע', 'סגנון', 'מתי', 'איפה', 'אוכל']);
     const facts = [
       spec.no && ['מספר בקשה', spec.no],
-      (spec.dateText || spec.dateOpen || NOTE_OPEN_RE.test(spec.note || '')) && ['תאריך', whenLine(spec, (x) => (L === 'he' ? x : T(x)), L)],
+      (spec.dateText || spec.date_open || NOTE_OPEN_RE.test(spec.note || '')) && ['תאריך', whenLine(spec, (x) => (L === 'he' ? x : T(x)), L)],
       spec.address && ['כתובת', spec.address + (spec.areaName ? ` (${spec.areaName})` : '')],
       // more guests than the app's list: the same words as the customer's mail (deliver.ts guestsCustomer), so the copy never reads as a smaller event
       ['אורחים', spec.big > spec.guests ? ({ he: `${spec.guests} מתוך כ-${spec.big}`, en: `${spec.guests} of about ${spec.big}`, ru: `${spec.guests} из примерно ${spec.big}`, ar: `${spec.guests} من نحو ${spec.big}` })[L] : String(spec.guests)],
@@ -513,11 +513,11 @@ const MONTHS = [['ינואר', 'january', 'jan'], ['פברואר', 'february', '
   // rep mail keeps the labels (deliver.ts noteParts) to put the questions on top. Spec, 28.12.
   const NOTE_SOFT = 'התאריך משוער, עוד לא סגרנו יום.', NOTE_SOFT_RE = /^\s*התאריך משוער, עוד לא סגרנו יום\.?\s*/, NOTE_OPEN_RE = /^\s*התאריך עוד פתוח\.?\s*/;
   // When, as the chat asks it (release 9): "בערך 12.6.2027, בצהריים", "12.6.2027, בערב" or "התאריך עוד פתוח" (the same words as the
-  // mails, deliver.ts dateLabel). s: { dateText, time, note, dateSoft, dateOpen }; t translates each word, the date stays as it is.
+  // mails, deliver.ts dateLabel). s: { dateText, time, note, dateSoft, date_open }; t translates each word, the date stays as it is.
   const WHEN_TIME = { morning: 'בבוקר', day: 'בצהריים', noon: 'בצהריים', evening: 'בערב' };
   function whenLine(s, t, L) {
     s = s || {}; t = t || ((x) => x);
-    if (s.dateOpen || NOTE_OPEN_RE.test(s.note || '')) return t('התאריך עוד פתוח');
+    if (s.date_open || NOTE_OPEN_RE.test(s.note || '')) return t('התאריך עוד פתוח');
     if (!s.dateText) return '';
     const tm = Object.prototype.hasOwnProperty.call(WHEN_TIME, s.time) ? t(WHEN_TIME[s.time]) : '', d = s.dateSoft || NOTE_SOFT_RE.test(s.note || '') ? `${t('בערך')} ${s.dateText}` : s.dateText;
     return [d, tm].filter(Boolean).join(L === 'ar' ? '، ' : ', ');

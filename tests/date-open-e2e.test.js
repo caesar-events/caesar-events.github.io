@@ -13,8 +13,8 @@ const softDate = (S, v) => new Function('S', 'v', 'stash', '$', SOFT + ';softDat
   const { drive, plain } = require(harness);
   const { h } = await drive(['open date', 'script', 40, '', 'יום הולדת ל-40 בחצר', { when: 'עוד לא יודעים', wish: 'בלי פרחים' }]);
   S = plain(h.ctx.S);
-  const chatSetsIt = !!(S.dateOpen || (S.event && S.event.date_open));
-  if (!chatSetsIt) { console.log('date-open e2e: the chat on this branch sets no open-date flag yet (chat #1019); only the order screen part is checked'); S = { ...S, dateOpen: true, dateSoft: true, event: { ...S.event, date_open: true } }; }
+  const chatSetsIt = !!(S.event && S.event.date_open);
+  if (!chatSetsIt) { console.log('date-open e2e: the chat on this branch sets no open-date flag yet (chat #1019); only the order screen part is checked'); S = { ...S, dateSoft: true, event: { ...S.event, date_open: true } }; }
   S.date = '2027-06-12'; S.note = 'בלי פרחים'; // the order screen still asks for a day for the date column
   assert.equal(noteOut(S), 'התאריך עוד פתוח. בלי פרחים', '"עוד לא יודעים" reaches the rep as an open date');
   softDate(S, false); // the customer marks the day as fixed
