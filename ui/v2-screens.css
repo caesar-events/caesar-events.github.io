@@ -263,7 +263,7 @@ h3.cat:has(+.rail:not(.v2-open)) small,h3.cat:has(+.rail:not(.v2-open)) .rnav{di
 /* ---------- design 28.12, the states people see less often ---------- */
 /* No connection while the chat is open: on a phone the chat covers the strip, so the same line opens the chat (index.html sets
    --offmsg); on a computer the strip's words start past the chat panel, where they can be seen. */
-@media (max-width:1023px){.phone:has(#offbar:not([hidden])) .sheet>div.full::before{content:var(--offmsg);content:var(--offmsg)/"";display:block;margin:0 calc(-1 * var(--pad,22px)) var(--v2-2);padding:9px var(--pad,22px);background:#FBEDE8;color:#7A2E1C;border-block:1px solid #EBCFC6;font-size:var(--v2-t-sm);font-weight:500;line-height:1.4;text-align:start}}
+@media (max-width:1023px){.phone:has(#offbar:not([hidden])) .sheet>div.full::before{content:var(--offmsg);content:var(--offmsg)/"";display:block;margin:calc(-1 * max(14px,env(safe-area-inset-top,0px))) calc(-1 * var(--pad,22px)) var(--v2-2);padding:calc(9px + env(safe-area-inset-top,0px)) var(--pad,22px) 9px;background:#FBEDE8;color:#7A2E1C;border-block:1px solid #EBCFC6;font-size:var(--v2-t-sm);font-weight:500;line-height:1.4;text-align:start}}
 @media (min-width:1024px){:root .phone:not(.home):has(.sheet.open>div.full) .offbar{padding-inline-start:calc(var(--v2-panel) + clamp(32px,4vw,64px))}}
 /* The code didn't work: the field says so too, not only the message that goes away */
 .v2-otp[aria-invalid="true"]{box-shadow:inset 0 0 0 2px var(--v2-warn)}
