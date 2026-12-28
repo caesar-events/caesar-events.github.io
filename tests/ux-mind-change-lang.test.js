@@ -14,3 +14,13 @@ assert.ok(chat.includes("(L==='ru'?'Январь Февраль Март Апр�
 assert.ok(html.includes("<b>הותאם לכם לפי השיחה:</b> ${esc(UIL()!=='he'&&typeof trWhole=='function'&&trWhole(S.advice,UIL())||S.advice)}"), 'the tailored line is translated');
 assert.ok(lang.includes("return k&&(SN[k]||CN[k]||[])[i]||iso(n)}"), 'catalog names in the tailored line');
 console.log('ok ux-mind-change-lang');
+// A reload on the sign-up screen kept the answers but emptied the three fields (UX walk 28.12, test copy at 500 px):
+// what the customer typed is kept in this tab as they type, like the rest of the event (sessionStorage, ks_s).
+const join = fs.readFileSync('ui/join.js', 'utf8');
+for (const [id, k] of [['em', 'S.mail=this.value.trim()'], ['ph', 'S.phone=this.value.trim()'], ['nm', 'S.name=this.value.trim().slice(0,60)']]) {
+  const tag = join.match(new RegExp(`<input id="${id}"[^>]*>`));
+  assert.ok(tag && tag[0].includes(`${k};stash()`), `${id} keeps what was typed`);
+}
+assert.ok(html.includes("var KEEP=['back','verify','meOff','mail','phone','name',"), 'mail, phone and name are among the kept fields');
+assert.ok(html.includes("sessionStorage.setItem('ks_s'"), 'kept in this tab only');
+console.log('ok sign-up fields survive a reload');
