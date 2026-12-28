@@ -29,6 +29,8 @@ for (const it of items) {
 }
 assert.deepStrictEqual(CN['bar-white'], ['White drinks bar', 'Белый бар для напитков', 'بار مشروبات أبيض'], 'an app piece already named keeps its name');
 assert.strictEqual(Object.keys(CN).filter(k => /^site-/.test(k)).length, items.length, 'no names for pieces the catalog does not have');
-// chat.js loads it right after lang.js, and a failed load never stops the chat
-assert.ok(/el\.src='chat\/lang\.js';el\.onload=\(\)=>\{const sn=document\.createElement\('script'\);sn\.src='chat\/site-names\.js';sn\.onload=sn\.onerror=\(\)=>ok\(\)/.test(R('chat/chat.js')));
+// chat.js loads it right after lang.js without holding the words back, and redraws when it lands; a failed load never stops the chat
+{ const c = R('chat/chat.js');
+  assert.ok(/el\.src='chat\/lang\.js';el\.onload=\(\)=>\{ok\(\);siteNames\(\)\}/.test(c), 'loadLang resolves on lang.js, then asks for the site names');
+  assert.ok(/function siteNames\(\)\{const sn=document\.createElement\('script'\);sn\.src='chat\/site-names\.js';sn\.onload=\(\)=>\{if\(typeof keep==='function'&&document\.getElementById\('scr'\)\)keep\(\);if\(chatOpen\(\)\)drawChat\(\)\}/.test(c), 'the site names landing redraw the screen and the chat'); }
 console.log('ok', items.length, 'site pieces named in en, ru and ar');
