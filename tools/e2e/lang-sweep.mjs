@@ -118,9 +118,11 @@ async function customer(browser, lang, i) {
       }
       if (await vis(goOn)) { await look(page, lang, who, "chat, done"); await goOn.first().click(); continue; }
       if (await vis(bar)) break;
-      if (await vis(page.locator("#chctl:not(.wait) #cdt"))) { // the date picker, opened by its chip (not while the studio types: it then stays faded and inactive)
+      if (await vis(page.locator("#chctl:not(.wait) #cdt"))) { // the date step's open field (Noam 28.12; not while the studio types: it then stays faded and inactive). A full date answers on change; the button is the fallback
         await page.locator("#cdt").fill(new Date(Date.now() + (30 + i) * 864e5).toISOString().slice(0, 10));
-        await page.locator("#cdrow button").last().click(); answers++; await page.waitForTimeout(400); continue;
+        await page.waitForTimeout(300);
+        if (await vis(page.locator("#chctl:not(.wait) #cdt"))) await page.locator("#cdrow button").last().click({ timeout: 5000 }).catch(() => {});
+        answers++; await page.waitForTimeout(400); continue;
       }
       const chips = page.locator("#chctl:not(.wait) .styc:not(.ideas):not(.pickfor) .chipb:visible"); // only live, shown chips: not the faded ones while the studio types, nor the closed date picker's ביום/בערב
       const k = await chips.count().catch(() => 0);

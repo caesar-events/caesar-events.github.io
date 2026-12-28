@@ -245,7 +245,7 @@ trLine=function(s,L){const i=TRI[L];if(i===undefined)return '';let x;
       if(ACKW[t])return (k=>low?'\u0001'+k.charAt(0).toLowerCase()+k.slice(1):k)(ACKW[t][i]);return typeof HOLIDAYS!=='undefined'&&HOLIDAYS.some(h=>h.n===t)&&TR[t]?'\u0001'+TR[t][i]:''}); // a holiday's name keeps its capital ("Noted: Hanukkah, during the day.", chat 25.12)
     return parts.every(Boolean)?parts.map((p,k)=>p[0]==='\u0001'?p.slice(1):k?p.charAt(0).toLowerCase()+p.slice(1):p.charAt(0).toUpperCase()+p.slice(1)).join(i===2?'، ':', '):''};
   if((x=s.match(/^(.+), רשמתי\.$/))){let j=whenOf(x[1],true);if(j&&i===1)j=j.replace(/^(\u0001?)(весна или осень|лето|зима|весна|осень)(?=,|$)/,(m,a,w)=>a+{'лето':'летом','зима':'зимой','весна':'весной','осень':'осенью','весна или осень':'весной или осенью'}[w]);if(j)return ['Noted: ','Записал: ','سجّلت: '][i]+j+'.'} /* Russian says the season as an adverb beside the time: "Записал: летом, вечером." (night walk 27.12) */ // the same order in all three (UX RU walk 21.12; #642's event echo reads "Записал: …" too) // "5 ביוני, בערב, רשמתי.", "יוני, רשמתי.", "חורף, רשמתי."
-  if(/^\d{1,2} ב\S+(?: \d{4})?, (?:ביום|בערב)$/.test(s)){const j=whenOf(s);if(j)return j} // the customer's own answer from the date picker ("22 בינואר 2027, בערב")
+  if(/^\d{1,2} ב\S+(?: \d{4})?(?:, (?:ביום|בערב))?$/.test(s)){const j=whenOf(s);if(j)return j} // Noam 28.12: the picker's date alone, before the time step ("22 בינואר 2027") // the customer's own answer from the date picker ("22 בינואר 2027, בערב")
   return ''};
 
 // The customer's screens after the chat (results, list, send, done) in the chat's language (14.12). index.html wraps their
