@@ -56,7 +56,7 @@ async function toSummary(first) {
   { const c = h.run('', () => null), q = (e) => JSON.parse(JSON.stringify(vm.runInContext(e, c.ctx)));
     assert.deepEqual(q("wishedOf('хотим лаунж-зону')"), ['sofa', 'arm', 'coffee']); assert.deepEqual(q("offOf('без лаунж-зоны')"), ['sofa', 'arm', 'coffee', 'sofam']); n++; }
   // UX 3: back from the sign-up, the request stays in the log; the button goes straight on; a new request gets only its own reply
-  for (const [more, want] of [['להראות לי את האירוע', null], ['ורוצים גם בר', 'בר: נכנס למפרט.']]) {
+  for (const [more, want] of [['להראות לי את האירוע', null], ['ורוצים גם בר', 'בר: נכנס לרשימה.']]) {
     const c = await toSummary('אירוע חברה ל-80 איש בספטמבר בצהריים, מזנון, עם פינת ישיבה');
     await c.ctx.answer('בלי פינת ישיבה'); await h.idle(c);
     try { vm.runInContext('chatGoOn()', c.ctx); } catch (e) {} await h.idle(c);
@@ -72,8 +72,8 @@ async function toSummary(first) {
     assert.equal(c.ctx.S.pick.x.sofa, false, 'the lounge stays off');
     n++; }
   // the last word wins (UX's bar walk, 28.12): a later request on the same piece replaces the earlier one in the reply and the rep's note
-  for (const [w1, w2, note, reply, bar] of [['בעצם 2 ברים', 'בעצם בלי בר', 'בעצם בלי בר', 'בלי בר: הבר כבר לא ברשימה. אפשר להחזיר אותו ברשימת הציוד.', false],
-    ['בלי פופים', 'בעצם רוצים פופים', 'בעצם רוצים פופים', 'רוצים פופים: נכנס למפרט.', undefined]]) {
+  for (const [w1, w2, note, reply, bar] of [['בעצם 2 ברים', 'בעצם בלי בר', 'בעצם בלי בר', 'בלי בר: הבר כבר לא ברשימה. אפשר להחזיר אותו ברשימה.', false],
+    ['בלי פופים', 'בעצם רוצים פופים', 'בעצם רוצים פופים', 'רוצים פופים: נכנס לרשימה.', undefined]]) {
     const c = await toSummary('חתונה בגינה באוגוסט בערב, 60 איש, מזנון');
     await c.ctx.answer(w1); await h.idle(c); try { vm.runInContext('chatGoOn()', c.ctx); } catch (e) {} await h.idle(c);
     c.ctx.S.advised = true; c.ctx.openChat(); await h.idle(c); await c.ctx.answer(w2); await h.idle(c);
@@ -85,6 +85,6 @@ async function toSummary(first) {
   // "Ещё зона отдыха", "وكمان ركن جلوس", "also a lounge corner": "also", so the label starts at the piece and no quantity goes to the rep
   for (const w of ['Ещё зона отдыха с диваном', 'وكمان ركن جلوس', 'also a lounge corner']) {
     const { got } = await h.drive(['also', 'script', 40, '', 'день рождения летом вечером на улице, фуршет', { wish: w }]);
-    assert.ok(got.replies.some((r) => /^(?:зона отдыха с диваном|ركن جلوس|a lounge corner): נכנס למפרט\.$/.test(r)), w + ': ' + got.replies.join(' / ')); n++; }
+    assert.ok(got.replies.some((r) => /^(?:зона отдыха с диваном|ركن جلوس|a lounge corner): נכנס לרשימה\.$/.test(r)), w + ': ' + got.replies.join(' / ')); n++; }
   console.log(`changes of mind after the summary: ${n} checks passed`);
 })().catch((e) => { console.error(e.message); process.exit(1); });

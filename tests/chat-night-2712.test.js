@@ -15,8 +15,8 @@ async function talk(say){const h=run('?live=1&chat=script',()=>null);h.ctx.S.gue
   assert.deepEqual([r.ev.setting,r.ev.seating],['outdoor','full'],'"برا بالحوش" is outside, "كلهم قاعدين" is everyone sitting');n++}
  {const r=await talk(['عرس','بالشتا','جوا','بوفيه','الكل قاعد']);assert.deepEqual([r.ev.season,r.ev.setting,r.ev.seating],['winter','indoor','full']);n++}
  {const r=await talk(['بدي احكي مع موظف','عرس','بالصيف','برا','بوفيه','الكل قاعد']);
-  assert.ok(r.said.includes('سيعود إليكم مندوب'),'an ask for a person gets the human answer');assert.equal(r.ev.kind,'wedding');n++}
- {const r=await talk(['حفلة للموظفين','بالصيف','برا','بوفيه','الكل قاعد']);assert.ok(!r.said.includes('سيعود إليكم مندوب'),'a party for the staff is not an ask for a person');n++}
+  assert.ok(/سيعود إليكم (?:ال)?مندوب/.test(r.said),'an ask for a person gets the human answer');assert.equal(r.ev.kind,'wedding');n++}
+ {const r=await talk(['حفلة للموظفين','بالصيف','برا','بوفيه','الكل قاعد']);assert.ok(!/سيعود إليكم (?:ال)?مندوب/.test(r.said),'a party for the staff is not an ask for a person');n++}
  {const r=await talk(['вы издеваетесь? дайте список','корпоратив','зимой','в офисе','фуршет','все стоят']);
   assert.ok(r.said.includes('Мне жаль это слышать'),'a Russian vent gets the calm line');assert.equal(r.ev.kind,'company');n++}
  {const r=await talk(['Throwing a surprise 40th for my sister in our backyard in June, evening, buffet','everyone sits']);assert.equal(r.ev.kind,'birthday','"surprise 40th" is a birthday');n++}

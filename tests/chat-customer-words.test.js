@@ -34,7 +34,7 @@ async function talk(say, sample) {
   for (const [say, row] of [['מסיבת רווקות בגינה של ההורים, בערב', 'בחוץ'], ['خطوبة في ساحة البيت مساءً', 'في الخارج'], ['день рождения во дворе дома', 'На улице'], ['יום הולדת', 'המקום לדוגמה']]) {
     const h = await talk([say, 'קיץ, בערב'], true), l = lines(h);
     assert.equal(vm.runInContext('eventProfile().setting', h.ctx), 'outdoor', `${say}: read as outdoors`);
-    assert.ok(!l.some(x => /הבנתי שהאירוע בחוץ|المناسبة في الخارج|мероприятие на улице/.test(x)), `${say}: no stock line about the place: ${l.join(' | ')}`);
+    assert.ok(!l.some(x => /הבנתי שהאירוע בחוץ|בחוץ, רשמתי|المناسبة في الخارج|في الخارج، سجّلت|мероприятие на улице|На улице, записал/.test(x)), `${say}: no stock line about the place: ${l.join(' | ')}`);
     const r = vm.runInContext('sumRows(t=>TR[t]&&chatLang()!=="he"?TR[t][{en:0,ru:1,ar:2}[chatLang()]]:t,t=>t)', h.ctx).replace(/<[^>]+>/g, ' ');
     assert.ok(r.includes(row), `${say}: the summary says where: ${r}`);
   }
