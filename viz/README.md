@@ -109,7 +109,7 @@ Every failure leaves the customer a way forward, and nothing is lost.
 
 | What happens | Server answer | What the customer sees |
 |---|---|---|
-| Day's pictures used up | 429 | "נגמרו ההדמיות להיום" in calm gold, with "להמשיך למפרט". No retry. |
+| Day's pictures used up | 429 | "נגמרו ההדמיות להיום" in calm gold, with "לסיום ההזמנה". No retry. |
 | The photo can't be used (people, faces, signs; the model blocked it) | 422 | "אי אפשר להכין הדמיה מהתמונה הזו", with "תמונה אחרת" and "להמשיך בלי הדמיה". |
 | Not signed up, or the ticket ran out | 401 | Back to sign-up, then on. |
 | Model or storage error, or the mock provider | 502 / 503 / mock | "ההדמיה לא נוצרה הפעם" with "לנסות שוב". After 2 in a row, "להמשיך בלי הדמיה" too. |
