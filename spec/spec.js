@@ -319,6 +319,13 @@ setTimeout(function(){removeEventListener('beforeprint',mark);removeEventListene
     return ({ he: `רשימה ל-${g} אורחים מתוך כ-${b}. נציג של קיסר ישלים את השאר.`, en: `A list for ${g} guests out of about ${b}. A Caesar representative will complete the rest.`,
       ru: `Список на ${ruG2(g)} из примерно ${b}. Представитель Caesar дополнит остальное.`, ar: `قائمة لـ${arG2(g)} من نحو ${b}. سيُكمل مندوب قيصر الباقي.` })[L] || '';
   }
+  // (spec night 29.12) "some names and notes are in Hebrew" only when one is: a line with no name in the page's language, or a
+  // note or size the translator left in Hebrew (the Hebrew name small under a translated one is on purpose and doesn't count)
+  const HE = /[\u0590-\u05FF]/;
+  function heLeft(lines, L) {
+    if (L === 'he') return false;
+    return (lines || []).some((l) => !((N && N(l)) || (T(l.name) !== l.name ? T(l.name) : '')) || (l.reason && HE.test(T(forCustomer(l.reason)))) || HE.test(sizeText(l)));
+  }
   function documentHTML(spec) {
     let last = null;
     const L = ['en', 'ru', 'ar'].includes(spec.lang) ? spec.lang : 'he'; // the chat's language (14.12); item names, the place and the customer's note stay as written
@@ -400,7 +407,7 @@ td.q{font-weight:700;font-variant-numeric:tabular-nums;padding-inline-start:0}.r
 <p class="k"><b>CAESAR</b><span>${esc(T('קיסר אירועים'))}</span><i>${esc(T('הוכן בתאריך'))}<bdi dir="ltr">${esc(madeOn(spec.madeAt ? new Date(spec.madeAt) : new Date()))}</bdi></i></p><h1>${esc(T('המפרט לאירוע שלכם'))}</h1>${sub ? `<p class="sub" dir="auto">${sub}</p>` : ''}
 <div class="f">${facts}</div>
 ${spec.picture ? `<img src="${esc(spec.picture)}" alt="${esc(T('הדמיה של האירוע'))}"><p class="cap">${esc(T('ההדמיה להמחשה בלבד. העיצוב שעל השולחנות (פרחים, נרות ותאורה) אינו כלול בציוד, והרשימה שלמטה היא שקובעת.'))}</p>` : ''}
-<h2>${esc(T('הציוד'))}</h2>${bigLine(spec, L) ? `<p class="lnote">${esc(bigLine(spec, L))}</p>` : ''}${L === 'he' ? '' : `<p class="lnote">${esc(T('חלק מהשמות וההסברים ברשימה כתובים בעברית. הנציג יעבור איתכם על הרשימה.'))}</p>`}<table>${rows}</table>
+<h2>${esc(T('הציוד'))}</h2>${bigLine(spec, L) ? `<p class="lnote">${esc(bigLine(spec, L))}</p>` : ''}${heLeft(byGroup, L) ? `<p class="lnote">${esc(T('חלק מהשמות וההסברים ברשימה כתובים בעברית. הנציג יעבור איתכם על הרשימה.'))}</p>` : ''}<table>${rows}</table>
 ${spec.largeNote ? `<p class="p">${esc(largeNoteText(spec.largeNote, L))}</p>` : ''}
 ${spec.siteMore ? `<p class="p">${esc(T(SITE_MORE_NOTE))}</p>` : ''}
 ${gone}${noteShown(spec.note) ? `<h2>${esc(T('הבקשה שלכם'))}</h2><p class="p" dir="auto">${esc(noteShown(spec.note))}</p>` : ''}
@@ -534,7 +541,7 @@ const MONTHS = [['ינואר', 'january', 'jan'], ['פברואר', 'february', '
     return '';
   }
 
-  const api = { whenLine, noteShown, joinNames, SAVE_HELP, PAGE_HELP, SHARE_WORDS, DOC_STEPS, guestsIn, SAVE_JS, inApp, shareFile, fileName, whiteName, unitNb, sizeText, largeNoteText, setLang, setUiLang, setName, ROOM_NOTE, ROOM_NOTE_SAMPLE, headline, nameText, SAME_AS_SCREEN, COLOR_HE, dateOf, dateFromAnswers, setsOf, annotate, forCustomer, forCustomerLines, fromEngine, GROUPS, GROUP_NAMES, reasonFor, listHTML, rowHTML, documentHTML, download, qtyText, css, DL_ICON, SITE_MORE_NOTE };
+  const api = { heLeft, whenLine, noteShown, joinNames, SAVE_HELP, PAGE_HELP, SHARE_WORDS, DOC_STEPS, guestsIn, SAVE_JS, inApp, shareFile, fileName, whiteName, unitNb, sizeText, largeNoteText, setLang, setUiLang, setName, ROOM_NOTE, ROOM_NOTE_SAMPLE, headline, nameText, SAME_AS_SCREEN, COLOR_HE, dateOf, dateFromAnswers, setsOf, annotate, forCustomer, forCustomerLines, fromEngine, GROUPS, GROUP_NAMES, reasonFor, listHTML, rowHTML, documentHTML, download, qtyText, css, DL_ICON, SITE_MORE_NOTE };
   if (typeof window !== 'undefined') { window.CaesarSpec = api; if (document.readyState !== 'loading') css(); else document.addEventListener('DOMContentLoaded', css); }
   if (typeof module !== 'undefined') module.exports = api;
 })();
