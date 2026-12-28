@@ -601,10 +601,10 @@ t('every screen change past home puts the guard in place, and the photo and gues
   assert.equal((cut('function qsPage(){', '\nfunction openSkip').match(/onclick="go\('photo'\)">תמונה אחרת</g) || []).length, 2, 'the conversation page, before and after the chat');
 });
 
-t('the list screen send bar says what the number counts: "11 פריטים במפרט", with the full purpose for a screen reader', () => {
+t('the list screen send bar says what the number counts: "11 פריטים ברשימה", with the full purpose for a screen reader', () => {
   const r = cut('result:()=>', '\ncheckout:()=>');
   assert.ok(!/<span class="t">לשליחה לנציג</.test(r));
-  assert.ok(/k===1\?'פריט במפרט':'פריטים במפרט'/.test(r) && /aria-label="\$\{UID\(\)==='ar'&&k===2\?'':k\+' '\}\$\{w\}\$\{UID\(\)==='ar'\?'،':','\} \$\{tu\('לבדיקה ולשליחה לנציג'\)\}"/.test(r));
+  assert.ok(/k===1\?'פריט ברשימה':'פריטים ברשימה'/.test(r) && /aria-label="\$\{UID\(\)==='ar'&&k===2\?'':k\+' '\}\$\{w\}\$\{UID\(\)==='ar'\?'،':','\} \$\{tu\('לבדיקה ולשליחה לנציג'\)\}"/.test(r));
 });
 
 // ---- UX round 36: a returning customer is greeted by first name ------------------------------------------------
