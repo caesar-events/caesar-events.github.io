@@ -198,7 +198,7 @@ function chatLoad(o){
   CH.key=chatKey();CH.fin=false;CH.done=null;CH.busy=false;CH.typing=false;CH.place=null;CH.pend=null;CH.read=null;
   return true}
 let langLoading=null;const langOn=()=>Object.keys(TR).length>0;
-function loadLang(){if(langOn())return Promise.resolve();return langLoading||(langLoading=new Promise((ok,bad)=>{const el=document.createElement('script');el.src='chat/lang.js';el.onload=ok;el.onerror=()=>{el.remove();langLoading=null;bad()};document.body.appendChild(el)}))}
+function loadLang(){if(langOn())return Promise.resolve();return langLoading||(langLoading=new Promise((ok,bad)=>{const el=document.createElement('script');el.src='chat/lang.js';el.onload=()=>{const sn=document.createElement('script');sn.src='chat/site-names.js';sn.onload=sn.onerror=()=>ok();document.body.appendChild(sn)};el.onerror=()=>{el.remove();langLoading=null;bad()};document.body.appendChild(el)}))} // (28.12) then the site pieces' names (chat/site-names.js); the chat goes on if that file fails
 let langLater=0;const langGo=()=>loadLang().then(()=>{if(chatOpen())drawChat()},()=>{}); // a lost connection: the next drawing tries again
 const langNeed=()=>{if(langOn()||langLoading)return;if(chatLang()!=='he'){langGo();return}if(!langLater&&!/^(?:he|iw)\b/i.test((typeof navigator==='object'&&navigator.language)||'he'))langLater=setTimeout(()=>{if(!langOn()&&!langLoading)langGo()},4000)};
 const BACK_SAY='ממשיכים מאיפה שעצרנו.',BACK_OF=['kind','holiday','when','place','food','seating','style','lay'];
