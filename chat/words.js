@@ -6,7 +6,7 @@ const KINDS=[
  {id:'brit',n:'ברית / בריתה',r:new RegExp(KIDDUSH_GIRL.source+'|'+/ברית|בירית|בירת (?:ל|מילה)|זבד|שמחת בת|קריאת (?:ה)?שם|פדיון (?:ה)?בן|brit|bris|naming ceremony/.source,'i')},
  {id:'henna',n:'חינה',r:/חינה|חינא|henna/i},
  {id:'enlist',n:'מסיבת גיוס',r:/גיוס|מתגייס|שחרור|(?:^|[^א-ת])ו?(?:ל|מה|ב)?ה?צבא(?![א-ת])|army|enlist/i},
- {id:'birthday',n:'יום הולדת',r:/הולדת|הולת|הלדת|יומולדת|יומולת|יומלדט|יומלדת|יומהולדת|יום ההולדת|הולדט|birth ?day|b-?day|(?:surprise|\b(?:my|his|her|their|our)|\w's)\s+[1-9]\d?(?:st|nd|rd|th)\b(?!\s*(?:of\b|anniversar|wedding))|\b[1-9]\d?(?:st|nd|rd|th)\s+(?:party|celebration|bash)\b/i},
+ {id:'birthday',n:'יום הולדת',r:/הולדת|הולת|הלדת|יומולדת|יומולת|יומלדט|יומלדת|יומהולדת|יום ההולדת|הולדט|birth ?day|b-?day|(?:surprise|\b(?:my|his|her|their|our)|\w's)\s+[1-9]\d?(?:st|nd|rd|th)\b(?!\s*(?:of\b|anniversar|wedding))|\b[1-9]\d?(?:st|nd|rd|th)\s+(?:party|celebration|bash)\b|(?:חוגג|חוגגת|חוגגים|יחגוג|תחגוג|נחגוג)\s+(?:את\s+)?(?:ה-?)?[1-9]\d?(?![\d.:,/%]|\s*(?:איש|אנשים|אורחים|מוזמנים|חברים|שנים|שנות|שנה\s+ל|ל(?:נישואין|נישואים)))|\bturns?\s+[1-9]\d?\b(?!\s*(?:guests|people|years\s+(?:of|married)))|исполняется\s+[1-9]\d?\b/i}, // "הבת שלי חוגגת 30": an age, so a birthday (walk 20, 28.12)
  {id:'family',n:'אירוח משפחתי',r:/יום[\s-]+ה?נישואי|anniversary|משפח|אירוח|ארוחת|סעודת|בחצר|family|dinner/i},
  {id:'mitzvah',n:'בר / בת מצווה',r:/מי?צו[ו]?ה|ב[רת][\s-]?מי?צב[הא]|עלי[י]?ה לתורה|mitz?vah?/i},
  {id:'mimouna',n:'מימונה',r:/מימונה|מימונא|מופלט|mimouna/i},
@@ -55,7 +55,8 @@ function relSeason(t,now){t=String(t||'').toLowerCase();const N={'חודש':1,'�
   else if(/^\s*(?:היום|הערב|today|tonight)(?:\s|$)|מחר|מחרתיים|השבוע|ב?שבוע הבא|next week|בסופ"ש|בסוף השבוע|בשבת הקרובה|בשבת הבאה|השבת הזאת|(?:^|\s)בשבת(?:\s|$)|^\s*שבת\s+(?:בבוקר|בצהריים|אחה"צ|אחר הצהריים|בערב|הקרובה|הבאה|הזאת)|(?:^|\s)ביום שישי(?:\s|$)|(?:^\s*ב?|\sב)יום (?:ראשון|שני|שלישי|רביעי|חמישי|שישי)\s*(?:$|,|\.|בבוקר|בצהריים|אחה"צ|אחר הצהריים|בערב|בלילה|הקרוב|הבא)|החודש|tomorrow|this week|next week|this weekend/.test(t))m=0;else if(/בחודש הבא|next month/.test(t))m=1;
   if(m<0||m>12)return '';const d=now||new Date(),mo=(d.getMonth()+Math.round(m))%12+1;return monthSeason(mo)}
 function dateSeason(t){return monthSeason(+(dateIn(t).slice(5,7)||0))} // a typed date: "3/1/2027" is winter, "15 במאי" summer
-const timeAt=t=>/ערב|לילה|ארוחת (?:ליל )?שישי|קבלת שבת|שקיעה|evening|night|dinner|sunset/.test(t)?'evening':/בוקר|(?:^|[^א-ת])בבקר(?:$|[^א-ת])|בראנץ|morning|brunch/.test(t)?'morning':/יום(?![\s-]+ה?(?:הולדת|נישואין|כיפור|עצמאות|ירושלים|שואה|זיכרון|זכרון|גיבוש|כיף|עיון))|צהר|noon|afternoon|lunch|\bday\b/.test(t)?'day':hourTime(t);
+// "ביום שישי", "היום", "ליום" are no time of day (walk 20, 28.12): the time is then asked
+const timeAt=t=>/ערב|לילה|ארוחת (?:ליל )?שישי|קבלת שבת|שקיעה|evening|night|dinner|sunset/.test(t)?'evening':/בוקר|(?:^|[^א-ת])בבקר(?:$|[^א-ת])|בראנץ|morning|brunch/.test(t)?'morning':/במהלך היום|באמצע היום|(?:^|[^א-ת])[בו]?יום(?![א-ת])(?![\s-]+ה?(?:הולדת|נישואין|כיפור|עצמאות|ירושלים|שואה|זיכרון|זכרון|גיבוש|כיף|עיון))(?![\s-]+(?:ראשון|שני|שלישי|רביעי|חמישי|שישי|שבת)(?![א-ת]))|צהר|noon|afternoon|lunch|\bday\b/.test(t)?'day':hourTime(t);
 function hourTime(t){const ap=String(t).match(/(?:^|[^\d:])(\d{1,2})(?::[0-5]\d)?\s*([ap])\.?m\b\.?/i);if(ap){let h=+ap[1]%12;if(/p/i.test(ap[2]))h+=12;return h<5||+ap[1]>12?'':h>=16?'evening':h<11?'morning':'day'} // "at 8pm", "10:30 PM", "9 am"
   const m=String(t).match(/(?:^|[^\d:])(\d{1,2}):(00|15|30|45)(?![\d:])|בשעה\s*(\d{1,2})(?![\d.:/])/);if(!m)return '';const h=+(m[1]||m[3]);return h>23||h<5||(m[3]&&h<=12)?'':h>=16?'evening':h<11?'morning':'day'} // "ב-20:00", "מ-17:00 עד 22:00": the first hour says the time of day
 // "ערב גיבוש" / "ערב חברה" names the event, not the hour: when another time word is there ("ערב גיבוש בצהריים"), that one decides (UX round 13).
@@ -176,3 +177,8 @@ if (typeof module !== 'undefined') module.exports = { TABLE_FOR, tablesFor, W_LO
 // (chat.js answer(): loadLang), so a Hebrew chat doesn't download them (speed budget, 25.12)
 let GLOSS=[],raGuests=()=>0;
 const glossed=t=>{t=String(t);const d=t.replace(/[٠-٩]/g,x=>x.charCodeAt(0)-1632).replace(/[۰-۹]/g,x=>x.charCodeAt(0)-1776),g=GLOSS.filter(([r])=>r.test(d.replace(TABLE_FOR,' '))).map(([,h])=>h),rg=raGuests(d);if(rg)g.push(rg+' אורחים');if(d!==t)g.unshift(d);return g.length&&/[а-яёء-ي]/i.test(t)?t+' ⟨'+[...new Set(g)].join(', ')+'⟩':t}; // Arabic-Indic digits are read from the gloss, and the customer's bubble keeps their own digits (UX review of #787)
+
+// a weekday written next to a date ("ביום שישי 20.11.2027"): 0 for Sunday .. 6 for Saturday, -1 for none (spec's walk 28.12)
+const DAY_HE=['ראשון','שני','שלישי','רביעי','חמישי','שישי','שבת'];
+function weekdayIn(t){t=String(t||'');let m=t.match(/(?:^|[^א-ת])[בו]?(?:ה)?יום\s+(ראשון|שני|שלישי|רביעי|חמישי|שישי|שבת)(?![א-ת])/);if(m)return DAY_HE.indexOf(m[1]);
+ const lo=t.toLowerCase();for(const [i,r] of [[0,/\bsunday\b|воскресень|الأحد/],[1,/\bmonday\b|понедельник|الاثنين|الإثنين/],[2,/\btuesday\b|вторник|الثلاثاء/],[3,/\bwednesday\b|сред[ауы]\b|الأربعاء/],[4,/\bthursday\b|четверг|الخميس/],[5,/\bfriday\b|пятниц|الجمعة/],[6,/\bsaturday\b|суббот|السبت/]])if(r.test(lo))return i;return -1}

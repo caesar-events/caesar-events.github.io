@@ -43,7 +43,7 @@
     for (let i = 0; i <= retries; i++) {
       const ac = new AbortController(), t = setTimeout(() => ac.abort(), timeout);
       try {
-        const r = await post({ order, order_key }, ac.signal);
+        const r = await post(opt.ev ? { order, order_key, ev: opt.ev } : { order, order_key }, ac.signal); // release 10: the event id rides beside the order, so the content signature stays the same
         if (r && r.ok) done(store, order, opt.ev);
         // the server says this key belongs to another customer (e.g. a shared phone): drop it and send once with a new key
         if (r && r.status === 409 && r.d && r.d.error === 'order_key' && !opt._fresh) { done(store, order, opt.ev); return send(post, order, Object.assign({}, opt, { _fresh: true })); }

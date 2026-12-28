@@ -56,12 +56,10 @@ const sound = (o: any, tag: string) => {
   checks++;
 };
 
-// 5: tableware matches its set; the builder's dish price is the set's share (index.html setShare/priceOf)
+// 5: tableware matches its set; the builder holds no price at all since release 10 (index.html priceOf is always 0)
 const wareSets: Record<string, Record<string, number>> = { full: R.tableware, light: R.tableware_light, none: R.tableware_none };
-const sum = (o: Record<string, number>) => Object.values(o).reduce((a, b) => a + b, 0);
 let cur: any = null; // the output the builder's engOut() returns; one compiled builder for every run
-const builderPrice = new Function('window', 'engOut', 'P', 'S', line('const setShare=') + '\n' + line('const priceOf=') + '\nreturn priceOf;')(
-  { CaesarEngine: E }, () => cur, { dish: { p: 14 } }, { guests: 40 });
+const builderPrice = new Function(line('const priceOf=') + '\nreturn priceOf;')();
 const builder = (o: any) => { cur = o; return builderPrice; };
 const ware = (o: any, tag: string) => {
   const set = o.tableware_set;
@@ -69,8 +67,7 @@ const ware = (o: any, tag: string) => {
   assert.ok(wareSets[set], `${tag}: tableware_set ${set}`);
   const ids = o.lines.filter((l: any) => l.group === 'tableware').map((l: any) => l.id === 'cup-soft' ? 'cup' : l.id);
   for (const id of ids) assert.ok(id === 'cutlery-set' ? wareSets[set].fork || wareSets[set].knife : wareSets[set][id], `${tag}: ${id} is not in the ${set} set`);
-  const share = set === 'full' ? 1 : sum(wareSets[set]) / sum(R.tableware);
-  assert.equal(builder(o)('dish'), Math.round(14 * share), `${tag}: dish price for the ${set} set`);
+  assert.equal(builder(o)('dish'), 0, `${tag}: the dish card has no price (release 10)`);
   checks++;
 };
 
@@ -84,7 +81,7 @@ const same = (inp: any, o: any, tag: string) => {
 };
 
 // 7: every id the engine lists, priced 0 in the catalog, reads as "the rep gives the price"
-const price0 = new Function('P', 'S', 'engOut', 'window', line('const nis=') + '\n' + line('const NO_PRICE=') + '\n' + line('const priceTxt=') + '\n' + line('const setShare=') + '\n' + line('const priceOf=') + '\nreturn {priceOf, priceTxt, NO_PRICE};')(
+const price0 = new Function('P', 'S', 'engOut', 'window', line('const nis=') + '\n' + line('const NO_PRICE=') + '\n' + line('const priceTxt=') + '\n' + line('const priceOf=') + '\nreturn {priceOf, priceTxt, NO_PRICE};')(
   new Proxy({}, { get: () => ({ p: 0 }) }), { guests: 40 }, () => null, {});
 const seen = new Set<string>();
 

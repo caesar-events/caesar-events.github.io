@@ -565,7 +565,7 @@ for(const [t,w] of [['מסיבת רווקה לאחותי','bachelorette'],['מס
  }
  {const h=run('?live=1&chat=script',()=>null),C=()=>h.ctx.CH,next=()=>C().qs[C().a.length];h.ctx.S.guests=40;h.ctx.openChat();await idle(h);
   await h.ctx.answer('יום הולדת');await idle(h);await h.ctx.answer('לא יודע עדיין');await idle(h);
-  assert.equal(next()[0],'באיזו שעה?','night 28.12: one "לא יודע" is accepted, never asked twice; the time step comes next (Noam 28.12)');await h.ctx.answer('ערב');await idle(h);assert.ok(h.els.chat.innerHTML.includes('את התאריך תבחרו ברשימה'),'and says where the date is set');
+  assert.equal(next()[0],'מתי ביום?','night 28.12: one "לא יודע" is accepted, never asked twice; the time step comes next (Noam 28.12)');await h.ctx.answer('ערב');await idle(h);assert.ok(h.els.chat.innerHTML.includes('את התאריך תבחרו ברשימה'),'and says where the date is set');
   await h.ctx.answer('כמה עולה?');await idle(h);await h.ctx.answer('כמה עולה?');await idle(h);await h.ctx.answer('כמה עולה?');await idle(h);
   assert.equal(C().qs.filter(q=>q[2]==='side').length,2,'a question is asked again twice at most, then the answer stands (night 28.12: the "don\'t know" before it is no longer asked again)');
 }
@@ -647,7 +647,7 @@ for(const [t,w] of [['מסיבת רווקה לאחותי','bachelorette'],['מס
   let h=await go('חינה',{food:'קייטרינג'});
   assert.ok(h.els.chat.innerHTML.includes('הבנתי שיש קייטרינג. איך הם מגישים?'),'"קייטרינג" is asked once more, in its own words');assert.equal(h.els.chat.innerHTML.split('איך מגישים את האוכל?').length-1,1,'and the plain food question is not asked right after it');assert.ok(h.ctx.S.event.food,'and then answered');
   h=await go('חינה',{food:'דלג'});
-  assert.ok(h.els.chat.innerHTML.includes('אין בעיה, נמשיך'),'"skip" gets a kind word');assert.ok(h.ctx.CH.fin||h.ctx.CH.done,'and the chat goes on to the end');
+  assert.ok(/(?:אין בעיה|בסדר), נמשיך/.test(h.els.chat.innerHTML),'"skip" gets a kind word ("בסדר" when the line before said "אין בעיה", walk 20)');assert.ok(h.ctx.CH.fin||h.ctx.CH.done,'and the chat goes on to the end');
   assert.ok(!h.els.chat.innerHTML.includes('לא הבנתי עד הסוף'),'"skip" is not asked again');
   // no style question since 21.12 (Noam): the chat never shows furniture styles, we pick the set
   h=await go('בר מצווה',{});{const v=h.els.chat.innerHTML,x=h.ctx.S.pick.x;assert.ok(!v.includes('איזה סגנון אתם רוצים?'),'no style question');assert.equal(h.ctx.S.style,'לבן','a bar mitzvah gets the white set');assert.ok(!x.sofa&&!x.arm&&!x.coffee,'and no lounge corner of its own: '+Object.keys(x).join(','))}
@@ -779,7 +779,7 @@ for(const [t,w] of [['מסיבת רווקה לאחותי','bachelorette'],['מס
   h=await go('חתונת קיץ ב-20 בדצמבר 2027',{seasonok:'בעצם ב-3 ביולי 2028'});assert.equal(h.ctx.S.event.season,'summer','a new date typed at the check decides');assert.equal(h.ctx.S.date,'2028-07-03');assert.ok(h.ctx.CH.qs.every(q=>q[2]!=='datefix'));
   h=await go('חתונת קיץ בדצמבר',{});{const C=h.ctx.CH,k=C.qs.findIndex(q=>q[2]==='seasonok');assert.ok(k>=0,'a month alone is checked too');assert.equal(C.qs[k][0],'כתבתם דצמבר וגם קיץ. מה נכון?');assert.equal(h.ctx.S.event.season,'winter')}
   h=await go('חתונת קיץ בדצמבר',{seasonok:'לא, בחודש אחר'});assert.equal(h.ctx.S.event.season,'summer','a month the customer calls wrong: their word');assert.ok(h.ctx.CH.qs.every(q=>q[2]!=='datefix'),'a month asks no date');
-  h=await go('בר מצווה ב-20 בדצמבר 2027',{});{const C=h.ctx.CH,i=C.qs.findIndex(q=>q[2]==='when');assert.ok(C.qs.every(q=>q[2]!=='seasonok'),'no clash, no check');assert.equal(C.qs[i][0],'20 בדצמבר, רשמתי. באיזו שעה?','the date says the season, so only the time is asked');
+  h=await go('בר מצווה ב-20 בדצמבר 2027',{});{const C=h.ctx.CH,i=C.qs.findIndex(q=>q[2]==='when');assert.ok(C.qs.every(q=>q[2]!=='seasonok'),'no clash, no check');assert.equal(C.qs[i][0],'20 בדצמבר, רשמתי. מתי ביום?','the date says the season, so only the time is asked');
    assert.deepEqual(plain(C.qs[i][1]),['בוקר','צהריים','ערב'],'night 28.12: only the time is asked');assert.equal(h.ctx.S.event.season,'winter')}
   {const W=require(path.join(__dirname,'..','chat','words.js'));assert.deepEqual(['הרמת כוס','הרמת כוסות לחג','נרים כוס יין','כוס קפה','חתונה עם כוסות יין'].map(t=>(W.kindOf(t)||{}).id),['toast','toast','toast',undefined,'wedding'],'"הרמת כוס" is a toast (round 64)')}
   h=await go('חתונה קטנה באוקטובר בגינה',{when:'בערב'});assert.equal(h.ctx.S.event.season,'summer','a month in the first answer still says the season when the when answer gives only the time (round 64)');
@@ -793,7 +793,7 @@ for(const [t,w] of [['מסיבת רווקה לאחותי','bachelorette'],['מס
   assert.equal(W.foodOf('רק עוגה וקינוחים'),'light');assert.equal(W.foodOf('מנות לשולחן, ובר קינוחים'),'served');
   assert.equal(W.seatingOf('רובם יושבים'),'full');assert.equal(W.seatingOf('רוב האורחים יושבים, חלק עומדים'),'mixed');
   assert.deepEqual(['בגנה','בגנה ובסלון','בגינה','מגנה את זה','צריך הגנה מהשמש','הגנה מגשם','לגנה'].map(W.settingOf),['outdoor','both','outdoor','','','','outdoor'],'the typo "בגנה" is a garden; "מגנה" and "הגנה" (protection) are not');
-  assert.deepEqual(['יום הולדת','יום הולדת בערב','במהלך היום','ביום שישי','ביום ההולדת של הבת','יום-הולדת','יום הכיפורים','ביום הזכרון','ארוחת שישי משפחתית בחצר','קבלת שבת לחברים'].map(W.timeOf),['','evening','day','day','','','','','evening','evening'],'"יום הולדת" names the event, it is no hour');
+  assert.deepEqual(['יום הולדת','יום הולדת בערב','במהלך היום','ביום שישי','ביום ההולדת של הבת','יום-הולדת','יום הכיפורים','ביום הזכרון','ארוחת שישי משפחתית בחצר','קבלת שבת לחברים'].map(W.timeOf),['','evening','day','','','','','','evening','evening'],'"יום הולדת" names the event, it is no hour; "ביום שישי" is a weekday, so the time is asked (walk 20, 28.12)');
   assert.deepEqual(['המבורגרים','טאקו ונאצ׳וס','גריל בחצר','שיפודים ונקניקיות','burgers and hot dogs','מנות המבורגר לשולחן'].map(W.foodOf),['buffet','buffet','buffet','buffet','buffet','served'],'burgers, tacos and a grill are self-serve food, unless brought to the tables');
   assert.equal(W.kindOf('חינא').id,'henna');assert.equal(W.dateIn('שולחן 2.2 מטר'),'','"2.2 מטר" is still no date');}
   {const W=require(path.join(__dirname,'..','chat','words.js')),now=new Date(2026,11,12,12);assert.deepEqual(['חתונה ב-15.8, 120 איש','בתאריך 3.9','שולחן ב-2.2 מטר','נגיע ב-7.10 בערב','מחיר 15.8','ב-2.5 km מהבית','ב-1.5 ק"מ מהים','ב-1.5 ק״מ','ב-3.5 קילומטר'].map(t=>W.dateIn(t,now)),['2027-08-15','2027-09-03','','','','','','',''],'"ב-15.8" is a date; a length, an hour or a bare number is not')
@@ -983,7 +983,7 @@ for(const [t,w] of [['מסיבת רווקה לאחותי','bachelorette'],['מס
  {// messy-input round (13.12): a second "don't know" or empty answer goes on, never a third ask; a bare yes at the wish asks what, once
   const g=run('?live=1&chat=script',b=>null);g.ctx.S.guests=30;g.ctx.openChat();await idle(g);const nx=()=>g.ctx.CH.qs[g.ctx.CH.a.length];
   await g.ctx.answer('יום הולדת');await idle(g);
-  await g.ctx.answer('לא יודע');await idle(g);assert.equal(nx()[0],'באיזו שעה?','Noam 28.12: the time step follows');await g.ctx.answer('ערב');await idle(g);assert.equal(vm.runInContext('eventProfile().date_open',g.ctx),true,'spec 28.12: the rep reads that the date is still open');assert.equal(nx()[2],'food','night 28.12: a "don\'t know" at the date is accepted once, and the place is guessed');
+  await g.ctx.answer('לא יודע');await idle(g);assert.equal(nx()[0],'מתי ביום?','Noam 28.12: the time step follows');await g.ctx.answer('ערב');await idle(g);assert.equal(vm.runInContext('eventProfile().date_open',g.ctx),true,'spec 28.12: the rep reads that the date is still open');assert.equal(nx()[2],'food','night 28.12: a "don\'t know" at the date is accepted once, and the place is guessed');
   assert.ok(g.els.chat.innerHTML.includes('אין בעיה, את התאריך תבחרו ברשימה.'),'and the chat says what it does about it');
   await g.ctx.answer('?');await idle(g);assert.equal(nx()[2],'food','an empty answer asks once more');
   await g.ctx.answer('?');await idle(g);assert.equal(nx()[2],'wish','a second empty answer goes on to the summary');
@@ -1016,7 +1016,7 @@ for(const [t,w] of [['מסיבת רווקה לאחותי','bachelorette'],['מס
   const go=async(ans)=>{const h=run('?live=1&chat=script',()=>null),C=()=>h.ctx.CH,next=()=>C().qs[C().a.length];h.ctx.S.guests=30;h.ctx.openChat();await idle(h);await h.ctx.answer('יום הולדת');await idle(h);
    const seen={};for(let i=0;i<14&&next();i++){const t=next()[2],v=ans[t];const a=Array.isArray(v)?v[Math.min(seen[t]=(seen[t]||0)+1,v.length)-1]:v||(t==='wish'?vm.runInContext('NOSKIP',h.ctx):next()[1][0]);await h.ctx.answer(a);await idle(h)}
    assert.ok(!next()&&h.ctx.S.event,'the chat finishes');return h};
-  const said=h=>Object.values(plain(h.ctx.CH.reply)).join(' | '),whens=h=>h.ctx.CH.qs.filter(q=>q[2]==='when'&&!/באיזו שעה\?$/.test(q[0])&&!/בבוקר, בצהריים או בערב/.test(q[0])).length;
+  const said=h=>Object.values(plain(h.ctx.CH.reply)).join(' | '),whens=h=>h.ctx.CH.qs.filter(q=>q[2]==='when'&&!/מתי ביום\?$/.test(q[0])&&!/בבוקר, בצהריים או בערב/.test(q[0])).length;
   let h=await go({when:['15.3.2025 בערב','15.3.2027 בערב']});
   assert.ok(said(h).includes('15 במרץ 2025 כבר עבר. אולי התכוונתם לשנה אחרת?'),'a past date is said back once: '+said(h));assert.equal(h.ctx.S.date,'2027-03-15','and the second answer fills the order form');assert.equal(whens(h),1,'the when question is asked twice in all');
   h=await go({when:'15.3.2025 בערב'});assert.equal(said(h).split('כבר עבר').length,2,'the same past date again is not asked a third time');assert.ok(!h.ctx.S.date,'and no date is kept');
@@ -1030,7 +1030,7 @@ for(const [t,w] of [['מסיבת רווקה לאחותי','bachelorette'],['מס
    assert.equal(nx()[2],'when');assert.ok(E.chctl.innerHTML.includes('תאריך משוער')&&E.chctl.innerHTML.includes('type="date" min="2026-12-13" max="2028-12-13"'),'the when question offers the date picker, from today to two years ahead');
    E.cdmsg={textContent:''};E.cdt={value:'',focus(){this.f=1}};g.ctx.dateGo();await idle(g);assert.equal(nx()[2],'when','no date picked: nothing is sent');assert.ok(E.cdt.f,'and the picker gets focus');assert.equal(E.cdmsg.textContent,'בחרו תאריך משוער, או "עוד לא יודעים".','and a line says why');
    E.cdt={value:'2029-03-01',focus(){}};g.ctx.dateGo();await idle(g);assert.equal(nx()[2],'when','a date outside the window is not sent');assert.equal(E.cdmsg.textContent,'התאריך צריך להיות מהיום ועד שנתיים קדימה.','and the line says the window');g.ctx.dateSay('');assert.equal(E.cdmsg.textContent,'','a new date clears it');
-   E.cdt={value:'2027-08-15',focus(){}};g.ctx.dateGo();await idle(g);assert.equal(vm.runInContext('eventProfile().date_open',g.ctx),undefined,'a picked date is not open');assert.equal(C().a[C().qs.findIndex(q=>q[2]==='when')],'15 באוגוסט 2027','the pick goes in as words');assert.equal(nx()[0],'באיזו שעה?','then the time step (Noam 28.12)');assert.ok(!E.chctl.innerHTML.includes('id="cdt"'),'with no date field');await g.ctx.answer('ערב');await idle(g);
+   E.cdt={value:'2027-08-15',focus(){}};g.ctx.dateGo();await idle(g);assert.equal(vm.runInContext('eventProfile().date_open',g.ctx),undefined,'a picked date is not open');assert.equal(C().a[C().qs.findIndex(q=>q[2]==='when')],'15 באוגוסט 2027','the pick goes in as words');assert.equal(nx()[0],'מתי ביום?','then the time step (Noam 28.12)');assert.ok(!E.chctl.innerHTML.includes('id="cdt"'),'with no date field');await g.ctx.answer('ערב');await idle(g);
    assert.equal(nx()[2],'food','the chat goes on (night 28.12: the place is guessed, and the date is shown in the summary, not said back)');assert.ok(!E.chctl.innerHTML.includes('id="cdt"'),'the picker is only at the date step');
    for(const a of ['מזנון'])await g.ctx.answer(a),await idle(g);while(nx())await g.ctx.answer(vm.runInContext('NOSKIP',g.ctx)),await idle(g);
    assert.equal(g.ctx.S.date,'2027-08-15','the order form gets the date');assert.equal(g.ctx.S.event.season,'summer');assert.equal(g.ctx.S.event.time,'evening');
@@ -1349,7 +1349,7 @@ for(const [t,w] of [['מסיבת רווקה לאחותי','bachelorette'],['מס
    ['מסיבת חנוכה לעובדים',null,{season:'winter'}],['יום הולדת בסוכות',null,{season:'summer'}]]){
   const h=run('?live=1&chat=script',()=>null);h.ctx.S.guests=30;h.ctx.openChat();await idle(h);await h.ctx.answer(t);await idle(h);
   const q=h.ctx.CH.qs[h.ctx.CH.a.length];if(q[2]==='guests'){await h.ctx.answer('40');await idle(h)}
-  const q2=h.ctx.CH.qs[h.ctx.CH.a.length];assert.equal(q2[2],'when',t);assert.equal(q2[0],'באיזו שעה?',t+': only the time is asked, the season was said');
+  const q2=h.ctx.CH.qs[h.ctx.CH.a.length];assert.equal(q2[2],'when',t);assert.equal(q2[0],'מתי ביום?',t+': only the time is asked, the season was said');
   await h.ctx.answer(ti||'לא יודע');await idle(h);const e=vm.runInContext('eventProfile()',h.ctx);for(const [k,v] of Object.entries(want))assert.equal(e[k],v,t+': '+k);}
  {const c=run('',()=>null);assert.equal(vm.runInContext("(kindOf('כנס של המשפחה')||{}).id",c.ctx),'family');assert.equal(vm.runInContext("(kindOf('כנס עובדים')||{}).id",c.ctx),'company');
   for(const [t,g] of [['אירוע לכ־50',50],['אירוע לכ-50',50],['כ־15/3',0],['לכ-3 שעות',0],['כ-50 שקל',0]])assert.equal(vm.runInContext(`guestsIn(${JSON.stringify(t)})`,c.ctx),g,t);}
