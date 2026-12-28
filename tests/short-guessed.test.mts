@@ -5,7 +5,7 @@
 import assert from 'node:assert/strict';
 import '../tools/fake-supabase.mts';
 import { detailsText, repEmail, repText, crmPayload, repSummary } from '../supabase/functions/api/deliver.ts';
-import { detailsText as deskText } from '../supabase/functions/admin/extras.ts';
+import { detailsText as deskText, extrasOf } from '../supabase/functions/admin/extras.ts';
 (globalThis as any).Deno = { env: { get: (k: string) => ({ SUPABASE_URL: 'https://fake.supabase.co', SUPABASE_SERVICE_ROLE_KEY: 'short-guessed-key' } as Record<string, string>)[k] }, serve: () => {} };
 const { guessedIn } = await import('../supabase/functions/api/index.ts');
 const d = { season: 'winter', time: 'evening', setting: 'outdoor', food: 'buffet', seating: 'full' };
@@ -26,7 +26,9 @@ t('and read as questions for the rep, with what the list was built on', () => {
 t('an order with nothing guessed has no such question', () => { assert.ok(!repText({ ...spec, details: d }, '').includes('לא נשאל')); });
 t('the CRM keeps the answers and says which were chosen for the customer', () => { assert.deepEqual(crmPayload({ ...spec, details: { ...d, guessed: ['seating'] } }).event.details.guessed, ['seating']); });
 t('the desk card reads them the same way', () => {
-  assert.equal(deskText({ ...d, guessed: ['setting', 'seating'] }), 'חורף, בערב · מזנון · לא נשאל בפנים או בחוץ, לא נשאל איך יושבים');
+  assert.equal(deskText({ ...d, guessed: ['setting', 'seating'] }), 'חורף, בערב · מזנון');
+  assert.deepEqual(extrasOf({ details: { ...d, guessed: ['setting', 'seating'] } }, '').zero, ['לא נשאל איפה האירוע, בפנים או בחוץ, ולכן לא נוספו שמשיות או פטריות חימום. לברר עם הלקוח.', 'לא נשאל איך יושבים. הרשימה בנויה לכך שכולם יושבים ליד שולחנות, לברר עם הלקוח.'], 'the desk asks them first, as the mail does');
+  assert.ok(!('zero' in extrasOf({ details: d }, '')), 'nothing guessed, nothing asked');
   assert.equal(deskText(d), 'חורף, בערב · בחוץ · מזנון · כולם יושבים ליד שולחנות');
 });
 t('only the two known fields pass, once each', () => {
