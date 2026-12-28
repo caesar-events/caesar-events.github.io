@@ -497,8 +497,11 @@ function uiReasonPart0(p,i){let m;const N='(\\d+(?:\\.\\d+)?)',re=s=>new RegExp(
 // after a lead-in ("Summer: ") the piece goes on in lower case
 function uiReasonPart(p,i){const t=uiReasonPart0(p,i),k=p.indexOf(': ');if(!t||TR[p]||k<0||!R_PRE[p.slice(0,k)])return t;const j=t.indexOf(': ')+2;return t.slice(0,j)+t.charAt(j).toLowerCase()+t.slice(j+1)}
 function uiReason(s,i){let pre='',suf='',m;
+ // a number of bars the customer named (engine asked_qty, next release)
+ if(s==='בר משקאות אחד, כמו שביקשתם')return ['One drinks bar, as you asked','Один бар, как вы просили','بار مشروبات واحد، كما طلبتم'][i];
+ if((m=s.match(/^(\d+) ברי משקאות, כמו שביקשתם$/)))return [`${m[1]} drinks bars, as you asked`,`${m[1]} ${ruN(+m[1],'бар','бара','баров')}, как вы просили`,`${m[1]} بارات مشروبات، كما طلبتم`][i];
  if(s.startsWith('לפי מה שביקשתם: ')){pre=['As you asked: ','Как вы просили: ','كما طلبتم: '][i];s=s.slice(16)}
- if((m=s.match(/(, בדגם שבחרתם|, כמו שבחרתם, בדגם שמתאים לסגנון)$/))){suf=(m[1]===', בדגם שבחרתם'?[', in the model you chose',', в выбранной вами модели','، بالطراز الذي اخترتموه']:[', as you chose, in a model that fits the style',', как вы выбрали, в модели под стиль','، كما اخترتم، بطراز يناسب الأسلوب'])[i];s=s.slice(0,-m[1].length)}
+ if((m=s.match(/, לפי מה שביקשתם$/))){suf=[', as you asked',', как вы просили','، كما طلبتم'][i];s=s.slice(0,-m[0].length)}else if((m=s.match(/, כמו שבחרתם$/))){suf=[', as you chose',', как вы выбрали','، كما اخترتم'][i];s=s.slice(0,-m[0].length)}else if((m=s.match(/(, בדגם שבחרתם|, כמו שבחרתם, בדגם שמתאים לסגנון)$/))){suf=(m[1]===', בדגם שבחרתם'?[', in the model you chose',', в выбранной вами модели','، بالطراز الذي اخترتموه']:[', as you chose, in a model that fits the style',', как вы выбрали, в модели под стиль','، كما اخترتم، بطراز يناسب الأسلوب'])[i];s=s.slice(0,-m[1].length)}
  const parts=s.split('; ').map(p=>uiReasonPart(p,i));if(parts.some(p=>!p))return '';
  const t=pre+parts.join('; ')+suf;return pre?t.slice(0,pre.length)+t.charAt(pre.length).toLowerCase()+t.slice(pre.length+1):t}
 // the result screen's note on the engine's extra items (index.html moreLine); ex is the product names, already joined

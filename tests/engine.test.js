@@ -269,11 +269,12 @@ t('UX night pass 12.12: the bars follow the style, not the builder\'s one rustic
     assert.deepEqual(bars.map(l => l.id), [model], style + ': one bar model, the style\'s');
     assert.equal(bars[0].qty, 3, style + ': a bar per 20 guests');
   }
-  // a family meal has no bar in the CEO kits: the default bar on screen adds none; one the customer tapped comes once, in the style's model
+  // a family meal has no bar in the CEO kits: the default bar on screen adds none; one the customer tapped comes by the ratio (one per
+  // rt.bar.per guests, next release, coordinator), in the style's model
   const f = E.compute(Object.assign({ guests: 40, event: { kind: 'family', style: 'יווני', food: 'served' } }, def));
   assert.equal(f.lines.filter(l => /^bar(-|$)/.test(l.id)).length, 0);
   const fm = E.compute({ guests: 40, event: { kind: 'family', style: 'יווני', food: 'served' }, want: ['bar'], mine: ['bar'] });
-  assert.deepEqual(fm.lines.filter(l => /^bar(-|$)/.test(l.id)).map(l => [l.id, l.qty, l.origin]), [['bar-greek', 1, 'picked']]);
+  assert.deepEqual(fm.lines.filter(l => /^bar(-|$)/.test(l.id)).map(l => [l.id, l.qty, l.origin]), [['bar-greek', 2, 'picked']]);
 });
 t('UX night pass 12.12: no high bar table at a meal where everyone sits, unless the customer picked or asked for it', () => {
   const def = { want: ['sofa', 'bar', 'hibar'], mine: [], asked: [] };
