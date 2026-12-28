@@ -503,6 +503,8 @@ function uiReasonPart0(p,i){let m;const N='(\\d+(?:\\.\\d+)?)',re=s=>new RegExp(
 // after a lead-in ("Summer: ") the piece goes on in lower case
 function uiReasonPart(p,i){const t=uiReasonPart0(p,i),k=p.indexOf(': ');if(!t||TR[p]||k<0||!R_PRE[p.slice(0,k)])return t;const j=t.indexOf(': ')+2;return t.slice(0,j)+t.charAt(j).toLowerCase()+t.slice(j+1)}
 function uiReason(s,i){let pre='',suf='',m;
+ // a count the customer set on a card (engine hand_qty, release 10)
+ if((m=s.match(/^(\d+) כמו שקבעתם(?: \(לפי החישוב שלנו: (\d+)\))?$/)))return m[2]?[`${m[1]}, as you set it (our count: ${m[2]})`,`${m[1]}, как вы указали (по нашему расчёту: ${m[2]})`,`${m[1]}، كما حددتم (حسب حسابنا: ${m[2]})`][i]:[`${m[1]}, as you set it`,`${m[1]}, как вы указали`,`${m[1]}، كما حددتم`][i];
  // a number of bars the customer named (engine asked_qty, next release)
  if(s==='בר משקאות אחד, כמו שביקשתם')return ['One drinks bar, as you asked','Один бар, как вы просили','بار مشروبات واحد، كما طلبتم'][i];
  if((m=s.match(/^(\d+) ברי משקאות, כמו שביקשתם$/)))return [`${m[1]} drinks bars, as you asked`,`${m[1]} ${ruN(+m[1],'бар','бара','баров')}, как вы просили`,`${m[1]} بارات مشروبات، كما طلبتم`][i];

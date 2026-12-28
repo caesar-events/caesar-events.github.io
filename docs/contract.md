@@ -283,3 +283,8 @@ Which set, when the customer named no style:
   (kind_profile_assumed), not the CEO's.
 - A style the customer tapped or named always wins. A table they named ("עגול", "אבירים") replaces the set's table.
 - The extras above are on only when the customer chose the style; with no style, only what they asked for or the event needs.
+
+## A count the customer sets on a card (28.12, release 10, design's shop list)
+- `hand_qty: { id: n }` (optional): the count the customer set with − and + for a catalog id, a whole number 0 to 1000, at most 80 ids. Anything else is dropped, on the page's engine and in the server's cleanInput alike.
+- The customer's number wins over every rule. 0 takes the line off (in `removed`, "הלקוח הסיר"). The line gets `origin: 'picked'`, `hand: true` and the reason "N כמו שקבעתם (לפי החישוב שלנו: M)", or "N כמו שקבעתם" for a piece no rule added. `off` still wins over hand_qty.
+- Tables or chairs below what the seated guests need still go through. The rep reads an assumption line ("נבחרו 4 שולחנות, שמושיבים עד 40 מתוך 60 היושבים..."), and the cloths follow the tables the customer set.

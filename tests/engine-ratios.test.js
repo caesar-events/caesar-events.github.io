@@ -103,4 +103,25 @@ t('a named number of bars wins; no bar means none, in any model, and the bins st
   const st = E.compute({ guests: 60, off: ['bar'], event: { kind: 'wedding', food: 'buffet', layout: 'bar', seating: 'standing' } });
   assert.ok(qty(st, new RegExp('^' + R.bar_table.table + '$')) > 0, 'high bar tables stay');
 });
+// (release 10, design's shop list) a count the customer set with − and + wins, 0 takes the line off, the cloths follow the tables,
+// and a count below what the seated need goes through with a line for the rep
+t('hand_qty: the customer count wins, 0 removes, cloths follow, a short count is noted', () => {
+  const ev = { kind: 'wedding', food: 'buffet', style: 'קלאסי' };
+  const base = E.compute({ guests: 60, event: ev, table: 'tb-oak', chair: 'ch-byron', cloth: true });
+  const o = E.compute({ guests: 60, event: ev, table: 'tb-oak', chair: 'ch-byron', cloth: true, hand_qty: { 'tb-oak': 4, 'ch-byron': 70, 'bar-white': 0, umb: 3 } });
+  const line = id => o.lines.find(l => l.id === id);
+  assert.equal(line('tb-oak').qty, 4); assert.ok(line('tb-oak').hand); assert.equal(line('tb-oak').origin, 'picked');
+  assert.ok(line('tb-oak').reason.includes(`(לפי החישוב שלנו: ${base.tables})`));
+  assert.equal(line('ch-byron').qty, 70);
+  assert.equal(line('tablecloth').qty, 4, 'cloths follow the tables the customer set');
+  assert.ok(!line('bar-white') && o.removed.some(r => r.id === 'bar-white'));
+  assert.equal(line('umb').qty, 3); assert.equal(line('umb').reason, '3 כמו שקבעתם');
+  assert.equal(o.tables, 4);
+  assert.ok(o.assumptions.some(a => a.startsWith('נבחרו 4 שולחנות')), 'a short table count is noted');
+  assert.ok(!o.assumptions.some(a => a.startsWith('נבחרו 70 כיסאות')), 'enough chairs: no note');
+  // nonsense is dropped: unknown ids, fractions, negatives, strings, over 1000
+  const z = E.compute({ guests: 60, event: ev, hand_qty: { nope: 4, heater: 2.5, fan: -1, umb: '3', tablecloth: 1001 } });
+  assert.ok(!z.lines.some(l => l.hand), 'nothing set');
+  for (const bad of [null, [], 'x', 7]) assert.ok(!E.compute({ guests: 60, event: ev, hand_qty: bad }).lines.some(l => l.hand));
+});
 console.log(n, 'tests passed');

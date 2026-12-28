@@ -65,6 +65,12 @@
     // a number of bars the customer named ("בר אחד", "שני ברים"), passed by the chat as asked_qty: { bar: 1 }. Their number wins over the ratio.
     const askedQty = input.asked_qty && typeof input.asked_qty === 'object' ? input.asked_qty : {};
     const barNamed = (() => { for (const [id, n] of Object.entries(askedQty)) if (DRINKS_BAR.test(id) && Number.isInteger(n) && n > 0 && n <= 100) return n; return 0; })();
+    // (release 10, design's shop list) a count the customer set with − and + on a card: hand_qty { id: n }, a whole number 0 to 1000
+    // for a catalog id. It wins over every rule, 0 takes the line off, and the reason says they set it, with our own number beside it.
+    const hand = new Map();
+    if (input.hand_qty && typeof input.hand_qty === 'object' && !Array.isArray(input.hand_qty))
+      for (const [id, n] of Object.entries(input.hand_qty).slice(0, 80)) if (CAT[id] && Number.isInteger(n) && n >= 0 && n <= 1000) hand.set(id, n);
+    const handSet = new Set();   // ids already placed at the customer's count, so a second rule adds nothing on top
     const seatingRule = rule => /^per_table\./.test(rule || '') || rule === 'spare_pct' || (layout === 'bar' && /^bar_table/.test(rule || ''));
     const add = (id, qty, reason, rule, extra) => {
       if (!qty || qty <= 0) return;
@@ -74,6 +80,15 @@
       // fits never takes away the seating itself (the dining tables and their chairs, or the high bar tables of a standing event):
       // without it the list would keep chairs and cloths with no table (sanity sweep 13.12, latent). A rep sizes a tight place.
       if (fits[id] === false && !seatingRule(rule)) { removed.push({ id, name: c.name, reason: 'אין מקום בתמונה' }); return; }
+      if (hand.has(id)) {
+        if (handSet.has(id)) return;
+        handSet.add(id);
+        const n = hand.get(id);
+        if (n === 0) { removed.push({ id, name: c.name, reason: 'הלקוח הסיר' }); return; }
+        reason = rule === 'hand' ? `${n} כמו שקבעתם` : `${n} כמו שקבעתם (לפי החישוב שלנו: ${qty})`;
+        qty = n;
+        extra = Object.assign({}, extra, { origin: 'picked', hand: true });
+      }
       const prev = lines.find(l => l.id === id);
       if (prev) { prev.qty += qty; prev.reason += '; ' + reason; return; }
       lines.push(Object.assign({
@@ -133,6 +148,10 @@
       chairs = up(seated * spare);
       add(table, tables, `${seated} אורחים ליד שולחנות, עד ${per} לשולחן`, 'per_table.' + table);
       add(chair, chairs, `כיסא לכל אחד מ-${seated} היושבים ליד שולחן, ועוד ${R.spare_pct}% רזרבה`, 'spare_pct');
+      // a count the customer set is what goes out: the cloths follow it, and the rep reads a line when it seats fewer than we would
+      const tq = (lines.find(l => l.id === table) || { qty: 0 }).qty, cq = (lines.find(l => l.id === chair) || { qty: 0 }).qty;
+      if (hand.has(table)) { if (tq * per < seated) assumptions.push(`נבחרו ${tq} שולחנות, שמושיבים עד ${tq * per} מתוך ${seated} היושבים. הנציג יעבור על זה איתכם.`); tables = tq; }
+      if (hand.has(chair)) { if (cq < seated) assumptions.push(`נבחרו ${cq} כיסאות ל-${seated} היושבים. הנציג יעבור על זה איתכם.`); chairs = cq; }
       // round tables can't be joined end to end (rules.round_tables): with a long-table request they stay in regular rows, and the note says so
       const round = (R.round_tables || []).includes(table), tl = lines.find(l => l.id === table);
       if (layout === 'long' && tl && !round) tl.reason += ', מחוברים לשולחן ארוך אחד';
@@ -253,6 +272,9 @@
         add(id, diners * n, `${n} לכל סועד, ${guests} סועדים ועוד ${R.spare_pct}% רזרבה`, 'tableware.' + id, { optional: !autoWare });
       }
     }
+
+    // 7. a piece the customer set a count for that no rule put on the list (a + on a card): it comes at their count
+    for (const [id, n] of hand) if (n > 0 && !handSet.has(id) && !lines.some(l => l.id === id)) add(id, n, '', 'hand');
 
     const order = ['tables', 'seating', 'lounge', 'bar', 'buffet', 'comfort', 'service', 'textile', 'tableware'];
     lines.sort((a, b) => order.indexOf(a.group) - order.indexOf(b.group));
