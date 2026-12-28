@@ -14,6 +14,7 @@ PRs go into `integration` only (never `main`), and the engine team (owner of `in
   admin.html          back office
   brief.html          the CEO's quantity questionnaire
   accessibility.html  the accessibility statement
+  accessibility-en.html, -ru, -ar  its translations (the Hebrew page is the binding text)
   manifest.webmanifest, favicon.ico, apple-touch-icon.png, share.jpg (link preview, absolute URL), .nojekyll
   README.md           Hebrew + English: what each folder is, tests, test vs live deploy, secret names
   package.json        only the test command
@@ -39,7 +40,7 @@ docs/                 contract.md, crm.md, this file, deploy.md
 
 | Now | Moves to | Phase | Paths that change with it |
 |---|---|---|---|
-| index.html, admin.html, brief.html, accessibility.html | stay | - | - |
+| index.html, admin.html, brief.html, accessibility.html, accessibility-en/ru/ar.html | stay | - | - |
 | manifest.webmanifest, favicon.ico, apple-touch-icon.png, share.jpg, .nojekyll | stay | - | - |
 | README.md, package.json | stay (README rewritten) | 1 | - |
 | docs/contract.md, docs/crm.md | stay | - | - |

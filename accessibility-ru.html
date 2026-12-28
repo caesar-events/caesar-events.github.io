@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="ru" dir="ltr">
+<head>
+<meta charset="utf-8">
+<!-- Accessibility statement, ru translation (UX 28.12) of accessibility.html, which is the binding text. Keep the two in step: tests/accessibility-statement.test.js checks the same promises here. Built by hand from the Hebrew page; same look, no script. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; font-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- design 13.12: the page is drawn light only, so a phone's forced dark mode (Chrome "dark theme for sites") leaves it as designed instead of guessing at its colours -->
+<meta name="color-scheme" content="only light">
+<meta name="robots" content="noindex">
+<title>Заявление о доступности · Caesar Events</title>
+<link rel="icon" href="favicon.ico" sizes="any">
+<style>
+@font-face{font-family:'Heebo';font-style:normal;font-weight:400 800;font-display:swap;src:url(assets/fonts/heebo-hebrew.woff2) format('woff2');unicode-range:U+0307-0308, U+0590-05FF, U+200C-2010, U+20AA, U+25CC, U+FB1D-FB4F}
+@font-face{font-family:'Heebo';font-style:normal;font-weight:400 800;font-display:swap;src:url(assets/fonts/heebo-latin.woff2) format('woff2');unicode-range:U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD}
+:root{color-scheme:only light;--ink:#1F1F1F;--muted:#4A4A4A;--accent-ink:#86673F;--bg:#FFFFFF;--soft:#F4EDE4}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 17px/1.65 'Heebo',Arial,sans-serif}
+main{max-width:720px;margin:0 auto;padding:24px 20px 48px}
+h1{font-size:28px;line-height:1.3;margin:8px 0 4px}
+h2{font-size:20px;line-height:1.35;margin:28px 0 6px}
+p,li{max-width:65ch}
+ul{padding-inline-start:22px;margin:6px 0}
+li{margin:4px 0}
+a{color:var(--accent-ink);text-decoration:underline;text-underline-offset:3px}
+a:focus-visible{outline:3px solid var(--ink);outline-offset:2px;border-radius:2px}
+mark{background:var(--soft);color:var(--ink);padding:0 3px;border-radius:3px}
+.draft{background:var(--soft);border-radius:10px;padding:10px 14px;margin:12px 0 0}
+.meta{color:var(--muted);font-size:15px}
+.back{display:inline-flex;align-items:center;min-height:44px}
+/* design 26.12: the same look as the app's privacy sheet: Caesar's logo on top, the text on a white card over the app's light page, gold section names */
+body{background:#F6F6F6}
+main{padding:clamp(16px,4vw,28px) clamp(16px,4vw,24px) 48px}
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:4px 4px 12px}
+.logo{height:30px;width:auto;display:block}
+.back{font-size:15px;font-weight:600}
+h1,h1~*{background:var(--bg)}
+h1{margin:0;padding:22px clamp(20px,5vw,32px) 2px;border-radius:20px 20px 0 0;box-shadow:0 0 0 1px rgba(31,31,31,.05)}
+h1~*{margin:0;padding-inline:clamp(20px,5vw,32px);max-width:none}
+h1~:last-child{padding-bottom:22px;border-radius:0 0 20px 20px}
+h1~p,h1~ul{padding-block:4px}
+h1~ul{padding-inline-start:calc(clamp(20px,5vw,32px) + 22px)}
+h2{color:var(--accent-ink);font-size:18px;padding-top:22px;padding-bottom:4px}
+</style>
+</head>
+<body>
+<main>
+<div class="top"><img class="logo" src="assets/caesar-logo.webp" alt="Caesar Events" width="174" height="62"><a class="back" href="./">Назад в приложение</a></div>
+<h1>Заявление о доступности</h1>
+<p class="meta">Приложение Caesar Events для составления списка оборудования и визуализации вашего мероприятия</p>
+<p class="meta">Это перевод. Обязательным является текст на иврите: <a href="accessibility.html" hreflang="he">прочитать на иврите</a>.</p>
+
+<h2>Наши обязательства</h2>
+<p>Мы хотим, чтобы каждый мог составить список оборудования для своего мероприятия и отправить его представителю, в том числе те, кто пользуется программой чтения с экрана, клавиатурой или увеличением. Приложение создано по израильскому стандарту 5568, основанному на международных рекомендациях WCAG уровня AA.</p>
+
+<h2>Что мы сделали</h2>
+<ul>
+<li>Каждая страница настроена на выбранный вами язык и его направление письма, поэтому программа чтения с экрана читает её правильно.</li>
+<li>У каждого экрана есть заголовок. При переходе на другой экран программа чтения начинает с его заголовка, а когда экран обновляется, вы остаётесь на той же кнопке.</li>
+<li>Когда снизу открывается панель, программа чтения переходит в неё и не читает то, что за ней. Клавиша Esc закрывает панель и возвращает вас туда, где вы были.</li>
+<li>Программа чтения сообщает о важных изменениях, например о числе гостей или подтверждении отправки, не перемещая вас.</li>
+<li>Каждую кнопку можно нажать с клавиатуры и через программу чтения с экрана. Каждая кнопка и ссылка размером не меньше 44 на 44 точки, поэтому на неё легко нажать пальцем.</li>
+<li>Контраст текста и фона проверен на всех экранах и составляет не меньше 4,5 к 1.</li>
+<li>Страницу можно увеличить двумя пальцами или в настройках браузера.</li>
+<li>Если на устройстве включено «Уменьшение движения», экраны меняются без анимации.</li>
+<li>У изображений есть короткое описание, а декоративные изображения скрыты от программы чтения.</li>
+<li>Отправить список представителю можно смахиванием или обычным нажатием, в том числе с программой чтения с экрана.</li>
+<li>Всё это мы проверяем автоматически при каждом обновлении приложения.</li>
+</ul>
+
+<h2>Что пока доступно не полностью</h2>
+<ul>
+<li>Визуализация мероприятия — это изображение, созданное автоматически, и у неё есть только общее описание. Список оборудования рядом с ней передаёт то же самое текстом.</li>
+<li>Визуализация строится по фото места. Если вам трудно сделать фото, можно выбрать фото из галереи, продолжить с примером места или пропустить этот шаг и посмотреть общий список оборудования.</li>
+</ul>
+
+<h2>Столкнулись с проблемой?</h2>
+<p>Мы будем рады узнать о ней и исправить. Контакты координатора по доступности Caesar Events скоро появятся здесь. Пока можно рассказать о проблеме представителю Caesar Events, который с вами свяжется.</p>
+<p>Чтобы мы могли быстро помочь, напишите, на каком экране возникла проблема и каким устройством, браузером или программой чтения с экрана вы пользовались.</p>
+
+<h2>Доступность офиса и склада</h2>
+<p>Сведения о доступности офиса и выставочного зала, а также об условиях самовывоза и доставки скоро появятся здесь.</p>
+
+<p class="meta">Заявление на иврите обновлено 26 декабря 2026 г. Перевод: 28 декабря 2026 г.</p>
+</main>
+</body>
+</html>
