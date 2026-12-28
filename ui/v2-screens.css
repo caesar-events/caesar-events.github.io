@@ -440,3 +440,5 @@ h3.cat:has(+.rail:not(.v2-open)) small,h3.cat:has(+.rail:not(.v2-open)) .rnav{di
    reduced-motion rule in index.html turns it off for people whose phone asks for less motion. */
 .scr.enter>*:not(.hero):not(.bar){animation-duration:var(--v2-med);animation-timing-function:var(--v2-ease)}
 @keyframes enter{from{opacity:0;transform:translateY(6px)}}
+/* dark mode: the item count on the bottom bar kept white text on a light circle and couldn't be read; it takes the page colour */
+.cartbar.shbar .n{color:var(--v2-paper)}
