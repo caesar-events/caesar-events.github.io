@@ -49,37 +49,21 @@ t('the server copy of the engine is the same', () => {
     assert.strictEqual(fs.readFileSync(path.join(R, 'engine', f), 'utf8'), fs.readFileSync(path.join(R, 'supabase/functions/api/engine', f), 'utf8'), f);
 });
 
-// ---- price 0 ----
-const prices = (P, linesOut) => new Function('P', 'S', 'engOut', 'window', 'lines', 'AREAS', 'VAT',
-  line('const nis=') + '\n' + line('const NO_PRICE=') + '\n' + line('const priceTxt=') + '\n' + line('const setShare=') + '\n' + line('const priceOf=') + '\n' + block('function totals(){') +
-  '\nreturn {priceOf, priceTxt, totals, NO_PRICE};')(P, { guests: 40, area: 'center' }, () => null, {}, () => linesOut, { center: ['מרכז', 250] }, 0.18);
+// ---- no prices in the page (Noam 22.12: "אין מחירים באתר נקודה"; code, release 10) ----
+const prices = (P, linesOut) => new Function('P', 'S', 'lines', line('const nis=') + '\n' + line('const NO_PRICE=') + '\n' + line('const priceTxt=') + '\n' + line('const priceOf=') + '\n' + block('function totals(){') +
+  '\nreturn {priceOf, priceTxt, totals, NO_PRICE};')(P, { guests: 40, area: 'center' }, () => linesOut);
 
-t('a product at price 0, missing or broken reads as not known yet', () => {
-  const f = prices({ a: { p: 0 }, b: {}, c: { p: 'abc' }, d: { p: null }, e: { p: 120 } }, []);
-  for (const id of 'abcd') assert.strictEqual(f.priceOf(id), 0, id);
-  assert.strictEqual(f.priceOf('e'), 120);
+t('no product has a price in the page, and priceOf is always 0', () => {
+  const f = prices({ a: {}, e: { p: 120 } }, []);
+  for (const id of ['a', 'e', 'crew', 'dish']) assert.strictEqual(f.priceOf(id), 0, id);
   assert.strictEqual(f.priceTxt(0), 'את המחיר ייתן לכם הנציג');
-  assert.strictEqual(f.priceTxt(NaN), f.NO_PRICE);
-  assert.strictEqual(f.priceTxt(120), '₪' + (120).toLocaleString('he-IL'));
 });
-t('a total never breaks: unknown prices add nothing and are counted', () => {
-  const f = prices({ a: { p: 0 }, c: { p: 'abc' }, e: { p: 100 } }, [{ id: 'a', q: 3 }, { id: 'c', q: 1 }, { id: 'e', q: 2 }]);
-  const T = f.totals();
-  assert.strictEqual(T.sub, 200); assert.strictEqual(T.unpriced, 2);
-  assert.ok(Number.isFinite(T.total) && T.total === 200 + 250 + Math.round(450 * 0.18));
+t('the totals keep the count of items and add up nothing', () => {
+  const T = prices({}, [{ id: 'a', q: 3 }, { id: 'e', q: 2 }]).totals();
+  assert.deepStrictEqual([T.sub, T.del, T.vat, T.total, T.items], [0, 0, 0, 0, 5]);
 });
-t('only unknown prices: no delivery charge, total 0, all counted', () => {
-  const T = prices({ a: { p: 0 } }, [{ id: 'a', q: 5 }]).totals();
-  assert.deepStrictEqual([T.sub, T.del, T.total, T.unpriced], [0, 0, 0, 1]);
-});
-t('the live catalog takes price_ils as a number, never null or text', () => {
-  assert.ok(/P\[r\.id\]\.p=Number\(r\.price_ils\)>0\?Number\(r\.price_ils\):0/.test(html));
-});
-t('every price on screen goes through priceTxt or checks for a known price', () => {
-  for (const m of html.matchAll(/nis\(([^)]*\))?[^)]*\)/g)) {
-    const at = html.slice(Math.max(0, m.index - 60), m.index);
-    assert.ok(/const nis=|priceTxt=|>0\?|>0&&/.test(at) || /const nis=/.test(html.slice(m.index - 6, m.index + 4)), 'a price shown without the price-0 guard: ...' + at + m[0]);
-  }
+t('the live catalog never asks for price_ils', () => {
+  assert.ok(!/price_ils/.test(html));
 });
 
 // ---- the bar's picture ----

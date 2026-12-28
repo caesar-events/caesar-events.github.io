@@ -283,3 +283,19 @@ Which set, when the customer named no style:
   (kind_profile_assumed), not the CEO's.
 - A style the customer tapped or named always wins. A table they named ("עגול", "אבירים") replaces the set's table.
 - The extras above are on only when the customer chose the style; with no style, only what they asked for or the event needs.
+
+## A count the customer sets on a card (28.12, release 10, design's shop list)
+- `hand_qty: { id: n }` (optional): the count the customer set with − and + for a catalog id, a whole number 0 to 1000, at most 80 ids. Anything else is dropped, on the page's engine and in the server's cleanInput alike.
+- The customer's number wins over every rule. 0 takes the line off (in `removed`, "הלקוח הסיר"). The line gets `origin: 'picked'`, `hand: true` and the reason "N כמו שקבעתם (לפי החישוב שלנו: M)", or "N כמו שקבעתם" for a piece no rule added. `off` still wins over hand_qty.
+- The count stays the customer's when the guest number changes later: the page keeps sending the same `hand_qty`, and the reason still shows our own count beside theirs, so the rep sees it was set by hand.
+- Ids, kinds, holidays and styles are read as the catalog's and the rules' own keys only: "constructor", "__proto__" or "toString" from a page pass as nothing.
+- Tables or chairs below what the seated guests need still go through. The rep reads an assumption line ("נבחרו 4 שולחנות, שמושיבים עד 40 מתוך 60 היושבים..."), and the cloths follow the tables the customer set.
+- The dining tables and their chairs keep at least 1 (the same rule as the page's − button): a 0 for them reads as 1, so `tables` and `chairs` are always numbers of at least 1 at a seated event. To have no tables, the customer picks a standing event. Any other piece at 0 is removed.
+
+## A drinks bar picked from Caesar's list (bar_pick, 28.12)
+
+- `bar_pick` (optional): the engine id of a drinks bar (`bar`, `bar-white`, `bar-black`, …) that the customer picked from Caesar's site list. Bar stools and ids not in the catalog pass as nothing.
+- At an event where the CEO's ratio adds bars, the ratio's bars come in that model, at the ratio's count (3 for 60 guests), with `origin: 'picked'`. It is never a bar on top of them. A count named in the chat (`asked_qty`) or set on the card (`hand_qty`) still wins over the ratio, and "בלי בר" still removes every bar.
+- The screen (index.html engineIn) and the server (lines.ts checkLines) work it out themselves from the site list: the first site piece whose app ids hold a drinks bar. The site piece is then dropped as that same line, by the rule that a site piece with an app id already on the list is not a second line.
+- At an event with no ratio bar, `bar_pick` changes nothing, and the site piece stays as the customer's own line.
+- In `want`, a specific bar model the customer picked or asked for wins over the generic `bar` that is on by default, wherever it sits in the list.

@@ -21,13 +21,13 @@ const WORDS: Record<string, [string, string, string]> = {
   "את השאלות מהשיחה העברנו לנציג, והוא יענה עליהן כשיחזור אליכם.": ["We passed the questions from the chat to the representative, who will answer them when they get back to you.", "Вопросы из чата мы передали представителю, он ответит на них, когда свяжется с вами.", "نقلنا الأسئلة من المحادثة إلى المندوب، وسيجيب عنها عندما يعود إليكم."],
   "הבקשה המיוחדת שלכם": ["Your special request", "Ваша особая просьба", "طلبكم الخاص"],
   "יש שאלה או שינוי? אפשר להשיב למייל הזה, והתשובה תגיע לנציג.": ["Any question or change? Reply to this email and it will reach the representative.", "Есть вопрос или изменение? Ответьте на это письмо, и ответ получит представитель.", "هل لديكم سؤال أو تغيير؟ يمكنكم الرد على هذا البريد، وسيصل الرد إلى المندوب."],
-  "הדמיה של האירוע": ["A picture of the event", "Изображение мероприятия", "صورة المناسبة"],
-  "ההדמיה להמחשה בלבד": ["The picture is for illustration only", "Изображение только для наглядности", "الصورة للتوضيح فقط"],
-  " ומצורפת גם כקובץ": [" and is also attached as a file", " и также приложено файлом", " ومرفقة أيضًا كملف"],
+  "הדמיה של האירוע": ["A visualization of the event", "Визуализация мероприятия", "صورة توضيحية للمناسبة"],
+  "ההדמיה להמחשה בלבד": ["The visualization is for illustration only", "Визуализация только для наглядности", "الصورة التوضيحية للعرض فقط"],
+  " ומצורפת גם כקובץ": [" and is also attached as a file", " и также приложена файлом", " ومرفقة أيضًا كملف"],
   "העיצוב שעל השולחנות (פרחים, נרות ותאורה) אינו כלול בציוד, והרשימה שלמטה היא שקובעת.": ["Table styling (flowers, candles and lighting) isn't part of the equipment, and the list below is what counts.", "Оформление столов (цветы, свечи и освещение) не входит в оборудование, а решает список ниже.", "تزيين الطاولات (الزهور والشموع والإضاءة) غير مشمول في المعدات، والقائمة أدناه هي التي تحدد."],
-  "לפתוח את ההדמיה": ["Open the picture", "Открыть изображение", "فتح الصورة"],
-  "(הקישור פתוח 30 ימים. אחרי זה אפשר לבקש את ההדמיה מהנציג).": ["(the link works for 30 days. After that, you can ask the representative for the picture).", "(ссылка действует 30 дней. После этого изображение можно попросить у представителя).", "(الرابط صالح لمدة 30 يومًا. بعد ذلك يمكنكم طلب الصورة من المندوب)."],
-  "ההדמיה (הקישור פתוח 30 ימים, ואחרי זה אפשר לבקש אותה מהנציג):": ["The picture (the link works for 30 days, and after that you can ask the representative for it):", "Изображение (ссылка действует 30 дней, а после этого его можно попросить у представителя):", "الصورة (الرابط صالح لمدة 30 يومًا، وبعد ذلك يمكنكم طلبها من المندوب):"],
+  "לפתוח את ההדמיה": ["Open the visualization", "Открыть визуализацию", "فتح الصورة التوضيحية"],
+  "(הקישור פתוח 30 ימים. אחרי זה אפשר לבקש את ההדמיה מהנציג).": ["(the link works for 30 days. After that, you can ask the representative for the visualization).", "(ссылка действует 30 дней. После этого визуализацию можно попросить у представителя).", "(الرابط صالح لمدة 30 يومًا. بعد ذلك يمكنكم طلب الصورة التوضيحية من المندوب)."],
+  "ההדמיה (הקישור פתוח 30 ימים, ואחרי זה אפשר לבקש אותה מהנציג):": ["The visualization (the link works for 30 days, and after that you can ask the representative for it):", "Визуализация (ссылка действует 30 дней, а после этого её можно попросить у представителя):", "الصورة التوضيحية (الرابط صالح لمدة 30 يومًا، وبعد ذلك يمكنكم طلبها من المندوب):"],
   "הציוד, ולמה הוא ברשימה": ["The equipment, and why it's on the list", "Оборудование и почему оно в списке", "المعدات، ولماذا هي في القائمة"],
   "שמות הפריטים וחלק מההסברים לידם כתובים בעברית. הנציג יעבור איתכם על הרשימה.": ["Item names, and some of the notes beside them, are in Hebrew. The representative will go over the list with you.", "Названия позиций и некоторые пояснения к ним на иврите. Представитель пройдёт по списку вместе с вами.", "أسماء البنود وبعض الملاحظات بجانبها بالعبرية. سيراجع المندوب القائمة معكم."],
   "מה שהורדנו לבקשתכם": ["What we removed at your request", "Что мы убрали по вашей просьбе", "ما أزلناه بناءً على طلبكم"],
@@ -49,10 +49,14 @@ const WORDS: Record<string, [string, string, string]> = {
   "לא בטוח שנכנס במקום שצילמתם. הנציג יבדוק איתכם.": ["It may not fit in the place you photographed. The representative will check with you.", "Может не поместиться в месте на вашем фото. Представитель уточнит у вас.", "قد لا يتسع في المكان الذي صوّرتموه. سيتحقق المندوب معكم."],
   "לא בטוח שנכנס במקום לדוגמה. הנציג יבדוק איתכם.": ["It may not fit in the sample place. The representative will check with you.", "Может не поместиться в примерном месте. Представитель уточнит у вас.", "قد لا يتسع في المكان النموذجي. سيتحقق المندوب معكم."],
   "קיסר אירועים": ["Caesar Events", "Caesar Events", "قيصر للمناسبات"],
-  "ההדמיה מצורפת כקובץ. היא להמחשה בלבד: העיצוב שעל השולחנות אינו כלול בציוד, והרשימה היא שקובעת.": ["The picture is attached as a file. It's for illustration only: table styling isn't part of the equipment, and the list is what counts.", "Изображение приложено файлом. Оно только для наглядности: оформление столов не входит в оборудование, а решает список.", "الصورة مرفقة كملف. وهي للتوضيح فقط: تزيين الطاولات غير مشمول في المعدات، والقائمة هي التي تحدد."],
-  "ההדמיה:": ["The picture:", "Изображение:", "الصورة:"],
+  "השרון וקיסריה": ["Sharon and Caesarea", "Шарон и Кесария", "الشارون وقيسارية"], "גוש דן והמרכז": ["Tel Aviv area and the center", "Гуш-Дан и центр", "غوش دان والمركز"], "ירושלים והסביבה": ["Jerusalem and the area", "Иерусалим и окрестности", "القدس والمنطقة"], "צפון / דרום": ["North / South", "Север / Юг", "الشمال / الجنوب"], // the area in the customer's language, as the app says it (five orders, 28.12)
+  "ההדמיה מצורפת כקובץ. היא להמחשה בלבד: העיצוב שעל השולחנות אינו כלול בציוד, והרשימה היא שקובעת.": ["The visualization is attached as a file. It's for illustration only: table styling isn't part of the equipment, and the list is what counts.", "Визуализация приложена файлом. Она только для наглядности: оформление столов не входит в оборудование, а решает список.", "الصورة التوضيحية مرفقة كملف. وهي للعرض فقط: تزيين الطاولات غير مشمول في المعدات، والقائمة هي التي تحدد."],
+  "ההדמיה:": ["The visualization:", "Визуализация:", "الصورة التوضيحية:"],
   "בדיקה בלבד.": ["Test only.", "Только проверка.", "اختبار فقط."],
   "כלול": ["Included", "Включено", "مشمول"], "יחידה אחת": ["1 unit", "1 штука", "قطعة واحدة"], "זוג אחד": ["1 pair", "1 пара", "زوج واحد"],
+  // the event's date as the chat now asks it (release 9): an approximate day ("בערך 12.6.2027"), or none yet, and the time of day
+  "בערך": ["about", "примерно", "حوالي"], "התאריך עוד פתוח": ["The date is still open", "Дата ещё не выбрана", "التاريخ لم يُحدَّد بعد"],
+  "בבוקר": ["in the morning", "утром", "صباحًا"], "בצהריים": ["at noon", "днём", "ظهرًا"], "ביום": ["during the day", "днём", "نهارًا"], "בערב": ["in the evening", "вечером", "مساءً"],
   "(משוער)": ["(approximate)", "(примерно)", "(تقريبي)"],
   "אפשר גם להתקשר למשרד:": ["You can also call the office:", "Можно также позвонить в офис:", "يمكنكم أيضًا الاتصال بالمكتب:"],
 };
@@ -79,12 +83,24 @@ export function qtyIn(he: string, L: MailLang): string {
   return L === "en" ? `${n} ${u[0][n === 1 ? 0 : 1]}` : L === "ru" ? `${n} ${ruN(n, ...u[1])}` : arN(n, ...u[2]);
 }
 
-// "Thursday, 24 December 2026" in the customer's language (the date is the event's own day, so no time zone moves it)
+// When, in the customer's language (release 9): "Thursday, 24 December 2026, in the evening", "about 12 June 2027, at noon"
+// (an approximate day has no weekday: it isn't fixed), or "The date is still open". time: morning | noon | day | evening.
+export const TIME_WORDS: Record<string, string> = { morning: "בבוקר", noon: "בצהריים", day: "בצהריים", evening: "בערב" };
+export function whenIn(iso: string, L: MailLang, o: { soft?: boolean; open?: boolean; time?: string } = {}): string {
+  const w = mailWords(L);
+  if (o.open) return w("התאריך עוד פתוח");
+  const ok = /^\d{4}-\d{2}-\d{2}$/.test(iso || ""), d = new Date((iso || "") + "T12:00:00Z");
+  const real = ok && !isNaN(+d) && d.toISOString().slice(0, 10) === iso;
+  const day = !real ? (iso || "") : o.soft ? `${w("בערך")} ${new Intl.DateTimeFormat(L === "en" ? "en-GB" : L === "ar" ? "ar-JO-u-nu-latn" : L, { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }).format(d)}` : dateIn(iso, L);
+  const tm = Object.hasOwn(TIME_WORDS, o.time || "") ? w(TIME_WORDS[o.time || ""]) : ""; // own keys only
+  return [day, tm].filter(Boolean).join(L === "ar" ? "، " : ", ");
+}
+// "Thursday, 24 December 2026" in the customer's language (the date is the event's own day, so no time zone moves it). Arabic uses the local month names ("حزيران"), as the app does, with Latin digits (28.12)
 export function dateIn(iso: string, L: MailLang, soft = false): string {
   // A date that only looks right ("2026-99-99", "2026-02-31") is shown as it came, never thrown on or rolled over
   const ok = /^\d{4}-\d{2}-\d{2}$/.test(iso || ""), d = new Date((iso || "") + "T12:00:00Z");
   const real = ok && !isNaN(+d) && d.toISOString().slice(0, 10) === iso;
-  const t = real ? new Intl.DateTimeFormat(L === "en" ? "en-GB" : L, { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }).format(d) : (iso || "");
+  const t = real ? new Intl.DateTimeFormat(L === "en" ? "en-GB" : L === "ar" ? "ar-JO-u-nu-latn" : L, { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }).format(d) : (iso || "");
   return t + (soft ? " " + mailWords(L)("(משוער)") : "");
 }
 // (26.12, the rep-reading pass) over 100 guests the list is built for 100: the customer's mail says so in one line, in the

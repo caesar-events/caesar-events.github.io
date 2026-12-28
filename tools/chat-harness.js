@@ -39,6 +39,7 @@ const AI=(photo,fin)=>b=>b.size?{ok:true,seated:80,setting:photo}:b.chat&&!b.fin
 // One customer: [name, mode, guests, photo setting ('' = no photo), first sentence, answers by question type, the model's finish (optional)].
 // mode: ai = the live chat with the model's stand-in; script = ?chat=script, every server call fails (fallback rules).
 // Returns the harness (h) and what the regression file keeps for it (got).
+const PICKED_DATE='15 ביולי 2027'; // a customer who taps picks a date in the date field (Noam 28.12: the when question is a date, then the time), as the field answers
 async function drive([name,mode,guests,photo,first,ans,fin]){
   const h=run(mode==='ai'?'?live=1&chat=ai&chatfn=advise-next':'?live=1&chat=script',mode==='ai'?AI(photo,fin):()=>null);
   h.ctx.S.guests=guests;h.ctx.S.photo=photo?'blob:p':null;h.ctx.openChat();await idle(h);await wait(20);
@@ -52,7 +53,7 @@ async function drive([name,mode,guests,photo,first,ans,fin]){
     const CH0=h.ctx.CH,at=k=>CH0.qs.findIndex((x,j)=>j<CH0.a.length&&x[2]===k),guess=vm.runInContext('PLACE_GUESS',h.ctx);
     const ed=[['place',()=>ans.place&&!seen.place_ed&&at('place')>=0&&CH0.auto[at('place')]&&String(CH0.a[at('place')])===guess],['seating',()=>ans.seating&&!seen.seating_ed&&at('seating')<0]].find(([,f])=>f());
     if(ed){seen[ed[0]+'_ed']=1;h.ctx.chatEdit(ed[0]);await idle(h);continue}}
-   const a=t==='wish'?(ans.wish||vm.runInContext('NOSKIP',h.ctx)):t==='ai'?(ans.ai||'שולחנות רגילים'):pickA(t,q[1][0]);
+   const a=t==='wish'?(ans.wish||vm.runInContext('NOSKIP',h.ctx)):t==='ai'?(ans.ai||'שולחנות רגילים'):pickA(t,vm.runInContext('typeof dateStep==="function"&&dateStep('+JSON.stringify(q)+')',h.ctx)?PICKED_DATE:q[1][0]);
    await h.ctx.answer(a);await idle(h)}
   assert.ok(!next()&&h.ctx.S.event,name+': the chat did not finish');
   const CH=h.ctx.CH,auto=plain(CH.auto),S=h.ctx.S,ev=plain(S.event);

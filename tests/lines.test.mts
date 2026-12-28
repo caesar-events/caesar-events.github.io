@@ -21,7 +21,7 @@ t('the list is the engine run on the server, whatever the phone wrote in its lin
   const text = JSON.stringify(c);
   for (const w of ['מחיר מאושר', 'דיסקאונט', 'מתנה', 'system', 'free-gift']) assert.ok(!text.includes(w), w);
   for (const l of c.lines) assert.equal(l.name, SCREEN_NAMES[l.id] || E.catalog[l.id].name);
-  assert.deepEqual(c.assumptions, truth.assumptions.slice(0, 10));
+  assert.deepEqual(c.assumptions, truth.assumptions.filter((a: string) => !(E.rules.pending || []).includes(a)).slice(0, 10)); // the rules file's standing notes stay off the order (28.12)
 });
 
 t('colours come from the phone only when they are known colours', () => {
@@ -255,4 +255,20 @@ t('asked_qty: the named bar count is kept on the server, everything else is drop
   for (const v of [{ bar: 0 }, { bar: 101 }, { barstool: 4 }, { heater: 9 }]) assert.deepEqual(cleanInput(input({ asked_qty: v }), 40)!.asked_qty, {}, JSON.stringify(v));
 });
 
+// (release 10) a count the customer set on a card reaches the server's own run; nothing else rides on hand_qty
+t('hand_qty: whole numbers 0 to 1000 on catalog-shaped ids are kept, the rest dropped', () => {
+  assert.deepEqual(cleanInput(input({ hand_qty: { 'tb-oak': 4, umb: 0, '<b>': 2, fan: 2.5, heater: '3', 'ch-byron': 1001, x: -1 } }), 40)!.hand_qty, { 'tb-oak': 4, umb: 0 });
+  for (const bad of [null, [], 'tb-oak', 7]) assert.deepEqual(cleanInput(input({ hand_qty: bad }), 40)!.hand_qty, {});
+  const c: any = checkLines(E, cleanInput(input({ table: 'tb-oak', hand_qty: { 'tb-oak': 2 } }), 40)!, []);
+  assert.equal(c.lines.find((l: any) => l.id === 'tb-oak').q, 2);
+});
+
+t('a drinks bar picked from the site list is one of the ratio\'s bars, not a second bar (spec 28.12)', () => {
+  const SITE = JSON.parse(fs.readFileSync('supabase/functions/api/engine/site.json', 'utf8'));
+  const ES = Object.assign(Object.create(E), { site: SITE });
+  const inp: any = cleanInput(input({ guests: 60, event: { kind: 'wedding', food: 'buffet', style: 'כפרי' }, site: [{ id: 'site-387', q: 1 }] }), 60)!;
+  const c: any = checkLines(ES, inp, []);
+  const bars = c.lines.filter((l: any) => /^bar(-(?!stool)|$)/.test(l.id) || l.id === 'site-387');
+  assert.deepEqual(bars.map((l: any) => `${l.id}x${l.q}`), ['bar-whitex3'], 'the white bar at the ratio count, no rustic bar and no site line on top');
+});
 console.log(`${n} server list tests passed`);

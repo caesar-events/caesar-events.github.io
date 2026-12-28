@@ -103,4 +103,75 @@ t('a named number of bars wins; no bar means none, in any model, and the bins st
   const st = E.compute({ guests: 60, off: ['bar'], event: { kind: 'wedding', food: 'buffet', layout: 'bar', seating: 'standing' } });
   assert.ok(qty(st, new RegExp('^' + R.bar_table.table + '$')) > 0, 'high bar tables stay');
 });
+// (release 10, design's shop list) a count the customer set with − and + wins, 0 takes the line off, the cloths follow the tables,
+// and a count below what the seated need goes through with a line for the rep
+t('hand_qty: the customer count wins, 0 removes, cloths follow, a short count is noted', () => {
+  const ev = { kind: 'wedding', food: 'buffet', style: 'קלאסי' };
+  const base = E.compute({ guests: 60, event: ev, table: 'tb-oak', chair: 'ch-byron', cloth: true });
+  const o = E.compute({ guests: 60, event: ev, table: 'tb-oak', chair: 'ch-byron', cloth: true, hand_qty: { 'tb-oak': 4, 'ch-byron': 70, 'bar-white': 0, umb: 3 } });
+  const line = id => o.lines.find(l => l.id === id);
+  assert.equal(line('tb-oak').qty, 4); assert.ok(line('tb-oak').hand); assert.equal(line('tb-oak').origin, 'picked');
+  assert.ok(line('tb-oak').reason.includes(`(לפי החישוב שלנו: ${base.tables})`));
+  assert.equal(line('ch-byron').qty, 70);
+  assert.equal(line('tablecloth').qty, 4, 'cloths follow the tables the customer set');
+  assert.ok(!line('bar-white') && o.removed.some(r => r.id === 'bar-white'));
+  assert.equal(line('umb').qty, 3); assert.equal(line('umb').reason, '3 כמו שקבעתם');
+  assert.equal(o.tables, 4);
+  assert.ok(o.assumptions.some(a => a.startsWith('נבחרו 4 שולחנות')), 'a short table count is noted');
+  assert.ok(!o.assumptions.some(a => a.startsWith('נבחרו 70 כיסאות')), 'enough chairs: no note');
+  // nonsense is dropped: unknown ids, fractions, negatives, strings, over 1000
+  const z = E.compute({ guests: 60, event: ev, hand_qty: { nope: 4, heater: 2.5, fan: -1, umb: '3', tablecloth: 1001 } });
+  assert.ok(!z.lines.some(l => l.hand), 'nothing set');
+  for (const bad of [null, [], 'x', 7]) assert.ok(!E.compute({ guests: 60, event: ev, hand_qty: bad }).lines.some(l => l.hand));
+});
+// (code's review 28.12) a word from the page that is one of an object's built-in names is never a piece, a kind or a holiday
+t('built-in names ("constructor", "__proto__", "toString") pass as nothing', () => {
+  const plain = E.compute({ guests: 40, event: { kind: 'family', food: 'buffet' } });
+  for (const k of ['constructor', '__proto__', 'toString', 'hasOwnProperty', 'valueOf']) {
+    const o = E.compute({ guests: 40, table: k, chair: k, want: [k], mine: [k], asked: [k], off: [], fits: { [k]: false }, hand_qty: { [k]: 3 },
+      event: { kind: k, style: k, holiday: k, food: 'buffet' } });
+    assert.ok(o.lines.every(l => /^[a-z0-9-]+$/.test(l.id) && l.id !== k), k);
+    assert.equal(typeof o.profile, 'string', `profile for ${k}`);
+    assert.equal(typeof o.per_table, 'number');
+    assert.ok(!o.lines.some(l => l.hand), `no hand count for ${k}`);
+    assert.equal(o.lines.find(l => l.group === 'tables').id, plain.lines.find(l => l.group === 'tables').id);
+    const w = E.compute({ guests: 40, date: '2027-01-20', event: { kind: 'family', season: k } });
+    assert.ok(!w.assumptions.some(a => /function|native code|\[object/.test(a)), `season ${k} with a date`);
+  }
+});
 console.log(n, 'tests passed');
+
+// (28.12, spec) a drinks bar the customer picked is the model of the ratio's bars, never a second bar
+{
+  const E = require('../engine/engine.js'); E.use(require('../engine/rules.json'), require('../engine/catalog.json'));
+  const bars = o => o.lines.filter(l => /^bar(-(?!stool)|$)/.test(l.id)).map(l => `${l.id}x${l.qty}`).join(',');
+  const base = { guests: 60, event: { kind: 'wedding', food: 'buffet', style: 'כפרי' } };
+  const plain = bars(E.compute(base));
+  assert.equal(plain, 'barx3', 'the CEO ratio: 3 bars for 60 guests in the style model');
+  const o = E.compute({ ...base, bar_pick: 'bar-white' });
+  assert.equal(bars(o), 'bar-whitex3', 'the picked model takes the ratio\'s place, the count stays');
+  assert.equal(o.lines.find(l => l.id === 'bar-white').origin, 'picked');
+  assert.equal(bars(E.compute({ ...base, bar_pick: 'barstool-cross' })), 'barx3', 'a bar stool is no drinks bar');
+  assert.equal(bars(E.compute({ ...base, bar_pick: 'constructor' })), 'barx3', 'an id not in the catalog passes as nothing');
+  assert.equal(bars(E.compute({ ...base, off: ['bar'], bar_pick: 'bar-white' })), '', '"בלי בר" still removes every bar');
+  // a specific model tapped after the default "bar" in want wins over it (it was first-in-want before)
+  assert.equal(bars(E.compute({ ...base, want: ['bar', 'bar-white'], mine: ['bar-white'] })), 'bar-whitex3');
+  console.log('ok bar_pick: a picked bar counts toward the ratio');
+}
+
+// (28.12, code + viz) the dining table and chair keep at least 1 on the cards, as the page's − does: never 0 tables with seated guests,
+// and the counts are numbers the page and the picture order can trust
+{
+  const E = require('../engine/engine.js'); E.use(require('../engine/rules.json'), require('../engine/catalog.json'));
+  const b = { guests: 60, event: { kind: 'birthday', food: 'buffet' } };
+  const a = E.compute(b), t = a.lines.find(l => l.group === 'tables').id, c = a.lines.find(l => l.group === 'seating').id;
+  const o = E.compute({ ...b, hand_qty: { [t]: 0, [c]: 0 } });
+  assert.strictEqual(o.lines.find(l => l.id === t).qty, 1); assert.strictEqual(o.lines.find(l => l.id === c).qty, 1);
+  assert.strictEqual(typeof o.tables, 'number'); assert.strictEqual(typeof o.chairs, 'number');
+  assert.ok(!o.removed.some(r => r.id === t || r.id === c), 'the dining table and chair are not removed by a 0');
+  const h = a.lines.find(l => l.group !== 'tables' && l.group !== 'seating' && l.qty > 1);
+  if (h) assert.ok(E.compute({ ...b, hand_qty: { [h.id]: 0 } }).removed.some(r => r.id === h.id), 'any other piece at 0 is removed');
+  console.log('ok hand_qty keeps the dining table and chair at 1 at least');
+}
+
+{ const E = require('../engine/engine.js'); assert.strictEqual(E.hand_qty, true); assert.strictEqual(E.bar_pick, true); console.log('ok the engine says it takes hand_qty and bar_pick'); }
