@@ -37,3 +37,9 @@ ok2(html.includes("nm=id==='bar'&&typeof barNm==='function'?barNm():''"), 'the b
 ok2(html.includes("if(!n){delete S.hq[id];shRemove(id);return}"), 'the minus at one removes the same way as the link');
 const lang = fs.readFileSync(path.join(__dirname, '..', 'chat', 'lang.js'), 'utf8');
 ok2(/'להסיר מהאירוע':\['Remove from the event','Убрать из мероприятия','إزالة من المناسبة'\]/.test(lang), 'the link is in four languages');
+// 7. engine's report 28.12: after the bar comes off, the row card and the notice still name the style's model (from removed[]); site pieces take the engine's CN names
+ok2(/const barNm=\(\)=>\{const o=engOut\(\),b=o&&\(\[\.\.\.\(o\.lines\|\|\[\]\),\.\.\.\(o\.removed\|\|\[\]\)\]\)\.find\(l=>isDrinksBar\(l\.id\)&&l\.id!=='bar'\)/.test(html), 'the bar name reads listed and removed lines');
+{ const i = html.indexOf('const barNm='), src = html.slice(i, html.indexOf('\n', i)).replace(/\s*\/\/.*$/, '');
+  const f = new Function('engOut', 'isDrinksBar', 'uiLn', src + ';return barNm')(() => ({ lines: [], removed: [{ id: 'bar-white', name: 'בר משקאות לבן' }] }), (id) => /^bar(-|$)/.test(id), () => '');
+  ok2(f() === 'בר משקאות לבן', 'a removed white bar is still called the white bar'); }
+ok2(html.includes("const shNm=id=>shName({id});") && html.includes("l.id==='bar'&&typeof barNm==='function'&&barNm()||uiNm(l.id)||uiLn(l.id)||pn(l.id)"), 'cards and rows share one naming, with uiLn for site pieces');
