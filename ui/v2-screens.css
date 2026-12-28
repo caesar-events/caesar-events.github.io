@@ -374,6 +374,7 @@ h3.cat:has(+.rail:not(.v2-open)) small,h3.cat:has(+.rail:not(.v2-open)) .rnav{di
 #sheetBody.full:has(#chat) .chead .clogo+span{padding-inline-start:8px;border-inline-start:1px solid var(--v2-line)}
 /* the conversation starts under the header and grows down; nothing hangs at the bottom */
 #sheetBody.full #chat>:first-child{margin-top:0!important}
+#sheetBody.full #chat::before{content:none} /* the old spacer kept lines at the bottom (ui.css); now they start at the top, so a row of answers or the dots coming and going under the chat moves nothing above */
 #sheetBody.full:has(#chat) #chat{flex:1 1 auto;justify-content:flex-start}
 /* the opening: one big question in the middle, one quiet line under it; the kinds and the field wait at the bottom */
 #sheetBody.full #chat:not(:has(.cb.me)){justify-content:center}

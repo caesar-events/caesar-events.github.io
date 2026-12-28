@@ -21,6 +21,8 @@ margin keeps the 44px tap area but lets the lines sit evenly.
 
 ## The full-screen chat keeps its lines at the bottom
 
+**Changed 28.12 (release 12):** the new chat look starts the conversation at the top and grows it down, as in the sketch Noam approved; the opening question sits in the middle. ui/v2-screens.css switches the spacer off for `#sheetBody.full #chat`. Lines still don't move when the answers or the dots under the chat change, because they hang from the top now. What follows is the older reasoning.
+
 The full-screen chat keeps its lines at the bottom without moving them (14.12). Before, the first line's margin-top:auto
 pushed the lines down, so every new line, and every time the answer buttons came or went, moved the lines already there
 (layout shift 0.141 in the speed walk, chat answers -> event list). Now an empty block as tall as the chat sits above
