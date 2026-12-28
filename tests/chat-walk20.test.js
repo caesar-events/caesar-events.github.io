@@ -16,4 +16,14 @@ const said=c=>[...c.els.chat.innerHTML.matchAll(/<p class="cb(?! me)[^"]*">([\s\
   assert.ok(c.ctx.S.note.includes('כמה עולה להשכיר')&&c.ctx.S.note.includes('תגידו לי כבר מחיר'),'every question still reaches the rep');n++}
  {const c=run('?live=1&chat=script',()=>null);for(const [L,w] of [['en','OK, '],['ru','Хорошо, '],['ar','حسنًا، ']]){const t=vm.runInContext(`tr('בסדר, בחרתי מזנון. אפשר לשנות בסיכום.','${L}')`,c.ctx);assert.ok(t.startsWith(w)&&!/[א-ת]/.test(t),L+': '+t)}
   assert.equal(vm.runInContext("afterColon('Добавлено в список.','ru')",c.ctx),'добавлено в список.');assert.equal(vm.runInContext("afterColon('Added to the list.','en')",c.ctx),'Added to the list.');n++}
+ // the weekday and the date disagree: one question with both dates, then the time (spec's walk 28.12)
+ for(const [first,pick,date,asked] of [['חתונה ביום שישי 20.11.2027, 80 איש',0,'2027-11-19',true],['חתונה ביום שישי 20.11.2027, 80 איש',1,'2027-11-20',true],['wedding on friday 20/11/2027, 80 guests',0,'2027-11-19',true],['חתונה ביום שבת 20.11.2027, 80 איש',0,'2027-11-20',false],['חתונה ביום שישי ה-19.11.2027, 80 איש',0,'2027-11-19',false]]){
+  const c=run('?live=1&chat=script',()=>null);c.ctx.S.guests=30;c.ctx.openChat();await idle(c);await c.ctx.answer(first);await idle(c);let q=c.ctx.CH.qs[c.ctx.CH.a.length];
+  assert.equal(q[2]==='datefix',asked,first+': asked about the weekday? '+q[0]);
+  if(asked){assert.equal(q[0],'כתבתם יום שישי וגם 20 בנובמבר 2027, שיוצא ביום שבת. מה נכון?');assert.deepEqual([...q[1]],['19 בנובמבר 2027','20 בנובמבר 2027']);await c.ctx.answer(q[1][pick]);await idle(c);q=c.ctx.CH.qs[c.ctx.CH.a.length]}
+  assert.ok(String(q[0]).endsWith(vm.runInContext('TIME_Q',c.ctx)),first+': then the time of day: '+q[0]);await c.ctx.answer('ערב');await idle(c);
+  assert.equal(vm.runInContext('chatDate()',c.ctx),date,first);assert.equal(vm.runInContext('eventProfile().time',c.ctx),'evening');n++}
+ {const c=run('?live=1&chat=script',()=>null);for(const [t,v] of [['ביום שישי 20.11.2027',''],['היום',''],['קיץ ביום','day'],['ביום ראשון בערב','evening']])assert.equal(vm.runInContext(`timeOf(${JSON.stringify(t)})`,c.ctx),v,'a weekday is no time of day: '+t);
+  assert.equal(vm.runInContext("tr('כתבתם יום שישי וגם 20 בנובמבר 2027, שיוצא ביום שבת. מה נכון?','en')",c.ctx),'You wrote Friday and also November 20, 2027, which is a Saturday. Which is right?');
+  for(const L of ['en','ru','ar'])assert.ok(!/[א-ת]/.test(vm.runInContext(`tr('כתבתם יום שישי וגם 20 בנובמבר 2027, שיוצא ביום שבת. מה נכון?','${L}')+tr('19 בנובמבר 2027','${L}')`,c.ctx)),L);n++}
  console.log(`walk 20 fixes: ${n} checks passed`)})().catch(e=>{console.error('FAIL '+e.message);process.exit(1)});
