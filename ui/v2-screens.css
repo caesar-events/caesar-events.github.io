@@ -419,3 +419,30 @@ h3.cat:has(+.rail:not(.v2-open)) small,h3.cat:has(+.rail:not(.v2-open)) .rnav{di
 /* the summary's last line: what the chat chose for them ("בחרנו בשבילכם: …"), lighter than what they said, with one "לשנות" */
 #sheetBody.full:has(#chat) .csum .csg,#sheetBody.full:has(#chat) .csr.guess{color:var(--v2-ink-3,#8A847B);font-size:15px}
 #sheetBody.full:has(#chat) .csr.guess>span{color:var(--v2-ink-3,#8A847B)}
+/* ---------- one look across the screens (design 29.12) ----------
+   Checked every screen side by side at 390 (before-and-after sheet, caesar/night-29-12/design-sheet). Two things really differed:
+   1. Buttons: the bottom "לסיום ההזמנה" bar, the chat's chips and the opening's sketch are fully round, while "להמשיך", "לנסות שוב",
+      "לשמור או לשתף", "אירוע חדש" and the rest had 18px corners. Every button is now fully round; fields and cards keep their corners.
+      The round shape also holds while a button has the keyboard ring (the ring rule in v2-kit sets a smaller corner).
+   2. Titles: the photo screen's "צלמו את המקום" kept the old 32px black title, larger and heavier than sign-up, the order summary
+      and thanks. Every screen title now has the same size and weight. */
+:root :is(.btn,.vb,.v2-btn,.cartbar:not(.shbar)),
+:root :is(.btn,.vb,.v2-btn):focus-visible{border-radius:999px}
+:root .scr>h2:not(.shadd),:root .scr .done>h2{font-size:var(--v2-t-h1);font-weight:800;line-height:1.12;letter-spacing:-.02em;text-wrap:balance}
+/* one look, coordinator's notes (29.12):
+   - the sign-up title is the same size and weight as the other titles too;
+   - the same air between the back arrow and the title as on sign-up (photo, order summary, event start; measured on screen);
+   - one main (gold) button per screen: when the picture asks for an action ("לנסות שוב", making the picture), the bottom
+     "לסיום ההזמנה" bar turns white with a line, still full width and easy to find; on the order summary "להתאים לאירוע שלכם"
+     is white with a line, so the gold one is the send button. */
+:root .jn>h2.v2-h1{font-size:var(--v2-t-h1);font-weight:800;line-height:1.12;letter-spacing:-.02em}
+:root .scr>.backb+h2{margin-top:calc(var(--v2-6) - 2px)}
+:root .scr:has(.vact .vb.go) .cartbar.shbar{background:var(--v2-surface);color:var(--v2-ink);box-shadow:inset 0 0 0 1.5px var(--v2-line-2),0 6px 18px -10px rgba(22,21,19,.35)}
+:root .scr:has(>.ckside) .gencard .chipb.go{background:var(--v2-surface);color:var(--v2-gold-ink);box-shadow:inset 0 0 0 1.5px var(--v2-line-2)}
+/* movement between screens (design 29.12, item 4): a new screen already rises in, part by part (index.html .scr.enter). It now
+   moves like the chat's lines: 6px over 320ms on the v2 curve, so the whole app has one soft, quick motion. The page-wide
+   reduced-motion rule in index.html turns it off for people whose phone asks for less motion. */
+.scr.enter>*:not(.hero):not(.bar){animation-duration:var(--v2-med);animation-timing-function:var(--v2-ease)}
+@keyframes enter{from{opacity:0;transform:translateY(6px)}}
+/* dark mode: the item count on the bottom bar kept white text on a light circle and couldn't be read; it takes the page colour */
+.cartbar.shbar .n{color:var(--v2-paper)}
