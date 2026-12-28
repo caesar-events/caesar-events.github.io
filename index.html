@@ -1867,7 +1867,7 @@ function qsPage(){const dark=S.photo&&S.dark&&!(typeof noFloorG==='function'&&no
  :`<p class="gwhy" id="gwhy">${gwhyText()}</p>
  <div class="stack"><button class="btn" id="gochat" onclick="stopSeen();openChat()">${goChatText()}</button><button class="lnk" onclick="stopSeen();openSkip()">לדלג ולראות רשימה כללית</button><button class="lnk" onclick="go('photo')">תמונה אחרת</button></div>`}`}
 // on a computer the sign-up and code screens keep the customer's photo beside the form, as the conversation does (design 27.12); hidden on a phone
-const jPic=()=>`<div class="v2-jpic" aria-hidden="true">${shot('empty')}</div>`;
+const jPic=()=>S.photo||S.sample?`<div class="v2-jpic" aria-hidden="true">${shot('empty')}</div>`:'<div class="v2-jpic v2-jdraw" aria-hidden="true"></div>'; // beside the sign-up on a computer: their photo once they have one; before that, the opening's line drawing, never the sample place (design DRAFT 28.12)
 function openSkip(){const b=$('sheetBody');if(!b)return;
   b.innerHTML=`<div class="grab"></div><h4>כמה אורחים בערך?</h4><p>רשימה כללית לפי מספר האורחים, בלי שאלות.</p>
    <div class="count"><button aria-label="אורח אחד פחות" aria-describedby="sgnum" data-step="-1" onclick="skipStep(-1)">−</button><b id="sgnum">${S.guests}</b><button aria-label="אורח אחד יותר" aria-describedby="sgnum" data-step="1" onclick="skipStep(1)">+</button></div>
