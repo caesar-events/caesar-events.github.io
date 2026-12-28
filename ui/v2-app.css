@@ -62,3 +62,25 @@ h2{letter-spacing:-.015em}
   :root .hero.dark.plain .langs{grid-row:9;grid-column:1 / -1;justify-self:center;margin:var(--v2-5) 0 0}
 }
 @media (min-width:1600px){:root .hero.dark.plain .hin{max-width:1440px}}
+/* The opening, light direction version 2 (design 28.12; Noam picked light, "לא מושלם עדיין", round 2 sketch: design/sketches/open-28-12/light-2.html).
+   One clear centre: a line drawing that shows the idea (a camera frame with the event from above), then the headline and one line; the button,
+   one quiet line and the languages at the bottom. No photo, no example pictures. DRAFT: not merged until Noam picks. */
+.hero.dark.plain .hin{align-items:stretch;text-align:start}
+.hero.dark.plain .hin .brand,.hero.dark.plain .hin:has(.langs) .brand{justify-content:flex-start;margin-bottom:0}
+.hero.dark.plain .v2-scene{width:clamp(150px,50cqi,212px);height:auto;aspect-ratio:1;margin:auto 0 var(--v2-4);margin-inline-start:-8px;border-radius:0;overflow:visible;background:url(../assets/v2-event.svg) center/contain no-repeat}
+.hero.dark.plain .v2-scene::after{content:none}
+.hero.dark.plain .hi{margin:0 0 var(--v2-2);text-align:start}
+.hero.dark.plain h1{font-size:clamp(40px,13.4cqi,52px);line-height:1.02;letter-spacing:-.03em;text-align:start}
+.hero.dark.plain .say{margin:var(--v2-4) 0 0;max-width:30ch;text-align:start;font-size:18px;line-height:1.45;text-wrap:balance}
+.hero.dark.plain .cta{margin:auto 0 0;max-width:none;border-radius:999px}
+.hero.dark.plain .fine{margin:var(--v2-3) 0 0;text-align:center;justify-content:center;font-size:13px;color:var(--v2-ink-3);opacity:1}
+.hero.dark.plain .langs{margin:var(--v2-4) 0 0;padding-top:var(--v2-3);border-top:1px solid var(--v2-line);text-align:center}
+@container (max-height:640px){.hero.dark.plain .v2-scene{width:clamp(110px,30cqh,160px)}}
+@media (min-width:1024px){
+  :root .hero.dark.plain .v2-scene{width:auto;height:auto;aspect-ratio:1;max-height:min(56vh,460px);justify-self:center;margin:0;background-size:contain}
+  :root .hero.dark.plain h1{font-size:clamp(64px,6.6vw,96px);letter-spacing:-.035em}
+  :root .hero.dark.plain .say{max-width:36ch;font-size:clamp(18px,.4vw + 15.5px,21px)}
+  :root .hero.dark.plain .cta{margin:var(--v2-6) 0 var(--v2-3);min-width:320px}
+  :root .hero.dark.plain .fine{text-align:start;justify-content:flex-start}
+  :root .hero.dark.plain .langs{justify-self:stretch;text-align:start}
+}
