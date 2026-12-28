@@ -83,7 +83,7 @@ console.log(`a11y-focus ok (${n} tests)`);
 // Code team review of #343: the sign-up form and the code form swap in place, so focus goes to the new form's field.
 {
   const h = require('fs').readFileSync(require('path').join(__dirname, '..', 'index.html'), 'utf8') + require('fs').readFileSync(require('path').join(__dirname, '..', 'ui', 'join.js'), 'utf8');
-  require('assert').ok(/if\(r\.ok&&r\.d\.verify\|\|r\.d&&r\.d\.error==='wait'\)\{S\.verify=v;keep\(\);(if\(!r\.ok\)toast\([^)]*\);)?const c=\$\('code'\);if\(c\)c\.focus\(\{preventScroll:true\}\);return\}/.test(h), 'to the code field after sign-up (also when a code went out a minute ago, net-drop 26.12)');
+  require('assert').ok(/if\(r\.ok&&r\.d\.verify\|\|r\.d&&r\.d\.error==='wait'\)\{(if\([^)]*\)S\.verifyId=[^;]*;)?S\.verify=v;keep\(\);(if\(!r\.ok\)toast\([^)]*\);)?const c=\$\('code'\);if\(c\)c\.focus\(\{preventScroll:true\}\);return\}/.test(h), 'to the code field after sign-up (also when a code went out a minute ago, net-drop 26.12)');
   require('assert').ok(h.includes(`onclick="fixMail()">לתקן את המייל</button>`) && h.includes("function fixMail(){S.verify=null;keep();const e=$('em');if(e){e.focus({preventScroll:true});"), 'back to the email field (UX 27.12 night: fixMail)');
   console.log('ok a11y focus: sign-up and code forms');
 }
