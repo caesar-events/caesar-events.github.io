@@ -59,11 +59,18 @@
     const ownPick = id => !mine || mine.has(id);
     const picked = new Set([input.table, input.chair].filter(id => id && CAT[id]).concat(want.filter(id => ownPick(id) || asked.has(id)))); // what they asked for in words is theirs too: it shows under "מה שבחרתם", not "הוספנו" (UX round 9)
 
+    // a drinks bar is bar, bar-white, bar-greek...; never a bar stool or a high bar table (hibar)
+    const DRINKS_BAR = /^bar(-(?!stool)|$)/;
+    const offBar = [...off].some(id => DRINKS_BAR.test(id));
+    // a number of bars the customer named ("בר אחד", "שני ברים"), passed by the chat as asked_qty: { bar: 1 }. Their number wins over the ratio.
+    const askedQty = input.asked_qty && typeof input.asked_qty === 'object' ? input.asked_qty : {};
+    const barNamed = (() => { for (const [id, n] of Object.entries(askedQty)) if (DRINKS_BAR.test(id) && Number.isInteger(n) && n > 0 && n <= 100) return n; return 0; })();
     const seatingRule = rule => /^per_table\./.test(rule || '') || rule === 'spare_pct' || (layout === 'bar' && /^bar_table/.test(rule || ''));
     const add = (id, qty, reason, rule, extra) => {
       if (!qty || qty <= 0) return;
       const c = CAT[id] || { name: id, group: 'service', pictured: true };
-      if (off.has(id)) { removed.push({ id, name: c.name, reason: 'הלקוח הסיר' }); return; }
+      // "בלי בר": a drinks bar the customer took off takes every bar model with it, so the ratio doesn't bring one back in the style's model
+      if (off.has(id) || (offBar && DRINKS_BAR.test(id))) { removed.push({ id, name: c.name, reason: 'הלקוח הסיר' }); return; }
       // fits never takes away the seating itself (the dining tables and their chairs, or the high bar tables of a standing event):
       // without it the list would keep chairs and cloths with no table (sanity sweep 13.12, latent). A rep sizes a tight place.
       if (fits[id] === false && !seatingRule(rule)) { removed.push({ id, name: c.name, reason: 'אין מקום בתמונה' }); return; }
@@ -178,7 +185,7 @@
     const wantBar = want.find(isDrinksBar);
     const ownBar = !!wantBar && (ownPick(wantBar) || asked.has(wantBar));
     const barModel = ownBar && wantBar !== 'bar' ? wantBar : byStyle(R.bar_by_style, ev.style);
-    if (matches(rt.bar.when, ev) && !(rt.bar.skip_kinds || []).includes(ev.kind)) add(barModel, q(rt.bar), (kids ? `בר לשתייה קלה בלבד לכל ${rt.bar.per} אורחים` : `בר משקאות לכל ${rt.bar.per} אורחים`) + (ownBar ? (wantBar === 'bar' ? ', כמו שבחרתם, בדגם שמתאים לסגנון' : ', בדגם שבחרתם') : ''), 'ratios.bar', ownBar ? { origin: 'picked' } : undefined);
+    if (matches(rt.bar.when, ev) && !(rt.bar.skip_kinds || []).includes(ev.kind)) add(barModel, barNamed || q(rt.bar), barNamed ? `${barNamed === 1 ? 'בר משקאות אחד' : `${barNamed} ברי משקאות`}, כמו שביקשתם` : (kids ? `בר לשתייה קלה בלבד לכל ${rt.bar.per} אורחים` : `בר משקאות לכל ${rt.bar.per} אורחים`) + (ownBar ? (wantBar === 'bar' ? ', כמו שבחרתם, בדגם שמתאים לסגנון' : ', בדגם שבחרתם') : ''), 'ratios.bar', ownBar || barNamed ? { origin: 'picked' } : undefined);
     add('reception', q(rt.reception), 'שולחן קבלה אחד לכל אירוע', 'ratios.reception');
     const stations = lines.filter(l => (rt.bin.at_least_one_per || []).includes(l.group === 'buffet' ? 'buffet' : CAT[l.id] && /^bar(-|$)/.test(l.id) ? 'bar' : '')).reduce((a, l) => a + l.qty, 0);
     const bins = Math.max(q(rt.bin), stations);
@@ -206,7 +213,8 @@
       if (lines.some(l => l.id === id) || !fitsEvent(id) || !standFor(id)) continue;
       // (next release, coordinator) a bar they picked or asked for at an event whose rule adds none (a family meal, no food) comes by the
       // CEO's ratio, one for every rt.bar.per guests, not a single bar for 120 guests. Never on top of a bar the ratio already put on the list.
-      if (isDrinksBar(id)) { if (!hasBar && (ownPick(id) || asked.has(id))) add(id === 'bar' ? byStyle(R.bar_by_style, ev.style) : id, q(rt.bar), `${kids ? `בר לשתייה קלה בלבד לכל ${rt.bar.per} אורחים` : `בר משקאות לכל ${rt.bar.per} אורחים`}, ${mine && mine.has(id) ? 'כמו שבחרתם' : 'לפי מה שביקשתם'}`, 'want', { origin: 'picked' }); continue; }
+      // A number they named (asked_qty) wins over the ratio here too.
+      if (isDrinksBar(id)) { if (!hasBar && (ownPick(id) || asked.has(id))) add(id === 'bar' ? byStyle(R.bar_by_style, ev.style) : id, barNamed || q(rt.bar), barNamed ? `${barNamed === 1 ? 'בר משקאות אחד' : `${barNamed} ברי משקאות`}, כמו שביקשתם` : `${kids ? `בר לשתייה קלה בלבד לכל ${rt.bar.per} אורחים` : `בר משקאות לכל ${rt.bar.per} אורחים`}, ${mine && mine.has(id) ? 'כמו שבחרתם' : 'לפי מה שביקשתם'}`, 'want', { origin: 'picked' }); continue; }
       add(id, 1, ownPick(id) ? 'בחרתם' : asked.has(id) ? 'לפי מה שביקשתם' : 'לפי סגנון האירוע', 'want');
     }
 
