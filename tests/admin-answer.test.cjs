@@ -7,10 +7,10 @@ const pick = name => { const m = html.match(new RegExp('function ' + name + '\\(
 const ctx = { esc: t => String(t ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])) };
 vm.createContext(ctx); vm.runInContext(pick('noteParts') + pick('askLines') + pick('wishBlock'), ctx);
 const note = 'שולחן אבירים במרכז. שאלה מהשיחה: כמה עולה המשלוח? שאלה מהשיחה: אפשר להביא ביום שישי? מספר האורחים שנכתב בשיחה: 8';
-assert.deepEqual(JSON.parse(JSON.stringify(ctx.noteParts(note))), { wish: 'שולחן אבירים במרכז', asks: ['כמה עולה המשלוח?', 'אפשר להביא ביום שישי?'], few: 8 });
+assert.deepEqual(JSON.parse(JSON.stringify(ctx.noteParts(note))), { wish: 'שולחן אבירים במרכז', asks: ['כמה עולה המשלוח?', 'אפשר להביא ביום שישי?'], few: 8, over: false });
 // the same answer as the rep mail's reading
 const mail = fs.readFileSync(path.join(__dirname, '..', 'supabase/functions/api/deliver.ts'), 'utf8');
-if (mail.includes('export function noteParts')) assert.ok(mail.includes('/\\s*(?=שאלה מהשיחה:|מספר האורחים שנכתב בשיחה:)/'), 'same split as the rep mail');
+if (mail.includes('export function noteParts')) assert.ok(mail.includes('/\\s*(?=שאלה מהשיחה:|מספר האורחים שנכתב בשיחה:|יותר מ-100 אורחים)/'), 'same split as the rep mail');
 const a = ctx.askLines({ note, guests: 10 });
 assert.ok(a.startsWith('<p class="nt ask"><small>לשאול כשמתקשרים ללקוח</small>'));
 assert.ok(a.includes('• "כמה עולה המשלוח?"<br>• "אפשר להביא ביום שישי?"') && a.includes('בשיחה נכתב שיגיעו 8 אורחים. המפרט בנוי ל-10.'));

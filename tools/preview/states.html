@@ -15,6 +15,7 @@ const STATES = {
   'מסך: אורחים': `go('guests')`,
   'מסך: הרשמה': `go('join')`,
   'הרשמה: נפתחת בקרוב': `S.mailOff=1;go('join')`,
+  'הרשמה: קוד לא מתאים': `S.verify='dana@example.com';go('join');setTimeout(()=>{const c=$('code');if(c){c.value='123456';c.dataset.tried='123456';c.setAttribute('aria-invalid','true')}toast('הקוד לא מתאים, או שעברו 10 דקות. בדקו את המייל האחרון מאיתנו, או בקשו קוד חדש.','warn')},400)`,
   'רשימה: קטלוג ארוך (דוגמה)': `S.made=true;siteDemo(0)`,
   'מפרט: קטלוג ארוך (דוגמה)': `S.made=true;siteDemo(1)`,
   'מסך: סיכום והזמנה': `S.made=true;go('checkout')`,

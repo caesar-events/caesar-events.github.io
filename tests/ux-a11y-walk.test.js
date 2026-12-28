@@ -32,7 +32,7 @@ t('every sign-up field error goes through joinErr, not a toast', () => {
   const j = line(/async function join\(\)\{[\s\S]*?S\.busy=true;/);
   for (const m of ['כתבו מייל', 'כתבו טלפון', 'המייל לא נראה שלם', 'מספר הטלפון לא נראה שלם']) assert.ok(new RegExp("joinErr\\('(em|ph)','" + m).test(j), m);
   assert.ok(/<\/div><p class="v2-err jerr" id="jerr" role="alert"><\/p>/.test(html));
-  assert.equal((html.match(/oninput="joinOk\(this\)"/g) || []).length, 2);
+  assert.equal((html.match(/oninput="joinOk\(this\)[;"]/g) || []).length, 2); // the field also keeps what was typed (UX 28.12)
 });
 t('on a short screen only the old dark hero hides its fine print; the home line with privacy and accessibility stays', () => {
   assert.ok(html.includes('@container (max-height:640px){.hero.dark .fine{display:none}'));
