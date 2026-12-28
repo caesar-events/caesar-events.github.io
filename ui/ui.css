@@ -1114,3 +1114,4 @@ div.itm:active{opacity:1;transform:none}
 .chatfail .stack{margin:0}
 /* the quiet way to the general list under the chat's first question (UX 27.12 night) */
 .cskip{display:block;margin:var(--s-2) auto 0;font-size:.92em;color:var(--c-mute)}
+.v2-hintd{display:none} /* the "להזיז" hint under the large picture is for a computer only (ui/v2-screens.css shows it from 1024) */
