@@ -101,7 +101,7 @@
       return n - s > 0 && n - s < (R.alt_min || 0) ? n : s;
     };
     if (smallAll(guests) && pct < 100) {
-      pct = 100; assumptions.push(`באירוע עד ${R.small_full_seating_max} אורחים כולם יושבים ליד שולחנות, כמו בחבילות של המנכ"ל.`);
+      pct = 100; assumptions.push(`באירוע עד ${R.small_full_seating_max} אורחים כולם יושבים ליד שולחנות, כמו בחבילות של קיסר.`);
     }
     // (13.12, coordinator's call after the sanity sweep) one more guest never takes chairs away: at least as many sit as at any
     // smaller size. Without it 31 guests seated 22 where 30 seated 30, and a bar mitzvah of 100 seated 95 where 99 seated 99.
