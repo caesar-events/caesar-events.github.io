@@ -266,8 +266,8 @@ h3.cat:has(+.rail:not(.v2-open)) small,h3.cat:has(+.rail:not(.v2-open)) .rnav{di
 .shhd h2{margin:0;font-size:var(--v2-t-h2);font-weight:800;letter-spacing:-.015em}
 .shgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:var(--v2-3)}
 .shc{display:flex;flex-direction:column;background:var(--v2-surface);border:1px solid var(--v2-line);border-radius:var(--v2-r-m);overflow:hidden}
-.shc .shp,.shm .shp{display:block;width:100%;aspect-ratio:1/1;padding:var(--v2-3);border:0;background:#F3F1ED;cursor:pointer} /* one warm tile for every photo: white studio shots melt into it and grey ones sit close to it (coordinator 28.12: one background) */
-.shc .shp img,.shm .shp img{width:100%;height:100%;object-fit:contain;border-radius:0!important;mix-blend-mode:multiply}
+.shc .shp,.shm .shp{display:block;width:100%;aspect-ratio:1/1;padding:var(--v2-3);border:0;background:#F3F1ED;cursor:pointer;overflow:hidden;min-height:0;position:relative;flex:none} /* one warm tile for every photo: white studio shots melt into it and grey ones sit close to it (coordinator 28.12: one background) */
+.shc .shp img,.shm .shp img{position:absolute;inset:var(--v2-3);width:calc(100% - 2*var(--v2-3));height:calc(100% - 2*var(--v2-3));object-fit:contain;border-radius:0!important;mix-blend-mode:multiply}
 .shp .gl{display:grid;place-items:center;width:100%;height:100%;background:var(--v2-sunk);border-radius:var(--v2-r-s)}.shp .gl svg{width:40%;height:40%}
 .shc .shn{flex:1;border:0;background:none;padding:var(--v2-2) var(--v2-3) 0;font:600 var(--v2-t-sm)/1.3 var(--v2-font);color:var(--v2-ink);text-align:start;cursor:pointer;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:calc(2 * 1.3em + var(--v2-2))}
 .shs{display:flex;align-items:center;justify-content:space-between;margin:var(--v2-2);padding:2px;border-radius:999px;background:var(--v2-gold-wash)}
