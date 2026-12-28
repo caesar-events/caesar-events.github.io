@@ -435,3 +435,8 @@ h3.cat:has(+.rail:not(.v2-open)) small,h3.cat:has(+.rail:not(.v2-open)) .rnav{di
 :root .scr>.backb+h2{margin-top:calc(var(--v2-6) - 2px)}
 :root .scr:has(.vact .vb.go) .cartbar.shbar{background:var(--v2-surface);color:var(--v2-ink);box-shadow:inset 0 0 0 1.5px var(--v2-line-2),0 6px 18px -10px rgba(22,21,19,.35)}
 :root .scr:has(>.ckside) .gencard .chipb.go{background:var(--v2-surface);color:var(--v2-gold-ink);box-shadow:inset 0 0 0 1.5px var(--v2-line-2)}
+/* movement between screens (design 29.12, item 4): a new screen already rises in, part by part (index.html .scr.enter). It now
+   moves like the chat's lines: 6px over 320ms on the v2 curve, so the whole app has one soft, quick motion. The page-wide
+   reduced-motion rule in index.html turns it off for people whose phone asks for less motion. */
+.scr.enter>*:not(.hero):not(.bar){animation-duration:var(--v2-med);animation-timing-function:var(--v2-ease)}
+@keyframes enter{from{opacity:0;transform:translateY(6px)}}
