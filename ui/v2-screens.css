@@ -499,7 +499,7 @@ h3.cat:has(+.rail:not(.v2-open)) small,h3.cat:has(+.rail:not(.v2-open)) .rnav{di
 :root .scr .done .next li{padding-bottom:var(--v2-4);font-size:var(--v2-t-sm)}
 :root .scr .done .next li b{font-size:var(--v2-t-body)}
 :root .scr .done :is(.dnmain,.dnside)>.cap{max-width:24rem;margin-inline:auto;text-align:center}
-:root .scr .done .dnfold{margin:var(--v2-5) 0 var(--v2-4);border-radius:var(--v2-r-m);background:var(--v2-surface);box-shadow:inset 0 0 0 1.5px var(--v2-line);text-align:start}
+:root .scr .done .dnfold{max-width:36rem;margin:var(--v2-5) auto var(--v2-4);border-radius:var(--v2-r-m);background:var(--v2-surface);box-shadow:inset 0 0 0 1.5px var(--v2-line);text-align:start}
 :root .scr .done .dnfold>summary{list-style:none;display:flex;align-items:center;justify-content:space-between;min-height:56px;padding:0 18px;cursor:pointer;font:700 var(--v2-t-body) var(--v2-font);color:var(--v2-ink)}
 :root .scr .done .dnfold>summary::-webkit-details-marker{display:none}
 :root .scr .done .dnfold>summary::after{content:"";width:20px;height:20px;flex:none;background:var(--v2-ink-3);-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") center/contain no-repeat;transition:rotate var(--v2-fast) var(--v2-ease)}
@@ -509,4 +509,4 @@ h3.cat:has(+.rail:not(.v2-open)) small,h3.cat:has(+.rail:not(.v2-open)) .rnav{di
 :root .scr .done .dnfold .recap{margin-top:0;padding:0;background:none;box-shadow:none;border-top:1px solid var(--v2-line);border-radius:0}
 :root .scr .done .dnfold .rows{background:none;box-shadow:none;padding:0}
 :root .scr .done .dnfold>.cap{margin-block:var(--v2-3) var(--v2-4)}
-:root .scr .done .dnside>.btn.dark{background:var(--v2-surface);color:var(--v2-ink);box-shadow:inset 0 0 0 1.5px var(--v2-line-2)}
+:root .scr .done .dnside>.btn.dark{display:block;width:100%;max-width:36rem;margin-inline:auto;background:var(--v2-surface);color:var(--v2-ink);box-shadow:inset 0 0 0 1.5px var(--v2-line-2)}
