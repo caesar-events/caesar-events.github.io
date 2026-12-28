@@ -263,4 +263,12 @@ t('hand_qty: whole numbers 0 to 1000 on catalog-shaped ids are kept, the rest dr
   assert.equal(c.lines.find((l: any) => l.id === 'tb-oak').q, 2);
 });
 
+t('a drinks bar picked from the site list is one of the ratio\'s bars, not a second bar (spec 28.12)', () => {
+  const SITE = JSON.parse(fs.readFileSync('supabase/functions/api/engine/site.json', 'utf8'));
+  const ES = Object.assign(Object.create(E), { site: SITE });
+  const inp: any = cleanInput(input({ guests: 60, event: { kind: 'wedding', food: 'buffet', style: 'כפרי' }, site: [{ id: 'site-387', q: 1 }] }), 60)!;
+  const c: any = checkLines(ES, inp, []);
+  const bars = c.lines.filter((l: any) => /^bar(-(?!stool)|$)/.test(l.id) || l.id === 'site-387');
+  assert.deepEqual(bars.map((l: any) => `${l.id}x${l.q}`), ['bar-whitex3'], 'the white bar at the ratio count, no rustic bar and no site line on top');
+});
 console.log(`${n} server list tests passed`);

@@ -103,7 +103,11 @@ export function checkLines(E: Engine | null, input: Record<string, unknown> | nu
   const nameOf = (id: string, fallback: string) => own(SCREEN_NAMES, id) || own(E?.catalog, id)?.name || fallback;
   if (E && input) {
     let out;
-    try { out = E.compute(input); } catch { return { error: "lines" }; }
+    // (28.12, spec) a drinks bar picked from Caesar's site list is the model of the ratio's bars, not a second bar: the engine takes
+    // its app id as bar_pick, and the site piece is then skipped below as that same line (the screen does the same, index.html engineIn)
+    const barPick = ((input.site as { id: string }[] | undefined) || []).flatMap((p) => { const a = own(E.site, p?.id)?.a; return Array.isArray(a) ? a : []; })
+      .find((a) => typeof a === "string" && /^bar(-(?!stool)|$)/.test(a) && own(E.catalog, a));
+    try { out = E.compute(barPick ? { ...input, bar_pick: barPick } : input); } catch { return { error: "lines" }; }
     const lines: CheckedLine[] = [];
     for (const l of out.lines || []) {
       const id = String(l.id), q = Math.round(Number(l.qty ?? l.q));

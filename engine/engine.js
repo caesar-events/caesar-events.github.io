@@ -206,10 +206,14 @@
     // ("bar", the rustic one), and it is on by default, so it must not turn a classic or Greek event's bars rustic (UX night pass, 12.12).
     // Only a specific model the customer picked or asked for (another bar-* id) is kept as is.
     const isDrinksBar = id => /^bar(-|$)/.test(id) && !/^barstool/.test(id);
-    const wantBar = want.find(isDrinksBar);
+    // a specific model they picked wins over the generic "bar" that is on by default, wherever it sits in want (spec 28.12)
+    const wantBar = want.find(id => isDrinksBar(id) && id !== 'bar' && (ownPick(id) || asked.has(id))) || want.find(isDrinksBar);
     const ownBar = !!wantBar && (ownPick(wantBar) || asked.has(wantBar));
-    const barModel = ownBar && wantBar !== 'bar' ? wantBar : byStyle(R.bar_by_style, ev.style);
-    if (matches(rt.bar.when, ev) && !(rt.bar.skip_kinds || []).includes(ev.kind)) add(barModel, barNamed || q(rt.bar), barNamed ? `${barNamed === 1 ? 'בר משקאות אחד' : `${barNamed} ברי משקאות`}, כמו שביקשתם` : (kids ? `בר לשתייה קלה בלבד לכל ${rt.bar.per} אורחים` : `בר משקאות לכל ${rt.bar.per} אורחים`) + (ownBar ? (wantBar === 'bar' ? ', כמו שבחרתם, בדגם שמתאים לסגנון' : ', בדגם שבחרתם') : ''), 'ratios.bar', ownBar || barNamed ? { origin: 'picked' } : undefined);
+    // (28.12, spec) bar_pick: the engine piece behind a drinks bar the customer picked from Caesar's site list (its app id). It is
+    // the model of the ratio's bars, never a bar on top of them; the screen and the server then drop the site piece as that same line.
+    const barPick = typeof input.bar_pick === 'string' && isDrinksBar(input.bar_pick) && inCat(input.bar_pick) ? input.bar_pick : '';
+    const barModel = barPick || (ownBar && wantBar !== 'bar' ? wantBar : byStyle(R.bar_by_style, ev.style));
+    if (matches(rt.bar.when, ev) && !(rt.bar.skip_kinds || []).includes(ev.kind)) add(barModel, barNamed || q(rt.bar), barNamed ? `${barNamed === 1 ? 'בר משקאות אחד' : `${barNamed} ברי משקאות`}, כמו שביקשתם` : (kids ? `בר לשתייה קלה בלבד לכל ${rt.bar.per} אורחים` : `בר משקאות לכל ${rt.bar.per} אורחים`) + (barPick ? ', בדגם שבחרתם' : ownBar ? (wantBar === 'bar' ? ', כמו שבחרתם, בדגם שמתאים לסגנון' : ', בדגם שבחרתם') : ''), 'ratios.bar', ownBar || barNamed || barPick ? { origin: 'picked' } : undefined);
     add('reception', q(rt.reception), 'שולחן קבלה אחד לכל אירוע', 'ratios.reception');
     const stations = lines.filter(l => (rt.bin.at_least_one_per || []).includes(l.group === 'buffet' ? 'buffet' : inCat(l.id) && /^bar(-|$)/.test(l.id) ? 'bar' : '')).reduce((a, l) => a + l.qty, 0);
     const bins = Math.max(q(rt.bin), stations);

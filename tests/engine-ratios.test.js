@@ -140,3 +140,21 @@ t('built-in names ("constructor", "__proto__", "toString") pass as nothing', () 
   }
 });
 console.log(n, 'tests passed');
+
+// (28.12, spec) a drinks bar the customer picked is the model of the ratio's bars, never a second bar
+{
+  const E = require('../engine/engine.js'); E.use(require('../engine/rules.json'), require('../engine/catalog.json'));
+  const bars = o => o.lines.filter(l => /^bar(-(?!stool)|$)/.test(l.id)).map(l => `${l.id}x${l.qty}`).join(',');
+  const base = { guests: 60, event: { kind: 'wedding', food: 'buffet', style: 'כפרי' } };
+  const plain = bars(E.compute(base));
+  assert.equal(plain, 'barx3', 'the CEO ratio: 3 bars for 60 guests in the style model');
+  const o = E.compute({ ...base, bar_pick: 'bar-white' });
+  assert.equal(bars(o), 'bar-whitex3', 'the picked model takes the ratio\'s place, the count stays');
+  assert.equal(o.lines.find(l => l.id === 'bar-white').origin, 'picked');
+  assert.equal(bars(E.compute({ ...base, bar_pick: 'barstool-cross' })), 'barx3', 'a bar stool is no drinks bar');
+  assert.equal(bars(E.compute({ ...base, bar_pick: 'constructor' })), 'barx3', 'an id not in the catalog passes as nothing');
+  assert.equal(bars(E.compute({ ...base, off: ['bar'], bar_pick: 'bar-white' })), '', '"בלי בר" still removes every bar');
+  // a specific model tapped after the default "bar" in want wins over it (it was first-in-want before)
+  assert.equal(bars(E.compute({ ...base, want: ['bar', 'bar-white'], mine: ['bar-white'] })), 'bar-whitex3');
+  console.log('ok bar_pick: a picked bar counts toward the ratio');
+}
