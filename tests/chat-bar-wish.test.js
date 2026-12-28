@@ -17,7 +17,7 @@ const bars = (got) => (got.engine.lines || []).filter((l) => /^bar(-|:)/.test(l)
   // taken back, in four languages: passed as off, and the reply says so without "בעצם"
   { const c = run('', () => null), off = (t) => JSON.parse(JSON.stringify(vm.runInContext(`offOf(${JSON.stringify(t)})`, c.ctx)));
     for (const [t, want] of [['בעצם בלי בר, ומזנון במקום מנות', ['bar']], ['без бара', ['bar']], ['بدون بار', ['bar']], ['no bar', ['bar']], ['בלי פופים ובלי פינת ישיבה', ['pouf', 'sofa', 'arm', 'coffee', 'sofam']], ['בלי הדומים', ['pouf']], ['בלי קאונטר', ['counter']], ['בלי ספות ליד השמשיות', []], ['без дивана у бара', []], ['no sofa near the bar', []],
-      ['без пуфов и зонтов', ['pouf', 'umb']], ['بلا مظلات', ['umb']], ['שולחנות בר לא צריך', ['hibar']], ['בלי בר מצווה', []], ['אולי בלי בר', []], ['بدون بوفيه', []]]) {
+      ['без пуфов и зонтов', ['pouf', 'umb']], ['بلا مظلات', ['umb']], ['שולחנות בר לא צריך', ['hibar']], ['בלי בר מצווה', []], ['בלי פינת ישיבה ורוצים גם בר', ['sofa', 'arm', 'coffee', 'sofam']], ['בלי שמשיות. ורוצים גם מאווררים', ['umb']], ['без пуфов и хотим бар', ['pouf']], ['אולי בלי בר', []], ['بدون بوفيه', []]]) {
       assert.deepEqual(off(t), want, t); n++; }
     const { h, got } = await drive(['bar off', 'script', 60, '', 'חתונה בגינה בקיץ בערב, 60 איש, מנות לשולחנות, ורוצים בר', { wish: 'בעצם בלי בר, ומזנון במקום מנות' }]);
     assert.equal(h.ctx.S.pick.x.bar, false, 'the bar goes to the engine as off');
