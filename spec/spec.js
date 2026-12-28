@@ -343,7 +343,7 @@ setTimeout(function(){removeEventListener('beforeprint',mark);removeEventListene
     const TV = new Set(['סוג האירוע', 'סגנון', 'מתי', 'איפה', 'אוכל']);
     const facts = [
       spec.no && ['מספר בקשה', spec.no],
-      spec.dateText && ['תאריך', spec.dateText],
+      (spec.dateText || spec.dateOpen || NOTE_OPEN_RE.test(spec.note || '')) && ['תאריך', whenLine(spec, (x) => (L === 'he' ? x : T(x)), L)],
       spec.address && ['כתובת', spec.address + (spec.areaName ? ` (${spec.areaName})` : '')],
       // more guests than the app's list: the same words as the customer's mail (deliver.ts guestsCustomer), so the copy never reads as a smaller event
       ['אורחים', spec.big > spec.guests ? ({ he: `${spec.guests} מתוך כ-${spec.big}`, en: `${spec.guests} of about ${spec.big}`, ru: `${spec.guests} из примерно ${spec.big}`, ar: `${spec.guests} من نحو ${spec.big}` })[L] : String(spec.guests)],
@@ -354,7 +354,7 @@ setTimeout(function(){removeEventListener('beforeprint',mark);removeEventListene
       spec.foodText && ['אוכל', spec.foodText],
     ].filter(Boolean).map(([k, v]) => `<div${k === 'כתובת' ? ' class="fw"' : (k === 'תאריך' || k === 'סוג האירוע' || (k === 'אורחים' && !(spec.big > spec.guests))) ? ' class="fs"' : ''}><span>${esc(T(k))}</span><b dir="auto">${esc(TV.has(k) ? up(T(String(v))) : v)}</b></div>`).join('');
     // what, when and how many under the title, as a document's subject line (the facts box below keeps every detail)
-    const sub = [spec.eventType && esc(up(T(kindShown(spec.eventType)))), spec.dateText && `<bdi>${esc(spec.dateText)}</bdi>`, spec.guests > 0 && esc(guestsIn(spec.guests, L))].filter(Boolean).join(' · ');
+    const sub = [spec.eventType && esc(up(T(kindShown(spec.eventType)))), whenLine(spec, (x) => (L === 'he' ? x : T(x)), L) && `<bdi>${esc(whenLine(spec, (x) => (L === 'he' ? x : T(x)), L))}</bdi>`, spec.guests > 0 && esc(guestsIn(spec.guests, L))].filter(Boolean).join(' · ');
     return `<!DOCTYPE html><html lang="${L}" dir="${L === 'he' || L === 'ar' ? 'rtl' : 'ltr'}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${esc(T('המפרט לאירוע'))}${spec.no ? ' · ' + esc(spec.no) : ''} · ${esc(T('קיסר אירועים'))}</title>
 <style>
@@ -398,7 +398,7 @@ td.q{font-weight:700;font-variant-numeric:tabular-nums;padding-inline-start:0}.r
 }
 </style></head><body data-name="${esc(fileName(spec))}">
 <p class="k"><b>CAESAR</b><span>${esc(T('קיסר אירועים'))}</span><i>${esc(T('הוכן בתאריך'))}<bdi dir="ltr">${esc(madeOn(spec.madeAt ? new Date(spec.madeAt) : new Date()))}</bdi></i></p><h1>${esc(T('המפרט לאירוע שלכם'))}</h1>${sub ? `<p class="sub" dir="auto">${sub}</p>` : ''}
-<div class="f">${facts}</div>${NOTE_SOFT_RE.test(spec.note || '') ? `<p class="p">${esc(T(NOTE_SOFT))}</p>` : ''}
+<div class="f">${facts}</div>
 ${spec.picture ? `<img src="${esc(spec.picture)}" alt="${esc(T('הדמיה של האירוע'))}"><p class="cap">${esc(T('ההדמיה להמחשה בלבד. העיצוב שעל השולחנות (פרחים, נרות ותאורה) אינו כלול בציוד, והרשימה שלמטה היא שקובעת.'))}</p>` : ''}
 <h2>${esc(T('הציוד'))}</h2>${bigLine(spec, L) ? `<p class="lnote">${esc(bigLine(spec, L))}</p>` : ''}${L === 'he' ? '' : `<p class="lnote">${esc(T('חלק מהשמות וההסברים ברשימה כתובים בעברית. הנציג יעבור איתכם על הרשימה.'))}</p>`}<table>${rows}</table>
 ${spec.largeNote ? `<p class="p">${esc(largeNoteText(spec.largeNote, L))}</p>` : ''}
@@ -494,7 +494,7 @@ const MONTHS = [['ינואר', 'january', 'jan'], ['פברואר', 'february', '
   }
   // The line under the spec page's title: the event type, the day and the time of day ("בת מצווה · 20 בינואר · ערב").
   // s: { eventType, date (YYYY-MM-DD), time ('morning'|'day'|'evening') }; any of them may be missing.
-  const TIME_HE = { morning: 'בוקר', day: 'שעות היום', evening: 'ערב' };
+  const TIME_HE = { morning: 'בוקר', day: 'צהריים', noon: 'צהריים', evening: 'ערב' }; // the chat asks בוקר, צהריים or ערב and keeps צהריים as day (release 9)
   // whenText is eventFacts' "בחורף, בערב": its first part is the season unless the customer gave only a time of day
   const seasonWord = w => { const f = String(w || '').split(', ')[0].trim(); return f && !/^(בבוקר|ביום|בערב)$/.test(f) ? txt(f, 20) : ''; };
   // the season as a plain noun, like the time of day beside it ("אירוע חברה · חורף · ערב", UX RU/AR walk 26.12)
@@ -511,9 +511,19 @@ const MONTHS = [['ינואר', 'january', 'jan'], ['פברואר', 'february', '
   // count typed below the minimum, "יותר מ-100 אורחים"; index.html SOFT_NOTE). On the downloaded file the customer reads
   // their own words once and none of the labels; the rough-date sentence gets a line of its own, in their language. The
   // rep mail keeps the labels (deliver.ts noteParts) to put the questions on top. Spec, 28.12.
-  const NOTE_SOFT = 'התאריך משוער, עוד לא סגרנו יום.', NOTE_SOFT_RE = /^\s*התאריך משוער, עוד לא סגרנו יום\.?\s*/;
+  const NOTE_SOFT = 'התאריך משוער, עוד לא סגרנו יום.', NOTE_SOFT_RE = /^\s*התאריך משוער, עוד לא סגרנו יום\.?\s*/, NOTE_OPEN_RE = /^\s*התאריך עוד פתוח\.?\s*/;
+  // When, as the chat asks it (release 9): "בערך 12.6.2027, בצהריים", "12.6.2027, בערב" or "התאריך עוד פתוח" (the same words as the
+  // mails, deliver.ts dateLabel). s: { dateText, time, note, dateSoft, dateOpen }; t translates each word, the date stays as it is.
+  const WHEN_TIME = { morning: 'בבוקר', day: 'בצהריים', noon: 'בצהריים', evening: 'בערב' };
+  function whenLine(s, t, L) {
+    s = s || {}; t = t || ((x) => x);
+    if (s.dateOpen || NOTE_OPEN_RE.test(s.note || '')) return t('התאריך עוד פתוח');
+    if (!s.dateText) return '';
+    const tm = Object.prototype.hasOwnProperty.call(WHEN_TIME, s.time) ? t(WHEN_TIME[s.time]) : '', d = s.dateSoft || NOTE_SOFT_RE.test(s.note || '') ? `${t('בערך')} ${s.dateText}` : s.dateText;
+    return [d, tm].filter(Boolean).join(L === 'ar' ? '، ' : ', ');
+  }
   function noteShown(note) {
-    return String(note || '').replace(NOTE_SOFT_RE, '').split(/\s*(?=שאלה מהשיחה:|מספר האורחים שנכתב בשיחה:|יותר מ-100 אורחים)/)
+    return String(note || '').replace(NOTE_OPEN_RE, '').replace(NOTE_SOFT_RE, '').replace(NOTE_OPEN_RE, '').split(/\s*(?=שאלה מהשיחה:|מספר האורחים שנכתב בשיחה:|יותר מ-100 אורחים)/)
       .map((p) => p.trim()).filter((p) => p && !/^מספר האורחים שנכתב בשיחה:/.test(p) && !/^יותר מ-100 אורחים[.\s]*$/.test(p))
       .map((p) => p.replace(/^שאלה מהשיחה:\s*/, '')).filter(Boolean).join(' ');
   }
@@ -524,7 +534,7 @@ const MONTHS = [['ינואר', 'january', 'jan'], ['פברואר', 'february', '
     return '';
   }
 
-  const api = { noteShown, joinNames, SAVE_HELP, PAGE_HELP, SHARE_WORDS, DOC_STEPS, guestsIn, SAVE_JS, inApp, shareFile, fileName, whiteName, unitNb, sizeText, largeNoteText, setLang, setUiLang, setName, ROOM_NOTE, ROOM_NOTE_SAMPLE, headline, nameText, SAME_AS_SCREEN, COLOR_HE, dateOf, dateFromAnswers, setsOf, annotate, forCustomer, forCustomerLines, fromEngine, GROUPS, GROUP_NAMES, reasonFor, listHTML, rowHTML, documentHTML, download, qtyText, css, DL_ICON, SITE_MORE_NOTE };
+  const api = { whenLine, noteShown, joinNames, SAVE_HELP, PAGE_HELP, SHARE_WORDS, DOC_STEPS, guestsIn, SAVE_JS, inApp, shareFile, fileName, whiteName, unitNb, sizeText, largeNoteText, setLang, setUiLang, setName, ROOM_NOTE, ROOM_NOTE_SAMPLE, headline, nameText, SAME_AS_SCREEN, COLOR_HE, dateOf, dateFromAnswers, setsOf, annotate, forCustomer, forCustomerLines, fromEngine, GROUPS, GROUP_NAMES, reasonFor, listHTML, rowHTML, documentHTML, download, qtyText, css, DL_ICON, SITE_MORE_NOTE };
   if (typeof window !== 'undefined') { window.CaesarSpec = api; if (document.readyState !== 'loading') css(); else document.addEventListener('DOMContentLoaded', css); }
   if (typeof module !== 'undefined') module.exports = api;
 })();

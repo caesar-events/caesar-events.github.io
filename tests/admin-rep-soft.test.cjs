@@ -24,9 +24,9 @@ assert.equal(ctx.softTag({}), '');
 assert.equal(ctx.wishBlock({ note }), '<p class="nt"><small>בקשת הלקוח, במילים שלו</small>שולחן ארוך באמצע</p>');
 assert.equal(ctx.wishBlock({ note: soft[1] }), '', 'the sentence alone: no words block');
 assert.ok(ctx.askLines({ note, guests: 20 }).includes('• "יש גם אוהל?"'));
-// "(משוער)" stands by the date on the card, its fold line and the desk list row
-assert.ok(html.includes('<b>${esc(day(o.event_date))}${softTag(o)}</b>'));
-assert.equal((html.match(/\$\{esc\(dShort\(o\.event_date\)\)\}\$\{softTag\(o\)\}/g) || []).length, 2);
+// release 9: the date reads "בערך" (or "התאריך עוד פתוח") on the card, its fold line and the desk list row, as in the mails
+assert.ok(html.includes('<b>${esc(whenOf(o,day))}</b>'));
+assert.equal((html.match(/\$\{esc\(whenOf\(o,dShort\)\)\}/g) || []).length, 2);
 // the server reads the same sentence
 const mail = fs.readFileSync(path.join(__dirname, '..', 'supabase/functions/api/deliver.ts'), 'utf8');
 if (mail.includes('SOFT_RE')) assert.ok(mail.includes('/^\\s*התאריך משוער, עוד לא סגרנו יום\\.?\\s*/'), 'same sentence as the rep mail');
