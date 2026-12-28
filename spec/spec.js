@@ -343,18 +343,18 @@ setTimeout(function(){removeEventListener('beforeprint',mark);removeEventListene
     const TV = new Set(['סוג האירוע', 'סגנון', 'מתי', 'איפה', 'אוכל']);
     const facts = [
       spec.no && ['מספר בקשה', spec.no],
-      spec.dateText && ['תאריך', spec.dateText],
+      (spec.dateText || spec.date_open || NOTE_OPEN_RE.test(spec.note || '')) && ['תאריך', whenLine(spec, (x) => (L === 'he' ? x : T(x)), L)],
       spec.address && ['כתובת', spec.address + (spec.areaName ? ` (${spec.areaName})` : '')],
       // more guests than the app's list: the same words as the customer's mail (deliver.ts guestsCustomer), so the copy never reads as a smaller event
       ['אורחים', spec.big > spec.guests ? ({ he: `${spec.guests} מתוך כ-${spec.big}`, en: `${spec.guests} of about ${spec.big}`, ru: `${spec.guests} из примерно ${spec.big}`, ar: `${spec.guests} من نحو ${spec.big}` })[L] : String(spec.guests)],
-      spec.eventType && ['סוג האירוע', spec.eventType],
+      spec.eventType && ['סוג האירוע', kindShown(spec.eventType)],
       spec.style && ['סגנון', whiteName(spec.style)], // "לבן", as the mails' whiteStyle, whatever word the style came in with (Noam, 21.12)
       spec.whenText && ['מתי', spec.whenText],
       spec.placeText && ['איפה', spec.placeText],
       spec.foodText && ['אוכל', spec.foodText],
     ].filter(Boolean).map(([k, v]) => `<div${k === 'כתובת' ? ' class="fw"' : (k === 'תאריך' || k === 'סוג האירוע' || (k === 'אורחים' && !(spec.big > spec.guests))) ? ' class="fs"' : ''}><span>${esc(T(k))}</span><b dir="auto">${esc(TV.has(k) ? up(T(String(v))) : v)}</b></div>`).join('');
     // what, when and how many under the title, as a document's subject line (the facts box below keeps every detail)
-    const sub = [spec.eventType && esc(up(T(String(spec.eventType)))), spec.dateText && `<bdi>${esc(spec.dateText)}</bdi>`, spec.guests > 0 && esc(guestsIn(spec.guests, L))].filter(Boolean).join(' · ');
+    const sub = [spec.eventType && esc(up(T(kindShown(spec.eventType)))), whenLine(spec, (x) => (L === 'he' ? x : T(x)), L) && `<bdi>${esc(whenLine(spec, (x) => (L === 'he' ? x : T(x)), L))}</bdi>`, spec.guests > 0 && esc(guestsIn(spec.guests, L))].filter(Boolean).join(' · ');
     return `<!DOCTYPE html><html lang="${L}" dir="${L === 'he' || L === 'ar' ? 'rtl' : 'ltr'}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${esc(T('המפרט לאירוע'))}${spec.no ? ' · ' + esc(spec.no) : ''} · ${esc(T('קיסר אירועים'))}</title>
 <style>
@@ -403,7 +403,7 @@ ${spec.picture ? `<img src="${esc(spec.picture)}" alt="${esc(T('הדמיה של 
 <h2>${esc(T('הציוד'))}</h2>${bigLine(spec, L) ? `<p class="lnote">${esc(bigLine(spec, L))}</p>` : ''}${L === 'he' ? '' : `<p class="lnote">${esc(T('חלק מהשמות וההסברים ברשימה כתובים בעברית. הנציג יעבור איתכם על הרשימה.'))}</p>`}<table>${rows}</table>
 ${spec.largeNote ? `<p class="p">${esc(largeNoteText(spec.largeNote, L))}</p>` : ''}
 ${spec.siteMore ? `<p class="p">${esc(T(SITE_MORE_NOTE))}</p>` : ''}
-${gone}${spec.note ? `<h2>${esc(T('הבקשה שלכם'))}</h2><p class="p" dir="auto">${esc(spec.note)}</p>` : ''}
+${gone}${noteShown(spec.note) ? `<h2>${esc(T('הבקשה שלכם'))}</h2><p class="p" dir="auto">${esc(noteShown(spec.note))}</p>` : ''}
 <h2>${esc(T('מה קורה עכשיו'))}</h2><p class="p">${esc(T('זו בקשה לנציג, לא הזמנה.'))}</p><ol class="st">${DOC_STEPS.map((x) => `<li>${esc(T(x))}</li>`).join('')}</ol>
 <button onclick="czSave()">${esc(T('שמירה כ-PDF או הדפסה'))}</button>
 <p class="p czn" id="czn" role="status" hidden>${esc(T(PAGE_HELP))} <button id="czs" class="alt" onclick="czShare()" hidden>${esc(T(SHARE_WORDS))}</button></p>
@@ -467,7 +467,9 @@ ${gone}${spec.note ? `<h2>${esc(T('הבקשה שלכם'))}</h2><p class="p" dir=
 
   // A date typed in the chat ("15 במאי", "ה-15 למאי 2027", "15.5", "15/05/27") as YYYY-MM-DD, or "" when there is none.
   // No year: the next 15 May from today. A date already past, or more than two years ahead, is not used.
-  const MONTHS = [['ינואר', 'january', 'jan'], ['פברואר', 'february', 'feb'], ['מרץ', 'מרס', 'march', 'mar'], ['אפריל', 'april', 'apr'], ['מאי', 'may'],
+  // a wedding of any size reads "חתונה" on what the customer and the rep see; the event's kind_name keeps "חתונה קטנה" for the rules (coordinator 27.12 night)
+const kindShown = (t) => String(t || '').replace(/^חתונה קטנה/, 'חתונה');
+const MONTHS = [['ינואר', 'january', 'jan'], ['פברואר', 'february', 'feb'], ['מרץ', 'מרס', 'march', 'mar'], ['אפריל', 'april', 'apr'], ['מאי', 'may'],
     ['יוני', 'june', 'jun'], ['יולי', 'july', 'jul'], ['אוגוסט', 'august', 'aug'], ['ספטמבר', 'september', 'sep', 'sept'], ['אוקטובר', 'october', 'oct'],
     ['נובמבר', 'november', 'nov'], ['דצמבר', 'december', 'dec']];
   const MONTH_RE = MONTHS.flat().sort((a, b) => b.length - a.length).join('|');
@@ -492,7 +494,7 @@ ${gone}${spec.note ? `<h2>${esc(T('הבקשה שלכם'))}</h2><p class="p" dir=
   }
   // The line under the spec page's title: the event type, the day and the time of day ("בת מצווה · 20 בינואר · ערב").
   // s: { eventType, date (YYYY-MM-DD), time ('morning'|'day'|'evening') }; any of them may be missing.
-  const TIME_HE = { morning: 'בוקר', day: 'שעות היום', evening: 'ערב' };
+  const TIME_HE = { morning: 'בוקר', day: 'צהריים', noon: 'צהריים', evening: 'ערב' }; // the chat asks בוקר, צהריים or ערב and keeps צהריים as day (release 9)
   // whenText is eventFacts' "בחורף, בערב": its first part is the season unless the customer gave only a time of day
   const seasonWord = w => { const f = String(w || '').split(', ')[0].trim(); return f && !/^(בבוקר|ביום|בערב)$/.test(f) ? txt(f, 20) : ''; };
   // the season as a plain noun, like the time of day beside it ("אירוע חברה · חורף · ערב", UX RU/AR walk 26.12)
@@ -503,7 +505,27 @@ ${gone}${spec.note ? `<h2>${esc(T('הבקשה שלכם'))}</h2><p class="p" dir=
     const d = /^\d{4}-(\d{2})-(\d{2})$/.exec(s.date || ''), m = d ? +d[1] : 0;
     const mo = +s.month >= 1 && +s.month <= 12 ? MONTHS[s.month - 1][0] : ''; // the month the customer told the chat ("בתחילת נובמבר"), UX night 27.12
     const day = m >= 1 && m <= 12 ? `${+d[2]} ב${MONTHS[m - 1][0]}` : mo || SEASON_NOUN[seasonWord(s.whenText)] || seasonWord(s.whenText); // no day picked yet: the season the customer told the chat ("בחורף")
-    return [txt(s.eventType, 60), day, TIME_HE[s.time] || ''].filter(Boolean).map((p) => (t ? t(p) : p)).join(' · ');
+    return [txt(s.eventType && kindShown(s.eventType), 60), day, TIME_HE[s.time] || ''].filter(Boolean).map((p) => (t ? t(p) : p)).join(' · ');
+  }
+  // The order's note joins the customer's own words with the app's labels (chat/chat.js finishChat: "שאלה מהשיחה:", the
+  // count typed below the minimum, "יותר מ-100 אורחים"; index.html SOFT_NOTE). On the downloaded file the customer reads
+  // their own words once and none of the labels; the rough-date sentence gets a line of its own, in their language. The
+  // rep mail keeps the labels (deliver.ts noteParts) to put the questions on top. Spec, 28.12.
+  const NOTE_SOFT = 'התאריך משוער, עוד לא סגרנו יום.', NOTE_SOFT_RE = /^\s*התאריך משוער, עוד לא סגרנו יום\.?\s*/, NOTE_OPEN_RE = /^\s*התאריך עוד פתוח\.?\s*/;
+  // When, as the chat asks it (release 9): "בערך 12.6.2027, בצהריים", "12.6.2027, בערב" or "התאריך עוד פתוח" (the same words as the
+  // mails, deliver.ts dateLabel). s: { dateText, time, note, dateSoft, date_open }; t translates each word, the date stays as it is.
+  const WHEN_TIME = { morning: 'בבוקר', day: 'בצהריים', noon: 'בצהריים', evening: 'בערב' };
+  function whenLine(s, t, L) {
+    s = s || {}; t = t || ((x) => x);
+    if (s.date_open || NOTE_OPEN_RE.test(s.note || '')) return t('התאריך עוד פתוח');
+    if (!s.dateText) return '';
+    const tm = Object.prototype.hasOwnProperty.call(WHEN_TIME, s.time) ? t(WHEN_TIME[s.time]) : '', d = s.dateSoft || NOTE_SOFT_RE.test(s.note || '') ? `${t('בערך')} ${s.dateText}` : s.dateText;
+    return [d, tm].filter(Boolean).join(L === 'ar' ? '، ' : ', ');
+  }
+  function noteShown(note) {
+    return String(note || '').replace(NOTE_OPEN_RE, '').replace(NOTE_SOFT_RE, '').replace(NOTE_OPEN_RE, '').split(/\s*(?=שאלה מהשיחה:|מספר האורחים שנכתב בשיחה:|יותר מ-100 אורחים)/)
+      .map((p) => p.trim()).filter((p) => p && !/^מספר האורחים שנכתב בשיחה:/.test(p) && !/^יותר מ-100 אורחים[.\s]*$/.test(p))
+      .map((p) => p.replace(/^שאלה מהשיחה:\s*/, '')).filter(Boolean).join(' ');
   }
   // The newest answer in the chat that names a date wins ("בעצם ב-20 במאי").
   function dateFromAnswers(answers, todayIso) {
@@ -512,7 +534,7 @@ ${gone}${spec.note ? `<h2>${esc(T('הבקשה שלכם'))}</h2><p class="p" dir=
     return '';
   }
 
-  const api = { joinNames, SAVE_HELP, PAGE_HELP, SHARE_WORDS, DOC_STEPS, guestsIn, SAVE_JS, inApp, shareFile, fileName, whiteName, unitNb, sizeText, largeNoteText, setLang, setUiLang, setName, ROOM_NOTE, ROOM_NOTE_SAMPLE, headline, nameText, SAME_AS_SCREEN, COLOR_HE, dateOf, dateFromAnswers, setsOf, annotate, forCustomer, forCustomerLines, fromEngine, GROUPS, GROUP_NAMES, reasonFor, listHTML, rowHTML, documentHTML, download, qtyText, css, DL_ICON, SITE_MORE_NOTE };
+  const api = { whenLine, noteShown, joinNames, SAVE_HELP, PAGE_HELP, SHARE_WORDS, DOC_STEPS, guestsIn, SAVE_JS, inApp, shareFile, fileName, whiteName, unitNb, sizeText, largeNoteText, setLang, setUiLang, setName, ROOM_NOTE, ROOM_NOTE_SAMPLE, headline, nameText, SAME_AS_SCREEN, COLOR_HE, dateOf, dateFromAnswers, setsOf, annotate, forCustomer, forCustomerLines, fromEngine, GROUPS, GROUP_NAMES, reasonFor, listHTML, rowHTML, documentHTML, download, qtyText, css, DL_ICON, SITE_MORE_NOTE };
   if (typeof window !== 'undefined') { window.CaesarSpec = api; if (document.readyState !== 'loading') css(); else document.addEventListener('DOMContentLoaded', css); }
   if (typeof module !== 'undefined') module.exports = api;
 })();

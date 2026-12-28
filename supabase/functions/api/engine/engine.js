@@ -16,6 +16,11 @@
     return loading;
   }
   function use(rules, catalog) { RULES = rules; CAT = catalog.items || catalog; }
+  // one test for "is this a catalog piece": the catalog's own keys only, so "constructor", "toString" or "__proto__" from a page
+  // (want, table, chair, hand_qty) never pass as a piece through the object's built-in names (code's review, 28.12)
+  // the same for any rules map read with a word from the page (an event kind, a holiday): own keys only
+  const own = (m, k) => (m && typeof k === 'string' && Object.prototype.hasOwnProperty.call(m, k)) ? m[k] : undefined;
+  const inCat = id => typeof id === 'string' && !!CAT && Object.prototype.hasOwnProperty.call(CAT, id);
 
   const up = x => Math.ceil(x - 1e-9);
   const has = (list, v) => !list || list.includes(v || '');
@@ -31,7 +36,7 @@
     const R = RULES, ev = Object.assign({}, input.event || {});
     const guests = Math.max(1, Math.min(1000, Math.round(+input.guests || 0) || 1));
     const off = new Set(input.off || []), fits = input.fits || {};
-    const want = (input.want || []).filter(id => CAT[id] && !off.has(id));
+    const want = (input.want || []).filter(id => inCat(id) && !off.has(id));
     const lines = [], removed = [], assumptions = [];
     const spare = 1 + (R.spare_pct || 0) / 100;
     // (13.12) a known event date decides the season: rules.season_by_month (May to October summer, November to April winter).
@@ -43,12 +48,12 @@
     const bym = R.season_by_month || {}, fromDate = dm && Object.keys(bym).find(k => (bym[k] || []).includes(+dm[2]));
     if (fromDate) {
       const SN = { summer: 'קיץ', winter: 'חורף', mid: 'אביב או סתיו' };
-      if (ev.season && ev.season !== fromDate) assumptions.push(`לפי תאריך האירוע (${+dm[3]}.${+dm[2]}) זה אירוע ${SN[fromDate] || fromDate}, ולא ${SN[ev.season] || ev.season} כמו שנאמר בשיחה.`);
+      if (ev.season && ev.season !== fromDate) assumptions.push(`לפי תאריך האירוע (${+dm[3]}.${+dm[2]}) זה אירוע ${own(SN, fromDate) || fromDate}, ולא ${own(SN, ev.season) || ev.season} כמו שנאמר בשיחה.`);
       ev.season = fromDate; season_from = 'date';
-    } else if (!ev.season && ev.holiday && (R.season_by_holiday || {})[ev.holiday]) {
+    } else if (!ev.season && ev.holiday && own(R.season_by_holiday, ev.holiday)) {
       // (13.12) no date and no season answered: the holiday's usual month (chat/words.js HOLIDAYS, same seasons).
       // Order: an exact date, then the customer's season answer, then the holiday.
-      ev.season = R.season_by_holiday[ev.holiday]; season_from = 'holiday';
+      ev.season = own(R.season_by_holiday, ev.holiday); season_from = 'holiday';
     }
     // what the customer chose: the table and chair on screen, and the extras they tapped themselves (input.mine).
     // Extras the style or the AI turned on are shown on screen too, but count as added by us, not as the customer's pick.
@@ -57,16 +62,40 @@
     // and like a tap of their own, a comfort piece they asked for in words stays even when its rule's time or place doesn't fit
     const asked = new Set(Array.isArray(input.asked) ? input.asked : []);
     const ownPick = id => !mine || mine.has(id);
-    const picked = new Set([input.table, input.chair].filter(id => id && CAT[id]).concat(want.filter(id => ownPick(id) || asked.has(id)))); // what they asked for in words is theirs too: it shows under "מה שבחרתם", not "הוספנו" (UX round 9)
+    const picked = new Set([input.table, input.chair].filter(id => inCat(id)).concat(want.filter(id => ownPick(id) || asked.has(id)))); // what they asked for in words is theirs too: it shows under "מה שבחרתם", not "הוספנו" (UX round 9)
 
+    // a drinks bar is bar, bar-white, bar-greek...; never a bar stool or a high bar table (hibar)
+    const DRINKS_BAR = /^bar(-(?!stool)|$)/;
+    const offBar = [...off].some(id => DRINKS_BAR.test(id));
+    // a number of bars the customer named ("בר אחד", "שני ברים"), passed by the chat as asked_qty: { bar: 1 }. Their number wins over the ratio.
+    const askedQty = input.asked_qty && typeof input.asked_qty === 'object' ? input.asked_qty : {};
+    const barNamed = (() => { for (const [id, n] of Object.entries(askedQty)) if (DRINKS_BAR.test(id) && Number.isInteger(n) && n > 0 && n <= 100) return n; return 0; })();
+    // (release 10, design's shop list) a count the customer set with − and + on a card: hand_qty { id: n }, a whole number 0 to 1000
+    // for a catalog id. It wins over every rule, 0 takes the line off, and the reason says they set it, with our own number beside it.
+    const hand = new Map();
+    if (input.hand_qty && typeof input.hand_qty === 'object' && !Array.isArray(input.hand_qty))
+      for (const [id, n] of Object.entries(input.hand_qty).slice(0, 80)) if (inCat(id) && Number.isInteger(n) && n >= 0 && n <= 1000) hand.set(id, n);
+    const handSet = new Set();   // ids already placed at the customer's count, so a second rule adds nothing on top
     const seatingRule = rule => /^per_table\./.test(rule || '') || rule === 'spare_pct' || (layout === 'bar' && /^bar_table/.test(rule || ''));
     const add = (id, qty, reason, rule, extra) => {
       if (!qty || qty <= 0) return;
-      const c = CAT[id] || { name: id, group: 'service', pictured: true };
-      if (off.has(id)) { removed.push({ id, name: c.name, reason: 'הלקוח הסיר' }); return; }
+      const c = (inCat(id) && CAT[id]) || { name: id, group: 'service', pictured: true };
+      // "בלי בר": a drinks bar the customer took off takes every bar model with it, so the ratio doesn't bring one back in the style's model
+      if (off.has(id) || (offBar && DRINKS_BAR.test(id))) { removed.push({ id, name: c.name, reason: 'הלקוח הסיר' }); return; }
       // fits never takes away the seating itself (the dining tables and their chairs, or the high bar tables of a standing event):
       // without it the list would keep chairs and cloths with no table (sanity sweep 13.12, latent). A rep sizes a tight place.
-      if (fits[id] === false && !seatingRule(rule)) { removed.push({ id, name: c.name, reason: 'אין מקום בתמונה' }); return; }
+      if (own(fits, id) === false && !seatingRule(rule)) { removed.push({ id, name: c.name, reason: 'אין מקום בתמונה' }); return; }
+      if (hand.has(id)) {
+        if (handSet.has(id)) return;
+        handSet.add(id);
+        // (28.12, code + viz) the dining tables and their chairs keep at least 1, the same rule as the page's − button: 0 would leave
+        // seated guests with no table, and "בלי שולחנות" is a standing event, not a count. Other pieces at 0 are removed.
+        const n = seatingRule(rule) ? Math.max(1, hand.get(id)) : hand.get(id);
+        if (n === 0) { removed.push({ id, name: c.name, reason: 'הלקוח הסיר' }); return; }
+        reason = rule === 'hand' ? `${n} כמו שקבעתם` : `${n} כמו שקבעתם (לפי החישוב שלנו: ${qty})`;
+        qty = n;
+        extra = Object.assign({}, extra, { origin: 'picked', hand: true });
+      }
       const prev = lines.find(l => l.id === id);
       if (prev) { prev.qty += qty; prev.reason += '; ' + reason; return; }
       lines.push(Object.assign({
@@ -77,11 +106,11 @@
     };
 
     // 1. who sits at a table
-    let profile = R.kind_profile[ev.kind] || R.kind_profile.other || 'home';
+    let profile = own(R.kind_profile, ev.kind) || R.kind_profile.other || 'home';
     if (ev.seating === 'standing') profile = 'reception';
     // "some sit, some stand": the standing share, for every kind of event (weddings and holidays too)
     if (ev.seating === 'mixed') profile = 'mixed';
-    let pct = R.seat_pct[profile] ?? R.seat_pct.reception;
+    let pct = own(R.seat_pct, profile) ?? R.seat_pct.reception;
     if (ev.seating === 'full' || (R.served_full_seating && ev.food === 'served' && !ev.seating)) pct = 100;   // a served meal seats everyone (CEO meal kit)
     const layout = ev.layout || 'rows';
     // small events seat everyone (CEO kits), unless the customer said that most stand or that it's a mix
@@ -94,7 +123,7 @@
       return n - s > 0 && n - s < (R.alt_min || 0) ? n : s;
     };
     if (smallAll(guests) && pct < 100) {
-      pct = 100; assumptions.push(`באירוע עד ${R.small_full_seating_max} אורחים כולם יושבים ליד שולחנות, כמו בחבילות של המנכ"ל.`);
+      pct = 100; assumptions.push(`באירוע עד ${R.small_full_seating_max} אורחים כולם יושבים ליד שולחנות, כמו בחבילות של קיסר.`);
     }
     // (13.12, coordinator's call after the sanity sweep) one more guest never takes chairs away: at least as many sit as at any
     // smaller size. Without it 31 guests seated 22 where 30 seated 30, and a bar mitzvah of 100 seated 95 where 99 seated 99.
@@ -117,15 +146,19 @@
     if (over_max) assumptions.push(`קיסר עושה אירועים עד ${R.max_guests} אורחים. בקשה גדולה יותר עוברת לנציג.`);
 
     // 2. dining tables and chairs
-    const table = (input.table && CAT[input.table]) ? input.table : R.defaults.table;
-    const chair = (input.chair && CAT[input.chair]) ? input.chair : R.defaults.chair;
-    const per = R.per_table[table] || R.per_table_default;
+    const table = inCat(input.table) ? input.table : R.defaults.table;
+    const chair = inCat(input.chair) ? input.chair : R.defaults.chair;
+    const per = own(R.per_table, table) || R.per_table_default;
     let tables = 0, chairs = 0;
     if (seated > 0) {
       tables = up(seated / per);
       chairs = up(seated * spare);
       add(table, tables, `${seated} אורחים ליד שולחנות, עד ${per} לשולחן`, 'per_table.' + table);
       add(chair, chairs, `כיסא לכל אחד מ-${seated} היושבים ליד שולחן, ועוד ${R.spare_pct}% רזרבה`, 'spare_pct');
+      // a count the customer set is what goes out: the cloths follow it, and the rep reads a line when it seats fewer than we would
+      const tq = (lines.find(l => l.id === table) || { qty: 0 }).qty, cq = (lines.find(l => l.id === chair) || { qty: 0 }).qty;
+      if (hand.has(table)) { if (tq * per < seated) assumptions.push(`${tq === 1 ? 'נבחר שולחן אחד, שמושיב' : `נבחרו ${tq} שולחנות, שמושיבים`} עד ${tq * per} מתוך ${seated} היושבים. הנציג יעבור על זה איתכם.`); tables = tq; }
+      if (hand.has(chair)) { if (cq < seated) assumptions.push(`${cq === 1 ? 'נבחר כיסא אחד' : `נבחרו ${cq} כיסאות`} ל-${seated} היושבים. הנציג יעבור על זה איתכם.`); chairs = cq; }
       // round tables can't be joined end to end (rules.round_tables): with a long-table request they stay in regular rows, and the note says so
       const round = (R.round_tables || []).includes(table), tl = lines.find(l => l.id === table);
       if (layout === 'long' && tl && !round) tl.reason += ', מחוברים לשולחן ארוך אחד';
@@ -175,12 +208,16 @@
     // ("bar", the rustic one), and it is on by default, so it must not turn a classic or Greek event's bars rustic (UX night pass, 12.12).
     // Only a specific model the customer picked or asked for (another bar-* id) is kept as is.
     const isDrinksBar = id => /^bar(-|$)/.test(id) && !/^barstool/.test(id);
-    const wantBar = want.find(isDrinksBar);
+    // a specific model they picked wins over the generic "bar" that is on by default, wherever it sits in want (spec 28.12)
+    const wantBar = want.find(id => isDrinksBar(id) && id !== 'bar' && (ownPick(id) || asked.has(id))) || want.find(isDrinksBar);
     const ownBar = !!wantBar && (ownPick(wantBar) || asked.has(wantBar));
-    const barModel = ownBar && wantBar !== 'bar' ? wantBar : byStyle(R.bar_by_style, ev.style);
-    if (matches(rt.bar.when, ev) && !(rt.bar.skip_kinds || []).includes(ev.kind)) add(barModel, q(rt.bar), (kids ? `בר לשתייה קלה בלבד לכל ${rt.bar.per} אורחים` : `בר משקאות לכל ${rt.bar.per} אורחים`) + (ownBar ? (wantBar === 'bar' ? ', כמו שבחרתם, בדגם שמתאים לסגנון' : ', בדגם שבחרתם') : ''), 'ratios.bar', ownBar ? { origin: 'picked' } : undefined);
+    // (28.12, spec) bar_pick: the engine piece behind a drinks bar the customer picked from Caesar's site list (its app id). It is
+    // the model of the ratio's bars, never a bar on top of them; the screen and the server then drop the site piece as that same line.
+    const barPick = typeof input.bar_pick === 'string' && isDrinksBar(input.bar_pick) && inCat(input.bar_pick) ? input.bar_pick : '';
+    const barModel = barPick || (ownBar && wantBar !== 'bar' ? wantBar : byStyle(R.bar_by_style, ev.style));
+    if (matches(rt.bar.when, ev) && !(rt.bar.skip_kinds || []).includes(ev.kind)) add(barModel, barNamed || q(rt.bar), barNamed ? `${barNamed === 1 ? 'בר משקאות אחד' : `${barNamed} ברי משקאות`}, כמו שביקשתם` : (kids ? `בר לשתייה קלה בלבד לכל ${rt.bar.per} אורחים` : `בר משקאות לכל ${rt.bar.per} אורחים`) + (barPick ? ', בדגם שבחרתם' : ownBar ? (wantBar === 'bar' ? ', כמו שבחרתם, בדגם שמתאים לסגנון' : ', בדגם שבחרתם') : ''), 'ratios.bar', ownBar || barNamed || barPick ? { origin: 'picked' } : undefined);
     add('reception', q(rt.reception), 'שולחן קבלה אחד לכל אירוע', 'ratios.reception');
-    const stations = lines.filter(l => (rt.bin.at_least_one_per || []).includes(l.group === 'buffet' ? 'buffet' : CAT[l.id] && /^bar(-|$)/.test(l.id) ? 'bar' : '')).reduce((a, l) => a + l.qty, 0);
+    const stations = lines.filter(l => (rt.bin.at_least_one_per || []).includes(l.group === 'buffet' ? 'buffet' : inCat(l.id) && /^bar(-|$)/.test(l.id) ? 'bar' : '')).reduce((a, l) => a + l.qty, 0);
     const bins = Math.max(q(rt.bin), stations);
     // the reason names only the stations that are really in the list (UX round 6)
     const at = [lines.some(l => l.group === 'buffet') && 'מזנון', lines.some(l => /^bar(-|$)/.test(l.id)) && 'בר משקאות'].filter(Boolean).join(' ו');
@@ -204,7 +241,10 @@
     const standFor = id => !(id === barTableId && alt === 0 && layout !== 'bar') || ownPick(id) || asked.has(id);
     for (const id of want) {
       if (lines.some(l => l.id === id) || !fitsEvent(id) || !standFor(id)) continue;
-      if (isDrinksBar(id)) { if (!hasBar && (ownPick(id) || asked.has(id))) add(id === 'bar' ? byStyle(R.bar_by_style, ev.style) : id, 1, ownPick(id) ? 'בחרתם' : 'לפי מה שביקשתם', 'want', { origin: 'picked' }); continue; }
+      // (next release, coordinator) a bar they picked or asked for at an event whose rule adds none (a family meal, no food) comes by the
+      // CEO's ratio, one for every rt.bar.per guests, not a single bar for 120 guests. Never on top of a bar the ratio already put on the list.
+      // A number they named (asked_qty) wins over the ratio here too.
+      if (isDrinksBar(id)) { if (!hasBar && (ownPick(id) || asked.has(id))) add(id === 'bar' ? byStyle(R.bar_by_style, ev.style) : id, barNamed || q(rt.bar), barNamed ? `${barNamed === 1 ? 'בר משקאות אחד' : `${barNamed} ברי משקאות`}, כמו שביקשתם` : `${kids ? `בר לשתייה קלה בלבד לכל ${rt.bar.per} אורחים` : `בר משקאות לכל ${rt.bar.per} אורחים`}, ${mine && mine.has(id) ? 'כמו שבחרתם' : 'לפי מה שביקשתם'}`, 'want', { origin: 'picked' }); continue; }
       add(id, 1, ownPick(id) ? 'בחרתם' : asked.has(id) ? 'לפי מה שביקשתם' : 'לפי סגנון האירוע', 'want');
     }
 
@@ -229,7 +269,7 @@
         : ev.food === 'light' && R.tableware_light ? R.tableware_light : R.tableware;
       tablewareSet = ware === R.tableware_none ? 'none' : ware === R.tableware_light ? 'light' : 'full';
       // forks and knives: separate lines (today), or one cutlery-set line in their place when rules.cutlery is "set" (a question for Caesar)
-      const asSet = R.cutlery === 'set' && CAT['cutlery-set'];
+      const asSet = R.cutlery === 'set' && inCat('cutlery-set');
       let setDone = false;
       for (const [w, n] of Object.entries(ware)) {
         if (asSet && (w === 'fork' || w === 'knife')) {
@@ -243,6 +283,9 @@
         add(id, diners * n, `${n} לכל סועד, ${guests} סועדים ועוד ${R.spare_pct}% רזרבה`, 'tableware.' + id, { optional: !autoWare });
       }
     }
+
+    // 7. a piece the customer set a count for that no rule put on the list (a + on a card): it comes at their count
+    for (const [id, n] of hand) if (n > 0 && !handSet.has(id) && !lines.some(l => l.id === id)) add(id, n, '', 'hand');
 
     const order = ['tables', 'seating', 'lounge', 'bar', 'buffet', 'comfort', 'service', 'textile', 'tableware'];
     lines.sort((a, b) => order.indexOf(a.group) - order.indexOf(b.group));
@@ -265,7 +308,8 @@
     };
   }
 
-  const api = { load, use, compute, get rules() { return RULES; }, get catalog() { return CAT; } };
+  // hand_qty / bar_pick: feature flags the page reads (design's shop list shows − and + only on an engine that takes hand_qty)
+  const api = { load, use, compute, hand_qty: true, bar_pick: true, get rules() { return RULES; }, get catalog() { return CAT; } };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.CaesarEngine = api;
 })(typeof window !== 'undefined' ? window : globalThis);

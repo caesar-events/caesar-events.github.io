@@ -83,7 +83,7 @@ await bar.first().waitFor({ state: "visible", timeout: 60000 });
 await page.waitForLoadState("networkidle").catch(() => {});
 rows.push(["chat answers → event list (includes the chat's typing pauses)", Date.now() - t0, bytes - b0, files - f0, img - i0, js - j0, await cls("chat answers → event list")]);
 await axe("event list");
-await step("spec", () => bar.first().click(), page.getByRole("heading", { name: "המפרט שלכם" }));
+await step("spec", () => bar.first().click(), page.getByRole("heading", { name: "סיום ההזמנה" }));
 await page.locator("#addr").fill("הרצל 1, תל אביב");
 await page.locator("#date").fill(new Date(Date.now() + 40 * 86400000).toISOString().slice(0, 10));
 await step("sent (demo)", async () => { await page.locator("#knob").click(); await page.waitForTimeout(300); await page.locator("#knob").click(); }, page.getByText("דמו: ככה נראה המסך אחרי השליחה"));

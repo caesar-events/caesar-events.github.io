@@ -235,6 +235,7 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
 .cartbar{background:var(--c-ink);border-radius:var(--r-lg);min-height:58px;box-shadow:var(--sh-float);font-weight:var(--w-bold)}
 .cartbar .n{background:var(--c-gold);color:var(--c-on-gold);font-weight:var(--w-bold)}
 .cartbar b{color:var(--c-gold-light)}
+.cartbar .t{display:flex;flex-direction:column;align-items:flex-start;gap:2px;min-width:0;line-height:1.2}.cartbar .tm,.cartbar .tc{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.cartbar .tc{font-size:var(--t-sm);font-weight:var(--w-med);opacity:.85} /* "לסיום ההזמנה" over the item count (Noam 28.12: the button has to read as the way to finish) */
 .bar{background:rgba(246,246,246,.94);border-top-color:var(--c-line)}
 .swipe{background:var(--c-ink)}
 .swipe::before{background:var(--c-gold)}
@@ -392,6 +393,7 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
 .prv-s li+li{margin-top:2px}
 .prv-s li::marker{color:var(--c-gold-deep)}
 .prv .ph{background:var(--c-gold-soft);color:var(--c-gold-deep);padding:1px 4px;border-radius:6px;box-shadow:none;outline:0;border:0;font-style:normal;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+.prv-he{margin:var(--s-4) 0 0;border-top:1px solid var(--c-line)}.prv-he summary{display:flex;align-items:center;min-height:44px;cursor:pointer;font-weight:var(--w-bold);color:var(--c-gold-deep)} /* the binding Hebrew notice under a translation (UX 28.12) */
 .prv .prv-tip{margin:var(--s-2) 0 0;font-size:var(--t-sm);color:var(--c-mute)}
 .prv-go{position:sticky;bottom:-26px;margin-bottom:-26px;padding:var(--s-3) 0 26px;background:linear-gradient(to bottom,transparent,var(--c-paper) 30%)}
 .prv-go .btn{width:100%}
@@ -800,6 +802,11 @@ div.itm:active{opacity:1;transform:none}
 .dfld:has(.dshow:not(:empty))>input::-webkit-datetime-edit{color:transparent}
 .dfld:has(.dshow:not(:empty))>input::-webkit-datetime-edit-day-field,.dfld:has(.dshow:not(:empty))>input::-webkit-datetime-edit-month-field,.dfld:has(.dshow:not(:empty))>input::-webkit-datetime-edit-year-field,.dfld:has(.dshow:not(:empty))>input::-webkit-datetime-edit-text{color:transparent;background:transparent}
 .dfld:has(.dshow:not(:empty))>input::-webkit-calendar-picker-indicator{position:absolute;inset:0;width:auto;height:auto;opacity:0;cursor:pointer} /* with a date set, a click anywhere on the field opens the picker */
+/* the empty date field (design polish 28.12): no browser mask ("mm/dd/yyyy" in an English browser) until it has focus, a tap anywhere opens the picker, and a quiet calendar mark says what the field is */
+.dfld:has(.dshow:empty)>input:not(:focus),.dfld:has(.dshow:empty)>input:not(:focus)::-webkit-datetime-edit{color:transparent}
+.dfld:has(.dshow:empty)>input:not(:focus)::-webkit-datetime-edit-day-field,.dfld:has(.dshow:empty)>input:not(:focus)::-webkit-datetime-edit-month-field,.dfld:has(.dshow:empty)>input:not(:focus)::-webkit-datetime-edit-year-field,.dfld:has(.dshow:empty)>input:not(:focus)::-webkit-datetime-edit-text{color:transparent;background:transparent}
+.dfld:has(.dshow:empty)>input::-webkit-calendar-picker-indicator{position:absolute;inset:0;width:auto;height:auto;opacity:0;cursor:pointer}
+@supports selector(::-webkit-calendar-picker-indicator){.dfld::after{content:"";position:absolute;inset-inline-end:18px;top:50%;width:20px;height:20px;transform:translateY(-50%);background:var(--v2-ink-3,#6b6560);-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.7' stroke-linecap='round'%3E%3Crect x='3.5' y='5' width='17' height='15.5' rx='2.5'/%3E%3Cpath d='M3.5 10h17M8 3v4M16 3v4'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.7' stroke-linecap='round'%3E%3Crect x='3.5' y='5' width='17' height='15.5' rx='2.5'/%3E%3Cpath d='M3.5 10h17M8 3v4M16 3v4'/%3E%3C/svg%3E") center/contain no-repeat;pointer-events:none}}
 .scr:has(>.ckside) .inc{gap:10px;padding-block:var(--v2-2) 0;font-size:var(--v2-t-sm);color:var(--v2-ink-2)}
 .scr:has(>.ckside) .inc li::before{content:"✓"/"";width:18px;height:18px;background:none;color:var(--v2-ok)}
 .scr:has(>.ckside) .inc.no li::before{content:"✕"/"";color:var(--v2-ink-3)}
@@ -1114,3 +1121,6 @@ div.itm:active{opacity:1;transform:none}
 .chatfail .stack{margin:0}
 /* the quiet way to the general list under the chat's first question (UX 27.12 night) */
 .cskip{display:block;margin:var(--s-2) auto 0;font-size:.92em;color:var(--c-mute)}
+.v2-hintd{display:none} /* the "להזיז" hint under the large picture is for a computer only (ui/v2-screens.css shows it from 1024) */
+/* UX 28.12: the events put aside on this phone, under the opening screen's buttons; quiet, like the fine line */
+.evs{margin-top:6px}.evs .fine{margin:0}.evs ul{list-style:none;margin:2px 0 0;padding:0}.evs li{font-size:.86em;display:flex;flex-wrap:wrap;justify-content:center;align-items:center;column-gap:4px}.evs .lnk.inl{min-height:var(--h-touch);display:inline-flex;align-items:center;padding-inline:6px}

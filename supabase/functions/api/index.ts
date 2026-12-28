@@ -464,7 +464,7 @@ async function order(b: Record<string, unknown>, source: string) {
   // what the customer asked a rep to call back about (chat, 13.12): known ids only, each once
   const callback = Array.isArray(ev.callback) ? [...new Set(ev.callback.filter((c): c is string => typeof c === "string" && CALLBACK_IDS.includes(c)))].slice(0, 5) : [];
   // the event date decides the season, as in the engine (13.12); the chat's word only when no date reached the engine
-  const details = { season: pick(dateSeason || ev.season, ["summer", "mid", "winter"]), time: pick(ev.time, ["morning", "day", "evening"]), setting: pick(ev.setting, ["outdoor", "indoor", "both"]), food: pick(ev.food, ["buffet", "served", "light", "none"]), seating: pick(ev.seating, ["full", "mixed", "standing"]), lang: pick(ev.lang, ["en", "ru", "ar"]), ...(callback.length ? { callback } : {}), fallback: pick(ev.fallback, FALLBACK_IDS) };
+  const details = { season: pick(dateSeason || ev.season, ["summer", "mid", "winter"]), time: pick(ev.time, ["morning", "noon", "day", "evening"]), setting: pick(ev.setting, ["outdoor", "indoor", "both"]), food: pick(ev.food, ["buffet", "served", "light", "none"]), seating: pick(ev.seating, ["full", "mixed", "standing"]), lang: pick(ev.lang, ["en", "ru", "ar"]), ...(callback.length ? { callback } : {}), fallback: pick(ev.fallback, FALLBACK_IDS) };
   // the chat itself (chatbrief.ts): plain text, short, at most 40 turns; the rep reads a brief, and the whole chat in the back office
   const chat = cleanChat(ev.answers);
   const pay = o.pay_method === "visa" ? "visa" : "apple";

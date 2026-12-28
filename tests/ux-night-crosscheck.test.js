@@ -9,8 +9,13 @@ assert.ok(/\.gq \.chipb'\)\.forEach\(b=>b\.setAttribute\('aria-pressed',String\(
 const src = html.match(/const dateHint=\(\)=>\{.*?\};/)[0];
 const MONTHS = eval(words.match(/const MONTHS=(\[[^\]]+\])/)[1]);
 const monthIn = t => { const i = MONTHS.findIndex(m => new RegExp(m.replace('|', '|')).test(String(t || ''))); return i + 1; };
-const hint = (e) => new Function('S', 'eventFacts', 'monthIn', 'MONTHS', src + '\nreturn dateHint();')({ event: e }, () => ({ whenText: 'בחורף, בערב' }), monthIn, MONTHS);
+// the month said back fits the season (28.12): a winter event never hears "September" from an earlier answer
+const monthSeason = (m) => (m >= 5 && m <= 10 ? 'summer' : 'winter');
+const monthOfEvent = (texts, se) => { const ms = (texts || []).map(monthIn).filter(Boolean); for (let i = ms.length - 1; i >= 0; i--) if (!se || monthSeason(ms[i]) === se) return ms[i]; return 0; };
+assert.ok(words.includes('monthOfEvent=(texts,se)=>'), 'words.js has the same helper');
+const hint = (e) => new Function('S', 'eventFacts', 'monthOfEvent', 'MONTHS', src + '\nreturn dateHint();')({ event: e }, () => ({ whenText: 'בחורף, בערב' }), monthOfEvent, MONTHS);
 assert.equal(hint({ season: 'winter', answers: [{ a: 'בתחילת נובמבר' }] }), 'בשיחה אמרתם שהאירוע בנובמבר. בחרו את היום, כדי שהנציג יבדוק שהציוד פנוי.');
+assert.equal(hint({ season: 'winter', answers: [{ a: 'בספטמבר' }, { a: 'בחורף' }] }), 'בשיחה אמרתם שהאירוע בחורף. בחרו את היום, כדי שהנציג יבדוק שהציוד פנוי.', 'a season changed later drops the old month');
 assert.equal(hint({ season: 'winter', answers: [{ a: 'בחורף' }] }), 'בשיחה אמרתם שהאירוע בחורף. בחרו את היום, כדי שהנציג יבדוק שהציוד פנוי.');
 assert.ok(lang.includes("'בנובמבר':['in November','в ноябре','في تشرين الثاني']"), 'the month line is translated');
 assert.ok(lang.includes("'במרץ':['in March'"), 'March takes its first spelling');
