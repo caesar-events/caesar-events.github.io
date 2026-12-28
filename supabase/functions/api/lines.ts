@@ -65,9 +65,12 @@ export function cleanInput(v: unknown, guests: number, date = ""): Record<string
   for (const k of ["kind", "holiday", "season", "time", "setting", "food", "seating", "layout", "style"]) { const s = str(ev0[k], 40); if (s) event[k] = s; }
   // the customer's own words for the event type: the engine only tests them against rules.json's kids' event words
   const kt = str(ev0.kind_text, 120); if (kt) event.kind_text = kt;
+  // (release 12, short chat) what the chat filled in without asking: only "setting" and "seating", once each. The engine then offers
+  // what hangs on a guessed place (heaters, umbrellas) instead of adding it (engine.js guessed, contract.md)
+  const guessed = Array.isArray(ev0.guessed) ? [...new Set(ev0.guessed.filter((k) => k === "setting" || k === "seating"))] as string[] : [];
   const table = str(i.table, 40), chair = str(i.chair, 40);
   return {
-    guests, event, date: /^\d{4}-\d{2}-\d{2}$/.test(date) ? date : "", table: ID.test(table) ? table : "", chair: ID.test(chair) ? chair : "",
+    guests, event: guessed.length ? { ...event, guessed } : event, date: /^\d{4}-\d{2}-\d{2}$/.test(date) ? date : "", table: ID.test(table) ? table : "", chair: ID.test(chair) ? chair : "",
     cloth: i.cloth === true ? true : i.cloth === "style" ? "style" : false,
     tableware: i.tableware === "yes" || i.tableware === "no" ? i.tableware : "ask",
     off: ids(i.off), want: ids(i.want), mine: ids(i.mine), asked: ids(i.asked), asked_qty: barCounts(i.asked_qty), hand_qty: handCounts(i.hand_qty), site: siteLines(i.site),
@@ -77,13 +80,13 @@ export function cleanInput(v: unknown, guests: number, date = ""): Record<string
 // a number of bars the customer named (engine asked_qty): only drinks-bar ids (never a stool or a high bar table) with a whole
 // number 1 to 100, at most 4 keys; everything else is dropped, so the server's own run gives the same count the page showed
 const DRINKS_BAR = /^bar(-(?!stool)|$)/;
-// a count the customer set with − and + on a card (engine hand_qty, release 10): catalog-shaped ids only, whole numbers 0 to 1000,
+// a count the customer set with − and + on a card (engine hand_qty, release 10): catalog-shaped ids only, whole numbers 0 to 5000,
 // at most 80 keys; the engine drops an id it doesn't know, so the saved order counts what the phone showed and nothing else
 function handCounts(v: unknown): Record<string, number> {
   const out: Record<string, number> = {};
   if (!v || typeof v !== "object" || Array.isArray(v)) return out;
   for (const [k, n] of Object.entries(v as Record<string, unknown>).slice(0, 80)) {
-    if (ID.test(k) && Number.isInteger(n) && (n as number) >= 0 && (n as number) <= 1000) out[k] = n as number;
+    if (ID.test(k) && Number.isInteger(n) && (n as number) >= 0 && (n as number) <= 5000) out[k] = n as number;
   }
   return out;
 }

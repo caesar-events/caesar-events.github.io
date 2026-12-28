@@ -230,7 +230,7 @@ for(const [t,w] of [['מסיבת רווקה לאחותי','bachelorette'],['מס
   assert.equal(q[2],'place','a clash asks the place');assert.ok(q[0].includes('מקום פתוח')&&q[0].includes('בפנים'),'naming both: '+q[0]);await f.ctx.answer('בפנים');await idle(f);
   assert.equal(vm.runInContext("ansOf('place')",f.ctx),'בפנים');assert.notEqual(f.ctx.CH.qs[f.ctx.CH.a.length][2],'place','asked once');}
  {const f=run('?live=1&chat=script',()=>null);f.ctx.S.guests=50;f.ctx.S.photo=null;f.ctx.S.sample=true;f.ctx.openChat();await idle(f); // a garden wedding on the sample place: no clash, and the customer's own place is said back, not the sample's sea (spec cross-check 27.12)
-  await f.ctx.answer('חתונה קטנה בגינה, בערב');await idle(f);await f.ctx.answer('חורף, בערב');await idle(f);assert.ok(vm.runInContext('sumRows(t=>t,t=>t)',f.ctx).includes('>בחוץ<')&&!f.els.view().includes('מול הים'),'night 28.12: the summary says their own place')}
+  await f.ctx.answer('חתונה קטנה בגינה, בערב');await idle(f);await f.ctx.answer('חורף, בערב');await idle(f);assert.ok(vm.runInContext('sumRows(t=>t,t=>t)',f.ctx).includes('>בחוץ<')&&!f.els.view().includes('על הדשא'),'night 28.12: the summary says their own place')}
  {const f=run('?live=1&chat=script',()=>null);f.ctx.S.guests=50;f.ctx.S.photo=null;f.ctx.S.sample=true;f.ctx.openChat();await idle(f); // UX round 18: indoor words on the sample place, no photo was sent, so the question names the sample place
   await f.ctx.answer('חינה לבת שלי באולם קטן, בערב, יהיה מזנון');await idle(f);await f.ctx.answer('חורף, בערב');await idle(f);const q=f.ctx.CH.qs[f.ctx.CH.a.length];
   assert.equal(q[2],'place','a clash asks the place');assert.ok(q[0].startsWith('המקום לדוגמה נמצא בחוץ')&&!q[0].includes('בתמונה'),'no photo word: '+q[0]);}
@@ -243,7 +243,7 @@ for(const [t,w] of [['מסיבת רווקה לאחותי','bachelorette'],['מס
   const k=run(q,b=>b.size?{ok:true,seated:80,setting:'indoor'}:stub(b));k.ctx.TICKET='t';k.ctx.S.photo=null;k.ctx.S.sample=true;k.ctx.openChat();await idle(k);
   await k.ctx.answer('חגיגה');await idle(k);await k.ctx.answer('קיץ, ביום');await idle(k);
   assert.notEqual((k.ctx.CH.qs[k.ctx.CH.a.length]||[])[2],'place',q+': sample place not asked');
-  assert.ok(Object.values(plain(k.ctx.CH.auto)).includes('המקום לדוגמה נמצא בחוץ, מול הים.')||(/chat=script/.test(q)&&Object.values(plain(k.ctx.CH.auto)).includes('\u2063')),q+': says the sample place is outdoors (night 28.12: the rules chat says it in the summary)');
+  assert.ok(Object.values(plain(k.ctx.CH.auto)).includes('המקום לדוגמה נמצא בחוץ, על הדשא.')||(/chat=script/.test(q)&&Object.values(plain(k.ctx.CH.auto)).includes('\u2063')),q+': says the sample place is outdoors (night 28.12: the rules chat says it in the summary)');
   assert.ok(k.ctx.CH.a.includes('בחוץ (המקום לדוגמה)'),q+': answer recorded');
  }
  ok('place read from the photo');
@@ -377,7 +377,7 @@ for(const [t,w] of [['מסיבת רווקה לאחותי','bachelorette'],['מס
  {const R=path.join(__dirname,'..');
   if(fs.existsSync(path.join(R,'engine','engine.js'))){
    const eng=fs.readFileSync(path.join(R,'engine','engine.js'),'utf8'),rules=require(path.join(R,'engine','rules.json'));
-   const F=new Set([...eng.matchAll(/\bev\.([a-z_]+)/g)].map(m=>m[1]).filter(k=>!['qty','reason','holiday','guessed'].includes(k))); // holiday: only a holiday event fills it; guessed: only what the chat chose by itself (coordinator 28.12) (the engine's season_by_holiday)
+   const F=new Set([...eng.matchAll(/\bev\.([a-z_]+)/g)].map(m=>m[1]).filter(k=>!['qty','reason','holiday','guessed'].includes(k))); // holiday: only a holiday event fills it (the engine's season_by_holiday); guessed: only the short chat's guesses fill it (release 12)
    const V={};(function w(o){if(Array.isArray(o))o.forEach(w);else if(o&&typeof o==='object')for(const [k,v] of Object.entries(o)){if(k==='when')for(const [f,l] of Object.entries(v)){F.add(f);(V[f]=V[f]||new Set());l.forEach(x=>x&&V[f].add(x))}else w(v)}})(rules);
    const h=run('',()=>null),X=s=>vm.runInContext(s,h.ctx),Qs=X('Q');
    const byStyle=(map,s)=>map[Object.keys(map).find(w=>w!=='default'&&String(s).includes(w))||'default'];
@@ -505,7 +505,7 @@ for(const [t,w] of [['מסיבת רווקה לאחותי','bachelorette'],['מס
   const btn={focus(){active=btn}},close={};E.cti.id='cti';E.cti.focus=()=>{active=E.cti};
   E.chctl.contains=x=>x===btn||x===E.cti;E.chctl.querySelector=()=>btn;h.ctx.document={get activeElement(){return active}};
   h.ctx.S.guests=30;h.ctx.openChat();await idle(h);
-  assert.ok(/data-dlg-name><img class="clogo" src="assets\/caesar-logo\.webp" alt="קיסר"[^>]*><span>סטודיו<\/span>/.test(body),'the dialog is named "קיסר סטודיו": the logo and the word (design 28.12)');
+  assert.ok(/data-dlg-name="קיסר סטודיו"><img class="clogo" src="assets\/caesar-logo\.webp" alt="קיסר"[^>]*><span>סטודיו<\/span>/.test(body),'the dialog is named "קיסר סטודיו": the logo and the word, and the whole name in data-dlg-name, since a reload names the sheet from it (design 28.12)');
   assert.ok(/id="chat" role="log" aria-live="polite" aria-relevant="additions"/.test(body),'the messages are a polite log of additions');
   active=btn;await h.ctx.answer('יום הולדת');await idle(h);assert.equal(active,btn,'after a tapped answer, focus is on the next answers');
   active=E.cti;await h.ctx.answer('קיץ, בערב');await idle(h);assert.equal(active,E.cti,'after a typed answer, focus is back in the field');

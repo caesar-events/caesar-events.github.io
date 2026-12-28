@@ -207,7 +207,7 @@ t('no customer copy speaks to one person ("ראה אצלך", "צור הדמיה"
     const store = () => ({ m: {}, getItem(k) { return k in this.m ? this.m[k] : null; }, setItem(k, v) { this.m[k] = String(v); }, removeItem(k) { delete this.m[k]; } });
     const ls = store(), ss = store(), went = [], me = { on: signed };
     const api = new Function('S', 'LIVE', 'localStorage', 'go', 'render', 'CHAIRS', 'TABLES', 'clampG', 'fresh', 'today', 'esc', 'signedUp', 'sessionStorage',
-      'const resetAll=()=>{BACK=null;go("reset")},clearEvent=()=>{},uuid=()=>"id-new";\n' + evSrc + '\nreturn {saveEv,dropEv,loadEv,resumeEvent,newEvent,evsResume,evsRemove,evsLoad,evLine,get BACK(){return BACK},set BACK(v){BACK=v}};')(
+      'const resetAll=()=>{BACK=null;go("reset")},clearEvent=()=>{},uuid=()=>"id-new",startFlow=()=>go("photo");\n' + evSrc + '\nreturn {saveEv,dropEv,loadEv,resumeEvent,newEvent,evsResume,evsRemove,evsLoad,evLine,get BACK(){return BACK},set BACK(v){BACK=v}};')(
       S, live, ls, x => went.push(x), () => went.push('render'), ['c1', 'c2'], ['t1'], n => Math.min(100, Math.max(10, n)), () => ({ chair: 'c1', table: 't1' }), () => '2027-01-10', x => String(x), () => me.on, ss);
     return { api, ls, ss, went, me };
   };
@@ -475,7 +475,7 @@ t('the daily picture limit: go on to the spec, no "try again", no 360', () => {
 
 // ---- the photo screen and the offline strip ------------------------------------------------------------------
 const photoSrc = cut('photo:()=>`', ',\nguests:()=>').replace(/^photo:/, '');
-const photoScreen = (err, desk = false, live = false) => new Function('PHOTO_ERR', 'DESK', 'LIVE', esc + NI + 'const ANN=new Set();' + noticeSrc + html.match(/^function backBtn\(.*$/m)[0] + '\n' + 'return (' + photoSrc + ')();')(err, desk, live);
+const photoScreen = (err, desk = false, live = false) => new Function('PHOTO_ERR', 'DESK', 'LIVE', esc + NI + 'const ANN=new Set(),signedUp=()=>false;' + noticeSrc + html.match(/^function backBtn\(.*$/m)[0] + '\n' + 'return (' + photoSrc + ')();')(err, desk, live);
 t('the photo screen: camera, gallery and sample; a photo that can\'t be used shows its problem and another try', () => {
   const ok = photoScreen(null); assert.ok(has(ok, 'לפתוח מצלמה') && has(ok, 'מהגלריה') && has(ok, 'מקום לדוגמה') && !has(ok, 'notice'));
   const bad = photoScreen({ t: 'לא מצאנו רצפה פנויה בתמונה', b: 'נסו לצלם מהפינה.', again: true });
@@ -663,11 +663,11 @@ t('the page carries the home screen as plain HTML, the same as the one render() 
 t('a tap on the plain home screen before the scripts are in is kept, shown, and carried out once the app is ready', () => {
   const src = html.match(/<\/main>\n    <script>([^<]*)<\/script>/)[1];
   const b = { a: {}, setAttribute(k, v) { this.a[k] = v }, textContent: 'בואו נתחיל' };
-  const r = new Function('document', src + '\ngo("photo");return {EARLY,b:arguments[0].b};')({ querySelector: q => q === '#scr .cta' ? b : null, b });
-  assert.equal(r.EARLY, 'photo', 'the tap is kept');
+  const r = new Function('document', src + '\nstartFlow();return {EARLY,b:arguments[0].b};')({ querySelector: q => q === '#scr .cta' ? b : null, b });
+  assert.equal(r.EARLY, 'start', 'the tap is kept (release 11: the brown button starts with sign-up)');
   assert.equal(b.a['aria-busy'], 'true', 'the button says it is busy');
   assert.equal(b.textContent, 'רגע, טוענים…', 'and shows it is loading');
-  assert.ok(html.includes("render();checkTicket();if(S.scr==='home'){if(EARLY==='photo')go('photo');else if(EARLY==='privacy')openPrivacy()}"), 'the app goes on from the tap');
+  assert.ok(html.includes("render();checkTicket();if(S.scr==='home'){if(EARLY==='start'||EARLY==='photo')startFlow();else if(EARLY==='privacy')openPrivacy()}"), 'the app goes on from the tap');
 });
 t('the warm-up state is declared before the boot code can call go() (an early tap on a slow phone)', () => {
   const d = html.indexOf('const warm=[];let warmed=false;'), boot = html.indexOf('\nrender();checkTicket();');
@@ -701,7 +701,7 @@ t('engDate skips a chat date the customer called wrong (date_off)', () => {
     assert.equal(fitsFor({ kind: 'birthday', setting: 'outdoor', answers: ans('בגינה ליד הבריכה') })('bed'), true);
     assert.equal(fitsFor({ kind: 'company', setting: 'both' }, { place: 'חצר עם בריכה' })('bed'), true, 'the photo shows a pool');
     assert.equal(fitsFor({ kind: 'birthday', setting: 'outdoor', answers: ans('בגינה') })('bed'), false, 'no pool');
-    assert.equal(fitsFor({ kind: 'birthday', setting: 'outdoor' }, { place: 'רחבה מרוצפת מול הים' })('bed'), false, 'the sample venue has no pool');
+    assert.equal(fitsFor({ kind: 'birthday', setting: 'outdoor' }, { place: 'מדשאה רחבה מול גדר חיה' })('bed'), false, 'the sample venue has no pool');
     assert.equal(fitsFor({ kind: 'birthday', setting: 'indoor', answers: ans('בריכה מקורה') })('bed'), false, 'indoors');
     assert.equal(fitsFor({ kind: 'birthday', setting: '', answers: ans('בריכה') })('bed'), false, 'setting not known: kept off');
   });
