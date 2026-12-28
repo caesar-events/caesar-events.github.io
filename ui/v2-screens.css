@@ -415,3 +415,13 @@ h3.cat:has(+.rail:not(.v2-open)) small,h3.cat:has(+.rail:not(.v2-open)) .rnav{di
 /* the summary's last line: what the chat chose for them ("בחרנו בשבילכם: …"), lighter than what they said, with one "לשנות" */
 #sheetBody.full:has(#chat) .csum .csg,#sheetBody.full:has(#chat) .csr.guess{color:var(--v2-ink-3,#8A847B);font-size:15px}
 #sheetBody.full:has(#chat) .csr.guess>span{color:var(--v2-ink-3,#8A847B)}
+/* ---------- one look across the screens (design 29.12) ----------
+   Checked every screen side by side at 390 (before-and-after sheet, caesar/night-29-12/design-sheet). Two things really differed:
+   1. Buttons: the bottom "לסיום ההזמנה" bar, the chat's chips and the opening's sketch are fully round, while "להמשיך", "לנסות שוב",
+      "לשמור או לשתף", "אירוע חדש" and the rest had 18px corners. Every button is now fully round; fields and cards keep their corners.
+      The round shape also holds while a button has the keyboard ring (the ring rule in v2-kit sets a smaller corner).
+   2. Titles: the photo screen's "צלמו את המקום" kept the old 32px black title, larger and heavier than sign-up, the order summary
+      and thanks. Every screen title now has the same size and weight. */
+:root :is(.btn,.vb,.cartbar:not(.shbar)),
+:root :is(.btn,.vb):focus-visible{border-radius:999px}
+:root .scr>h2:not(.shadd),:root .scr .done>h2{font-size:var(--v2-t-h1);font-weight:800;line-height:1.12;letter-spacing:-.02em;text-wrap:balance}
