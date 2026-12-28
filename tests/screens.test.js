@@ -207,7 +207,7 @@ t('no customer copy speaks to one person ("ראה אצלך", "צור הדמיה"
     const store = () => ({ m: {}, getItem(k) { return k in this.m ? this.m[k] : null; }, setItem(k, v) { this.m[k] = String(v); }, removeItem(k) { delete this.m[k]; } });
     const ls = store(), ss = store(), went = [], me = { on: signed };
     const api = new Function('S', 'LIVE', 'localStorage', 'go', 'render', 'CHAIRS', 'TABLES', 'clampG', 'fresh', 'today', 'esc', 'signedUp', 'sessionStorage',
-      'const resetAll=()=>{BACK=null;go("reset")};\n' + evSrc + '\nreturn {saveEv,dropEv,loadEv,resumeEvent,newEvent,evsResume,evsRemove,evsLoad,evLine,get BACK(){return BACK},set BACK(v){BACK=v}};')(
+      'const resetAll=()=>{BACK=null;go("reset")},clearEvent=()=>{},uuid=()=>"id-new";\n' + evSrc + '\nreturn {saveEv,dropEv,loadEv,resumeEvent,newEvent,evsResume,evsRemove,evsLoad,evLine,get BACK(){return BACK},set BACK(v){BACK=v}};')(
       S, live, ls, x => went.push(x), () => went.push('render'), ['c1', 'c2'], ['t1'], n => Math.min(100, Math.max(10, n)), () => ({ chair: 'c1', table: 't1' }), () => '2027-01-10', x => String(x), () => me.on, ss);
     return { api, ls, ss, went, me };
   };
@@ -265,7 +265,7 @@ t('no customer copy speaks to one person ("ראה אצלך", "צור הדמיה"
     assert.equal(api.evLine({ guests: 40, date: '2027-03-20' }), 'האירוע שלכם ל־40 אורחים, ב־20.3 שמור במכשיר הזה.');
     assert.equal(api.evLine({ guests: 40, date: '2026-12-01' }), 'האירוע שלכם ל־40 אורחים שמור במכשיר הזה.', 'a passed date is not shown');
     const home = cut('home:()=>', ',\njoin:');
-    assert.ok(home.includes('onclick="resumeEvent()">להמשיך באירוע שלכם</button>') && home.includes('onclick="newEvent()">להתחיל אירוע חדש</button>'));
+    assert.ok(home.includes('onclick="resumeEvent()">${typeof resumeLabel===\'function\'?resumeLabel():\'להמשיך באירוע שלכם\'}</button>') && home.includes('onclick="newEvent()">להתחיל אירוע חדש</button>'));
     assert.ok(home.includes("${BACK.pic?'':'התמונה לא נשמרת במכשיר, אז נבקש אותה שוב. '}"), 'the photo line only when the photo is not kept (another day)');
   });
   t('after "לא אתם?" (no sign-up any more) the event is not written back, until the next person signs up', () => {
@@ -749,7 +749,7 @@ console.log(n + ' tests passed');
   });
   t('each event has its own id, kept with it, cleared for a new one, and sent with the order key', () => {
     assert.ok(/var KEEP=\[[^\]]*'evId'/.test(html) && /EV_KEEP=\['evId'/.test(html));
-    assert.ok(cut('function resetAll(){', '\n  if(S.photo)').length > 0 && html.includes("dark:false,evId:''});go('home')}"));
+    assert.ok(html.includes("function resetAll(){dropEv();clearEvent();go('home')}") && html.includes("dark:false,evId:'',planFail:false"), 'a new event starts with no id');
     assert.ok(html.includes('{ev:S.evId||(S.evId=CaesarOrder.uuid()),onRetry:'));
   });
 }

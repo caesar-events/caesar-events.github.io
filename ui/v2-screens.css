@@ -276,10 +276,12 @@ h3.cat:has(+.rail:not(.v2-open)) small,h3.cat:has(+.rail:not(.v2-open)) .rnav{di
 .shs.ro{justify-content:center;min-height:48px;background:none;margin-top:0}.shs.ro b{font-size:var(--v2-t-sm);font-weight:600;color:var(--v2-ink-2)}
 .shadd{margin:var(--v2-6) 0 0;font-size:var(--v2-t-h2);font-weight:800;letter-spacing:-.015em}
 .shr{margin:var(--v2-5) 0 var(--v2-3);font-size:var(--v2-t-body);font-weight:700}
+.shop h3.shr::first-letter{text-transform:uppercase} /* "more equipment", "tableware": a row title starts with a capital in English and Russian (release 10 language walk) */
 .shrow{display:flex;gap:var(--v2-3);overflow-x:auto;scroll-snap-type:x mandatory;margin-inline:calc(-1 * var(--v2-gutter,20px));padding:0 var(--v2-gutter,20px) var(--v2-1);scrollbar-width:none}
 .shrow::-webkit-scrollbar{display:none}
 .shm{position:relative;flex:0 0 136px;scroll-snap-align:start}
 .shm .shp{border:1px solid var(--v2-line);border-radius:var(--v2-r-m);overflow:hidden}
+.shc .shn,.shm .shn{overflow-wrap:anywhere;hyphens:auto} /* the site names in Russian and Arabic (#1031) have words like "средиземноморский" wider than a 136px row card: break inside the word, never clip it (release 10) */
 .shm .shn{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;margin-top:var(--v2-2);font-size:14px;line-height:1.3;color:var(--v2-ink)}
 .shm .sha,.shm .shq{position:absolute;inset-inline-end:var(--v2-2);top:calc(136px - 52px);width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font:500 24px/1 var(--v2-font)}
 .shm .sha{border:0;background:var(--v2-ink);color:#fff;box-shadow:0 4px 10px -4px rgba(22,21,19,.5);cursor:pointer}
