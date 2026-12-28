@@ -24,7 +24,7 @@ const walk=async(first,q,lang)=>{const c=await start(q);if(lang)c.ctx.S.lang=lan
  // 6. kind words that were missing
  {const c=await start();for(const [t,k] of [['מסיבת הפתעה לבעלי','birthday'],['surprise party for my wife','birthday'],['חנוכת בית','family'],['baby shower','family'],['מסיבת פרישה לאבא','toast'],['ארוחה עסקית','company'],['מסיבת הפתעה לבר המצווה','mitzvah']])assert.equal((vm.runInContext('kindOf('+JSON.stringify(t)+')',c.ctx)||{}).id,k,t)}ok();
  // 7. more than 100: short and warm, in the same bubble as the next question
- {const {b}=await walk('חתונה, 150 איש');assert.ok(b[1].includes('150 אורחים, אירוע גדול! נכין רשימה ל-100, ונציג ישלים איתכם את השאר.')&&b[1].endsWith('מתי האירוע, בערך?'),b[1])}ok();
+ {const {b}=await walk('חתונה, 150 איש');assert.ok(b[1].includes('150 אורחים, אירוע גדול! נכין רשימה ל-100 מתוך 150, ונציג ישלים איתכם את השאר.')&&b[1].endsWith('מתי האירוע, בערך?'),b[1])}ok();
  // 8. the four languages: the same six bubbles
  for(const [L,first] of [['en','a birthday party'],['ru','день рождения'],['ar','عيد ميلاد']]){const {b}=await walk(first,undefined,L);assert.equal(b.length,6,L+': '+b.join(' | '))}ok();
  // 9. the microphone: shown only with the browser's dictation; it fills the field, never sends, and stops when the answer goes
