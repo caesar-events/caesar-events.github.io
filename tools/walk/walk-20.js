@@ -13,7 +13,7 @@ async function talk(p){const h=run(p.mode==='ai'?'?live=1&chat=ai&chatfn=advise-
  const VAL=vm.runInContext('VAL',h.ctx),gl=t=>vm.runInContext('glossed('+JSON.stringify(t)+')',h.ctx);
  for(let i=0;i<16;i++){const q=h.ctx.CH.qs[h.ctx.CH.a.length];if(!q)break;const k=q[2];
   if(VAL[k]&&!h.ctx.CH.auto[h.ctx.CH.a.length]&&!(k==='when'&&/^(?:[^?]*רשמתי\. )?ביום או בערב\?$/.test(q[0]))){ // a date or month said, then "ביום או בערב?" asks only the time
-  const before=said.filter(t=>{try{return !!VAL[k](gl(t))&&!(p.offtopic||[]).includes(t)}catch(e){return false}});if(before.length)flags.push(`asked "${q[0]}" (${k}) though they said "${before[0]}"`)}
+  const timeQ=k==='when'&&String(q[0]).endsWith(vm.runInContext('TIME_Q',h.ctx));const before=said.filter(t=>{try{return !!(timeQ?vm.runInContext('timeOf',h.ctx)(gl(t)):VAL[k](gl(t)))&&!(p.offtopic||[]).includes(t)}catch(e){return false}});if(before.length)flags.push(`asked "${q[0]}" (${k}) though they said "${before[0]}"`)}
   const l=left[k];let a=Array.isArray(l)?l.shift():l;if(Array.isArray(l)&&!l.length)delete left[k];
   if(a===undefined)a=k==='wish'?vm.runInContext('NOSKIP',h.ctx):k==='ai'?'לא, זה הכול':k==='guests'?'40':q[1][0];
   said.push(a);await h.ctx.answer(a);await idle(h);await wait(10)}
