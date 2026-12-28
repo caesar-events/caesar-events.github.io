@@ -127,6 +127,16 @@ TR={
  'ביום':['Daytime','Днём','نهارًا'],
  'בערב':['Evening','Вечером','مساءً'],
  'תאריך האירוע':['Event date','Дата мероприятия','تاريخ المناسبة'],
+ 'מתי האירוע, בערך?':['When is the event, roughly?','Когда примерно мероприятие?','متى المناسبة تقريبًا؟'],
+ 'עוד לא יודעים':['Don\'t know yet','Пока не знаем','لا نعرف بعد'],
+ 'בבוקר, בצהריים או בערב?':['In the morning, at noon or in the evening?','Утром, днём или вечером?','صباحًا، ظهرًا أم مساءً؟'],
+ 'באיזו שעה?':['What time of day?','В какое время дня?','في أي وقت من اليوم؟'],
+ 'צהריים':['Noon','День','ظهرًا'],
+ 'בצהריים':['at noon','днём','ظهرًا'],
+ 'תאריך משוער':['Approximate date','Примерная дата','تاريخ تقريبي'],
+ 'זה התאריך':['That\'s the date','Это дата','هذا هو التاريخ'],
+ 'בחרו תאריך משוער, או "עוד לא יודעים".':['Pick an approximate date, or "Don\'t know yet".','Выберите примерную дату или «Пока не знаем».','اختاروا تاريخًا تقريبيًا، أو «لا نعرف بعد».'],
+ 'בערך באיזה חודש? אפשר גם לבחור תאריך.':['About which month? You can also pick a date.','Примерно в каком месяце? Можно и выбрать дату.','في أي شهر تقريبًا؟ يمكنكم أيضًا اختيار تاريخ.'],
  'ביום או בערב?':['Daytime or evening?','Днём или вечером?','نهارًا أم مساءً؟'],
  'מה תרצו להוסיף?':['What would you like to add?','Что вы хотите добавить?','ماذا تريدون أن تضيفوا؟'],
  'כתבו את זה במילים שלכם.':['Write it in your own words.','Напишите это своими словами.','اكتبوه بكلماتكم.'],
@@ -158,7 +168,7 @@ const MON_TR=[['January','February','March','April','May','June','July','August'
 // Arabic months in one system everywhere, the local one ("حزيران", "تشرين الثاني"), as in the rest of the app's Arabic; the customer may type either (coordinator 28.12)
 const MON_HE_ALL=['ינואר','פברואר','מרץ','אפריל','מאי','יוני','יולי','אוגוסט','ספטמבר','אוקטובר','נובמבר','דצמבר'];
 const ACKW={'קיץ':['Summer','Лето','الصيف'],'חורף':['Winter','Зима','الشتاء'],'אביב':['Spring','Весна','الربيع'],'סתיו':['Autumn','Осень','الخريف'],'אביב או סתיו':['Spring or autumn','Весна или осень','الربيع أو الخريف'],
- 'בבוקר':['In the morning','Утром','في الصباح'],'ביום':['During the day','Днём','في النهار'],'בערב':['In the evening','Вечером','في المساء']};
+ 'בבוקר':['In the morning','Утром','في الصباح'],'ביום':['During the day','Днём','في النهار'],'בצהריים':['At noon','Днём','ظهرًا'],'בערב':['In the evening','Вечером','في المساء']};
 // second language pass (14.12): Russian and Arabic plurals for counts, event kinds and times said back
 const ruN=(n,a,b,c)=>{const r=n%100,d=n%10;return r>10&&r<20?c:d===1?a:d>1&&d<5?b:c},ruG=n=>`${n} ${ruN(n,'гость','гостя','гостей')}`,ruD=n=>`${n} ${n%10===1&&n%100!==11?'гостя':'гостей'}`, // ruD after "для", "на", "от"
  arG=n=>{const r=n%100;return `${n} ${r>2&&r<11?'ضيوف':r>10?'ضيفًا':'ضيف'}`};
@@ -169,7 +179,7 @@ const KIND_TR={'ברית':['a brit milah','брит-мила','بريت ميلا
  'אירוע חברה':['a company event','корпоратив','حفل شركة'],'אירוע חג':['a holiday event','праздничное мероприятие','حفل عيد'],'ראש השנה':['Rosh Hashanah','Рош а-Шана','رأس السنة العبرية'],'סוכות':['Sukkot','Суккот','عيد العُرش'],
  'חנוכה':['Hanukkah','Ханука','حانوكا'],'פורים':['Purim','Пурим','بوريم'],'פסח':['Passover','Песах','عيد الفصح اليهودي'],'שבועות':['Shavuot','Шавуот','عيد الأسابيع (شفوعوت)'],'יום העצמאות':['Independence Day','День независимости','يوم الاستقلال'],'חג אחר':['another holiday','другой праздник','عيد آخر']};
 const WHEN_TR={'בינואר':['in January','в январе','في كانون الثاني'],'בפברואר':['in February','в феврале','في شباط'],'במרץ':['in March','в марте','في آذار'],'באפריל':['in April','в апреле','في نيسان'],'במאי':['in May','в мае','في أيار'],'ביוני':['in June','в июне','في حزيران'],'ביולי':['in July','в июле','في تموز'],'באוגוסט':['in August','в августе','في آب'],'בספטמבר':['in September','в сентябре','في أيلول'],'באוקטובר':['in October','в октябре','في تشرين الأول'],'בנובמבר':['in November','в ноябре','في تشرين الثاني'],'בדצמבר':['in December','в декабре','في كانون الأول'], /* months for the date hint (UX night 27.12) */ 'בקיץ':['in summer','летом','في الصيف'],'בחורף':['in winter','зимой','في الشتاء'],'באביב':['in spring','весной','في الربيع'],'בסתיו':['in autumn','осенью','في الخريف'],'באביב או בסתיו':['in spring or autumn','весной или осенью','في الربيع أو الخريف'],
- 'בבוקר':['in the morning','утром','في الصباح'],'ביום':['during the day','днём','في النهار'],'בערב':['in the evening','вечером','في المساء'],'בחוץ':['outdoors','на улице','في الخارج'],'בפנים':['indoors','в помещении','في الداخل'],'בפנים ובחוץ':['indoors and outdoors','и в помещении, и на улице','في الداخل والخارج']};
+ 'בבוקר':['in the morning','утром','في الصباح'],'ביום':['during the day','днём','في النهار'],'בצהריים':['at noon','днём','ظهرًا'],'בערב':['in the evening','вечером','في المساء'],'בחוץ':['outdoors','на улице','في الخارج'],'בפנים':['indoors','в помещении','في الداخل'],'בפנים ובחוץ':['indoors and outdoors','и в помещении, и на улице','في الداخل والخارج']};
 const WT=k=>Object.hasOwn(WHEN_TR,k)?WHEN_TR[k]:null; // a typed answer like "constructor" is not a line (code review 14.12)
 const SEAS_TR={'קיץ':['summer','лето','الصيف','summer','летний','صيفي'],'חורף':['winter','зима','الشتاء','winter','зимний','شتوي']},RU_IN=['январе','феврале','марте','апреле','мае','июне','июле','августе','сентябре','октябре','ноябре','декабре'];
 const OFF_TR={'הבר':['the bar','бара','البار'],'שולחנות הבר':['the high tables','барных столов','طاولات البار'],'ההדומים':['the ottomans','пуфов','البوفات'],'פינת הישיבה':['the lounge corner','зоны отдыха','ركن الجلوس'],'הקאונטר':['the counter','стойки','الكاونتر'],'השמשיות':['the umbrellas','зонтов','المظلات'],'המאווררים':['the fans','вентиляторов','المراوح'],'תנורי החימום':['the heaters','обогревателей','المدافئ'],'הפחים':['the bins','мусорных баков','حاويات القمامة']};
@@ -233,7 +243,7 @@ trLine=function(s,L){const i=TRI[L];if(i===undefined)return '';let x;
       if(ACKW[t])return (k=>low?'\u0001'+k.charAt(0).toLowerCase()+k.slice(1):k)(ACKW[t][i]);return typeof HOLIDAYS!=='undefined'&&HOLIDAYS.some(h=>h.n===t)&&TR[t]?'\u0001'+TR[t][i]:''}); // a holiday's name keeps its capital ("Noted: Hanukkah, during the day.", chat 25.12)
     return parts.every(Boolean)?parts.map((p,k)=>p[0]==='\u0001'?p.slice(1):k?p.charAt(0).toLowerCase()+p.slice(1):p.charAt(0).toUpperCase()+p.slice(1)).join(i===2?'، ':', '):''};
   if((x=s.match(/^(.+), רשמתי\.$/))){let j=whenOf(x[1],true);if(j&&i===1)j=j.replace(/^(\u0001?)(весна или осень|лето|зима|весна|осень)(?=,|$)/,(m,a,w)=>a+{'лето':'летом','зима':'зимой','весна':'весной','осень':'осенью','весна или осень':'весной или осенью'}[w]);if(j)return ['Noted: ','Записал: ','سجّلت: '][i]+j+'.'} /* Russian says the season as an adverb beside the time: "Записал: летом, вечером." (night walk 27.12) */ // the same order in all three (UX RU walk 21.12; #642's event echo reads "Записал: …" too) // "5 ביוני, בערב, רשמתי.", "יוני, רשמתי.", "חורף, רשמתי."
-  if(/^\d{1,2} ב\S+(?: \d{4})?, (?:ביום|בערב)$/.test(s)){const j=whenOf(s);if(j)return j} // the customer's own answer from the date picker ("22 בינואר 2027, בערב")
+  if(/^\d{1,2} ב\S+(?: \d{4})?(?:, (?:בבוקר|ביום|בצהריים|בערב))?$/.test(s)){const j=whenOf(s);if(j)return j} // Noam 28.12: the picker's date alone, before the time step ("22 בינואר 2027") // the customer's own answer from the date picker ("22 בינואר 2027, בערב")
   return ''};
 
 // The customer's screens after the chat (results, list, send, done) in the chat's language (14.12). index.html wraps their
