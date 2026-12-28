@@ -261,3 +261,25 @@ because it takes the app piece's place.
 - `asked: ['bar']` (or a tap) at an event whose rule adds no bar (a family meal, no food): one bar per `rules.ratios.bar.per` guests (20), in the style's model. Never on top of the ratio's own bars.
 - `asked_qty: { bar: n }` (new, optional, from the chat): the number the customer named wins over the ratio, whatever the event. Only a whole number 1 to 100 counts; anything else is ignored.
 - `off: ['bar']` (any drinks-bar id): every drinks-bar model is off, and the ratio brings none back. High bar tables and bar stools at a standing event are seating and stay. Bins stay per guest.
+
+## The default furniture set (28.12, coordinator: one source for the demo picker and the server's chat)
+When the customer taps no style, the page starts from one of these sets (index.html STYLES; chat.js ruleAdvice() and the
+advise function must agree with this table). The engine only counts what the page sends as `table` and `chair`.
+
+| Set (STYLES key, name shown) | Chair | Table | Cloth | Extras on |
+|---|---|---|---|---|
+| greek, "לבן" (the default) | ch-nap, כיסא נפוליאון לבן | tb-oval, שולחן עץ אובלי מתקפל | yes | bar, high bar tables, umbrellas |
+| business, "עסקי נקי" | ch-napblk, כיסא נפוליאון שחור | tb-round, שולחן עגול 1.6 מ׳ עם מפה | yes | bar, high bar tables |
+| classic, "קלאסי" | ch-louis, כיסא לואי פשתן שמנת | tb-knight, שולחן אלון פראי רגלי אבירים | yes | bar, lounge sofa and armchairs |
+| boho, "בוהו שיק" | ch-zigi, כיסא מתקפל זיגי | tb-oak, שולחן עץ אלון ענק | no | sofa, high bar tables, armchair, coffee table |
+| rustic, "כפרי" | ch-rio, כיסא ריו | tb-x, שולחן אלון רגלי איקס שחור | no | bar, high bar tables |
+| modern, "מודרני" | ch-napblk, כיסא נפוליאון שחור | tb-x, שולחן אלון רגלי איקס שחור | no | bar, high bar tables, lounge |
+
+Which set, when the customer named no style:
+- Company event (kind company, or the words חברה / עובדים / צוות): business.
+- Wedding (kind wedding, or the word חתונה): classic.
+- Every other kind, birthday included (coordinator 28.12, option a): the white set. Not the business set, even though rules.json
+  kind_profile maps birthday to the company profile: that profile covers seating share only, and it is our assumption
+  (kind_profile_assumed), not the CEO's.
+- A style the customer tapped or named always wins. A table they named ("עגול", "אבירים") replaces the set's table.
+- The extras above are on only when the customer chose the style; with no style, only what they asked for or the event needs.
