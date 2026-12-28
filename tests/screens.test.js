@@ -241,6 +241,14 @@ t('no customer copy speaks to one person ("ראה אצלך", "צור הדמיה"
     for (const k of ['addr', 'phone', 'mail', 'photo', 'job', 'vid']) assert.ok(!(k in kept[0].o), 'not kept: ' + k);
     assert.deepEqual(went, ['reset', 'photo'], 'the new event starts on the photo');
   });
+  t('the back arrow to the opening screen in the middle of an event offers that event, same screen and photo kept (UX 28.12)', () => {
+    const S = { ...ev(), scr: 'result' }, r = mk(S);
+    const v = new Function('S', 'LIVE', 'EV_KEEP', 'evOf', line(/function evLive\(from\)\{.*\}/) + '\nreturn evLive("result");')(S, true, ['guests', 'advised'], o => ({ guests: o.guests, advised: o.advised }));
+    assert.deepEqual(v, { guests: 40, advised: true, live: 'result', pic: true });
+    r.api.BACK = v; r.api.resumeEvent(); assert.deepEqual(r.went, ['result'], 'back to the list, nothing reset');
+    assert.equal(new Function('S', 'LIVE', 'evOf', line(/function evLive\(from\)\{.*\}/) + '\nreturn evLive("guests");')({ guests: 30 }, true, o => o), null, 'nothing started: the usual opening screen');
+    assert.ok(cut('function go(s){', '\n').includes("if(s==='home'&&S.scr&&S.scr!=='home'&&!BACK&&typeof evLive==='function')BACK=evLive("));
+  });
   t('a saved event comes back with one tap, and the one in progress is put aside in its place; three at most', () => {
     const S = { guests: 30, pick: { chair: 'c1', table: 't1' } }, r = mk(S);
     r.ls.m.ks_evs = JSON.stringify([{ t: Date.now(), o: { guests: 80, advised: true, pick: { chair: 'c2', table: 't1' } } }]);
