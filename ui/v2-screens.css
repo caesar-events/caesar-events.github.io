@@ -404,6 +404,7 @@ h3.cat:has(+.rail:not(.v2-open)) small,h3.cat:has(+.rail:not(.v2-open)) .rnav{di
 #sheetBody.full:has(#chat) .csr>span{flex:1;min-width:0}
 #sheetBody.full:has(#chat) .csr[data-guess]>span{color:var(--v2-ink-3,#8A847B)}
 /* the one brown button at the end */
+#sheetBody.full:has(#chat) #chctl .csum~.styc[role=group]:not(.pics):not(.ideas)>.chipb:only-child{flex:1 1 100%;width:100%;min-height:52px;background:var(--v2-gold);color:var(--v2-on-gold,#1C150D);box-shadow:none;font:600 17px/1 var(--v2-font)} /* under the summary, its one answer ("להראות לי את האירוע") is the page's brown button */
 #sheetBody.full:has(#chat) #chctl .cgo .btn{width:100%;min-height:52px;border-radius:999px;background:var(--v2-gold);color:var(--v2-on-gold,#1C150D);font:600 17px/1 var(--v2-font);box-shadow:none}
 @media (min-width:1024px){
  :root .phone:not(.home) .sheet>#sheetBody.full #chat{flex:1 1 auto}
