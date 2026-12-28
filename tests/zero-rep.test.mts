@@ -33,7 +33,7 @@ t('the customer copy is unchanged: what we removed, and no rep wording', () => {
 t('with no zero note, the list has none', () => { assert.ok(!oddLines({ ...spec, assumptions: [OTHER] }).some((l) => l.startsWith('הלקוח בחר בלי'))); });
 t('the order event keeps what was removed and the notes, and a resend reads them back', () => {
   const api = readFileSync(new URL('../supabase/functions/api/index.ts', import.meta.url), 'utf8');
-  assert.ok(api.includes('brief: chat.length || note ? briefFor(chat, note) : undefined, ...keptNotes(removed, assumptions) } });'));
+  assert.ok(api.includes('brief: chat.length || note ? briefFor(chat, note) : undefined, ...keptNotes(removed, assumptions), '));
   assert.ok(api.includes('app: appNames(cleanAppNotes(pr.app, r.guests, ENGINE.catalog)), ...notesBack(pr),'));
 });
 (globalThis as any).Deno = { env: { get: (k: string) => ({ SUPABASE_URL: 'https://fake.supabase.co', SUPABASE_SERVICE_ROLE_KEY: 'zero-rep-service-key' } as Record<string, string>)[k] }, serve: () => {} };

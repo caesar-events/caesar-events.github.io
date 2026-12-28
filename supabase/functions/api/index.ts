@@ -11,7 +11,7 @@
 // Back-office actions (delivery log, send again) need the ADMIN_CODE secret in the x-admin-code header.
 import "jsr:@supabase/functions-js@2.120.0/edge-runtime.d.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2.120.0";
-import { briefFor, CALLBACK_IDS, type Channel, FALLBACK_IDS, checkPlanPng, type Deps, deliver, planB64, planBytes, planPath, type Repeat, QUOTA_NAMES, repList, SAME_KEY, type Spec } from "./deliver.ts";
+import { briefFor, CALLBACK_IDS, type Channel, FALLBACK_IDS, checkPlanPng, type Deps, deliver, planB64, planBytes, planPath, type Repeat, QUOTA_NAMES, repList, SAME_KEY, type Line, type Spec } from "./deliver.ts";
 import { type AppNotes, checkLines, cleanAppNotes, cleanInput, COLORS, customerNote, type Engine, holidayName, kindName, own, saidText, TEST_NOTE } from "./lines.ts";
 import { cleanKey, type Found, placeOnce } from "./once.ts";
 import { cleanChat } from "./chatbrief.ts";
@@ -193,6 +193,24 @@ export function keptNotes(removed: { id: string; name: string; reason: string }[
   const a = (assumptions || []).slice(0, 20).map((x) => String(x).slice(0, 300));
   return { ...(r.length ? { removed: r } : {}), ...(a.length ? { assumptions: a } : {}) };
 }
+// (spec night 29.12) the items' names and their notes in the customer's own language, as the page showed them (the server has
+// no translator). They are the browser's words, so: only for lines the server itself kept, plain text, short, no Hebrew (a
+// "translation" in Hebrew is no translation), and they reach only the customer's own copy; the rep's mail and the CRM stay Hebrew.
+const PLAIN = (v: unknown, max: number) => (typeof v === "string" ? v.replace(/[\u0000-\u001f\u007f<>"`\u200e\u200f\u202a-\u202e\u2066-\u2069]/g, " ").replace(/\s+/g, " ").trim().slice(0, max).trim() : "");
+export function localNames(v: unknown, ids: Iterable<string>): Record<string, [string, string]> | undefined {
+  if (!v || typeof v !== "object" || Array.isArray(v)) return undefined;
+  const keep = new Set(ids), he = /[\u0590-\u05FF]/, out: Record<string, [string, string]> = {};
+  for (const [id, x] of Object.entries(v as Record<string, unknown>).slice(0, 120)) {
+    if (!keep.has(id) || !Array.isArray(x)) continue;
+    const n = PLAIN(x[0], 120), r = PLAIN(x[1], 160);
+    if (n && !he.test(n)) out[id] = [n, r && !he.test(r) ? r : ""];
+  }
+  return Object.keys(out).length ? out : undefined;
+}
+export const localBack = (lines: unknown, pr: Record<string, unknown>) => {
+  const ln = localNames(pr.ln, Array.isArray(lines) ? (lines as Record<string, unknown>[]).map((l) => String(l?.id)) : []);
+  return !ln || !Array.isArray(lines) ? lines : (lines as Record<string, unknown>[]).map((l) => ln[String(l?.id)] ? { ...l, ln: ln[String(l.id)][0], lr: ln[String(l.id)][1] || undefined } : l);
+};
 export function notesBack(pr: Record<string, unknown>): { removed?: { id: string; name: string; reason: string }[]; assumptions?: string[] } {
   const r = Array.isArray(pr.removed) ? (pr.removed as Record<string, unknown>[]).filter((x) => x && typeof x.id === "string" && typeof x.name === "string").map((x) => ({ id: String(x.id), name: String(x.name), reason: typeof x.reason === "string" ? x.reason : "" })) : [];
   const a = Array.isArray(pr.assumptions) ? (pr.assumptions as unknown[]).filter((x): x is string => typeof x === "string") : [];
@@ -245,7 +263,7 @@ async function specOf(orderId: string): Promise<Spec | null> {
     orderId: r.id, no: orderNo(r.id), createdAt: r.created_at, guests: r.guests, date: String(r.event_date), address: r.address || "",
     area: r.area || "", areaName: AREA_NAMES[r.area] || r.area || "", style: style || null,
     layout: /שולחנות בר/.test(style) ? "bar" : /שולחן אחד ארוך/.test(style) ? "long" : "", note: String(r.note || "").replace(TEST_NOTE, "").trim(),
-    lines: Array.isArray(r.lines) ? r.lines : [], unchecked: !(Array.isArray(r.lines) && r.lines.length && r.lines.every((l: Record<string, unknown>) => l?.checked === true)) || undefined, viz: r.visualization_url || "", vizLegacy: Date.parse(r.created_at) < Date.parse(LEGACY_BEFORE), plan: plan || undefined,
+    lines: Array.isArray(r.lines) ? localBack(r.lines, pr) as Line[] : [], unchecked: !(Array.isArray(r.lines) && r.lines.length && r.lines.every((l: Record<string, unknown>) => l?.checked === true)) || undefined, viz: r.visualization_url || "", vizLegacy: Date.parse(r.created_at) < Date.parse(LEGACY_BEFORE), plan: plan || undefined,
     app: appNames(cleanAppNotes(pr.app, r.guests, ENGINE.catalog)), ...notesBack(pr),
     eventType: kindName(pr.kind) || undefined, kindSaid: kindName(pr.kind) ? undefined : saidText(pr.kind_said) || undefined, holiday: holidayName(pr.holiday) || undefined, details: (pr.details && typeof pr.details === "object" ? pr.details : undefined) as Spec["details"],
     chat: cleanChat(pr.chat).length ? cleanChat(pr.chat) : undefined,
@@ -530,7 +548,7 @@ async function order(b: Record<string, unknown>, source: string) {
     const up = await db.storage.from("viz").upload(pp, planBytes(plan), { contentType: "image/png", upsert: false, cacheControl: PIC_CACHE });
     if (up.error) console.error("plan not kept", cleanErr(up.error.message));
   }
-  await db.from("events").insert({ session: text(b.session, 40) || "-", user_id: uid, name: N("order"), source, props: { guests, layout: layout || "rows", order_id: ins.data.id, test: isNext || undefined, from, place, place_photo, ev: evIdOf(b.ev ?? o.ev) || undefined, kind: eventType || undefined, kind_said: kindSaid || undefined, holiday: holiday || undefined, details, app: Object.keys(app).length ? app : undefined, app_names: flaggedNames(app), chat: chat.length ? chat : undefined, brief: chat.length || note ? briefFor(chat, note) : undefined, ...keptNotes(removed, assumptions) } });
+  await db.from("events").insert({ session: text(b.session, 40) || "-", user_id: uid, name: N("order"), source, props: { guests, layout: layout || "rows", order_id: ins.data.id, test: isNext || undefined, from, place, place_photo, ev: evIdOf(b.ev ?? o.ev) || undefined, kind: eventType || undefined, kind_said: kindSaid || undefined, holiday: holiday || undefined, details, app: Object.keys(app).length ? app : undefined, app_names: flaggedNames(app), chat: chat.length ? chat : undefined, brief: chat.length || note ? briefFor(chat, note) : undefined, ...keptNotes(removed, assumptions), ln: localNames(o.lines_l, lines.map((l) => String(l.id))) } });
   // the chat's answers are kept with the order event, so sending again (back office) shows the rep the same details
   const who = await db.from("profiles").select("email,phone,verified").eq("id", uid).limit(1);
   const email = who.data?.[0]?.email || "", phone = who.data?.[0]?.phone || "", verified = who.data?.[0]?.verified === true;
@@ -539,7 +557,7 @@ async function order(b: Record<string, unknown>, source: string) {
   const past = await historyOf(uid, phone, ins.data.created_at, ins.data.id, evIdOf(b.ev ?? o.ev)).catch((e) => { console.error("history", cleanErr(e)); return {}; });
   const sent = await deliver(deps, {
     orderId: ins.data.id, no, createdAt: ins.data.created_at, guests, date, address, area, areaName: AREA_NAMES[area],
-    style, layout, note, lines: lines as Spec["lines"], unchecked: !checked || undefined, viz, customer: { email, phone, verified, name: customerName || undefined }, userId: uid, eventType, kindSaid: kindSaid || undefined, removed, assumptions, overMax, details, holiday: holiday || undefined, plan: plan || undefined, test: isNext || undefined, app: appNames(app), chat: chat.length ? chat : undefined, ...past,
+    style, layout, note, lines: localBack(lines, { ln: localNames(o.lines_l, lines.map((l) => String(l.id))) }) as Spec["lines"], unchecked: !checked || undefined, viz, customer: { email, phone, verified, name: customerName || undefined }, userId: uid, eventType, kindSaid: kindSaid || undefined, removed, assumptions, overMax, details, holiday: holiday || undefined, plan: plan || undefined, test: isNext || undefined, app: appNames(app), chat: chat.length ? chat : undefined, ...past,
   });
   // Older specs that didn't reach the rep go out now, but only when this one did (when the mail service is slow or
   // down, trying three more would only make this customer wait longer), and after the answer, so the phone isn't kept.
