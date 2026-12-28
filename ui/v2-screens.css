@@ -512,7 +512,7 @@ h3.cat:has(+.rail:not(.v2-open)) small,h3.cat:has(+.rail:not(.v2-open)) .rnav{di
 :root .scr .done .dnfold>:not(summary){margin-inline:18px}
 :root .scr .done .dnfold .recap{margin-top:0;padding:0;background:none;box-shadow:none;border-top:1px solid var(--v2-line);border-radius:0}
 :root .scr .done .dnfold .rows{background:none;box-shadow:none;padding:0}
-:root .scr .done .dnfold>.cap{margin-block:var(--v2-3) var(--v2-4)}
+:root .scr .done .dnfold>.recap:last-child,:root .scr .done .dnfold>:last-child{margin-bottom:var(--v2-3)}
 :root .scr .done .dnside>.btn.dark{display:block;width:100%;max-width:36rem;margin-inline:auto;background:var(--v2-surface);color:var(--v2-ink);box-shadow:inset 0 0 0 1.5px var(--v2-line-2)}
 /* on a phone each row puts its label above the field, so a long address ("שדרות ירושלים 118, כניסה ב, תל אביב") has the whole width;
    the label is part of the row, so a tap anywhere on it reaches the field */
