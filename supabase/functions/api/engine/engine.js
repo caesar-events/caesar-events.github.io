@@ -16,6 +16,11 @@
     return loading;
   }
   function use(rules, catalog) { RULES = rules; CAT = catalog.items || catalog; }
+  // one test for "is this a catalog piece": the catalog's own keys only, so "constructor", "toString" or "__proto__" from a page
+  // (want, table, chair, hand_qty) never pass as a piece through the object's built-in names (code's review, 28.12)
+  // the same for any rules map read with a word from the page (an event kind, a holiday): own keys only
+  const own = (m, k) => (m && typeof k === 'string' && Object.prototype.hasOwnProperty.call(m, k)) ? m[k] : undefined;
+  const inCat = id => typeof id === 'string' && !!CAT && Object.prototype.hasOwnProperty.call(CAT, id);
 
   const up = x => Math.ceil(x - 1e-9);
   const has = (list, v) => !list || list.includes(v || '');
@@ -31,7 +36,7 @@
     const R = RULES, ev = Object.assign({}, input.event || {});
     const guests = Math.max(1, Math.min(1000, Math.round(+input.guests || 0) || 1));
     const off = new Set(input.off || []), fits = input.fits || {};
-    const want = (input.want || []).filter(id => CAT[id] && !off.has(id));
+    const want = (input.want || []).filter(id => inCat(id) && !off.has(id));
     const lines = [], removed = [], assumptions = [];
     const spare = 1 + (R.spare_pct || 0) / 100;
     // (13.12) a known event date decides the season: rules.season_by_month (May to October summer, November to April winter).
@@ -45,10 +50,10 @@
       const SN = { summer: 'קיץ', winter: 'חורף', mid: 'אביב או סתיו' };
       if (ev.season && ev.season !== fromDate) assumptions.push(`לפי תאריך האירוע (${+dm[3]}.${+dm[2]}) זה אירוע ${SN[fromDate] || fromDate}, ולא ${SN[ev.season] || ev.season} כמו שנאמר בשיחה.`);
       ev.season = fromDate; season_from = 'date';
-    } else if (!ev.season && ev.holiday && (R.season_by_holiday || {})[ev.holiday]) {
+    } else if (!ev.season && ev.holiday && own(R.season_by_holiday, ev.holiday)) {
       // (13.12) no date and no season answered: the holiday's usual month (chat/words.js HOLIDAYS, same seasons).
       // Order: an exact date, then the customer's season answer, then the holiday.
-      ev.season = R.season_by_holiday[ev.holiday]; season_from = 'holiday';
+      ev.season = own(R.season_by_holiday, ev.holiday); season_from = 'holiday';
     }
     // what the customer chose: the table and chair on screen, and the extras they tapped themselves (input.mine).
     // Extras the style or the AI turned on are shown on screen too, but count as added by us, not as the customer's pick.
@@ -57,7 +62,7 @@
     // and like a tap of their own, a comfort piece they asked for in words stays even when its rule's time or place doesn't fit
     const asked = new Set(Array.isArray(input.asked) ? input.asked : []);
     const ownPick = id => !mine || mine.has(id);
-    const picked = new Set([input.table, input.chair].filter(id => id && CAT[id]).concat(want.filter(id => ownPick(id) || asked.has(id)))); // what they asked for in words is theirs too: it shows under "מה שבחרתם", not "הוספנו" (UX round 9)
+    const picked = new Set([input.table, input.chair].filter(id => inCat(id)).concat(want.filter(id => ownPick(id) || asked.has(id)))); // what they asked for in words is theirs too: it shows under "מה שבחרתם", not "הוספנו" (UX round 9)
 
     // a drinks bar is bar, bar-white, bar-greek...; never a bar stool or a high bar table (hibar)
     const DRINKS_BAR = /^bar(-(?!stool)|$)/;
@@ -69,17 +74,17 @@
     // for a catalog id. It wins over every rule, 0 takes the line off, and the reason says they set it, with our own number beside it.
     const hand = new Map();
     if (input.hand_qty && typeof input.hand_qty === 'object' && !Array.isArray(input.hand_qty))
-      for (const [id, n] of Object.entries(input.hand_qty).slice(0, 80)) if (CAT[id] && Number.isInteger(n) && n >= 0 && n <= 1000) hand.set(id, n);
+      for (const [id, n] of Object.entries(input.hand_qty).slice(0, 80)) if (inCat(id) && Number.isInteger(n) && n >= 0 && n <= 1000) hand.set(id, n);
     const handSet = new Set();   // ids already placed at the customer's count, so a second rule adds nothing on top
     const seatingRule = rule => /^per_table\./.test(rule || '') || rule === 'spare_pct' || (layout === 'bar' && /^bar_table/.test(rule || ''));
     const add = (id, qty, reason, rule, extra) => {
       if (!qty || qty <= 0) return;
-      const c = CAT[id] || { name: id, group: 'service', pictured: true };
+      const c = (inCat(id) && CAT[id]) || { name: id, group: 'service', pictured: true };
       // "בלי בר": a drinks bar the customer took off takes every bar model with it, so the ratio doesn't bring one back in the style's model
       if (off.has(id) || (offBar && DRINKS_BAR.test(id))) { removed.push({ id, name: c.name, reason: 'הלקוח הסיר' }); return; }
       // fits never takes away the seating itself (the dining tables and their chairs, or the high bar tables of a standing event):
       // without it the list would keep chairs and cloths with no table (sanity sweep 13.12, latent). A rep sizes a tight place.
-      if (fits[id] === false && !seatingRule(rule)) { removed.push({ id, name: c.name, reason: 'אין מקום בתמונה' }); return; }
+      if (own(fits, id) === false && !seatingRule(rule)) { removed.push({ id, name: c.name, reason: 'אין מקום בתמונה' }); return; }
       if (hand.has(id)) {
         if (handSet.has(id)) return;
         handSet.add(id);
@@ -99,11 +104,11 @@
     };
 
     // 1. who sits at a table
-    let profile = R.kind_profile[ev.kind] || R.kind_profile.other || 'home';
+    let profile = own(R.kind_profile, ev.kind) || R.kind_profile.other || 'home';
     if (ev.seating === 'standing') profile = 'reception';
     // "some sit, some stand": the standing share, for every kind of event (weddings and holidays too)
     if (ev.seating === 'mixed') profile = 'mixed';
-    let pct = R.seat_pct[profile] ?? R.seat_pct.reception;
+    let pct = own(R.seat_pct, profile) ?? R.seat_pct.reception;
     if (ev.seating === 'full' || (R.served_full_seating && ev.food === 'served' && !ev.seating)) pct = 100;   // a served meal seats everyone (CEO meal kit)
     const layout = ev.layout || 'rows';
     // small events seat everyone (CEO kits), unless the customer said that most stand or that it's a mix
@@ -139,9 +144,9 @@
     if (over_max) assumptions.push(`קיסר עושה אירועים עד ${R.max_guests} אורחים. בקשה גדולה יותר עוברת לנציג.`);
 
     // 2. dining tables and chairs
-    const table = (input.table && CAT[input.table]) ? input.table : R.defaults.table;
-    const chair = (input.chair && CAT[input.chair]) ? input.chair : R.defaults.chair;
-    const per = R.per_table[table] || R.per_table_default;
+    const table = inCat(input.table) ? input.table : R.defaults.table;
+    const chair = inCat(input.chair) ? input.chair : R.defaults.chair;
+    const per = own(R.per_table, table) || R.per_table_default;
     let tables = 0, chairs = 0;
     if (seated > 0) {
       tables = up(seated / per);
@@ -206,7 +211,7 @@
     const barModel = ownBar && wantBar !== 'bar' ? wantBar : byStyle(R.bar_by_style, ev.style);
     if (matches(rt.bar.when, ev) && !(rt.bar.skip_kinds || []).includes(ev.kind)) add(barModel, barNamed || q(rt.bar), barNamed ? `${barNamed === 1 ? 'בר משקאות אחד' : `${barNamed} ברי משקאות`}, כמו שביקשתם` : (kids ? `בר לשתייה קלה בלבד לכל ${rt.bar.per} אורחים` : `בר משקאות לכל ${rt.bar.per} אורחים`) + (ownBar ? (wantBar === 'bar' ? ', כמו שבחרתם, בדגם שמתאים לסגנון' : ', בדגם שבחרתם') : ''), 'ratios.bar', ownBar || barNamed ? { origin: 'picked' } : undefined);
     add('reception', q(rt.reception), 'שולחן קבלה אחד לכל אירוע', 'ratios.reception');
-    const stations = lines.filter(l => (rt.bin.at_least_one_per || []).includes(l.group === 'buffet' ? 'buffet' : CAT[l.id] && /^bar(-|$)/.test(l.id) ? 'bar' : '')).reduce((a, l) => a + l.qty, 0);
+    const stations = lines.filter(l => (rt.bin.at_least_one_per || []).includes(l.group === 'buffet' ? 'buffet' : inCat(l.id) && /^bar(-|$)/.test(l.id) ? 'bar' : '')).reduce((a, l) => a + l.qty, 0);
     const bins = Math.max(q(rt.bin), stations);
     // the reason names only the stations that are really in the list (UX round 6)
     const at = [lines.some(l => l.group === 'buffet') && 'מזנון', lines.some(l => /^bar(-|$)/.test(l.id)) && 'בר משקאות'].filter(Boolean).join(' ו');
@@ -258,7 +263,7 @@
         : ev.food === 'light' && R.tableware_light ? R.tableware_light : R.tableware;
       tablewareSet = ware === R.tableware_none ? 'none' : ware === R.tableware_light ? 'light' : 'full';
       // forks and knives: separate lines (today), or one cutlery-set line in their place when rules.cutlery is "set" (a question for Caesar)
-      const asSet = R.cutlery === 'set' && CAT['cutlery-set'];
+      const asSet = R.cutlery === 'set' && inCat('cutlery-set');
       let setDone = false;
       for (const [w, n] of Object.entries(ware)) {
         if (asSet && (w === 'fork' || w === 'knife')) {

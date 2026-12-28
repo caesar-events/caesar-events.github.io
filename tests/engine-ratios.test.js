@@ -124,4 +124,17 @@ t('hand_qty: the customer count wins, 0 removes, cloths follow, a short count is
   assert.ok(!z.lines.some(l => l.hand), 'nothing set');
   for (const bad of [null, [], 'x', 7]) assert.ok(!E.compute({ guests: 60, event: ev, hand_qty: bad }).lines.some(l => l.hand));
 });
+// (code's review 28.12) a word from the page that is one of an object's built-in names is never a piece, a kind or a holiday
+t('built-in names ("constructor", "__proto__", "toString") pass as nothing', () => {
+  const plain = E.compute({ guests: 40, event: { kind: 'family', food: 'buffet' } });
+  for (const k of ['constructor', '__proto__', 'toString', 'hasOwnProperty', 'valueOf']) {
+    const o = E.compute({ guests: 40, table: k, chair: k, want: [k], mine: [k], asked: [k], off: [], fits: { [k]: false }, hand_qty: { [k]: 3 },
+      event: { kind: k, style: k, holiday: k, food: 'buffet' } });
+    assert.ok(o.lines.every(l => /^[a-z0-9-]+$/.test(l.id) && l.id !== k), k);
+    assert.equal(typeof o.profile, 'string', `profile for ${k}`);
+    assert.equal(typeof o.per_table, 'number');
+    assert.ok(!o.lines.some(l => l.hand), `no hand count for ${k}`);
+    assert.equal(o.lines.find(l => l.group === 'tables').id, plain.lines.find(l => l.group === 'tables').id);
+  }
+});
 console.log(n, 'tests passed');
