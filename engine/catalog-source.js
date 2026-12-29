@@ -14,8 +14,16 @@
   const isId = id => typeof id === 'string' && (SITE_ID.test(id) || ADD_ID.test(id));
   // a picture only from our own copy of Caesar's pictures, or from our own storage bucket (the back office saves it there)
   const IMG = /^assets\/products\/site\/[\w-]+\.(?:jpe?g|png|webp)$/, THUMB = /^assets\/products\/site\/t\/[\w-]+\.webp$/;
-  const BUCKET = /^https:\/\/kizbawgcjjyhyvwvudgg\.supabase\.co\/storage\/v1\/object\/public\/products\/catalog\/[\w-]+\.(?:jpe?g|png|webp)$/;
+  // a back-office photo: the path inside the public products bucket, exactly as spec's catalog_photo writes it (thumb with -t).
+  // The file keeps the path; the page and the picture make it a full address on our own project (src), never another host (code 29.12).
+  const BUCKET = /^catalog\/img\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}(?:-t)?\.(?:jpg|png|webp)$/;
+  const STORE = 'https://kizbawgcjjyhyvwvudgg.supabase.co/storage/v1/object/public/products/';
   const isImg = v => typeof v === 'string' && (IMG.test(v) || BUCKET.test(v));
+  const isThumb = v => typeof v === 'string' && (THUMB.test(v) || BUCKET.test(v));
+  // where the page loads a picture from: our own copy as is, a bucket path on our project, anything else nothing
+  const src = v => typeof v !== 'string' ? '' : IMG.test(v) || THUMB.test(v) ? v : BUCKET.test(v) ? STORE + v : '';
+  // the event kinds a piece may skip (rules.json kind_profile)
+  const KINDS = ['holiday', 'wedding', 'mitzvah', 'company', 'birthday', 'enlist', 'bachelorette', 'toast', 'mimouna', 'family', 'brit', 'henna', 'other'];
   const PRICE = /price|cost|מחיר/i;
   const str = (v, n) => typeof v === 'string' ? v.replace(/[<>\u0000-\u001f\u200e\u200f\u202a-\u202e]/g, '').trim().slice(0, n) : '';
   const own = (o, k) => (o && Object.prototype.hasOwnProperty.call(o, k) ? o[k] : undefined);
@@ -30,7 +38,11 @@
     if (!str(i.name, 120)) return 'name';
     if (!GROUPS.includes(i.group)) return 'group';
     if (fresh ? !isImg(i.img) : (i.img != null && i.img !== '' && !isImg(i.img))) return 'picture';
-    if (i.thumb != null && i.thumb !== '' && !THUMB.test(i.thumb)) return 'picture';
+    if (i.thumb != null && i.thumb !== '' && !isThumb(i.thumb)) return 'picture';
+    if (i.size != null && i.size !== '' && typeof i.size !== 'string') return 'size';
+    if (i.site_category != null && i.site_category !== '' && typeof i.site_category !== 'string') return 'group';
+    if (i.model != null && typeof i.model !== 'boolean') return 'model';
+    if (i.skip_kinds != null && !(Array.isArray(i.skip_kinds) && i.skip_kinds.length <= KINDS.length && i.skip_kinds.every(k => KINDS.includes(k)))) return 'kinds';
     // a table model needs its diners, or the count of tables can't be worked out (api/lines.ts modelOf)
     if (i.group === 'tables' && i.model && !(Number.isInteger(i.per_table) && i.per_table >= 1 && i.per_table <= 40)) return 'seats';
     if (i.app_ids != null && !(Array.isArray(i.app_ids) && i.app_ids.every(a => typeof a === 'string' && /^[a-z0-9][a-z0-9-]{1,39}$/.test(a)))) return 'link';
@@ -40,7 +52,9 @@
   // what the staff may change on a piece (spec's plan): never its id, its site link or a price
   const EDIT = ['name', 'group', 'site_category', 'size', 'img', 'thumb', 'per_table'];
   // what an added piece may carry
-  const ADD = ['id', 'name', 'group', 'site_category', 'size', 'img', 'per_table', 'model', 'app_ids', 'skip_kinds'];
+  const ADD = ['id', 'name', 'group', 'site_category', 'size', 'img', 'thumb', 'per_table', 'model', 'app_ids', 'skip_kinds'];
+  // the text fields, cut to what lines.ts and the page read (code 29.12: size 80, site_category 60, name 120)
+  const tidy = o => { for (const [k, n] of [['name', 120], ['size', 80], ['site_category', 60]]) if (typeof o[k] === 'string') o[k] = str(o[k], n); return o; };
   const pick = (o, keys) => { const out = {}; for (const k of keys) if (own(o, k) !== undefined) out[k] = o[k]; return out; };
 
   // base: the site pieces as an array (site-catalog.json items). overlay: the staff's changes, or null. protect: ids that can't be
@@ -51,6 +65,8 @@
     // overlay: only the entries that were taken, cleaned, which the api serves to the page so both apply the same changes
     const out = { items, v: 0, skipped: [], overlay: null };
     if (!overlay || typeof overlay !== 'object' || Array.isArray(overlay)) return out;
+    // protect: site pieces that can't be hidden. guard() below lists the app's own pieces (rules.json ids), which hide never takes
+    // (isId refuses them), so no caller needs to pass it today; the slot is for a site piece a rule may name later (code 29.12).
     const protect = new Set((opt && opt.protect) || []), skip = (id, why) => out.skipped.push({ id: String(id).slice(0, 40), why });
     const at = new Map(items.map((i, n) => [i && i.id, n]));
     const edit = overlay.edit && typeof overlay.edit === 'object' && !Array.isArray(overlay.edit) ? overlay.edit : {};
@@ -58,16 +74,16 @@
     for (const id of Object.keys(edit).slice(0, 2000)) {
       const n = at.get(id), e = edit[id];
       if (n === undefined || !e || typeof e !== 'object') { skip(id, 'unknown'); continue; }
-      const next = Object.assign({}, items[n], pick(e, EDIT));
-      if (typeof next.name === 'string') next.name = str(next.name, 120);
+      const next = tidy(Object.assign({}, items[n], pick(e, EDIT)));
       const why = check(next);
       if (why) { skip(id, why); continue; }
       items[n] = next; took.edit[id] = pick(next, EDIT.filter(k => own(e, k) !== undefined));
     }
     const added = new Set();
-    for (const a of (Array.isArray(overlay.add) ? overlay.add : []).slice(0, 500)) {
-      const it = pick(a || {}, ADD);
-      if (typeof it.name === 'string') it.name = str(it.name, 120);
+    // add: a list of items, or an object keyed by id ({ "c-1a2b3c4d": {...} }); the key is the id when the item names none
+    const addIn = Array.isArray(overlay.add) ? overlay.add : overlay.add && typeof overlay.add === 'object' ? Object.keys(overlay.add).map(k => { const a = overlay.add[k]; return a && typeof a === 'object' && !Array.isArray(a) && a.id === undefined ? Object.assign({}, a, { id: k }) : a; }) : [];
+    for (const a of addIn.slice(0, 500)) {
+      const it = tidy(pick(a || {}, ADD));
       const why = check(Object.assign({}, a), { fresh: true }) || (at.has(it.id) || added.has(it.id) ? 'id' : '');
       if (why) { skip(a && a.id, why); continue; }
       added.add(it.id); items.push(it); took.add.push(it);
@@ -132,7 +148,7 @@
     return out;
   }
 
-  const api = { GROUPS, isId, isImg, check, merge, slim, unslim, load, guard, version: 1 };
+  const api = { GROUPS, KINDS, isId, isImg, isThumb, src, check, merge, slim, unslim, load, guard, version: 1 };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.CaesarCatalog = api;
 })(typeof window !== 'undefined' ? window : globalThis);

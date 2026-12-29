@@ -80,7 +80,7 @@ const siteView=i=>{const n=String(i.name||''),g=String(i.group||''),sc=String(i.
   if(/קיסר קד"מ|במות ובינויים/.test(sc))return{sc:'במות, מיתוג ועבודות מיוחדות',late:1}; // work no home event needs (pool roofing, car displays, terrace work) goes last in its group (coordinator 26.12)
   return null};
 // a site picture only from our own copy of Caesar's pictures (assets/products/site/), for models and add-ons alike: models showed a box (Noam 26.12, "למה אין תמונות כאן?")
-const sImg=v=>/^assets\/products\/site\/[\w-]+\.(?:jpe?g|png|webp)$/.test(v||'')?v:'',sTh=v=>/^assets\/products\/site\/t\/[\w-]+\.webp$/.test(v||'')?v:'';
+const sImg=v=>{const C=typeof window!=="undefined"&&window.CaesarCatalog;return C?(C.isImg(v)?C.src(v):''):/^assets\/products\/site\/[\w-]+\.(?:jpe?g|png|webp)$/.test(v||'')?v:''},sTh=v=>{const C=typeof window!=="undefined"&&window.CaesarCatalog;return C?(C.isThumb(v)?C.src(v):''):/^assets\/products\/site\/t\/[\w-]+\.webp$/.test(v||'')?v:''};
 // sk on an add-on: the event kinds where it is not offered (engine/site/event-kinds.tsv, UX 28.12: a canopy's poles at a birthday)
 // (29.12) through the shared catalog loader (engine/catalog-source.js): the repo's base plus the back office's changes, which the api
 // serves cleaned (action "catalog", the same list the server's rep mail reads). No answer within 1.5 s, an error or no changes: the base.
