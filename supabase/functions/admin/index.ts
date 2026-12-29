@@ -21,8 +21,8 @@ import { bounceCheck, neverTried, sentId, undelivered } from "./deliveries.ts";
 import { withCors } from "./cors.ts";
 import { CHAT_EVENTS, dailyCosts } from "./costs.ts";
 import { allowed, CODE_MIN, roleOf, staffStats } from "./roles.ts";
-import { ACTS, ALL_DAYS, ALL_ROWS, bounds, repFailed, cleanLimits, LIMITS, type Limits, withStuck, CRM, type Crm, crmTo, counts, FILE_DAYS, FILE_HEAD, FILE_ROWS, fileRows, FILES_PER_DAY, type LeadIn, leadRow, range, SPEC_HEAD, specRows, staffMayExport, type Track } from "./leads.ts";
-import { workbook } from "./xlsx.ts";
+import { ACTS, ALL_DAYS, ALL_ROWS, bounds, repFailed, cleanLimits, LIMITS, type Limits, withStuck, CRM, type Crm, crmTo, counts, FILE_DAYS, FILE_HEAD, FILE_ROWS, fileRows, FILES_PER_DAY, type LeadIn, leadRow, range, SPEC_HEAD, specRows, staffMayExport, SUM_HEAD, summaryRows, type Track } from "./leads.ts";
+import { book, workbook } from "./xlsx.ts";
 import { applyChanges, type Ctx, type Item, LOADER, type LogRow, type Overlay, parseOverlay, photoType, PHOTOS_PER_DAY, resetAll, stripJpeg, undoItem, undoSave } from "./catalog.ts";
 
 // ---- the leads (leads.ts): the specs in an Israel-day range, with the customer's name, phone and mail, the event's kind and
@@ -546,9 +546,11 @@ Deno.serve(withCors(async (req: Request) => {
         if (all && role !== "manager") return json({ error: "manager" }, 403);
         const r = range(b.from, b.to, today, all ? ALL_DAYS : FILE_DAYS);
         if (!r) return json({ error: "range" }, 400);
-        const rows = await leadRows(r, all ? ALL_ROWS : FILE_ROWS, test, today);
-        if (!rows) return json({ error: "server" }, 500);
-        file = workbook("לידים", FILE_HEAD, fileRows(rows)); name = `לידים ${r.from} עד ${r.to}.xlsx`;
+        const [rows0, lim] = await Promise.all([leadRows(r, all ? ALL_ROWS : FILE_ROWS, test, today), leadLimits()]);
+        if (!rows0) return json({ error: "server" }, 500);
+        const rows = rows0.map((x) => withStuck(x, lim)); // the summary counts the stuck ones by the manager's limits
+        file = book([{ name: "סיכום", head: SUM_HEAD, rows: summaryRows(rows, r.from, r.to), filter: false }, { name: "לידים", head: FILE_HEAD, rows: fileRows(rows) }]);
+        name = `לידים ${r.from} עד ${r.to}.xlsx`;
         log = { kind: all ? "leads_all" : "leads", from: r.from, to: r.to, rows: rows.length };
       } else {
         const id = text(b.id, 36);

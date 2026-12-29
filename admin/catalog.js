@@ -139,14 +139,28 @@ async function itemSave(f, id) {
     if (f.shown && f.shown.checked === !!i.off) changes.push({ id: i.target || id, op: f.shown.checked ? 'show' : 'hide' });
   }
   if (!changes.length) { say('אין שינוי לשמור.'); return }
-  await itemsWrite('catalog_save', { changes }, f.querySelector('.isave'), id);
+  // UX's walk 29.12: a new piece without a photo was "saved" and then never shown, because the loader skips it. The same check
+  // the loader and the server make runs here first, and says what is missing instead.
+  if (!(i && i.appOnly)) {
+    const add = !id, base = add ? { id: 'c-00000000' } : CG.base.find(x => x.id === id) || (CG.overlay && (CG.overlay.add || []).find(x => x.id === id)) || {};
+    const w = CaesarCatalog.check({ ...base, ...(add ? {} : (CG.overlay && CG.overlay.edit && CG.overlay.edit[id]) || {}), ...fields, id: add ? 'c-00000000' : id }, { fresh: add || /^c-/.test(id) });
+    if (w) { say(CAT_ERR[w === 'picture' ? 'image' : w] || CAT_ERR.image, 'bad'); return }
+  }
+  const op = !id ? 'add' : changes.some(c => c.op === 'hide') ? 'hide' : changes.some(c => c.op === 'show') ? 'show' : 'edit';
+  await itemsWrite('catalog_save', { changes }, f.querySelector('.isave'), id, op);
 }
-async function itemsWrite(action, body, btn, reopen) {
+// what the staff read after a save, by what it did (UX's walk 29.12: a takedown said "יופיע ללקוחות")
+const SAVED = { add: 'נוסף לקטלוג. הלקוחות יראו אותו תוך דקה.', edit: 'נשמר. הלקוחות יראו את השינוי תוך דקה.', hide: 'הוסתר. הלקוחות לא יראו אותו.', show: 'מוצג שוב ללקוחות, תוך דקה.', undo: 'השינוי בוטל.', reset: 'הקטלוג חזר למקור.' };
+async function itemsWrite(action, body, btn, reopen, op) {
   if (btn) btn.disabled = true;
   try {
     const d = await call(action, { by: WHO, v: (CG.overlay || {}).v || 0, ...body });
-    say('נשמר. יופיע ללקוחות תוך דקה.', 'ok'); await loadItems();
-    const next = reopen === '' ? (d.added || [])[0] : reopen; if (next) itemOpen(next);
+    await loadItems();
+    const next = reopen === '' ? (d.added || [])[0] : reopen;
+    // the saved piece must be in the list the customer sees, or the staff hear it: a save never vanishes quietly
+    if (next && !itemsAll().some(x => x.id === next)) { say('השינוי נשמר, אבל הפריט לא מופיע ברשימה. כדאי לפתוח אותו שוב ולבדוק את התמונה והשם.', 'bad'); return }
+    say(SAVED[op] || SAVED[action === 'catalog_undo' ? 'undo' : action === 'catalog_reset' ? 'reset' : 'edit'], 'ok');
+    if (next) itemOpen(next);
   } catch (e) { say(catErr(e), 'bad'); if (e.message === 'stale') { await loadItems(); if (reopen) itemOpen(reopen); } }
   finally { if (btn) btn.disabled = false }
 }

@@ -33,7 +33,7 @@ assert.ok(/^let CAT=\{\},siteIn=\(\)=>\[\],siteOver=\(\)=>0,siteOut=o=>o,addShor
 const cat = fs.readFileSync('ui/catalog.js', 'utf8'); // the whole sheet and the site load
 assert.ok(cat.length > 2000 && !/priceTxt|priceOf|nis\(|₪/.test(cat), 'no prices in the catalog');
 assert.ok(!/CHAIRS|TABLES/.test(cat.replace(/Chairs and tables[^*]*/, '')), 'chairs and tables are not in the catalog');
-assert.ok(/function openCat\(\.\.\.a\)\{catLoad\(\)\.then\(\(\)=>catOpen\(\.\.\.a\)/.test(app) && /add\('ui\/catalog\.js',ok\)/.test(app), 'the sheet loads when it first opens, not with the first screens (29.12: after the shared catalog loader)');
+assert.ok(/function openCat\(\.\.\.a\)\{catLoad\(\)\.then\(\(\)=>catOpen\(\.\.\.a\)/.test(app) && /add\('ui\/catalog\.js',ok,/.test(app), 'the sheet loads when it first opens, not with the first screens (29.12: after the shared catalog loader)');
 { // "יווני" in a search finds the white piece: the word is turned white before the final letters are folded (23.12)
   const spec = require('../spec/spec.js'), norm = new Function('window', 'CaesarSpec', pick(/const catNorm=[^\n]*/) + ';return catNorm')({ CaesarSpec: spec }, spec);
   assert.strictEqual(norm('שולחן יווני'), norm('שולחן לבן'), '"יווני" in a search finds the white piece');

@@ -6,6 +6,8 @@
   'use strict';
   const MAX_REFS = 12;     // the picture server takes at most 12 product photos
   const MAX_ITEMS = 690;   // and at most 700 characters of order text
+  const MAX_ITEMS_SITE = 1500; // the order text with the customer's own site pieces (the server keeps 1600, visualize ITEMS_MAX)
+  const SITE_MAX = 3, SITE_QTY = 4; // a few of them at a time, each shown at most 4 times (a picture holds a few, not a dozen)
   // Which pieces get a product photo first when there are more than 12: the big ones that shape the picture.
   const RANK = { table: 0, tables: 0, chair: 1, seating: 1, buffet: 2, bar: 3, lounge: 4, comfort: 5, service: 6, textile: 8, tableware: 9 };
   const SMALL = new Set(['bin', 'bin-plastic-black']); // tiny pieces go last within their group
@@ -30,7 +32,7 @@
     if (l.group === 'kitchen') return 'kitchen';
     if (l.group === 'custom' || BUILT_WORDS.test(String(l.name || ''))) return 'built'; // a pergola can sit in any group (פרגולה לשולחן is a table piece on the site)
     if (isChair(l)) return 'loose chair';
-    if (/^(site-|c-)/.test(String(l.id)) && !img) return 'no photo'; // c-xxxxxxxx: a piece the staff added in the back office
+    if (/^(?:site-|c-[0-9a-f]{8}$)/.test(String(l.id)) && !img) return 'no photo'; // c-xxxxxxxx: a piece the staff added in the back office
     return '';
   }
 
@@ -86,7 +88,7 @@
     const reception = dining && out.profile === 'reception' && (out.alt || 0) > 0 && layout !== 'long' && seated * 2 < gAll;
 
     // a line with no name (a site id the catalog doesn't know yet) is named by its group, never by its id
-    const name = l => whiteName(String(l.name || (/^(site-|c-)/.test(String(l.id)) ? l.group || 'item' : l.id))).slice(0, 60);
+    const name = l => whiteName(String(l.name || (/^(?:site-|c-[0-9a-f]{8}$)/.test(String(l.id)) ? l.group || 'item' : l.id))).slice(0, 60);
     // the server keeps 120 characters of a description: cut at a word, never in the middle of one (round 4: "יפה ע" reached the model)
     const cut120 = (d) => { d = whiteName(noPrice(d)); if (d.length <= 120) return d; const c = d.slice(0, 121), i = Math.max(c.lastIndexOf(' '), c.lastIndexOf(';')); return c.slice(0, i > 60 ? i : 120).replace(/[;,\s]+$/, ''); };
     const ref = (l, qty, desc) => ({ id: l.id, name: name(l), qty, desc: cut120(desc), img: o.imgOf ? o.imgOf(l) : l.img, group: l.group });
@@ -153,7 +155,33 @@
       if (items.length <= MAX_ITEMS) break;
     }
     items = items.slice(0, MAX_ITEMS);
-    return { dining, reception, tables, seated, per, at, refs: withPhoto, noPhoto, left, items, alt: out ? out.alt || 0 : 0 };
+    // viz 29.12 (coordinator's decision): the pieces a customer added from Caesar's site, or that the staff added in the back office,
+    // drawn from their own photo, only when the page asks (o.siteImgOf) and the server's switch is on (SITE_DRAW, off; the server
+    // drops these and reads `items` as today when it is off, so the live request stays word for word the same). Only what a picture
+    // can hold: furniture and visible pieces, the biggest first, at most SITE_MAX, only in photo slots the plan left free, and never
+    // tables, chairs, cloths, tableware or kitchen pieces, so the dining tables and their chairs stay as they are.
+    const siteRefs = [], siteLeft = [];
+    if (o.siteImgOf) {
+      const SITE_RANK = { lounge: 0, bar: 1, buffet: 2, comfort: 3, decor: 4, service: 5 };
+      const picked = (out && out.lines || []).filter(l => !l.pictured && l.qty > 0 && /^(?:site-\d{1,6}|c-[0-9a-f]{8})$/.test(String(l.id)));
+      const can = picked.map((l, i) => ({ l, i, img: o.siteImgOf(l) || '' })).filter(x => {
+        const why = !(String(x.l.group) in SITE_RANK) ? 'not drawn' : offPicture(x.l, x.img);
+        if (why) siteLeft.push({ id: x.l.id, name: name(x.l), qty: x.l.qty, why }); return !why;
+      }).sort((a, b) => SITE_RANK[a.l.group] - SITE_RANK[b.l.group] || a.i - b.i);
+      const room = Math.max(0, Math.min(SITE_MAX, MAX_REFS - withPhoto.length));
+      for (const x of can) {
+        if (siteRefs.length >= room) { siteLeft.push({ id: x.l.id, name: name(x.l), qty: x.l.qty, why: 'no room' }); continue; }
+        siteRefs.push({ ...ref(x.l, Math.min(x.l.qty, SITE_QTY), o.descOf ? o.descOf(x.l) : (x.l.size || '')), img: x.img, extra: true });
+      }
+    }
+    // the order text with them: today's text and one sentence after it; a piece that doesn't fit the text isn't drawn either
+    let itemsSite = '';
+    if (siteRefs.length) {
+      const say = (rs) => ` Also from the customer's own list, each looking exactly like its catalog photo: ${rs.map(r => `${r.qty}×${r.name.slice(0, 40)}`).join('; ')}.`;
+      while (siteRefs.length && (items + say(siteRefs)).length > MAX_ITEMS_SITE) { const r = siteRefs.pop(); siteLeft.push({ id: r.id, name: r.name, qty: r.qty, why: 'no room' }); }
+      if (siteRefs.length) itemsSite = items + say(siteRefs);
+    }
+    return { dining, reception, tables, seated, per, at, refs: withPhoto, noPhoto, left, items, alt: out ? out.alt || 0 : 0, siteRefs, siteLeft, itemsSite };
   }
 
   const CLOTH_EN = { 'לבן': 'white', 'חול': 'sand beige', 'ירוק מרווה': 'sage green', 'כחול': 'blue', 'ורוד עתיק': 'dusty pink', 'שחור': 'black', white: 'white', sand: 'sand beige', sage: 'sage green', blue: 'blue', pink: 'dusty pink', black: 'black' };
@@ -190,7 +218,7 @@
     return area + counts + layout + cloth + shape + lounge + last;
   }
 
-  const api = { plan, shortText, seatsAt, perTableText, around, whiteName, noPrice, MAX_REFS };
+  const api = { SITE_MAX, SITE_QTY, plan, shortText, seatsAt, perTableText, around, whiteName, noPrice, MAX_REFS };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.CaesarViz = api;
 })(typeof window !== 'undefined' ? window : globalThis);

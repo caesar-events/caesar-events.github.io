@@ -15,7 +15,7 @@ const grab = (re, what) => { const m = html.match(re); assert.ok(m, what + ' not
 let n = 0; const t = async (name, f) => { await f(); n++; console.log('ok', name); };
 
 const keySrc = grab(/const vzSn=[^\n]*\n/, 'vzSn and vizKey');
-const keyOf = (S, date = '') => new Function('S', 'engDate', keySrc + '\nreturn vizKey();')(S, () => date);
+const keyOf = (S, date = '', VZ = {}) => new Function('S', 'engDate', 'VZ', keySrc + '\nreturn vizKey();')(S, () => date, VZ);
 const base = () => ({ photo: 'blob:x', guests: 80, layout: 'rows', pick: { table: 'round', chair: 'tiffany', x: { bar: true } },
   add: { cloth: true, dish: false }, col: { cloth: 0 }, mv: {}, dishOff: false });
 const changed = (f, d0 = '', d1 = d0) => { const a = base(), b = base(); f(b); return keyOf(a, d0) !== keyOf(b, d1); };
@@ -37,6 +37,14 @@ const changed = (f, d0 = '', d1 = d0) => { const a = base(), b = base(); f(b); r
   });
   await t('a site add-on, which is not drawn, keeps the key', async () => {
     assert.ok(!changed((s) => { s.add['site-77'] = true; s.add['site-901'] = true; }));
+    assert.ok(!changed((s) => { s.add['c-1a2b3c4d'] = 2; }), 'a piece the staff added (29.12) too');
+  });
+  await t('while the server draws the customer\'s own site pieces (SITE_DRAW, 29.12), adding one gives a new key', async () => {
+    const on = { siteDraw: true }, a = base(), b = base(); b.add['site-77'] = true;
+    assert.notEqual(keyOf(a, '', on), keyOf(b, '', on));
+    const c = base(); c.add['c-1a2b3c4d'] = 2;
+    assert.notEqual(keyOf(a, '', on), keyOf(c, '', on));
+    assert.equal(keyOf(a, '', on), keyOf(base(), '', on), 'and nothing else changes');
     assert.ok(/origin:'picked',pictured:false/.test(cat), 'siteOut still lists site add-ons as not drawn; if they are drawn now, vizKey must count them');
   });
   await t('a date in the same season keeps the key, one in the other season gives a new key', async () => {

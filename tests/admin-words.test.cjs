@@ -28,6 +28,6 @@ assert.ok(html.includes('>רק מה שמחכה לטיפול<') && !html.includes
 }
 console.log('ok admin status words and dates');
 // the delivery line says what we know (the mail service took it), not that it arrived
-assert.ok(html.includes("rep_mail:'מייל לנציג',customer_mail:'מייל ללקוח'") && html.includes("x[k].ok?'נשלח':'לא נשלח'"), 'delivery line: "מייל לנציג: נשלח"');
+assert.ok(html.includes("rep_mail:'מייל המכירות',customer_mail:'מייל ללקוח'") && html.includes("x[k].ok?'נשלח':'לא נשלח'") && html.includes("'המפרט לא הגיע למייל המכירות'"), 'delivery line: "מייל המכירות: נשלח", or "המפרט לא הגיע למייל המכירות" (UX 29.12)');
 assert.ok(!/הצעת מחיר|הצעת המחיר|לפני ההצעה/.test(html), "the rep desk says no price or quote anywhere (Noam 22.12)");
 console.log('ok admin delivery words');

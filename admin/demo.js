@@ -10,6 +10,8 @@ const leads = P.map((name, i) => ({ id: `0000000${i}-aaaa-4bbb-8ccc-00000000000$
   event_date: `2027-0${(i % 8) + 2}-1${i}`, guests: [120, 80, 250, 40, 60, 300, 150, 90][i], area: ["מרכז", "צפון", "שרון", "דרום"][i % 4],
   state: ["new", "new", "today", "late", "open", "open", "done", "done"][i], crm: ["new", "new", "in_talk", "no_answer", "in_talk", "in_talk", "won", "lost"][i],
   status: i === 6 ? "confirmed" : i === 7 ? "cancelled" : "new", handler: ["", "", "יוסי", "מירב", "יוסי", "מירב", "יוסי", ""][i], follow_up: "", callback_on: i === 2 ? today : i === 3 ? "2026-12-27" : "", note: i === 4 ? "מחכה לתשובה על תאריך" : "", v: i > 1 ? dAgo(i) : "",
+  // the stored fields agree with the shown status (UX's walk 29.12: the log read "חדש ← לא ענו" for a lead in handling)
+  ...(() => { const c = ["new", "new", "in_talk", "no_answer", "in_talk", "in_talk", "won", "lost"][i]; return { follow_up: c === "in_talk" || c === "no_answer" ? c : "" }; })(),
   idle: [0, 0, 1, 2, 3, 4, 6, 9][i], stuck: [false, false, false, false, true, true, false, false][i], rep_fail: i === 1 }));
 // what the made-up customers' leads count as, worked out again after each change made in the page
 const stateOf = (l) => (l.crm === "won" || l.crm === "lost" ? "done" : l.callback_on && l.callback_on < today ? "late" : l.callback_on === today ? "today" : l.crm === "new" && !l.handler ? "new" : "open");
@@ -43,6 +45,8 @@ function catSave(b) {
   for (const c of Array.isArray(b.changes) ? b.changes : []) {
     let id = String(c.id || ""); const f = c.fields || {};
     if (c.op === "add") { id = "c-" + Math.random().toString(16).slice(2, 10).padEnd(8, "0"); added.push(id); }
+    // the server's own check (catalog.ts, through the loader): a new piece needs a name, a group and a photo
+    if (c.op === "add" && window.CaesarCatalog) { const w = CaesarCatalog.check({ id, ...f }, { fresh: true }); if (w) return { error: w === "picture" ? "image" : w }; }
     const before = stOf(id);
     if (c.op === "add") ov.add.push({ id, ...f });
     else if (APP.test(id)) { const e = { ...(ov.app[id] || {}) }; if (c.op === "edit") { if (f.name) e.name = String(f.name).slice(0, 80); if (f.img) e.img = f.img; } else if (c.op === "hide") e.hide = true; else if (c.op === "show") delete e.hide; putSt(id, { ...before, app: e }); }
@@ -61,10 +65,18 @@ function catUndo(b) {
   for (const [id, s] of first) { const before = stOf(id); putSt(id, s); clog.unshift({ id, before, after: stOf(id), by: who(b), role: "manager", v, kind: b.kind === "item" ? "undo_item" : "undo_save", at: now() }); }
   ov.v = v; ov.at = now(); return { ok: true, v };
 }
+// ?demo&staff walks the page as the staff code: the server's refusals as the real one gives them (admin/roles.ts)
+const STAFF = typeof location !== "undefined" && /[?&]staff\b/.test(location.search);
+const MANAGER_ONLY = new Set(["catalog_reset", "costs", "costs_days", "customer_forget", "customers_expire", "health_report", "lead_limits_set", "pictures_sweep", "product_delete", "products_import"]);
 const answer = (b) => {
   switch (b.action) {
-    case "stats": return { ok: true, role: "manager", stats: { days: 30, sessions: 40, joins: 12, orders: 8, realistic: 6, by_day: [], top: [], funnel: {}, from: {}, by_from: {} } };
-    case "products": return { ok: true, products: [] };
+    // the overview's made-up numbers agree with each other (coordinator 29.12): 8 specs sent, the funnel ends at 8, the days add up to 8
+    case "stats": return { ok: true, role: STAFF ? "staff" : "manager", stats: { days: +b.days || 30, sessions: 40, joins: 12, orders: 8, realistic: 6,
+      funnel: { screen_photo: 34, screen_guests: 28, screen_join: 18, screen_result: 14, screen_checkout: 11, screen_done: 8 },
+      from: { ad: 3, site: 3, rep: 1, none: 1 }, by_from: {},
+      top: [{ id: "ch-napgold", n: 5 }, { id: "tb-round", n: 4 }, { id: "heater", n: 3 }, { id: "bar-white", n: 2 }],
+      by_day: [6, 5, 3, 2, 1].map((k, x) => ({ d: new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Jerusalem" }).format(new Date(Date.now() - k * 864e5)), n: [1, 2, 1, 3, 1][x] })) } };
+    case "products": return { ok: true, products: [{ id: "ch-napgold", name: "כיסא נפוליאון זהב" }, { id: "tb-round", name: "שולחן עגול 1.6 מ׳ עם מפה" }, { id: "heater", name: "פטריית חימום" }, { id: "bar-white", name: "בר משקאות לבן" }] };
     case "leads": return { ok: true, today, limits, leads, counts: countsOf(), tracking: true, export: true };
     case "orders": return { ok: true, tracking: true, today, orders: b.id ? [{ id: b.id, created_at: dAgo(1), kind: "חתונה", guests: 120, no: "K-1A2B3C", lines: [{ id: "site-10113", name: "כיסא שבלי לבן", q: 132 }, { id: "site-1509", name: "שולחן עגול", q: 12 }, { id: "site-3030", name: "מפה לבנה", q: 12 }, { id: "site-6562", name: "פטריית חימום", q: 24 }], picture: "assets/venue.jpg", thumb: "assets/venue-thumb.webp", note: "חשוב לנו שיהיה מקום לרחבת ריקודים גדולה ליד הים" }] : b.user ? [{ id: "x", created_at: dAgo(40), kind: "יום הולדת", guests: 50 }] : leads.map((l, i) => ({ id: l.id, no: i === 5 ? "K-1A2B3C" : "K-00000" + i, created_at: l.at, name: l.name, phone: l.phone, email: l.email, kind: l.kind, event_date: l.event_date, guests: l.guests, status: l.status, lang: "he", lines: [{ id: "site-10113", name: "כיסא שבלי לבן", q: Math.round(l.guests * 1.1) }, { id: "site-1509", name: "שולחן עגול", q: Math.ceil(l.guests / 10) }], picture: i === 5 ? "assets/venue.jpg" : "", track: { handler: l.handler, callback_on: l.callback_on, follow_up: l.crm } })) };
     case "lead_log": return { ok: true, log: logs[b.id] || [] };
@@ -94,6 +106,7 @@ const answer = (b) => {
   window.fetch = async (url, opt) => {
     if (!/supabase\.co\/functions\/v1\//.test(String(url))) return real(url, opt);
     const b = opt && opt.body ? JSON.parse(opt.body) : {};
+    if (STAFF && MANAGER_ONLY.has(b.action)) return new Response(JSON.stringify({ error: 'manager' }), { status: 403, headers: { 'content-type': 'application/json' } });
     if (opt && opt.method !== 'GET' && refused.has(b.action)) return new Response(JSON.stringify({ error: 'demo' }), { status: 400, headers: { 'content-type': 'application/json' } });
     const body = (!opt || opt.method === 'GET') ? { enabled: true } : (more[b.action] || answer(b));
     const bad = body && body.error && !body.ok;
