@@ -1,0 +1,41 @@
+/* Back office shell (design, 29.12; Noam's "כן, לבנות ככה" on tools/sketch/admin/). Looks only.
+   The page's script and markup stay spec's: the tabs keep their buttons, onclick and data-costs, so staff
+   who get no costs tab simply see one tab fewer. Phone: a tab bar at the bottom, one clear act per screen.
+   Computer (1100 and up, where the rep desk already splits into list and spec): a side rail beside the work. */
+
+.tabs .ti{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;flex:none}
+
+/* phone and tablet: the tabs leave the top and sit at the bottom, where a thumb reaches them */
+@media screen and (max-width:1099.98px){
+ #app{padding-bottom:calc(84px + env(safe-area-inset-bottom,0px))}
+ .tabs,.tabs:is(*){position:fixed;inset:auto 0 0 0;top:auto;z-index:18;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:4px;margin:0;
+  padding:6px 8px calc(6px + env(safe-area-inset-bottom,0px));overflow:visible;flex-wrap:nowrap;
+  background:var(--c-paper);-webkit-backdrop-filter:none;backdrop-filter:none;border-bottom:0;border-top:1px solid var(--c-line)}
+ .tabs button,.tabs button.q{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-width:0;min-height:58px;padding:6px 2px;
+  border-radius:14px;background:none;color:var(--c-mute);box-shadow:none;font-size:13px;font-weight:600;white-space:nowrap}
+ .tabs button[aria-pressed=true]{background:var(--c-gold-soft);color:var(--c-ink);box-shadow:none;font-weight:700}
+ .tabs button[hidden]{display:none}
+ /* the messages that float at the bottom sit above the tab bar */
+ #msg{bottom:calc(84px + env(safe-area-inset-bottom,0px))}
+ #onew:not(.top){bottom:calc(84px + env(safe-area-inset-bottom,0px))}
+ /* the sticky things that sat under the top tabs now start at the top of the page */
+ .ord,.chl{scroll-margin-top:calc(var(--ob,0px) + 16px)}
+}
+@media screen and (max-width:1099.98px) and (prefers-color-scheme:dark){.tabs,.tabs:is(*){background:var(--c-paper)}}
+
+/* computer: a side rail on the start side (the right, in Hebrew), the work beside it */
+@media screen and (min-width:1100px){
+ main{max-width:1560px}
+ #app:not([hidden]){display:grid;grid-template-columns:216px minmax(0,1fr);column-gap:28px;align-items:start}
+ #app>*{grid-column:2;min-width:0}
+ #app>.tabs{grid-column:1;grid-row:1 / span 20;position:sticky;top:calc(var(--ob,0px) + 16px);display:flex;flex-direction:column;flex-wrap:nowrap;gap:4px;
+  margin:0;padding:8px 0;overflow:visible;background:none;-webkit-backdrop-filter:none;backdrop-filter:none;border:0}
+ .tabs button,.tabs button.q{display:flex;align-items:center;gap:12px;width:100%;min-width:0;min-height:48px;padding:0 14px;border-radius:14px;
+  background:none;color:var(--c-mute);box-shadow:none;font-weight:600;text-align:start}
+ .tabs button.q:hover{background:var(--c-gold-soft);color:var(--c-ink)}
+ .tabs button[aria-pressed=true]{background:var(--c-gold-soft);color:var(--c-ink);box-shadow:none;font-weight:700}
+ .tabs button[hidden]{display:none}
+ #orders>.olist{top:calc(var(--ob,0px) + 16px);max-height:calc(100vh - 32px)}
+ .ord,.chl{scroll-margin-top:calc(var(--ob,0px) + 16px)}
+}
+@media print{.tabs{display:none!important}#app{display:block!important;padding:0!important}}
