@@ -256,11 +256,17 @@ t('asked_qty: the named bar count is kept on the server, everything else is drop
 });
 
 // (release 10) a count the customer set on a card reaches the server's own run; nothing else rides on hand_qty
-t('hand_qty: whole numbers 0 to 1000 on catalog-shaped ids are kept, the rest dropped', () => {
-  assert.deepEqual(cleanInput(input({ hand_qty: { 'tb-oak': 4, umb: 0, '<b>': 2, fan: 2.5, heater: '3', 'ch-byron': 1001, x: -1 } }), 40)!.hand_qty, { 'tb-oak': 4, umb: 0 });
+t('hand_qty: whole numbers 0 to 5000 on catalog-shaped ids are kept, the rest dropped', () => {
+  assert.deepEqual(cleanInput(input({ hand_qty: { 'tb-oak': 4, umb: 0, '<b>': 2, fan: 2.5, heater: '3', 'ch-byron': 5001, x: -1, plate: 1105 } }), 40)!.hand_qty, { 'tb-oak': 4, umb: 0, plate: 1105 });
   for (const bad of [null, [], 'tb-oak', 7]) assert.deepEqual(cleanInput(input({ hand_qty: bad }), 40)!.hand_qty, {});
   const c: any = checkLines(E, cleanInput(input({ table: 'tb-oak', hand_qty: { 'tb-oak': 2 } }), 40)!, []);
   assert.equal(c.lines.find((l: any) => l.id === 'tb-oak').q, 2);
+});
+
+t('event.guessed: only setting and seating, once each, reach the engine (release 12)', () => {
+  assert.deepEqual((cleanInput(input({ event: { kind: 'wedding', setting: 'outdoor', guessed: ['setting', 'seating', 'setting', 'kind', 7] } }), 40)!.event as any).guessed, ['setting', 'seating']);
+  assert.equal((cleanInput(input({ event: { kind: 'wedding', guessed: 'setting' } }), 40)!.event as any).guessed, undefined);
+  assert.equal((cleanInput(input({ event: { kind: 'wedding' } }), 40)!.event as any).guessed, undefined);
 });
 
 t('a drinks bar picked from the site list is one of the ratio\'s bars, not a second bar (spec 28.12)', () => {

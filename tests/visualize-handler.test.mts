@@ -943,4 +943,26 @@ await t('the whole order text reaches the model: 1,150 characters are not cut (n
   await call(scene(c.ticket, { refs: [REF('שולחן', 6), REF('כיסא', 48)], items }));
   assert.match(JSON.stringify(pictureCalls()[0].body), /x{1100} the camera does not move\./);
 });
+await t('SEAT_LABEL: off unless "on"; on, the seats per table stand beside the table and chair photos (28.12, not paid-tested)', async () => {
+  const has = () => /Count the chairs at each table before you answer/.test(JSON.stringify(pictureCalls()[0].body));
+  const order = { refs: [REF('שולחן', 3), REF('כיסא', 30)] };
+  for (const [env, next, on] of [[{}, false, false], [{}, true, false], [{ SEAT_LABEL_NEXT: 'on' }, false, false], [{ SEAT_LABEL_NEXT: 'on' }, true, true], [{ SEAT_LABEL: 'on' }, false, true], [{ SEAT_LABEL: 'on' }, true, false]] as const) {
+    reset(env as any); const c = await customer(); seenNext = [{ tables: 3, chairs: 30, same: true }];
+    await call(scene(c.ticket, order), { next });
+    assert.equal(has(), on, JSON.stringify(env) + (next ? ' -next' : ' live'));
+  }
+  reset({ SEAT_LABEL_NEXT: 'on' } as any); const d = await customer(); seenNext = [{ tables: 3, chairs: 30, same: true }];
+  await call(scene(d.ticket, order), { next: true });
+  assert.match(JSON.stringify(pictureCalls()[0].body), /These 30 chairs stand at the 3 dining tables: 10 chairs at every one of them, none left over/);
+  reset({ SEAT_LABEL_NEXT: 'on' } as any); const e = await customer(); seenNext = [{ tables: 3, chairs: 30, same: true }];
+  await call(scene(e.ticket, { ...order, dining: false }), { next: true });
+  assert.ok(!has(), 'a standing event (dining: false) never gets a seat line');
+  assert.equal(VZM.seatLabel([REF('שולחן', 3), REF('כיסא', 31)] as any, 0, ''), ' Each of these 3 tables seats its guests: 11 chairs at 1 of them and 10 at the other 2. Count the chairs at each table before you answer; a table with fewer is wrong.');
+  assert.equal(VZM.seatLabel([REF('שולחן', 3), REF('כיסא', 30)] as any, 0, 'ONE long banquet table'), '', 'one long table: no per-table words');
+  assert.equal(VZM.seatLabel([REF('שולחן', 3), REF('כיסא', 30)] as any, 2, ''), '', 'other products: nothing added');
+  // viz 28.12 night: above 8 a table at a long table, the two end chairs are named (live pictures drew 8 of 10: the ends)
+  assert.match(VZM.seatLabel([REF('שולחן', 3), REF('כיסא', 30)] as any, 0, 'Each dining table has a long RECTANGULAR top'), /one chair at the head and one at the foot.*a long table with chairs on its long sides only is wrong\. Count the chairs/);
+  assert.ok(!/head and one at the foot/.test(VZM.seatLabel([REF('שולחן', 3), REF('כיסא', 24)] as any, 0, '')), '8 a table: no end chairs to name');
+  assert.ok(!/head and one at the foot/.test(VZM.seatLabel([REF('שולחן', 3), REF('כיסא', 30)] as any, 0, '30 chairs evenly around each round table')), 'a round table has no ends');
+});
 console.log('visualize-handler: ' + n + ' passed');

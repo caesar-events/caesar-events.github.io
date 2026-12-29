@@ -22,7 +22,7 @@ assert.ok(re.includes('if(o.sample)return useSample();BACK_FOR=evShort(o);startF
 const bf = line(/const backForHtml=[^\n]*/);
 assert.ok(bf.includes("tu('ממשיכים:')") && bf.includes("tu('התמונה לא נשמרת במכשיר, אז צריך לבחור אותה שוב.')") && bf.includes('esc(BACK_FOR)'), 'the line names the event and says why');
 assert.ok(html.includes("${typeof backForHtml==='function'?backForHtml():''}"), 'on the photo step');
-assert.ok(line(/function go\(s\)\{[^\n]*/).includes("if(s!=='photo')BACK_FOR='';"), 'and gone once the step is left');
+assert.ok(line(/function go\(s\)\{[^\n]*/).includes("if(s!=='photo'&&!(s==='join'&&S.back==='start'))BACK_FOR='';"), 'and gone once the step is left, except through the first sign-up on the way to the photo (release 12)');
 assert.ok(html.includes('התמונה נשארת רק במכשיר הזה עד שתמסרו מייל וטלפון.') && html.includes("'התמונה לא נשמרת במכשיר, אז נבקש אותה שוב. '"), 'the privacy line and the home line it agrees with');
 // a way back from the event screen, and the logo goes home
 assert.ok(html.includes("return `${backBtn('חזרה למסך הפתיחה',\"go('home')\")}<h2>${S.advised?'האירוע שלכם':'ספרו לנו על האירוע'}</h2>"), 'the event screen has the back arrow');

@@ -1362,6 +1362,9 @@
   "said": [],
   "event": {
    "v": 1,
+   "guessed": [
+    "seating"
+   ],
    "kind": "holiday",
    "kind_name": "חג (סוכות)",
    "kind_text": "חג סוכות",
@@ -1955,6 +1958,9 @@
   "said": [],
   "event": {
    "v": 1,
+   "guessed": [
+    "seating"
+   ],
    "kind": "mitzvah",
    "kind_name": "בר / בת מצווה",
    "kind_text": "בר מצווה ב-20 בדצמבר 2027",
@@ -2054,6 +2060,9 @@
   ],
   "event": {
    "v": 1,
+   "guessed": [
+    "seating"
+   ],
    "kind": "bachelorette",
    "kind_name": "מסיבת רווקות",
    "kind_text": "bridal shower on the roof, summer evening, just drinks and snacks",
@@ -2154,6 +2163,9 @@
   ],
   "event": {
    "v": 1,
+   "guessed": [
+    "seating"
+   ],
    "kind": "mimouna",
    "kind_name": "מימונה",
    "kind_text": "ערב מופלטות במוצאי פסח",
@@ -2251,6 +2263,9 @@
   "said": [],
   "event": {
    "v": 1,
+   "guessed": [
+    "seating"
+   ],
    "kind": "toast",
    "kind_name": "הרמת כוסית",
    "kind_text": "הרמת כוס",
@@ -2342,6 +2357,9 @@
   "said": [],
   "event": {
    "v": 1,
+   "guessed": [
+    "seating"
+   ],
    "kind": "holiday",
    "kind_name": "חג (ראש השנה)",
    "kind_text": "ארוחת ראש השנה עם כל המשפחה",
@@ -3000,7 +3018,8 @@
   ],
   "event": {
    "v": 1,
-   "kind": "other",
+   "kind": "toast",
+   "kind_name": "הרמת כוסית",
    "kind_text": "מסיבת פרישה לאבא שלי בצהריים על הגג",
    "guests": 35,
    "season": "summer",
@@ -3017,7 +3036,7 @@
   ],
   "server": "app,app,app,app,ai,ai",
   "engine": {
-   "type": "other",
+   "type": "toast",
    "unknown": 0,
    "lines": [
     "arm:1",
@@ -3903,6 +3922,9 @@
   "said": [],
   "event": {
    "v": 1,
+   "guessed": [
+    "seating"
+   ],
    "kind": "mitzvah",
    "kind_name": "בר / בת מצווה",
    "kind_text": "בת מצווה",
@@ -4621,6 +4643,9 @@
   "said": [],
   "event": {
    "v": 1,
+   "guessed": [
+    "seating"
+   ],
    "kind": "holiday",
    "kind_name": "חג",
    "kind_text": "סדר ט\"ו בשבט לחברים",
@@ -4669,6 +4694,10 @@
   ],
   "event": {
    "v": 1,
+   "guessed": [
+    "setting",
+    "seating"
+   ],
    "kind": "holiday",
    "kind_name": "חג",
    "kind_text": "מדורת ל\"ג בעומר בשכונה",
@@ -4771,6 +4800,9 @@
   ],
   "event": {
    "v": 1,
+   "guessed": [
+    "seating"
+   ],
    "kind": "birthday",
    "kind_name": "יום הולדת",
    "kind_text": "יום הולדת ברחבה מחופה",
@@ -4926,6 +4958,9 @@
   "said": [],
   "event": {
    "v": 1,
+   "guessed": [
+    "seating"
+   ],
    "kind": "birthday",
    "kind_name": "יום הולדת",
    "kind_text": "יום הולדת לבת 16",
@@ -4979,6 +5014,9 @@
   ],
   "event": {
    "v": 1,
+   "guessed": [
+    "seating"
+   ],
    "kind": "mitzvah",
    "kind_name": "בר / בת מצווה",
    "kind_text": "בר מצווה, לא מזנון, הגשה לשולחנות",
@@ -5027,6 +5065,9 @@
   ],
   "event": {
    "v": 1,
+   "guessed": [
+    "seating"
+   ],
    "kind": "birthday",
    "kind_name": "יום הולדת",
    "kind_text": "יום הולדת בחצר",
@@ -5075,6 +5116,9 @@
   "said": [],
   "event": {
    "v": 1,
+   "guessed": [
+    "seating"
+   ],
    "kind": "mitzvah",
    "kind_name": "בר / בת מצווה",
    "kind_text": "בר מצווה",
@@ -5122,6 +5166,9 @@
   "said": [],
   "event": {
    "v": 1,
+   "guessed": [
+    "seating"
+   ],
    "kind": "brit",
    "kind_name": "ברית / בריתה",
    "kind_text": "ברית לשלושים איש",
@@ -5170,6 +5217,9 @@
   ],
   "event": {
    "v": 1,
+   "guessed": [
+    "seating"
+   ],
    "kind": "birthday",
    "kind_name": "יום הולדת",
    "kind_text": "יום הולדת ל-30 עד 40 איש בחצר",
@@ -5218,6 +5268,9 @@
   "said": [],
   "event": {
    "v": 1,
+   "guessed": [
+    "seating"
+   ],
    "kind": "birthday",
    "kind_name": "יום הולדת",
    "kind_text": "יום הולדת 7, 30 ילדים ו-15 הורים",
@@ -5273,6 +5326,9 @@
   ],
   "event": {
    "v": 1,
+   "guessed": [
+    "seating"
+   ],
    "kind": "family",
    "kind_name": "אירוח משפחתי",
    "kind_text": "אנחנו מתכננים לחגוג לאבא שלי 70 בחצר של הבית, יבואו בערך 50 איש, בעיקר משפחה",
@@ -5319,6 +5375,9 @@
   "said": [],
   "event": {
    "v": 1,
+   "guessed": [
+    "seating"
+   ],
    "kind": "mitzvah",
    "kind_name": "בר / בת מצווה",
    "kind_text": "מה אתם ממליצים לבר מצווה?",
@@ -5368,6 +5427,10 @@
   ],
   "event": {
    "v": 1,
+   "guessed": [
+    "setting",
+    "seating"
+   ],
    "kind": "holiday",
    "kind_name": "חג (סוכות)",
    "kind_text": "ארוחת חג בסוכה",
@@ -5418,6 +5481,9 @@
   ],
   "event": {
    "v": 1,
+   "guessed": [
+    "seating"
+   ],
    "kind": "birthday",
    "kind_name": "יום הולדת",
    "kind_text": "BIRTHDAY PARTY IN THE GARDEN",
@@ -5469,6 +5535,9 @@
   ],
   "event": {
    "v": 1,
+   "guessed": [
+    "seating"
+   ],
    "kind": "birthday",
    "kind_name": "יום הולדת",
    "kind_text": "יום הולדת 🎉 בחצר",
@@ -5519,6 +5588,9 @@
   ],
   "event": {
    "v": 1,
+   "guessed": [
+    "setting"
+   ],
    "kind": "birthday",
    "kind_name": "יום הולדת",
    "kind_text": "יומלדת לבעלי בחצאר",
@@ -5624,6 +5696,9 @@
   ],
   "event": {
    "v": 1,
+   "guessed": [
+    "seating"
+   ],
    "kind": "mitzvah",
    "kind_name": "בר / בת מצווה",
    "kind_text": "שלום רציתי לשאול על אירוע בר מצווה לבן שלי בקיץ בערב בגינה של הבית עם מזנון בערך חמישים איש",
@@ -5778,6 +5853,10 @@
   "event": {
    "v": 1,
    "date_open": true,
+   "guessed": [
+    "setting",
+    "seating"
+   ],
    "kind": "birthday",
    "kind_name": "יום הולדת",
    "kind_text": "יום הולדת",
@@ -5810,11 +5889,11 @@
     "plate:96",
     "reception:1",
     "tablecloth:3",
-    "tb-oval:3",
-    "umb:6"
+    "tb-oval:3"
    ],
    "assume": [
     "לא ידוע אם האירוע בקיץ או בחורף, לכן לא נוספו מאווררים או פטריות חימום.",
+    "לא נשאל אם האירוע בפנים או בחוץ, לכן לא נוספו שמשיות או פטריות חימום.",
     "השיוך של כל סוג אירוע לאחוז ישיבה הוא הנחה שלנו. המנכ\"ל כתב אחוזים לפי סוג ישיבה, לא לפי סוג אירוע.",
     "אירועים עד 100 אורחים. מעל זה הבקשה עוברת לנציג."
    ]
@@ -5825,6 +5904,10 @@
   "said": [],
   "event": {
    "v": 1,
+   "guessed": [
+    "setting",
+    "seating"
+   ],
    "kind": "birthday",
    "kind_name": "יום הולדת",
    "kind_text": "יום הולדת",
@@ -5855,11 +5938,11 @@
     "plate:96",
     "reception:1",
     "tablecloth:3",
-    "tb-oval:3",
-    "umb:6"
+    "tb-oval:3"
    ],
    "assume": [
     "לא ידוע אם האירוע בקיץ או בחורף, לכן לא נוספו מאווררים או פטריות חימום.",
+    "לא נשאל אם האירוע בפנים או בחוץ, לכן לא נוספו שמשיות או פטריות חימום.",
     "השיוך של כל סוג אירוע לאחוז ישיבה הוא הנחה שלנו. המנכ\"ל כתב אחוזים לפי סוג ישיבה, לא לפי סוג אירוע.",
     "אירועים עד 100 אורחים. מעל זה הבקשה עוברת לנציג."
    ]
@@ -5870,6 +5953,10 @@
   "said": [],
   "event": {
    "v": 1,
+   "guessed": [
+    "setting",
+    "seating"
+   ],
    "kind": "birthday",
    "kind_name": "יום הולדת",
    "kind_text": "יום הולדת",
@@ -5900,11 +5987,11 @@
     "plate:96",
     "reception:1",
     "tablecloth:3",
-    "tb-oval:3",
-    "umb:6"
+    "tb-oval:3"
    ],
    "assume": [
     "לא ידוע אם האירוע בקיץ או בחורף, לכן לא נוספו מאווררים או פטריות חימום.",
+    "לא נשאל אם האירוע בפנים או בחוץ, לכן לא נוספו שמשיות או פטריות חימום.",
     "השיוך של כל סוג אירוע לאחוז ישיבה הוא הנחה שלנו. המנכ\"ל כתב אחוזים לפי סוג ישיבה, לא לפי סוג אירוע.",
     "אירועים עד 100 אורחים. מעל זה הבקשה עוברת לנציג."
    ]
@@ -5959,6 +6046,10 @@
   "event": {
    "v": 1,
    "date_open": true,
+   "guessed": [
+    "setting",
+    "seating"
+   ],
    "kind": "birthday",
    "kind_name": "יום הולדת",
    "kind_text": "birthday",
@@ -5992,11 +6083,11 @@
     "plate:96",
     "reception:1",
     "tablecloth:3",
-    "tb-oval:3",
-    "umb:6"
+    "tb-oval:3"
    ],
    "assume": [
     "לא ידוע אם האירוע בקיץ או בחורף, לכן לא נוספו מאווררים או פטריות חימום.",
+    "לא נשאל אם האירוע בפנים או בחוץ, לכן לא נוספו שמשיות או פטריות חימום.",
     "השיוך של כל סוג אירוע לאחוז ישיבה הוא הנחה שלנו. המנכ\"ל כתב אחוזים לפי סוג ישיבה, לא לפי סוג אירוע.",
     "אירועים עד 100 אורחים. מעל זה הבקשה עוברת לנציג."
    ]
@@ -6102,6 +6193,9 @@
   "said": [],
   "event": {
    "v": 1,
+   "guessed": [
+    "seating"
+   ],
    "kind": "birthday",
    "kind_name": "יום הולדת",
    "kind_text": "יום הולדת",
@@ -6154,6 +6248,9 @@
   "said": [],
   "event": {
    "v": 1,
+   "guessed": [
+    "seating"
+   ],
    "kind": "birthday",
    "kind_name": "יום הולדת",
    "kind_text": "יום הולדת",
@@ -6206,6 +6303,9 @@
   "said": [],
   "event": {
    "v": 1,
+   "guessed": [
+    "seating"
+   ],
    "kind": "birthday",
    "kind_name": "יום הולדת",
    "kind_text": "יום הולדת",
@@ -6258,6 +6358,9 @@
   "said": [],
   "event": {
    "v": 1,
+   "guessed": [
+    "seating"
+   ],
    "kind": "birthday",
    "kind_name": "יום הולדת",
    "kind_text": "יום הולדת",
@@ -6310,6 +6413,9 @@
   "said": [],
   "event": {
    "v": 1,
+   "guessed": [
+    "seating"
+   ],
    "kind": "birthday",
    "kind_name": "יום הולדת",
    "kind_text": "birthday party",
@@ -6363,6 +6469,9 @@
   "said": [],
   "event": {
    "v": 1,
+   "guessed": [
+    "seating"
+   ],
    "kind": "birthday",
    "kind_name": "יום הולדת",
    "kind_text": "יום הולדת",
@@ -6416,6 +6525,9 @@
   "said": [],
   "event": {
    "v": 1,
+   "guessed": [
+    "seating"
+   ],
    "kind": "birthday",
    "kind_name": "יום הולדת",
    "kind_text": "יום הולדת",
@@ -6469,6 +6581,9 @@
   "said": [],
   "event": {
    "v": 1,
+   "guessed": [
+    "seating"
+   ],
    "kind": "birthday",
    "kind_name": "יום הולדת",
    "kind_text": "יום הולדת",
@@ -6520,6 +6635,9 @@
   "said": [],
   "event": {
    "v": 1,
+   "guessed": [
+    "seating"
+   ],
    "kind": "birthday",
    "kind_name": "יום הולדת",
    "kind_text": "יום הולדת",
@@ -6571,6 +6689,9 @@
   "said": [],
   "event": {
    "v": 1,
+   "guessed": [
+    "seating"
+   ],
    "kind": "birthday",
    "kind_name": "יום הולדת",
    "kind_text": "יום הולדת",
@@ -6591,8 +6712,7 @@
   ],
   "server": "",
   "chat": [
-   "יום הולדת, איזה כיף.",
-   "חנוכה, בערב, רשמתי."
+   "יום הולדת, איזה כיף."
   ],
   "engine": {
    "type": "birthday",
@@ -6622,6 +6742,9 @@
   "said": [],
   "event": {
    "v": 1,
+   "guessed": [
+    "seating"
+   ],
    "kind": "birthday",
    "kind_name": "יום הולדת",
    "kind_text": "יום הולדת",
@@ -6644,7 +6767,7 @@
   "chat": [
    "יום הולדת, איזה כיף.",
    "באיזה חודש בערך? אפשר לכתוב חודש, עונה או תאריך.",
-   "אפריל, בערב, רשמתי."
+   "בחוץ בחודשים הקרירים: נוסיף פטריות חימום."
   ],
   "engine": {
    "type": "birthday",
@@ -6675,6 +6798,9 @@
   "said": [],
   "event": {
    "v": 1,
+   "guessed": [
+    "seating"
+   ],
    "kind": "birthday",
    "kind_name": "יום הולדת",
    "kind_text": "יום הולדת",
@@ -6727,6 +6853,9 @@
   "said": [],
   "event": {
    "v": 1,
+   "guessed": [
+    "seating"
+   ],
    "kind": "wedding",
    "kind_name": "חתונה קטנה",
    "kind_text": "חתונה קטנה",
@@ -6779,6 +6908,9 @@
   "said": [],
   "event": {
    "v": 1,
+   "guessed": [
+    "seating"
+   ],
    "kind": "birthday",
    "kind_name": "יום הולדת",
    "kind_text": "יום הולדת",
@@ -6832,6 +6964,9 @@
   "said": [],
   "event": {
    "v": 1,
+   "guessed": [
+    "seating"
+   ],
    "kind": "birthday",
    "kind_name": "יום הולדת",
    "kind_text": "יום הולדת",
@@ -6883,6 +7018,9 @@
   "said": [],
   "event": {
    "v": 1,
+   "guessed": [
+    "seating"
+   ],
    "kind": "birthday",
    "kind_name": "יום הולדת",
    "kind_text": "יום הולדת",
@@ -6904,8 +7042,7 @@
   "server": "",
   "chat": [
    "יום הולדת, איזה כיף.",
-   "20 בדצמבר 2030 עוד רחוק, את התאריך תסגרו עם הנציג.",
-   "חורף, בערב, רשמתי."
+   "20 בדצמבר 2030 עוד רחוק, את התאריך תסגרו עם הנציג."
   ],
   "engine": {
    "type": "birthday",
@@ -6937,6 +7074,9 @@
   ],
   "event": {
    "v": 1,
+   "guessed": [
+    "seating"
+   ],
    "kind": "wedding",
    "kind_name": "חתונה קטנה",
    "kind_text": "חתונה קטנה בחצר, בערך מאה ועשרים איש",
@@ -7088,6 +7228,9 @@
   "said": [],
   "event": {
    "v": 1,
+   "guessed": [
+    "seating"
+   ],
    "kind": "birthday",
    "kind_name": "יום הולדת",
    "kind_text": "יום הולדת 80 לסבתא, כל המשפחה, שמונים איש",
@@ -7588,6 +7731,9 @@
   ],
   "event": {
    "v": 1,
+   "guessed": [
+    "setting"
+   ],
    "kind": "birthday",
    "kind_name": "יום הולדת",
    "kind_text": "Маленький день рождения мужа, 15 человек, в июле днём, все за одним длинным столом, будет торт и закуски ⟨יום הולדת, ביולי, ביום, רק כיבוד קל, כולם יושבים⟩",
@@ -7623,10 +7769,10 @@
     "plate:16",
     "reception:1",
     "tablecloth:2",
-    "tb-oval:2",
-    "umb:3"
+    "tb-oval:2"
    ],
    "assume": [
+    "לא נשאל אם האירוע בפנים או בחוץ, לכן לא נוספו שמשיות או פטריות חימום.",
     "השיוך של כל סוג אירוע לאחוז ישיבה הוא הנחה שלנו. המנכ\"ל כתב אחוזים לפי סוג ישיבה, לא לפי סוג אירוע.",
     "אירועים עד 100 אורחים. מעל זה הבקשה עוברת לנציג."
    ]
@@ -7641,6 +7787,9 @@
   ],
   "event": {
    "v": 1,
+   "guessed": [
+    "setting"
+   ],
    "kind": "birthday",
    "kind_name": "יום הולדת",
    "kind_text": "יום הולדת קטן לבעלי, 15 איש, ביולי בצהריים, כולם סביב שולחן אחד ארוך, עוגה וכיבוד",
@@ -7675,10 +7824,10 @@
     "plate:16",
     "reception:1",
     "tablecloth:2",
-    "tb-oval:2",
-    "umb:3"
+    "tb-oval:2"
    ],
    "assume": [
+    "לא נשאל אם האירוע בפנים או בחוץ, לכן לא נוספו שמשיות או פטריות חימום.",
     "השיוך של כל סוג אירוע לאחוז ישיבה הוא הנחה שלנו. המנכ\"ל כתב אחוזים לפי סוג ישיבה, לא לפי סוג אירוע.",
     "אירועים עד 100 אורחים. מעל זה הבקשה עוברת לנציג."
    ]

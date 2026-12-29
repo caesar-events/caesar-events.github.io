@@ -9,6 +9,10 @@ const IX: Record<string, number> = { en: 0, ru: 1, ar: 2 };
 
 // Every fixed customer-mail line, keyed by its Hebrew as deliver.ts writes it: [English, Russian, Arabic].
 const WORDS: Record<string, [string, string, string]> = {
+  // the tableware set's name in the customer's copy (same words as chat/lang.js), spec night 29.12
+  "סט כלים לסועד": ["Place setting", "Набор посуды на гостя", "طقم أدوات لكل ضيف"],
+  "סט כיבוד קל לסועד": ["Light refreshments set", "Набор для лёгкого угощения на гостя", "طقم ضيافة خفيفة لكل ضيف"],
+  "כוסות ומפיות לסועד": ["Glasses and napkins", "Стаканы и салфетки на гостя", "أكواب ومناديل لكل ضيف"],
   "המפרט שלכם אצלנו": ["we have your list", "ваш список у нас", "قائمتكم لدينا"],
   "נציג של קיסר אירועים עובר על המפרט וחוזר אליכם עם הפרטים": ["A Caesar Events representative goes over your list and gets back to you with the details", "Представитель Caesar Events просмотрит ваш список и свяжется с вами", "يراجع مندوب من قيصر للمناسبات قائمتكم ويعود إليكم بالتفاصيل"],
   "במייל או בטלפון": ["by email or by phone at", "по почте или по телефону", "عبر البريد الإلكتروني أو الهاتف"],

@@ -137,7 +137,7 @@ t('the app sends the reception flag and the picture server lays the event out as
   assert.ok(html.includes('reception:V.reception||undefined'));
   assert.ok(srv.includes('reception: b.reception === true'));
   assert.ok(srv.includes('(i.reception ? "RECEPTION layout'));
-  assert.ok(srv.includes('intro(big, i.cleared, !!i.reception)'));
+  assert.ok(srv.includes('intro(big, i.cleared, !!i.reception, ')); // the 4th argument is the SEAT_LABEL switch (viz 28.12 night)
   assert.ok(srv.includes('input.reception ? "Keep it a reception'), 'the second try keeps it a reception');
 });
 t('one long table with round tables: regular rows, round tables apart (round tables cannot be joined)', () => {
