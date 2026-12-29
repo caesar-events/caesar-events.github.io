@@ -217,6 +217,7 @@
 @media screen and (min-width:1100px){
  #leads .now{margin:20px 0 0;padding:0}
  #leads .lbar #lq{flex:0 1 360px}
+ #leads .lbar label{flex:none}#leads .lbar input[type=date]{flex:none;width:160px}
  #leads .lrow{grid-template-columns:28px minmax(0,1fr) 132px 130px 150px 120px 100px;grid-template-areas:none;min-height:56px;padding:6px 12px}
  #leads .lrow>*{grid-area:auto!important}
  #leads .lrow .lsel,#leads .lrow .cb{display:block}
