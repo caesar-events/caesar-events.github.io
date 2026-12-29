@@ -51,8 +51,13 @@
 #costs .kpi:first-child b{color:var(--c-ink);font-size:clamp(32px,7vw,44px)}
 #costs .kpi:first-child span{color:var(--c-ink);font-weight:600}
 #costs .kpis>.kpi:last-child:nth-child(odd){grid-column:auto}
+/* phone: today on its own row, yesterday and the month side by side, the average on a row of its own */
+#costs .kpis>.kpi:nth-child(4):last-child{grid-column:1/-1}
+/* the page titles of נתונים and עלויות, the same size and air as פניות and פריטים */
+.ptitle{margin:20px 0 12px;font-size:24px;line-height:1.15}
+@media screen and (min-width:1100px){.ptitle{font-size:30px}}
 #costs .bar i{background:var(--c-gold)}
-@media(min-width:1100px){#costs .kpis{grid-template-columns:1.3fr 1fr 1fr 1fr}#costs .kpi:first-child{grid-column:auto}#costs>.card{max-width:880px}}
+@media(min-width:1100px){#costs .kpis{grid-template-columns:1.3fr 1fr 1fr 1fr}#costs .kpi:first-child,#costs .kpis>.kpi:nth-child(4):last-child{grid-column:auto}#costs>.card{max-width:880px}}
 
 /* catalog (spec's admin/catalog.js draws the markup into #catalog with these names; design 29.12, sketch tools/sketch/admin/) */
 #catalog{--i-r:12px}
