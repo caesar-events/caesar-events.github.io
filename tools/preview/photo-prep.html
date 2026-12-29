@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="he" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>photo-prep check</title>
+<!-- A check of ui/photo-prep.js in a real browser (viz 29.12): a made-up sideways photo (photo-turn-6.jpg, 1200x800 stored with
+     EXIF turn 6 and a red band along its stored top edge) must come out 800x1200 with the red band on the right; a made-up
+     48-megapixel photo must come out 1600 px long; a tiny one and a strip get their lines. Nothing is uploaded. -->
+<body style="font:16px system-ui;margin:16px">
+<p id="out">בודק…</p>
+<div id="pics"></div>
+<script src="../../ui/photo-prep.js"></script>
+<script>
+const out = [], say = (s) => { out.push(s); document.getElementById('out').textContent = out.join(' | '); };
+const show = (b64) => { const i = new Image(); i.src = 'data:image/jpeg;base64,' + b64; i.style = 'max-width:160px;border:1px solid #ccc;margin:4px'; document.getElementById('pics').appendChild(i); return i; };
+const blobOf = (w, h) => new Promise((ok) => { const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d'); x.fillStyle = '#3a6'; x.fillRect(0, 0, w, h); c.toBlob(ok, 'image/jpeg', 0.7); });
+(async () => {
+  try {
+    const f = await (await fetch('photo-turn-6.jpg')).blob();
+    const r = await CaesarPhoto.preparePhoto(new File([f], 'IMG_1.JPG', { type: 'image/jpeg' }));
+    const im = show(r.photo); await im.decode();
+    const c = document.createElement('canvas'); c.width = im.naturalWidth; c.height = im.naturalHeight; const x = c.getContext('2d'); x.drawImage(im, 0, 0);
+    const px = x.getImageData(im.naturalWidth - 20, im.naturalHeight / 2, 1, 1).data, left = x.getImageData(20, im.naturalHeight / 2, 1, 1).data;
+    say(`turned ${r.w}x${r.h} jpeg ${im.naturalWidth}x${im.naturalHeight} right ${px[0] > 150 && px[1] < 100 ? 'red' : 'not red'} left ${left[0] > 150 && left[1] < 100 ? 'red' : 'not red'} dark ${r.dark}`);
+  } catch (e) { say('turned FAILED ' + (e.code || e.message)); }
+  try {
+    const r = await CaesarPhoto.preparePhoto(new File([await blobOf(8064, 6048)], 'IMG_2.JPG', { type: 'image/jpeg' }));
+    say(`big ${r.w}x${r.h} thumb ${Math.round(r.thumb.length * 0.75 / 1024)}KB photo ${Math.round(r.photo.length * 0.75 / 1024)}KB`); show(r.thumb);
+  } catch (e) { say('big FAILED ' + (e.code || e.message)); }
+  for (const [w, h] of [[320, 240], [6000, 1500]]) {
+    try { await CaesarPhoto.preparePhoto(new File([await blobOf(w, h)], 'x.jpg', { type: 'image/jpeg' })); say(`${w}x${h} went`); }
+    catch (e) { say(`${w}x${h} ${e.code}`); }
+  }
+  try { await CaesarPhoto.preparePhoto(new File([new Uint8Array([0, 1, 2, 3])], 'IMG_9.HEIC', { type: 'image/heic' })); say('heic went'); }
+  catch (e) { say('heic ' + e.code); }
+  say('DONE');
+})();
+</script>
+</body></html>
