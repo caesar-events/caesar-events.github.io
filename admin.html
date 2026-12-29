@@ -665,7 +665,7 @@ function show(id,btn){if(id==='costs'&&(!SHOW_COSTS||ROLE!=='manager'))return;fo
   // (a red toast that went away left an empty page). Refreshing a tab that already shows content keeps the short toast.
   const el=$(id),first=!el.innerHTML.trim()||!!el.querySelector('.ld,.notice.lf');
   if(first){el.innerHTML=LD;el.setAttribute('aria-busy','true');say('')}else say('טוענים…');
-  ({leads:loadLeads,stats:loadStats,orders:loadOrders,catalog:loadCatalog,costs:loadCosts})[id]().then(()=>{el.removeAttribute('aria-busy');say('')})
+  ({leads:loadLeads,stats:loadStats,orders:loadOrders,catalog:loadItems,costs:loadCosts})[id]().then(()=>{el.removeAttribute('aria-busy');say('')})
     .catch(e=>{el.removeAttribute('aria-busy');if(first){el.innerHTML=failBox(id,e);say('')}else say(why(e),'bad')})}
 const LD='<div class="ld"><span class="vh" role="status">טוענים…</span><i aria-hidden="true"></i><i aria-hidden="true"></i><i aria-hidden="true"></i></div>';
 const failBox=(id,e)=>`<div class="notice prob lf" role="alert"><span class="ni" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 7.5v5.5M12 16.5v.01"/><circle cx="12" cy="12" r="9"/></svg></span><div class="nt"><b>${esc(failText(e))}</b>${failRetry(e)?`<div class="na"><button onclick="show('${id}',document.querySelector('.tabs [aria-pressed=true]'))">לנסות שוב</button></div>`:''}</div></div>`;
@@ -1058,6 +1058,8 @@ function drawCosts(c){const est=c.days.some(x=>x.estimate),top=Math.max(.01,...c
   <h2>לפי יום</h2><div class="card">${c.days.length?c.days.map(x=>`<div class="bar"><span>${dShort(x.d)}</span><i style="width:${100*x.ils/top}%"></i><em>${ils(x.ils)}</em></div><small class="bsub">${x.pictures} הדמיות · <span dir="ltr">${usd(x.usd)}</span>${x.chats?` · שיחות ${ils(x.chat_ils)}`:''}${x.estimate?' · הערכה':''}</small>`).join(''):empty('אין עדיין הדמיות בחודשיים האחרונים.')}</div>`}
 </script>
 <script src="admin/leads.js"></script>
+<script src="engine/catalog-source.js"></script>
+<script src="admin/catalog.js"></script>
 <script>/* pictures with made-up customers (admin/demo.js): only on a preview address with ?demo, never on the live site */
 if(/^(raw\.githack\.com|localhost|127\.0\.0\.1)$/.test(location.hostname)&&/[?&]demo\b/.test(location.search)){const s=document.createElement('script');s.src='admin/demo.js';s.async=false;document.head.appendChild(s)}</script>
 </body>
