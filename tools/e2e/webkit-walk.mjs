@@ -329,12 +329,66 @@ async function twoEvents(engine, how) {
   } finally { await browser.close(); }
 }
 
+// A date typed with the keyboard on a computer (UX 29.12): the field changes at every digit and the first digit of the year
+// reads as year 0002, which used to answer at once ("15 ביוני 2"). Now nothing is sent until the year is whole, and Enter
+// with a half date says so. Chromium types into the field's parts; where an engine's date field takes no typing, it says so.
+async function typedDate(engine, how, half) {
+  const browser = await engine.launch();
+  const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, locale: "he-IL", timezoneId: "Asia/Jerusalem" });
+  await ctx.route("**/*", (r) => (r.request().url().startsWith(BASE) ? r.continue() : r.abort()));
+  const page = await ctx.newPage();
+  page.on("pageerror", (e) => errors.push(`${how}: ${e.message}`));
+  const see = async (what, loc, t = 20000) => { try { await loc.first().waitFor({ state: "visible", timeout: t }); } catch { await stop(page, `${how}: ${what} did not appear`); } };
+  const chat = page.getByRole("dialog", { name: "קיסר סטודיו" });
+  const chips = chat.getByRole("group", { name: "תשובות מוכנות" }).getByRole("button");
+  try {
+    await page.goto(BASE + "/index.html");
+    await page.getByRole("button", { name: "להתחיל מתמונה" }).press("Enter");
+    await page.getByRole("textbox", { name: "מייל" }).fill("x");
+    await page.getByRole("textbox", { name: "טלפון" }).fill("x");
+    await page.getByRole("textbox", { name: "טלפון" }).press("Enter");
+    await see("photo", page.getByRole("heading", { name: /בחרו תמונה של המקום|צלמו את המקום/ }));
+    await page.getByRole("button", { name: /מקום לדוגמה/ }).press("Enter");
+    await see("chat", chat.getByText("ספרו לי על האירוע שלכם"), 30000);
+    const df = chat.locator("#chctl:not(.wait) #cdt");
+    for (const until = Date.now() + 40000; Date.now() < until && !(await df.isVisible().catch(() => false));) {
+      const c = chips.first(); if (await c.isVisible().catch(() => false)) { await c.press("Enter"); } await page.waitForTimeout(400);
+    }
+    if (!(await df.isVisible().catch(() => false))) await stop(page, `${how}: no date field in the chat`);
+    const y = new Date().getFullYear() + 1;
+    await df.focus();
+    if (half) {
+      await page.keyboard.type("1506" + "2", { delay: 60 }); // day, month and the first digit of the year (he-IL: dd.mm.yyyy)
+      await page.waitForTimeout(600);
+      const mid = await df.inputValue().catch(() => "gone");
+      if (mid === "" && !(await df.evaluate((i) => i.validity.badInput).catch(() => false))) { console.log(`note ${how}: this engine's date field takes no typing here, so only the calendar path is checked`); return; }
+      if (!(await df.isVisible().catch(() => false))) { faults.push(`${how}: the chat took the date after the first digit of the year (it had "${mid}")`); return; }
+      await page.keyboard.press("Enter");
+      await page.waitForTimeout(400);
+      const msg = (await chat.locator("#cdmsg").textContent().catch(() => "")) || "";
+      if (!(await df.isVisible().catch(() => false))) faults.push(`${how}: Enter sent a half-typed year`);
+      else if (!msg.trim()) faults.push(`${how}: Enter with a half-typed year said nothing`);
+      else step(`${how}: a half year waits, and Enter says "${msg.trim()}"`);
+      return;
+    }
+    await page.keyboard.type("1506" + y, { delay: 60 });
+    const typed = await df.inputValue().catch(() => "gone");
+    if (typed === "") { console.log(`note ${how}: this engine's date field takes no typing here`); return; }
+    const ok = await chat.getByText("מתי ביום?").last().waitFor({ state: "visible", timeout: 6000 }).then(() => true, () => false);
+    const mine = (await chat.locator("[role=log] .me").allInnerTexts().catch(() => [])).pop() || (await chat.locator("[role=log]").innerText().catch(() => "")).slice(-160);
+    if (!ok) faults.push(`${how}: the whole typed date was not taken (the field had "${typed}")`);
+    else if (!mine.includes(String(y))) faults.push(`${how}: the typed year ${y} is not in the answer "${mine.trim()}"`);
+    else step(`${how}: the whole typed date went in as "${mine.replace(/\s+/g, " ").trim()}"`);
+  } finally { await browser.close(); }
+}
+
 for (const w of [375, 390]) {
   await walk(webkit, `webkit-${w}`, w);
   await walk(chromium, `chrome-${w}`, w);
 }
 await walk(webkit, "webkit-390-slow", 390, { slow: true });
 await twoEvents(webkit, "webkit-two-events");
+for (const [e, n] of [[chromium, "chrome"], [webkit, "webkit"]]) { await typedDate(e, `${n}-1440-half-date`, true); await typedDate(e, `${n}-1440-typed-date`, false); }
 
 // what differs between the engines on the same screen (not a fault by itself)
 for (const [name, by] of Object.entries(records)) for (const w of [375, 390]) {
