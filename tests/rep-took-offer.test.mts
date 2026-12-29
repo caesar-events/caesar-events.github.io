@@ -5,7 +5,8 @@
 // keeps "הוספתם בעצמכם".
 import assert from 'node:assert/strict'; import fs from 'node:fs'; import { createRequire } from 'node:module';
 import '../tools/fake-supabase.mts';
-import { repText, repEmail, customerText, TOOK_REP } from '../supabase/functions/api/deliver.ts';
+import { repText, repEmail, customerText, TOOK_REP, settingAsk } from '../supabase/functions/api/deliver.ts';
+import { settingAsk as deskAsk, extrasOf } from '../supabase/functions/admin/extras.ts';
 const require = createRequire(import.meta.url);
 const E = require('../engine/engine.js'); E.use(require('../engine/rules.json'), require('../engine/catalog.json'));
 let n = 0; const t = (name: string, f: () => void) => { try { f(); n++; } catch (e) { console.error('✗ ' + name); throw e; } };
@@ -31,5 +32,26 @@ t('the customer\'s own mail keeps their voice', () => {
 t('the rep\'s page turns it the same way (admin.html)', () => {
   const page = fs.readFileSync(new URL('../admin.html', import.meta.url), 'utf8');
   assert.ok(page.includes(`String(l.reason).replace(/^הוספתם בעצמכם: /,'${TOOK_REP}')`));
+});
+const H = { id: 'heater', name: 'פטריית חימום', q: 12, reason: 'הוספתם בעצמכם: x', origin: 'picked' }, U = { id: 'umb', name: 'שמשיה', q: 6, reason: 'הוספתם בעצמכם: y', origin: 'picked' };
+const NONE = 'לא נשאל איפה האירוע, בפנים או בחוץ, ולכן לא נוספו שמשיות או פטריות חימום. לברר עם הלקוח.';
+for (const [name, lines, want] of [
+  ['none taken', [], NONE],
+  ['an engine heater is not "taken"', [{ ...H, origin: 'auto' }], NONE],
+  ['both taken', [H, U], 'לא נשאל איפה האירוע, בפנים או בחוץ. הלקוח הוסיף בעצמו פטריות חימום ושמשיות. לברר איתו.'],
+  ['heaters taken, umbrellas not', [H], 'לא נשאל איפה האירוע, בפנים או בחוץ. הלקוח הוסיף בעצמו פטריות חימום, ושמשיות לא נוספו. לברר איתו.'],
+  ['umbrellas taken, heaters not', [U], 'לא נשאל איפה האירוע, בפנים או בחוץ. הלקוח הוסיף בעצמו שמשיות, ופטריות חימום לא נוספו. לברר איתו.'],
+] as [string, any[], string][]) {
+  t(`the place ask, ${name}: the rep's mail and the desk read the same`, () => {
+    assert.equal(settingAsk(lines), want); assert.equal(deskAsk(lines), want);
+    const sp = { ...spec(lines), details: { lang: 'he', guessed: ['setting'] } };
+    if (!lines.some((l) => l.origin === 'auto')) assert.ok(repText(sp).includes(want), repText(sp)); // an engine heater: the mail says the list is built for outside (an engine from before release 12)
+    const x: any = extrasOf({ details: { guessed: ['setting'] } }, '', undefined, undefined, lines.map((l) => ({ ...l, qty: l.q })));
+    assert.ok((x.zero || []).includes(want), JSON.stringify(x.zero));
+  });
+}
+t('the engine\'s note for a guessed place, in a new wording, is not repeated to the rep', () => {
+  const sp = { ...spec([H]), details: { lang: 'he', guessed: ['setting'] }, assumptions: ['לא נשאל אם האירוע בפנים או בחוץ, לכן לא נוספו שמשיות.'] };
+  assert.ok(!repText(sp).includes('לא נשאל אם האירוע'));
 });
 console.log(`rep took offer: ${n} checks passed`);
