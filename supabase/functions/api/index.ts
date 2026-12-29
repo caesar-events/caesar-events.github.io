@@ -19,17 +19,16 @@ import type { Line } from "./deliver.ts"; // apart from the import above, so #10
 import { sendCodeMail } from "./codemail.ts";
 // The quantity engine, the same files as the phone's (engine/, copied by tools/sync-engine.sh): the server recomputes every list.
 import "./engine/engine.js";
-import "./engine/catalog-source.js"; // the one catalog loader (engine/catalog-source.js): base plus the staff's changes, base alone today
+import { liveCatalog } from "./catalog-live.ts"; // the one catalog loader (engine/catalog-source.js): base plus the back office's changes
 import RULES from "./engine/rules.json" with { type: "json" };
 import CATALOG from "./engine/catalog.json" with { type: "json" };
 import SITE from "./engine/site.json" with { type: "json" }; // the pieces from Caesar's site, slim copy (tools/sync-engine.sh)
 import { ENGINE_STAMP } from "./engine/stamp.ts"; // which engine this copy runs: tools/engine-drift.mjs compares it with integration
 const ENGINE = (globalThis as unknown as { CaesarEngine: Engine & { use: (r: unknown, c: unknown) => void } }).CaesarEngine;
 ENGINE.use(RULES, CATALOG);
-// (29.12) the site's pieces through the shared loader, as the app reads them: with no overlay (the back office's changes are not
-// plugged in yet) this is site.json as it was. Later: merge(unslim(SITE), overlay) with the overlay read from storage, base on failure.
-const CATALOG_SRC = (globalThis as unknown as { CaesarCatalog: { merge: (b: unknown[], o: unknown) => { items: unknown[] }; slim: (i: unknown[]) => unknown; unslim: (s: unknown) => unknown[] } }).CaesarCatalog;
-ENGINE.site = CATALOG_SRC.slim(CATALOG_SRC.merge(CATALOG_SRC.unslim(SITE), null).items) as Engine["site"];
+// (29.12) the site's pieces through the shared loader, as the app reads them: the repo's base until the back office's overlay file
+// exists in storage (catalog-live.ts), then base plus overlay. Until the first read, and whenever the file can't be read, the base.
+ENGINE.site = SITE as Engine["site"];
 // the phone's own notes (cleanAppNotes) as the catalog's names, for the rep email and the CRM
 // (26.12, rep read) the desk names the pieces the phone flagged from the live products table, which holds only the app's first
 // products: a reception desk or a piece from Caesar's site showed as its id ("reception"). The order event keeps their catalog
@@ -62,6 +61,13 @@ const json = (body: unknown, status = 200) =>
 
 const SERVICE = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 const db = createClient(Deno.env.get("SUPABASE_URL")!, SERVICE, { auth: { persistSession: false } });
+// the back office's catalog changes: one file in the public "products" bucket (spec's plan, 29.12); the test copy reads its own file
+const siteCatalog = (next: boolean) => liveCatalog(SITE, async () => {
+  const r = await db.storage.from("products").download(next ? "catalog/next.json" : "catalog/live.json");
+  return r.error || !r.data ? null : await r.data.text();
+});
+const CATALOG_LIVE = siteCatalog(false), CATALOG_NEXT = siteCatalog(true);
+const catalogNow = async () => { const c = await (isNext ? CATALOG_NEXT : CATALOG_LIVE).get(); ENGINE.site = c.site as Engine["site"]; return c; };
 const SEATS = 8, PER_BAR_TABLE = 4, MAX_GUESTS = 100, MIN_GUESTS = 10;
 const ENGINE_MAX_GUESTS = 1000; // contract.md: the engine takes 1..1000; above MAX_GUESTS the spec still goes to a rep, marked
 const AREA_NAMES: Record<string, string> = { sharon: "השרון וקיסריה", center: "גוש דן והמרכז", jlm: "ירושלים והסביבה", far: "צפון / דרום" };
@@ -479,12 +485,13 @@ async function order(b: Record<string, unknown>, source: string) {
   const asked = Array.isArray(o.lines) ? o.lines.slice(0, 40) : [];
   let lines: Record<string, unknown>[] = [];
   let removed: { id: string; name: string; reason: string }[] = [], assumptions: string[] = [];
-  let checked = true, dateSeason = "";
+  let checked = true, dateSeason = "", catalogV = 0;
   if (o.engine === 1) {
     // The quantity engine's list (contract.md v1). The server runs the engine itself on the input the phone sends
     // (lines.ts), so every name, quantity, reason and "added automatically" the rep reads is the system's own, never
     // text from the browser. An older phone without engine_input gets catalog names only, marked as not checked.
     // No prices ride on these lines: a rep reads the spec and writes the quote.
+    catalogV = (await catalogNow()).v; // the same list the page read (the api's catalog action), so the rep reads what the customer saw
     const c = checkLines(ENGINE, cleanInput(o.engine_input, guests, date), asked);
     if ("error" in c) return json({ error: c.error }, 400);
     lines = c.lines; removed = c.removed; assumptions = c.assumptions; checked = c.checked; dateSeason = c.season || "";
@@ -561,7 +568,7 @@ async function order(b: Record<string, unknown>, source: string) {
     const up = await db.storage.from("viz").upload(pp, planBytes(plan), { contentType: "image/png", upsert: false, cacheControl: PIC_CACHE });
     if (up.error) console.error("plan not kept", cleanErr(up.error.message));
   }
-  await db.from("events").insert({ session: text(b.session, 40) || "-", user_id: uid, name: N("order"), source, props: { guests, layout: layout || "rows", order_id: ins.data.id, test: isNext || undefined, from, place, place_photo, ev: evIdOf(b.ev ?? o.ev) || undefined, kind: eventType || undefined, kind_said: kindSaid || undefined, holiday: holiday || undefined, details, app: Object.keys(app).length ? app : undefined, app_names: flaggedNames(app), chat: chat.length ? chat : undefined, brief: chat.length || note ? briefFor(chat, note) : undefined, ...keptNotes(removed, assumptions), ln: localNames(o.lines_l, lines.map((l) => String(l.id)).concat(removed.map((x) => x.id))) } });
+  await db.from("events").insert({ session: text(b.session, 40) || "-", user_id: uid, name: N("order"), source, props: { guests, layout: layout || "rows", order_id: ins.data.id, test: isNext || undefined, from, place, catalog_v: catalogV || undefined, place_photo, ev: evIdOf(b.ev ?? o.ev) || undefined, kind: eventType || undefined, kind_said: kindSaid || undefined, holiday: holiday || undefined, details, app: Object.keys(app).length ? app : undefined, app_names: flaggedNames(app), chat: chat.length ? chat : undefined, brief: chat.length || note ? briefFor(chat, note) : undefined, ...keptNotes(removed, assumptions), ln: localNames(o.lines_l, lines.map((l) => String(l.id)).concat(removed.map((x) => x.id))) } });
   // the chat's answers are kept with the order event, so sending again (back office) shows the rep the same details
   const who = await db.from("profiles").select("email,phone,verified").eq("id", uid).limit(1);
   const email = who.data?.[0]?.email || "", phone = who.data?.[0]?.phone || "", verified = who.data?.[0]?.verified === true;
@@ -744,6 +751,9 @@ Deno.serve(withCors(async (req: Request) => {
     if (b?.action === "verify") return await verify(b, await caller(req));
     if (b?.action === "order") return await order(b, await caller(req));
     if (b?.action === "event") return await track(b, req);
+    // the back office's catalog changes, cleaned through the shared loader, for the page to merge over its base the same way the
+    // server does (code's condition 7). Read only, no prices (the loader never carries a price field), and the base when there are none.
+    if (b?.action === "catalog") { const c = await catalogNow(); return json({ ok: true, v: c.v, overlay: c.overlay }); }
     if (b?.action === "admin_deliveries" || b?.action === "admin_redeliver" || b?.action === "admin_sweep") {
       const no = await adminOk(req);
       if (no) return no;

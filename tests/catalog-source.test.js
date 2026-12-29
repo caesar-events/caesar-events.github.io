@@ -60,8 +60,17 @@ let n = 0; const t = async (name, f) => { await f(); n++; console.log('ok ' + na
   await t('wired in: the page loads the loader before ui/catalog.js, siteFill and the api read through it', () => {
     const H = fs.readFileSync(path.join(R, 'index.html'), 'utf8'), U = fs.readFileSync(path.join(R, 'ui/catalog.js'), 'utf8'), A = fs.readFileSync(path.join(R, 'supabase/functions/api/index.ts'), 'utf8');
     assert.ok(/add\('engine\/catalog-source\.js',\(\)=>add\('ui\/catalog\.js',ok\)\)/.test(H));
-    assert.ok(U.includes('CC.merge(it0,null).items') && U.includes('CC.isId(i.id)'));
-    assert.ok(A.includes('import "./engine/catalog-source.js";') && A.includes('CATALOG_SRC.merge(CATALOG_SRC.unslim(SITE), null)'));
+    assert.ok(U.includes('CC.merge(it0,ov).items') && U.includes('CC.isId(i.id)'));
+    assert.ok(A.includes('import { liveCatalog } from "./catalog-live.ts";') && A.includes('const catalogNow = async') && A.includes('catalog_v: catalogV || undefined'));
+  });
+  await t('guard: the app pieces a rule counts, each with a plain reason, and only real pieces', () => {
+    const rules = require(path.join(R, 'engine', 'rules.json')), cat = require(path.join(R, 'engine', 'catalog.json')), g = C.guard(rules, cat);
+    assert.equal(g[rules.defaults.table], 'שולחן ברירת המחדל'); assert.equal(g[rules.defaults.chair], 'כיסא ברירת המחדל');
+    assert.equal(g[rules.bar_by_style['לבן']], 'ברירת המחדל לבר בסגנון לבן');
+    for (const id of ['heater', 'bin', 'reception', 'tablecloth', 'sofam']) assert.ok(g[id], id);
+    assert.ok(Object.keys(g).every(id => id in cat.items), 'every id is a piece'); assert.ok(!('buffet' in g), 'a ratio\'s key is a rule, not a piece');
+    assert.ok(!g['ch-zigi'], 'a chair no rule names can be taken down');
+    assert.ok(Object.values(g).every(w => /[\u0590-\u05FF]/.test(w)), 'reasons in Hebrew');
   });
   console.log(n + ' catalog-source tests passed');
 })().catch(e => { console.error(e); process.exit(1); });

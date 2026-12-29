@@ -48,11 +48,13 @@
   // added ones after, the overlay's version (0 for none) and what was skipped and why.
   function merge(base, overlay, opt) {
     const items = (Array.isArray(base) ? base : []).slice();
-    const out = { items, v: 0, skipped: [] };
+    // overlay: only the entries that were taken, cleaned, which the api serves to the page so both apply the same changes
+    const out = { items, v: 0, skipped: [], overlay: null };
     if (!overlay || typeof overlay !== 'object' || Array.isArray(overlay)) return out;
     const protect = new Set((opt && opt.protect) || []), skip = (id, why) => out.skipped.push({ id: String(id).slice(0, 40), why });
     const at = new Map(items.map((i, n) => [i && i.id, n]));
     const edit = overlay.edit && typeof overlay.edit === 'object' && !Array.isArray(overlay.edit) ? overlay.edit : {};
+    const took = { edit: {}, add: [], hide: [] };
     for (const id of Object.keys(edit).slice(0, 2000)) {
       const n = at.get(id), e = edit[id];
       if (n === undefined || !e || typeof e !== 'object') { skip(id, 'unknown'); continue; }
@@ -60,7 +62,7 @@
       if (typeof next.name === 'string') next.name = str(next.name, 120);
       const why = check(next);
       if (why) { skip(id, why); continue; }
-      items[n] = next;
+      items[n] = next; took.edit[id] = pick(next, EDIT.filter(k => own(e, k) !== undefined));
     }
     const added = new Set();
     for (const a of (Array.isArray(overlay.add) ? overlay.add : []).slice(0, 500)) {
@@ -68,16 +70,17 @@
       if (typeof it.name === 'string') it.name = str(it.name, 120);
       const why = check(Object.assign({}, a), { fresh: true }) || (at.has(it.id) || added.has(it.id) ? 'id' : '');
       if (why) { skip(a && a.id, why); continue; }
-      added.add(it.id); items.push(it);
+      added.add(it.id); items.push(it); took.add.push(it);
     }
     const hide = new Set();
     for (const id of (Array.isArray(overlay.hide) ? overlay.hide : []).slice(0, 2000)) {
       if (!isId(id)) { skip(id, 'id'); continue; }
       if (protect.has(id)) { skip(id, 'protected'); continue; }
-      hide.add(id);
+      if (!hide.has(id)) { hide.add(id); took.hide.push(id); }
     }
     out.items = hide.size ? items.filter(i => !hide.has(i && i.id)) : items;
     out.v = Number.isInteger(overlay.v) && overlay.v > 0 ? overlay.v : 0;
+    out.overlay = { v: out.v, hide: took.hide, edit: took.edit, add: took.add };
     return out;
   }
 
@@ -100,7 +103,36 @@
     return merge(base, overlay, opt);
   }
 
-  const api = { GROUPS, isId, isImg, check, merge, slim, unslim, load, version: 1 };
+  // The app's own pieces a rule counts (rules.json): id → why it can't be taken down, in plain Hebrew, for the back office's guard
+  // (engine's rule, 29.12: a default goes only after its replacement is picked). The overlay never hides these; the admin shows the
+  // reason on the piece and refuses the takedown.
+  const STYLE_HE = s => s === 'default' ? 'כשלא נבחר סגנון' : `בסגנון ${s}`;
+  // catalog: engine/catalog.json, when given only its pieces are listed (a ratio's key such as "buffet" is a rule, not a piece)
+  function guard(rules, catalog) {
+    const R = rules || {}, out = {}, items = catalog && catalog.items, put = (id, why) => { if (typeof id === 'string' && id && !out[id] && (!items || own(items, id))) out[id] = why; };
+    const d = R.defaults || {};
+    put(d.table, 'שולחן ברירת המחדל'); put(d.chair, 'כיסא ברירת המחדל');
+    for (const [st, id] of Object.entries(R.bar_by_style || {})) put(id, `ברירת המחדל לבר ${STYLE_HE(st)}`);
+    for (const [st, id] of Object.entries(R.buffet_by_style || {})) put(id, `ברירת המחדל למזנון ${STYLE_HE(st)}`);
+    const NAMES = { heater: 'פטריות חימום לפי מספר האורחים', fan: 'מאווררים לפי מספר האורחים', umb: 'שמשיות לפי מספר האורחים', bin: 'פחים לפי מספר האורחים', reception: 'עמדת קבלה בכל אירוע', bar: 'ברים לפי מספר האורחים', buffet: 'מזנונים לפי מספר האורחים' };
+    for (const k of Object.keys(R.ratios || {})) put(k, NAMES[k] || 'נספר לפי מספר האורחים');
+    const lc = R.lounge_corner || {};
+    for (const id of Object.keys(lc.items || {})) put(id, 'חלק מפינת הישיבה');
+    for (const a of Object.values(lc.swap || {})) for (const id of a || []) put(id, 'חלק מפינת הישיבה');
+    for (const id of Object.keys((R.lounge_low || {}).items || {})) put(id, 'חלק מהישיבה הנמוכה');
+    const bt = R.bar_table || {}; put(bt.table, 'שולחן בר למי שלא ליד שולחן'); put(bt.stool, 'כיסא בר ליד שולחן בר');
+    for (const k of ['tableware', 'tableware_light', 'tableware_none']) for (const id of Object.keys(R[k] || {})) put(id, 'כלים לפי מספר הסועדים');
+    for (const id of Object.values((R.kids_event || {}).tableware_swap || {})) put(id, 'כוסות לאירוע ילדים');
+    for (const id of R.cloth_included || []) put(id, 'שולחן שהמפה כלולה בו');
+    for (const id of R.cloth_needed || []) put(id, 'שולחן שצריך מפה');
+    for (const id of R.round_tables || []) put(id, 'שולחן עגול שהכללים מכירים');
+    for (const id of Object.keys(R.per_table || {})) put(id, 'שולחן שהכללים סופרים');
+    // named in engine.js itself
+    put('tablecloth', 'מפה לשולחנות שצריכים מפה'); if (R.cutlery === 'set' || R.cutlery_set_per_diner) put('cutlery-set', 'סט סכו"ם כשהכלים בסט');
+    return out;
+  }
+
+  const api = { GROUPS, isId, isImg, check, merge, slim, unslim, load, guard, version: 1 };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.CaesarCatalog = api;
 })(typeof window !== 'undefined' ? window : globalThis);
