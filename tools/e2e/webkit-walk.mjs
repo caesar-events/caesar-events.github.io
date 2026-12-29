@@ -160,7 +160,7 @@ async function walk(engine, how, w, { slow = false } = {}) {
     // the chat's date reaches the spec by itself
     if (dated) { const got = await page.locator("#date").inputValue(); if (got !== chatDate && how.startsWith("webkit")) faults.push(`${how}: the chat's date (${chatDate}) is not on the spec (it shows "${got}")`); }
     const d = inDays(45);
-    await page.locator("#date").fill(d);
+    await page.locator("#date").fill(d); if (await page.locator("#dok").isVisible().catch(() => false)) await page.locator("#dok").click(); /* Noam 29.12: the date counts after "זה התאריך" */
     if ((await page.locator("#date").inputValue()) !== d && how.startsWith("webkit")) faults.push(`${how}: the spec's date field did not take ${d}`);
     await barAtEnd(page, how, "9-spec", "#scr .bar", null);
     await page.locator("#knob").tap();
@@ -240,7 +240,7 @@ async function twoEvents(engine, how) {
   const spec = async (addr, date) => {
     await bar.tap(); await see("spec", specH);
     await page.locator("#addr").fill(addr); await page.locator("#addr").press("Tab").catch(() => {});
-    if (date && !(await page.locator("#date").inputValue())) await page.locator("#date").fill(date);
+    if (date && !(await page.locator("#date").inputValue())) await page.locator("#date").fill(date); if (await page.locator("#dok").isVisible().catch(() => false)) await page.locator("#dok").click(); /* Noam 29.12: the date counts after "זה התאריך" */
     await page.waitForTimeout(500);
     return specRows();
   };

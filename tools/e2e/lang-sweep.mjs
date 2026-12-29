@@ -162,7 +162,7 @@ async function customer(browser, lang, i) {
     await look(page, lang, who, "spec screen");
     if (await page.evaluate(() => typeof openFaq === "function")) { await page.evaluate(() => openFaq()); await page.waitForTimeout(400); await look(page, lang, who, "questions sheet"); await page.evaluate(() => closeSheet()); }
     await page.locator("#addr").fill("1 Herzl St, Tel Aviv");
-    if (!(await page.locator("#date").inputValue())) await page.locator("#date").fill(new Date(Date.now() + 40 * 864e5).toISOString().slice(0, 10));
+    if (!(await page.locator("#date").inputValue())) await page.locator("#date").fill(new Date(Date.now() + 40 * 864e5).toISOString().slice(0, 10)); if (await page.locator("#dok").isVisible().catch(() => false)) await page.locator("#dok").click(); /* Noam 29.12: the date counts after "זה התאריך" */
     await page.locator("#knob").click(); await page.waitForTimeout(400);
     await look(page, lang, who, "send armed");
     await page.locator("#knob").click();

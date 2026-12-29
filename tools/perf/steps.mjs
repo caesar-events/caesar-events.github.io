@@ -85,7 +85,7 @@ rows.push(["chat answers → event list (includes the chat's typing pauses)", Da
 await axe("event list");
 await step("spec", () => bar.first().click(), page.getByRole("heading", { name: "סיום ההזמנה" }));
 await page.locator("#addr").fill("הרצל 1, תל אביב");
-await page.locator("#date").fill(new Date(Date.now() + 40 * 86400000).toISOString().slice(0, 10));
+await page.locator("#date").fill(new Date(Date.now() + 40 * 86400000).toISOString().slice(0, 10)); if (await page.locator("#dok").isVisible().catch(() => false)) await page.locator("#dok").click(); /* Noam 29.12: the date counts after "זה התאריך" */
 await step("sent (demo)", async () => { await page.locator("#knob").click(); await page.waitForTimeout(300); await page.locator("#knob").click(); }, page.getByText("דמו: ככה נראה המסך אחרי השליחה"));
 // The first screen in English, Russian and Arabic on the same slow phone (design 29.12, #1080): 1.5 s after the page
 // starts, the logo shows and no Hebrew word does (the language row's own "עברית" aside), never a blank page.

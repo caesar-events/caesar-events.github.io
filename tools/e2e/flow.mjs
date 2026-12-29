@@ -188,7 +188,7 @@ async function customer(browser, how, w, { upload = false, dateChip = false } = 
     for (const until = Date.now() + 5000; Date.now() < until;) { got = await page.locator("#date").inputValue(); if (got === date) break; await page.waitForTimeout(200); }
     if (got !== date) await fail(page, `${how}: the date from the chat (${date}) did not reach the spec (it shows "${got}")`);
     step(`${how}: the chat's date is on the spec`);
-  } else await page.locator("#date").fill(date);
+  } else await page.locator("#date").fill(date); if (await page.locator("#dok").isVisible().catch(() => false)) await page.locator("#dok").click(); /* Noam 29.12: the date counts after "זה התאריך" */
   // a tap arms the send button and a second tap sends (a swipe or the keyboard sends at once)
   await page.locator("#knob").click();
   await page.waitForTimeout(400);
@@ -599,7 +599,7 @@ async function liveSend(browser) {
   await scr.locator(".cartbar").click();
   await see("spec screen", page.getByRole("heading", { name: "סיום ההזמנה" }));
   await page.locator("#addr").fill("הרצל 1, תל אביב");
-  await page.locator("#date").fill(inDays(40));
+  await page.locator("#date").fill(inDays(40)); if (await page.locator("#dok").isVisible().catch(() => false)) await page.locator("#dok").click(); /* Noam 29.12: the date counts after "זה התאריך" */
   await page.locator("#knob").click();
   await page.waitForTimeout(400);
   await page.locator("#knob").click();
