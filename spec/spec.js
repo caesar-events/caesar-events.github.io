@@ -488,7 +488,7 @@ ${spec.picture ? `<img src="${esc(spec.picture)}" alt="${esc(T('הדמיה של 
 <h2>${esc(T('הציוד'))}</h2>${bigLine(spec, L) ? `<p class="lnote">${esc(bigLine(spec, L))}</p>` : ''}${heLeft(byGroup, L) ? `<p class="lnote">${esc(T('חלק מהשמות וההסברים ברשימה כתובים בעברית. הנציג יעבור איתכם על הרשימה.'))}</p>` : ''}<table>${rows}</table>
 ${spec.largeNote ? `<p class="p">${esc(largeNoteText(spec.largeNote, L))}</p>` : ''}
 ${spec.siteMore ? `<p class="p">${esc(T(SITE_MORE_NOTE))}</p>` : ''}
-${gone}${noteShown(spec.note) ? `<h2>${esc(T('הבקשה שלכם'))}</h2><p class="p" dir="auto">${esc(noteShown(spec.note))}</p>` : ''}
+${gone}${noteShown(spec.note) ? `<h2>${esc(T('הבקשה המיוחדת שלכם'))}</h2><p class="p" dir="auto">${esc(noteShown(spec.note))}</p>` : ''}
 <h2>${esc(T('מה קורה עכשיו'))}</h2><p class="p">${esc(T('זו בקשה לנציג, עוד לא הזמנה.'))}</p><ol class="st">${DOC_STEPS.map((x) => `<li>${esc(T(x))}</li>`).join('')}</ol>
 <button onclick="czSave()">${esc(T('שמירה כ-PDF או הדפסה'))}</button>
 <p class="p czn" id="czn" role="status" hidden>${esc(T(PAGE_HELP))} <button id="czs" class="alt" onclick="czShare()" hidden>${esc(T(SHARE_WORDS))}</button></p>
