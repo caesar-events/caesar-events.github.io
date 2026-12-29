@@ -101,11 +101,19 @@ const answer = (b) => {
   };
   // a photo taken in the preview is kept in the page and shown from there
   const wrapSrc = () => { const C = window.CaesarCatalog; if (!C || C.demoSrc) return; const src = C.src; C.src = (p) => photos[p] || src(p); C.demoSrc = true; };
-  wrapSrc(); document.addEventListener('DOMContentLoaded', wrapSrc);
+  wrapSrc(); document.addEventListener('DOMContentLoaded', wrapSrc); window.CAESAR_AFTER_ITEMS = wrapSrc; // the items scripts load later (admin.html)
   // the call, WhatsApp and mail links are real-looking (so the buttons show) but a tap in the preview opens nothing
   const tell = () => { try { say('זו תצוגה עם לקוחות לדוגמה: לא מתקשרים ולא שולחים מכאן.'); } catch (e) { /* the page's say() (admin.html) */ } };
   const isOut = (h) => /^(tel:|mailto:|https:\/\/wa\.me\/)/.test(String(h || ''));
-  document.addEventListener('click', (e) => { const a = e.target && e.target.closest && e.target.closest('a[href]'); if (a && isOut(a.getAttribute('href'))) { e.preventDefault(); e.stopPropagation(); tell(); } }, true);
+  // coordinator 29.12: the press still writes its log line (the link's own onclick runs), and a WhatsApp press shows the ready
+  // message in a small box under the buttons, a call the number, so Noam sees what the live button does without leaving the page
+  const box = (a, html) => { const at = a.closest('.lacts') || a.parentNode; let el = at.parentNode.querySelector('.ldemo'); if (!el) { el = document.createElement('div'); el.className = 'ldemo'; el.setAttribute('role', 'status'); at.after(el); }
+    el.innerHTML = html + '<button type="button" class="link" onclick="this.parentNode.remove()">לסגור</button>'; };
+  const E = (t) => String(t).replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
+  document.addEventListener('click', (e) => { const a = e.target && e.target.closest && e.target.closest('a[href]'); const h = a && a.getAttribute('href'); if (!a || !isOut(h)) return; e.preventDefault();
+    if (/^https:\/\/wa\.me\//.test(h)) { const u = new URL(h), t = u.searchParams.get('text') || '', n = '0' + u.pathname.slice(4); box(a, `<b>ההודעה שתיפתח בוואטסאפ אל <bdi dir="ltr">${E(n)}</bdi></b><p>${E(t)}</p><small>באתר החי הכפתור פותח את וואטסאפ עם ההודעה הזאת, ושולחים משם.</small>`); }
+    else if (/^tel:/.test(h)) box(a, `<b>באתר החי הכפתור מחייג אל <bdi dir="ltr">${E(h.slice(4))}</bdi></b><small>כאן זו תצוגה, אז לא מתקשרים. השיחה נרשמת ביומן כמו באמת.</small>`);
+    else tell(); }, true);
   const open0 = window.open; window.open = (u, ...r) => { if (isOut(u)) { tell(); return null; } return open0.call(window, u, ...r); };
   try { if (!localStorage.getItem('caesar_who')) localStorage.setItem('caesar_who', 'נועם'); } catch (e) { /* none */ }
   // leads.js read the name before this file ran: give it the made-up one too, so a clean browser opens straight on the list
