@@ -21,7 +21,7 @@ import { bounceCheck, neverTried, sentId, undelivered } from "./deliveries.ts";
 import { withCors } from "./cors.ts";
 import { CHAT_EVENTS, dailyCosts } from "./costs.ts";
 import { allowed, CODE_MIN, roleOf, staffStats } from "./roles.ts";
-import { ACTS, ALL_DAYS, ALL_ROWS, bounds, cleanLimits, LIMITS, type Limits, withStuck, CRM, type Crm, crmTo, counts, FILE_DAYS, FILE_HEAD, FILE_ROWS, fileRows, FILES_PER_DAY, type LeadIn, leadRow, range, SPEC_HEAD, specRows, staffMayExport, type Track } from "./leads.ts";
+import { ACTS, ALL_DAYS, ALL_ROWS, bounds, repFailed, cleanLimits, LIMITS, type Limits, withStuck, CRM, type Crm, crmTo, counts, FILE_DAYS, FILE_HEAD, FILE_ROWS, fileRows, FILES_PER_DAY, type LeadIn, leadRow, range, SPEC_HEAD, specRows, staffMayExport, type Track } from "./leads.ts";
 import { workbook } from "./xlsx.ts";
 import { applyChanges, type Ctx, type Item, LOADER, type LogRow, type Overlay, parseOverlay, photoType, PHOTOS_PER_DAY, resetAll, stripJpeg, undoItem, undoSave } from "./catalog.ts";
 
@@ -36,11 +36,13 @@ async function leadRows(r: { from: string; to: string }, max: number, test: bool
   const rows = ((o.data ?? []) as { id: string; created_at: string; status: string | null; guests: number | null; area: string | null; event_date: string | null; user_id: string }[])
     .filter((x) => { const d = todayIL(new Date(x.created_at)); return d >= r.from && d <= r.to; });
   const ids = [...new Set(rows.map((x) => x.user_id))], oids = rows.map((x) => x.id);
-  const [p, ev, fu] = await Promise.all([
+  const [p, ev, fu, dl] = await Promise.all([
     ids.length ? db.from("profiles").select("id,email,phone").in("id", ids) : Promise.resolve({ data: [], error: null }),
     oids.length ? db.from("events").select("props").in("name", ["order", "order_next"]).in("props->>order_id", oids) : Promise.resolve({ data: [], error: null }),
     oids.length && (await tracking()) ? db.from("order_followups").select("order_id,updated_at," + TRACK_COLS.join(",")).in("order_id", oids) : Promise.resolve({ data: [], error: null }),
+    oids.length ? db.from("spec_deliveries").select("order_id,channel,ok,detail").eq("channel", "rep_mail").in("order_id", oids) : Promise.resolve({ data: [], error: null }),
   ]);
+  const sent = (dl.error ? null : (dl.data ?? [])) as { order_id: unknown; channel: unknown; ok: unknown; detail?: unknown }[] | null; // a failed read flags nothing
   if (p.error || ev.error) return null;
   const who = new Map(((p.data ?? []) as { id: string; email: string | null; phone: string | null }[]).map((x) => [x.id, x]));
   const props = new Map(((ev.data ?? []) as { props: Record<string, unknown> }[]).map((e) => [String(e.props?.order_id), e.props]));
@@ -51,7 +53,7 @@ async function leadRows(r: { from: string; to: string }, max: number, test: bool
   return rows.map((x) => {
     const e = extrasOf(props.get(x.id), names.get(x.user_id)), w = who.get(x.user_id);
     const li: LeadIn = { ...x, name: e.name || "", phone: String(w?.phone ?? ""), email: String(w?.email ?? ""), kind: e.kind || e.kind_said || "", track: tr.get(x.id) ?? null };
-    return { ...leadRow(li, today), user: x.user_id };
+    return { ...leadRow(li, today), user: x.user_id, rep_fail: sent ? repFailed(x.id, x.created_at, sent) : false };
   });
 }
 

@@ -10,7 +10,7 @@ const leads = P.map((name, i) => ({ id: `0000000${i}-aaaa-4bbb-8ccc-00000000000$
   event_date: `2027-0${(i % 8) + 2}-1${i}`, guests: [120, 80, 250, 40, 60, 300, 150, 90][i], area: ["מרכז", "צפון", "שרון", "דרום"][i % 4],
   state: ["new", "new", "today", "late", "open", "open", "done", "done"][i], crm: ["new", "new", "in_talk", "no_answer", "in_talk", "in_talk", "won", "lost"][i],
   status: i === 6 ? "confirmed" : i === 7 ? "cancelled" : "new", handler: ["", "", "יוסי", "מירב", "יוסי", "מירב", "יוסי", ""][i], follow_up: "", callback_on: i === 2 ? today : i === 3 ? "2026-12-27" : "", note: i === 4 ? "מחכה לתשובה על תאריך" : "", v: i > 1 ? dAgo(i) : "",
-  idle: [0, 0, 1, 2, 3, 4, 6, 9][i], stuck: [false, false, false, false, true, true, false, false][i] }));
+  idle: [0, 0, 1, 2, 3, 4, 6, 9][i], stuck: [false, false, false, false, true, true, false, false][i], rep_fail: i === 1 }));
 const counts = { new: 2, today: 1, late: 1, open: 2, done: 2, idle: 2 };
 const answer = (b) => {
   switch (b.action) {

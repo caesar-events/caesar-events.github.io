@@ -110,4 +110,13 @@ export function specRows(lines: unknown): Cell[][] {
 }
 // whether the staff code may download files: on unless LEADS_EXPORT_STAFF says off (one switch, Caesar can turn it off alone)
 export const staffMayExport = (v: string | undefined) => !/^(off|0|no|false)$/i.test((v || "").trim());
+// whether the rep never got the spec by mail (coordinator 29.12: "a customer nobody heard about"): a failed rep_mail try that no
+// later try delivered, or no try at all ten minutes after the spec came in. A failure that is no fault (no customer email, the
+// test copy's list) doesn't count, as in deliveries.ts.
+export function repFailed(orderId: string, createdAt: string, rows: { order_id: unknown; channel: unknown; ok: unknown; detail?: unknown }[], now = Date.now()) {
+  const mine = rows.filter((r) => String(r.order_id) === orderId && r.channel === "rep_mail");
+  if (mine.some((r) => r.ok === true)) return false;
+  if (mine.some((r) => r.ok === false && !/^(no customer email|test server:)/.test(String(r.detail ?? "")))) return true;
+  return !mine.length && now - Date.parse(createdAt) > 10 * 60e3;
+}
 export const FILES_PER_DAY = 10, FILE_ROWS = 500, FILE_DAYS = 90, ALL_DAYS = 365, ALL_ROWS = 5000;
