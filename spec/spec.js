@@ -142,7 +142,7 @@
   const shortName = (n) => String(n || '').replace(/\s*\([^)]*\)/g, '').trim();
   // the app's own tableware pieces make one set line; a piece the customer picked from Caesar's site (a bowl, a pot)
   // keeps its own line, name and size: it is not one of the set's pieces per diner (spec walk 23.12)
-  const inSet = (l) => l.group === 'tableware' && !/^site-/.test(String(l.id || ''));
+  const inSet = (l) => l.group === 'tableware' && !/^(?:site-|c-[0-9a-f]{8}$)/.test(String(l.id || ''));
   // How many place settings the tableware lines make: the smallest piece count, since each piece is n per diner (n >= 1).
   function setsOf(lines) {
     const q = (lines || []).filter(inSet).map((l) => Number(l.q != null ? l.q : l.qty)).filter((n) => n > 0);

@@ -37,7 +37,7 @@ modelLines=function(inp,o){const tb=modelOn('tbs'),ch=modelOn('chs');if(!tb&&!ch
 vizList=function(){if(!ENG_OK)return null;const i=engineIn(),m=new Set(modelOff());if(m.size)i.off=i.off.filter(id=>!m.has(id));const o=siteOut(CaesarEngine.compute(i));
   if(!o||!Array.isArray(o.lines)||!modelOn('tbs')||!(o.tables>0))return o;return{...o,lines:o.lines.map(l=>l.pictured&&/^per_table\./.test(l.rule||'')&&l.id===S.pick.table?{...l,qty:o.tables}:l)}};
 const CAT_FEW=3;
-const isSite=id=>/^site-/.test(id);
+const isSite=id=>/^(?:site-|c-[0-9a-f]{8}$)/.test(id);
 catNote=A=>UID()!=='he'&&A.some(isSite)?`<p class="cnote">${tu('שמות הפריטים מהאתר של קיסר כתובים בעברית.')}</p>`:'';
 /* the spec page: a picture from before a list change does not go with the spec (the send passes viz only when vizShown()), so say so and offer the update (UX returning-customer walk 24.12) */
 picNote=()=>VZ.on&&VZ.img&&!VZ.busy&&!vizShown()?`<p class="vnote">${tu('ההדמיה מלפני השינוי לא תצורף למפרט.')} <button class="lnk inl" onclick="go('result');realistic()">${tu('לעדכן את ההדמיה')}</button></p>`:'';
@@ -47,9 +47,9 @@ addShort=function(ids){const n={},keep=[];let rest=0;ids.forEach(id=>{if(dupEng(
 const catCountTxt=n=>({he:n===1?'פריט אחד':`${n} פריטים`,en:n===1?'1 piece':`${n} pieces`,ru:`${n} ${typeof ruN==='function'?ruN(n,'предмет','предмета','предметов'):'шт.'}`,ar:`${n} قطعة`})[UIL()];
 catOpenRow=(A,rest,all=A.filter(isSite).length)=>rest?`<button type="button" class="catopen" onclick="openCat()"><span class="lgi" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.5"/></svg></span><span class="t"><b>${tu('לכל הציוד של קיסר')}</b><small>${catCountTxt(all)}</small></span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>`:'';
 // (28.12 night, engine) a site piece's count is the customer's: true is one, a number is that many (index.html siteQty)
-siteIn=()=>Object.keys(S.add||{}).filter(id=>/^site-\d{1,6}$/.test(id)&&S.add[id]&&P[id]).slice(0,60).map(id=>({id,q:Number.isInteger(S.add[id])&&S.add[id]>0?Math.min(5000,S.add[id]):1}));
+siteIn=()=>Object.keys(S.add||{}).filter(id=>/^(?:site-\d{1,6}|c-[0-9a-f]{8})$/.test(id)&&S.add[id]&&P[id]).slice(0,60).map(id=>({id,q:Number.isInteger(S.add[id])&&S.add[id]>0?Math.min(5000,S.add[id]):1}));
 // a request takes 60 site pieces at most (lines.ts MAX_SITE): the pieces past 60 are counted, so the spec and the rep say so (spec 23.12)
-siteOver=()=>Math.max(0,Object.keys(S.add||{}).filter(id=>/^site-\d{1,6}$/.test(id)&&S.add[id]&&P[id]).length-60);
+siteOver=()=>Math.max(0,Object.keys(S.add||{}).filter(id=>/^(?:site-\d{1,6}|c-[0-9a-f]{8})$/.test(id)&&S.add[id]&&P[id]).length-60);
 /* (24.12, engine's sample run) the cloths follow the site table that took the app table's place, the same as the server
    (supabase/functions/api/lines.ts): one per site table when the customer asked for cloths (or the style brings them), and
    none only because the app table needs one once that table is gone. */
@@ -80,18 +80,21 @@ const siteView=i=>{const n=String(i.name||''),g=String(i.group||''),sc=String(i.
   if(/קיסר קד"מ|במות ובינויים/.test(sc))return{sc:'במות, מיתוג ועבודות מיוחדות',late:1}; // work no home event needs (pool roofing, car displays, terrace work) goes last in its group (coordinator 26.12)
   return null};
 // a site picture only from our own copy of Caesar's pictures (assets/products/site/), for models and add-ons alike: models showed a box (Noam 26.12, "למה אין תמונות כאן?")
-const sImg=v=>/^assets\/products\/site\/[\w-]+\.(?:jpe?g|png|webp)$/.test(v||'')?v:'',sTh=v=>/^assets\/products\/site\/t\/[\w-]+\.webp$/.test(v||'')?v:'';
+const sImg=v=>{const C=typeof window!=="undefined"&&window.CaesarCatalog;return C?(C.isImg(v)?C.src(v):''):/^assets\/products\/site\/[\w-]+\.(?:jpe?g|png|webp)$/.test(v||'')?v:''},sTh=v=>{const C=typeof window!=="undefined"&&window.CaesarCatalog;return C?(C.isThumb(v)?C.src(v):''):/^assets\/products\/site\/t\/[\w-]+\.webp$/.test(v||'')?v:''};
 // sk on an add-on: the event kinds where it is not offered (engine/site/event-kinds.tsv, UX 28.12: a canopy's poles at a birthday)
-function siteFill(){return fetch('engine/site-catalog.json').then(r=>r.ok?r.json():null).then(c=>{const it=c&&(Array.isArray(c.items)?c.items:Object.values(c.items||{}));if(!it)return;let n=0;const late=[],moved=[];
-    it.forEach(i=>{const a=Array.isArray(i&&i.app_ids)?i.app_ids.filter(x=>typeof x==='string'):[];if(!i||!/^site-\d{1,6}$/.test(i.id)||P[i.id]||a.some(x=>P[x]))return; // a piece the app shows as its own stays the app's; one linked only to an engine piece (כיסא קיסר, a heater) is a site piece too, so all 972 can be found (coordinator 26.12)
+// (29.12) through the shared catalog loader (engine/catalog-source.js): the repo's base plus the back office's changes, which the api
+// serves cleaned (action "catalog", the same list the server's rep mail reads). No answer within 1.5 s, an error or no changes: the base.
+function siteFill(){const ov=typeof call!=='function'||typeof AbortController!=='function'||(typeof LIVE!=='undefined'&&!LIVE)?Promise.resolve(null):(()=>{const ac=new AbortController(),t=setTimeout(()=>ac.abort(),1500);return call('catalog',{},ac.signal).then(r=>r&&r.ok&&r.d&&r.d.overlay&&typeof r.d.overlay==='object'?r.d.overlay:null,()=>null).finally(()=>clearTimeout(t))})();
+  return Promise.all([fetch('engine/site-catalog.json').then(r=>r.ok?r.json():null),ov.catch(()=>null)]).then(([c,ov])=>{const it0=c&&(Array.isArray(c.items)?c.items:Object.values(c.items||{}));if(!it0)return;const CC=typeof window!=="undefined"&&window.CaesarCatalog,it=CC?CC.merge(it0,ov).items:it0;let n=0;const late=[],moved=[];{const now=new Map(it.map(i=>[i&&i.id,i]));CAT_GONE=it0.filter(i=>i&&!now.has(i.id)).slice(0,2000).map(i=>({id:String(i.id),name:String(i.name||'').slice(0,120),group:String(i.group||'')}));SITE_RN=new Set(it0.filter(i=>i&&now.has(i.id)&&now.get(i.id).name!==i.name).map(i=>i.id))} // (release 17, chat) a piece the staff hid: its name, for the chat's plain answer; one they renamed: its old English, Russian and Arabic names no longer fit
+    it.forEach(i=>{const a=Array.isArray(i&&i.app_ids)?i.app_ids.filter(x=>typeof x==='string'):[];if(!i||!(CC?CC.isId(i.id):/^site-\d{1,6}$/.test(i.id))||P[i.id]||a.some(x=>P[x]))return; // a piece the app shows as its own stays the app's; one linked only to an engine piece (כיסא קיסר, a heater) is a site piece too, so all 972 can be found (coordinator 26.12)
       const pt=Math.round(+i.per_table||0);
       // th: the 160px copy of a site picture, for list and spec rows; img (480px) stays for the piece's own sheet (design 25.12)
       // a model for "דגם אחר": a table with its count of diners and no chairs of its own, or a dining chair (the site's "כיסא גובה
       // רגיל", not a pouf or stool). Any other table (a set with its chairs, a DJ stand) or seat (kids' chairs, stools, the bride's
       // chair) is an ordinary add-on under "ציוד נוסף", so every site piece can be picked (23.12)
       if((i.group==='seating'&&/כיסא גובה רגיל/.test(i.site_category||'')&&!/^(הדום|שרפרף|פוף)/.test(i.name||''))||(i.group==='tables'&&pt>0&&pt<=40&&!i.with_chairs)){
-        P[i.id]={n:siteNm(siteTidy(i.name)),d:i.size?siteTidy(String(i.size)).slice(0,80):'',g:i.group,sc:String(i.site_category||'').slice(0,80),p:0,img:sImg(i.img),th:sTh(i.thumb),pt:i.group==='tables'?pt:0,...(a.length?{a}:{})};(i.group==='tables'?SITE_TB:SITE_CH).push(i.id);n++;return}
-      P[i.id]={n:siteNm(siteTidy(i.name)),d:i.size?siteTidy(String(i.size)).slice(0,80):'',g:String(i.group||''),sc:String(i.site_category||'').slice(0,80),p:0,img:sImg(i.img),th:sTh(i.thumb),...siteView(i),...(a.length?{a}:{}),...(Array.isArray(i.skip_kinds)&&i.skip_kinds.length?{sk:i.skip_kinds.filter(x=>typeof x==='string')}:{})};(P[i.id].late?late:P[i.id].dg?moved:ADDS).push(i.id);n++});ADDS.push(...moved,...late); // a piece shown in another group joins after that group's own, so the group's headings keep the site's order
+        P[i.id]={n:siteNm(siteTidy(i.name)),d:i.size?siteTidy(String(i.size)).slice(0,80):'',g:i.group,sc:String(i.site_category||'').slice(0,80),p:0,img:sImg(i.img),th:sTh(i.thumb),pt:i.group==='tables'?pt:0,...(a.length?{a}:{})};if(SITE_RN.has(i.id))P[i.id].rn=1;(i.group==='tables'?SITE_TB:SITE_CH).push(i.id);n++;return}
+      P[i.id]={n:siteNm(siteTidy(i.name)),d:i.size?siteTidy(String(i.size)).slice(0,80):'',g:String(i.group||''),sc:String(i.site_category||'').slice(0,80),p:0,img:sImg(i.img),th:sTh(i.thumb),...siteView(i),...(a.length?{a}:{}),...(Array.isArray(i.skip_kinds)&&i.skip_kinds.length?{sk:i.skip_kinds.filter(x=>typeof x==='string')}:{})};if(SITE_RN.has(i.id))P[i.id].rn=1;(P[i.id].late?late:P[i.id].dg?moved:ADDS).push(i.id);n++});ADDS.push(...moved,...late); // a piece shown in another group joins after that group's own, so the group's headings keep the site's order
     if(n&&['result','checkout'].includes(S.scr))keep()})}
 // search that forgives: no niqqud, ״ and " alike, ׳ and ' alike, final letters alike (שולחן, שולחנות), "יווני" finds the white piece, a plural finds the single word
 // "יווני" becomes "לבן" first, then final letters are folded, so the search word and the piece's name meet (23.12: it found nothing)
