@@ -72,7 +72,7 @@ const answer = (b) => {
   switch (b.action) {
     // the overview's made-up numbers agree with each other (coordinator 29.12): 8 specs sent, the funnel ends at 8, the days add up to 8
     case "stats": return { ok: true, role: STAFF ? "staff" : "manager", stats: { days: +b.days || 30, sessions: 40, joins: 12, orders: 8, realistic: 6,
-      funnel: { screen_photo: 34, screen_guests: 28, screen_join: 18, screen_result: 14, screen_checkout: 11, screen_done: 8 },
+      funnel: { screen_join: 34, screen_photo: 28, screen_guests: 24, screen_result: 14, screen_checkout: 11, screen_done: 8 },
       from: { ad: 3, site: 3, rep: 1, none: 1 },
       // the drop-off steps in the order customers walk since release 11 (sign-up first, then the photo); "sent" is the same 8 as from
       by_from: { open: { ad: 12, site: 14, rep: 4, none: 4 }, join: { ad: 7, site: 7, rep: 2, none: 2 }, photo: { ad: 6, site: 6, rep: 2, none: 2 },
