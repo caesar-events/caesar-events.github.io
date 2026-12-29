@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { execFileSync } from "node:child_process";
 import { createRequire } from "node:module"; const require = createRequire(import.meta.url);
-import { counts, crmOf, crmTo, idleDays, fileRows, leadRow, leadState, range, specRows, staffMayExport, FILE_HEAD } from "../supabase/functions/admin/leads.ts";
+import { cleanLimits, counts, crmOf, LIMITS, stuck, crmTo, idleDays, fileRows, leadRow, leadState, range, specRows, staffMayExport, FILE_HEAD } from "../supabase/functions/admin/leads.ts";
 import { crc32, risky, sheetXml, workbook } from "../supabase/functions/admin/xlsx.ts";
 let n = 0; const t = (name: string, f: () => void) => { try { f(); n++; } catch (e) { console.log("FAIL " + name); throw e; } };
 const today = "2026-12-29";
@@ -12,7 +12,10 @@ t("a lead's state comes from what is stored: closed, late, today, in handling, n
   assert.equal(leadState("new", { callback_on: "2026-12-28" }, today), "late"); assert.equal(leadState("new", { callback_on: today }, today), "today");
   assert.equal(leadState("new", { handler: "דנה" }, today), "open"); assert.equal(leadState("new", { follow_up: "no_answer" }, today), "open");
   assert.equal(leadState(null, null, today), "new"); assert.equal(leadState("new", { callback_on: "2027-01-05" }, today), "new");
-  assert.deepEqual(counts(["new", "new", "late", "done"], [0, 3, 2, 9]), { new: 2, today: 0, late: 1, open: 0, done: 1, idle: 2 });
+  assert.deepEqual(counts(["new", "new", "late", "done"], [0, 3, 2, 9]), { new: 2, today: 0, late: 1, open: 0, done: 1, idle: 1 });
+  assert.ok(stuck("new", 1, LIMITS) && !stuck("new", 0, LIMITS) && stuck("open", 3, LIMITS) && !stuck("open", 2, LIMITS) && !stuck("done", 99, LIMITS));
+  assert.deepEqual(cleanLimits({ new_days: 2, open_days: 5 }), { new_days: 2, open_days: 5 });
+  assert.equal(cleanLimits({ new_days: 0, open_days: 5 }), null); assert.equal(cleanLimits({ new_days: 1.5, open_days: 5 }), null);
 });
 t("five statuses on what is stored, so old rows read right; setting one writes the two fields", () => {
   assert.equal(crmOf("new", null), "new"); assert.equal(crmOf("new", "in_talk"), "in_talk"); assert.equal(crmOf(null, "no_answer"), "no_answer");

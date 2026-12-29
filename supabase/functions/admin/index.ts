@@ -21,7 +21,7 @@ import { bounceCheck, neverTried, sentId, undelivered } from "./deliveries.ts";
 import { withCors } from "./cors.ts";
 import { CHAT_EVENTS, dailyCosts } from "./costs.ts";
 import { allowed, CODE_MIN, roleOf, staffStats } from "./roles.ts";
-import { ACTS, ALL_DAYS, ALL_ROWS, bounds, CRM, type Crm, crmTo, counts, FILE_DAYS, FILE_HEAD, FILE_ROWS, fileRows, FILES_PER_DAY, type LeadIn, leadRow, range, SPEC_HEAD, specRows, staffMayExport, type Track } from "./leads.ts";
+import { ACTS, ALL_DAYS, ALL_ROWS, bounds, cleanLimits, LIMITS, type Limits, withStuck, CRM, type Crm, crmTo, counts, FILE_DAYS, FILE_HEAD, FILE_ROWS, fileRows, FILES_PER_DAY, type LeadIn, leadRow, range, SPEC_HEAD, specRows, staffMayExport, type Track } from "./leads.ts";
 import { workbook } from "./xlsx.ts";
 import { applyChanges, type Ctx, ID_RE, type LogRow, type Overlay, parseOverlay, photoType, PHOTOS_PER_DAY, resetAll, stripJpeg, undoItem, undoSave } from "./catalog.ts";
 
@@ -53,6 +53,10 @@ async function leadRows(r: { from: string; to: string }, max: number, test: bool
   });
 }
 
+async function leadLimits(): Promise<Limits> {
+  const r = await db.from("events").select("props").eq("name", "lead_limits").order("id", { ascending: false }).limit(1);
+  return cleanLimits(r.data?.[0]?.props) ?? LIMITS;
+}
 // a lead's follow-up save, for one lead or many: the version check (two people on one lead), the status as the two stored
 // fields (crmTo), and a log line with before and after, the code's role and the typed name
 async function saveLead(idIn: string, fields: unknown, seen: string | null, crm: Crm | null, by: string, role: string): Promise<{ code: number; body: Record<string, unknown> }> {
@@ -497,9 +501,10 @@ Deno.serve(withCors(async (req: Request) => {
       // the leads of the last 180 days, newest first, one short line each, and the counts of "what do I do now"; the page
       // searches and narrows by date on this list, and a file is made by leads_xlsx for the range on screen
       const today = todayIL(), r = range(new Date(Date.parse(today + "T12:00:00Z") - 179 * 864e5).toISOString().slice(0, 10), today, today, 180)!;
-      const rows = await leadRows(r, 1000, test, today);
-      if (!rows) return json({ error: "server" }, 500);
-      return json({ ok: true, today, leads: rows, counts: counts(rows.map((x) => x.state), rows.map((x) => x.idle)), tracking: await tracking(), export: role === "manager" || staffMayExport(Deno.env.get("LEADS_EXPORT_STAFF")) });
+      const [rows0, lim] = await Promise.all([leadRows(r, 1000, test, today), leadLimits()]);
+      if (!rows0) return json({ error: "server" }, 500);
+      const rows = rows0.map((x) => withStuck(x, lim));
+      return json({ ok: true, today, limits: lim, leads: rows, counts: counts(rows.map((x) => x.state), rows.map((x) => x.idle), lim), tracking: await tracking(), export: role === "manager" || staffMayExport(Deno.env.get("LEADS_EXPORT_STAFF")) });
     }
     if (b.action === "leads_xlsx" || b.action === "lead_xlsx") {
       // a ready Excel file (code's conditions 16-20): both codes, unless LEADS_EXPORT_STAFF=off for the staff; 10 files a day per
@@ -685,6 +690,12 @@ Deno.serve(withCors(async (req: Request) => {
       if (up.error) return json({ error: "server" }, 500);
       await db.from("events").insert({ session: "-", name: "lead_change", source: "admin:" + role, props: { order: id, act, text: note || null, by: text(b.by, 40).replace(/[<>]/g, ""), role } });
       return json({ ok: true, v: up.data?.[0]?.updated_at ?? at });
+    }
+    if (b.action === "lead_limits_set") {
+      const lim = cleanLimits(b.limits);
+      if (!lim) return json({ error: "input" }, 400);
+      await db.from("events").insert({ session: "-", name: "lead_limits", source: "admin:" + role, props: { ...lim, by: text(b.by, 40).replace(/[<>]/g, "") } });
+      return json({ ok: true, limits: lim });
     }
     if (b.action === "lead_log") {
       const id = text(b.id, 36);

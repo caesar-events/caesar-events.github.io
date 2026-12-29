@@ -20,11 +20,20 @@ export function leadState(status: string | null | undefined, t: Track | null | u
   if (t?.handler || t?.follow_up) return "open";
   return "new";
 }
-export function counts(states: LeadState[], idle: number[] = []) {
+export function counts(states: LeadState[], idle: number[] = [], lim: Limits = LIMITS) {
   const c: Record<LeadState | "idle", number> = { new: 0, today: 0, late: 0, open: 0, done: 0, idle: 0 };
-  states.forEach((s, i) => { c[s]++; if (s !== "done" && (idle[i] ?? 0) >= LEAD_IDLE_DAYS) c.idle++; });
+  states.forEach((s, i) => { c[s]++; if (stuck(s, idle[i] ?? 0, lim)) c.idle++; });
   return c;
 }
+// when a lead counts as stuck (the CRM sketch, Noam 29.12): a new one after new_days, one in handling after open_days without an
+// update; the manager changes both (lead_limits_set), kept as the newest "lead_limits" row in events, no database change
+export type Limits = { new_days: number; open_days: number };
+export const LIMITS: Limits = { new_days: 1, open_days: 3 };
+export function cleanLimits(v: unknown): Limits | null {
+  const o = (v && typeof v === "object" ? v : {}) as Record<string, unknown>, a = Number(o.new_days), b = Number(o.open_days);
+  return Number.isInteger(a) && Number.isInteger(b) && a >= 1 && a <= 30 && b >= 1 && b <= 60 ? { new_days: a, open_days: b } : null;
+}
+export const stuck = (s: LeadState, idle: number, lim: Limits) => s === "new" ? idle >= lim.new_days : s === "open" || s === "today" || s === "late" ? idle >= lim.open_days : false;
 
 // the date range a list or a file covers: Israel days, from at most 90 days back for a file (365 for the manager's "everything"),
 // to no later than today; a bad or missing range is the last 30 days
@@ -54,6 +63,9 @@ export function leadRow(o: LeadIn, today: string) {
     follow_up: o.track?.follow_up || "", callback_on: o.track?.callback_on || "", note: o.track?.rep_note || "", v: o.track?.updated_at || "",
     crm: crmOf(o.status, o.track?.follow_up), idle: idleDays(o.created_at, o.track?.updated_at, today) };
 }
+export function withStuck<T extends { state: LeadState; idle: number }>(r: T, lim: Limits) {
+  return { ...r, stuck: stuck(r.state, r.idle, lim) };
+}
 export type LeadRow = ReturnType<typeof leadRow>;
 
 // The five statuses a salesperson sets (Noam 29.12: "יותר לכיוון ה-CRM"), on what is stored today, so old rows read right:
@@ -73,7 +85,6 @@ export function crmTo(c: Crm, status: string | null | undefined): { status: stri
   return { status: "new", follow_up: c === "new" ? null : c };
 }
 // days since anyone touched it: from when it came in for a new one, else from its follow-up row's last change (Israel days)
-export const LEAD_IDLE_DAYS = 2;
 export function idleDays(createdAt: string, updatedAt: string | null | undefined, today: string): number {
   const d = (iso: string) => Date.parse(new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Jerusalem" }).format(new Date(iso)) + "T12:00:00Z") / 864e5;
   const last = updatedAt && !isNaN(Date.parse(updatedAt)) ? updatedAt : createdAt;

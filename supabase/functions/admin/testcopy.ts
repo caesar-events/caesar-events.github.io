@@ -19,6 +19,7 @@ export function testCopyRefusal(b: Record<string, unknown>): string {
     case "costs_days": case "leads": case "lead_log": case "leads_xlsx": case "lead_xlsx": case "leads_set": case "lead_act": case "catalog_list": return "";
     // the catalog file is shared by both copies (one storage), so the test copy never writes it
     case "catalog_save": case "catalog_undo": case "catalog_reset": case "catalog_photo": return "the test copy changes no catalog";
+    case "lead_limits_set": return "the test copy changes no limits";
     case "order_status": return b.status === "new" ? "a test spec stays out of the new list" : "";
     case "products_import": return b.dry_run === false ? "the test copy writes no prices" : "";
     case "pictures_sweep": return b.run === true ? "the test copy deletes no pictures" : "";
