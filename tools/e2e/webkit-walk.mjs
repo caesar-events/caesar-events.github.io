@@ -245,7 +245,8 @@ async function twoEvents(engine, how) {
   };
   const same = async (name, want, rows) => {
     const got = await state();
-    for (const k of Object.keys(want)) if (got[k] !== want[k]) faults.push(`${how} ${name}: ${k} is ${got[k]}, it should be ${want[k]}`);
+    // the address is not kept with a saved event on purpose (UX round 52, and the privacy notice says so): the spec asks for it again
+    for (const k of Object.keys(want)) if (k !== "addr" && got[k] !== want[k]) faults.push(`${how} ${name}: ${k} is ${got[k]}, it should be ${want[k]}`);
     if (rows != null) { await bar.tap().catch(() => {}); await see("spec", specH); const r = await specRows(); if (r !== rows) faults.push(`${how} ${name}: the spec changed:\n  was  ${rows.slice(0, 300)}\n  now  ${r.slice(0, 300)}`); await toList(); }
     step(`${how}: ${name} kept (${got.guests} guests, date ${got.date || "none"})`);
   };
