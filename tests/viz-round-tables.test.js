@@ -48,6 +48,16 @@ t('oval tables on the sample lawn: the same', () => {
 t('on other floors too (a narrow lawn, a hall from one end), from 1 to 15 tables', () => {
   for (const [pl, w] of [[NARROW, 'narrow'], [HALL, 'hall']]) for (const id of ['tb-round', 'tb-oval']) for (let k = 1; k <= 15; k++) check(pl, id, k, `${w}, ${id}`);
 });
+t('tables in one row keep a gap of at least a chair between them (UX 29.12: two ovals read as one)', () => {
+  for (const id of ['tb-round', 'tb-oval']) for (const k of [4, 7, 9, 11, 13, 15]) {
+    const out = build(SAMPLE)(k, 0, id), b = drawn(SAMPLE, id, out);
+    for (const a of b) for (const c of b) if (a !== c && a.y === c.y && a.x < c.x) {
+      const chair = .34 * out.find(o => o[0] === a.x)[2] * .6; // a chair's drawn width at that depth
+      assert.ok(c.x0 - a.x1 >= chair, `${id}, ${k} tables: the gap in a row is narrower than a chair`);
+    }
+  }
+});
+t('even 20 round tables on the sample lawn are all drawn', () => { assert.equal(build(SAMPLE)(20, 0, 'tb-round').length, 20); });
 t('more tables are drawn smaller together, never left out', () => {
   const few = build(SAMPLE)(5, 0, 'tb-round'), many = build(SAMPLE)(15, 0, 'tb-round');
   const size = o => Math.max(...o.map(([, y, w]) => w / (y - SAMPLE.h))); // width against depth: the same at any distance for one scale
