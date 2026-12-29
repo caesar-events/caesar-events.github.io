@@ -91,7 +91,10 @@ export function idleDays(createdAt: string, updatedAt: string | null | undefined
   return Math.max(0, Math.round(Date.parse(today + "T12:00:00Z") / 864e5 - d(last)));
 }
 // one entry of a lead's log (events "lead_change"): a change of the follow-up, or "התקשרתי", "נשלח וואטסאפ", a note
-export const ACTS = { call: "התקשרתי", wa: "נשלח וואטסאפ", note: "הערה" } as const;
+// (29.12, the simpler back office) "להתקשר" asks "ענו / לא ענו" and logs that; WhatsApp and mail log that they were opened,
+// never that a message went; "undo" takes back one of these presses (ref: its time), by the same person within the hour
+export const ACTS = { call: "התקשרתי", call_yes: "התקשרתי, ענו", call_no: "התקשרתי, לא ענו", wa: "נפתח וואטסאפ", mail: "נפתח מייל", note: "הערה", undo: "בוטל" } as const;
+export const UNDOABLE = ["call", "call_yes", "call_no", "wa", "mail", "note"];
 
 // why a lead was lost (UX 29.12): one of five, kept as the start of the rep's note, "סיבה: תאריך תפוס. ..." (no new column)
 export const LOST_REASONS = ["תאריך תפוס", "הזמינו במקום אחר", "לא רלוונטי יותר", "לא ענו", "אחר"] as const;
@@ -103,6 +106,25 @@ export function fileRows(rows: LeadRow[]): Cell[][] {
   return rows.map((r) => [r.id.slice(0, 8), asDate(r.at), r.name, r.phone, r.email, r.kind, asDate(r.event_date), r.guests ?? null, r.area,
     CRM_HE[r.crm], r.crm === "lost" ? reasonOf(r.note) : "", r.handler, asDate(r.callback_on), r.note, r.state === "done" ? null : r.idle]);
 }
+// the leads file's first sheet: what the period comes to, at one look (coordinator 29.12: the CEO opens the file and sees it).
+// Counts only, from the same rows as the list sheet; never a price or a customer's details.
+export const SUM_HEAD = ["מה", "כמה"];
+export function summaryRows(rows: (LeadRow & { stuck?: boolean })[], from: string, to: string): Cell[][] {
+  const n = (f: (r: LeadRow & { stuck?: boolean }) => boolean) => rows.filter(f).length, by = (k: (r: LeadRow) => string) => {
+    const m = new Map<string, number>(); for (const r of rows) { const v = k(r); if (v) m.set(v, (m.get(v) || 0) + 1); } return [...m].sort((a, b) => b[1] - a[1]); };
+  const won = n((r) => r.crm === "won"), lost = n((r) => r.crm === "lost"), out: Cell[][] = [
+    ["מתאריך", asDay(from)], ["עד תאריך", asDay(to)], ["פניות", rows.length],
+    ...(["new", "in_talk", "no_answer", "won", "lost"] as const).map((c) => [CRM_HE[c], n((r) => r.crm === c)] as Cell[]),
+    ["אחוז שנסגרו מתוך מה שהוכרע", won + lost ? `${Math.round((100 * won) / (won + lost))}%` : "אין עדיין"],
+    ["תקועות (עברו את הזמן שהוגדר)", n((r) => !!r.stuck)], ["לחזור היום או שעבר הזמן", n((r) => r.state === "today" || r.state === "late")], ["", null],
+    ["לפי מטפל", null], ...by((r) => r.handler || "בלי מטפל").map(([k, v]) => [`  ${k}`, v] as Cell[]), ["", null],
+    ["לפי סוג אירוע", null], ...by((r) => r.kind || "לא צוין").map(([k, v]) => [`  ${k}`, v] as Cell[]),
+  ];
+  const why = by((r) => (r.crm === "lost" ? reasonOf(r.note) || "בלי סיבה" : ""));
+  if (why.length) out.push(["", null], ["למה לא נסגר", null], ...why.map(([k, v]) => [`  ${k}`, v] as Cell[]));
+  return out;
+}
+const asDay = (d: string): Date | string => (/^\d{4}-\d{2}-\d{2}$/.test(d) ? new Date(d + "T12:00:00Z") : d); // a real date, so it reads right in a right-to-left cell
 // one customer's spec as a file: the event, then a row per line of the list (name, how many, why); never a price
 export const SPEC_HEAD = ["פריט", "כמות", "הערה"];
 export function specRows(lines: unknown): Cell[][] {

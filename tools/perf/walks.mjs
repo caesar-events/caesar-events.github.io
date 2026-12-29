@@ -15,7 +15,7 @@ const BUDGET = {
   chat: { ms: 3000, kb: 270 },                      // the chat opens with its first question (mostly the answer pictures)
   list: { ms: 20000, kb: 1700 },                    // chat answers → event list (includes the chat's typing pauses)
   walk: { kb: 2700 },                               // one customer's whole walk, home to sent
-  repHome: { ms: 4000, kb: 110 },                   // the rep desk's first load
+  repHome: { ms: 4000, kb: 125 },                   // the rep desk's first load. 125 since 29.12 (design): release 17's back office opens on the leads (admin/leads.js, about 14 KB zipped) and the specs desk stays in admin.html; the items tab's three scripts (about 16 KB) now load only when that tab opens. Was 110
   repList: { ms: 3000, kb: 80 },                    // the rep desk: sign in → the busy day's list (pictures load as they scroll in)
   repOpen: { ms: 2000, kb: 150 },                   // opening the first spec
   // the 3D view of an item (14.12, first set from the sizes: the viewer is about 290 KB zipped, a model 3-20 KB). The time

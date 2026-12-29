@@ -39,4 +39,14 @@ await t('the page builds the same list from the cleaned overlay the api serves i
   const page = C.slim(C.merge(FULL, JSON.parse(JSON.stringify(c.overlay))).items);
   assert.equal(JSON.stringify(page), JSON.stringify(c.site));
 });
+await t('release 17: the app\'s own pieces come back named by the staff, the ones they took down listed, the rest as in the repo', async () => {
+  const CAT = JSON.parse(fs.readFileSync(new URL('../engine/catalog.json', import.meta.url), 'utf8'));
+  const RULES = JSON.parse(fs.readFileSync(new URL('../engine/rules.json', import.meta.url), 'utf8'));
+  const opt = { now, app: CAT.items, appGuard: C.guard(RULES, CAT) };
+  const c = await liveCatalog(SITE, async () => JSON.stringify({ v: 9, app: { counter: { name: 'קאונטר חדש', hide: true }, 'tb-oak': { hide: true } } }), opt).get();
+  assert.equal(c.app!.counter.name, 'קאונטר חדש'); assert.deepEqual(c.appHide, ['counter'], 'the default table is never taken down');
+  assert.deepEqual(c.overlay!.app, { counter: { name: 'קאונטר חדש', hide: true } });
+  const none = await liveCatalog(SITE, async () => null, opt).get();
+  assert.equal(none.app, undefined, 'no file: the repo catalog');
+});
 console.log(n + ' catalog-live tests passed');

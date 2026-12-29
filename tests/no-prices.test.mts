@@ -67,7 +67,7 @@ t('the back office shows no price: no price column or box in the catalog, none o
   assert.ok(!/l\.price_ils|p\.price_ils/.test(a), 'a line or product price printed');
   assert.ok(!/עדכון מחירים/.test(a), 'the price file card');
   // ₪ may appear only on the costs tab (the app's own AI spend, not a price for anyone); 29.12 Noam asked to see it there
-  const outside = a.replace(/const ils=[^\n]*\n/, '').replace(/function drawCosts\(c\)\{[\s\S]*?\n(?=\S)/, '');
+  const outside = a.replace(/const ils=[^\n]*\n/, '').replace(/function drawCosts\(c[^)]*\)\{[\s\S]*?\n(?=\S)/, '');
   const m = outside.match(/.{0,60}₪.{0,30}/); assert.ok(!m, 'a ₪ outside the costs tab: ' + (m && m[0]));
   // no price words in what the back office prints (comments and code names aside)
   const shown = a.replace(/<!--[\s\S]*?-->/g, '').replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:'"`])\/\/[^\n]*/g, '$1').replace(/price_ils|PRICE_\w+/g, '');
@@ -92,7 +92,7 @@ t('the costs tab (the app\'s own AI spend, Noam 29.12) opens, and carries no pro
   ctx.ROLE = 'manager'; vm.runInContext('ROLE="manager"', ctx); ctx.show('costs', null); assert.equal(els.costs.hidden, false);
   // the load runs a moment later (show() never stays on "טוענים…": a missing part or a slow answer shows the problem box)
   later.push(() => assert.deepEqual(calls, ['costs'], 'only the manager loaded the costs'));
-  const draw = a.match(/function drawCosts\(c\)\{[\s\S]*?\n(?=\S)/)![0];
+  const draw = a.match(/function drawCosts\(c[^)]*\)\{[\s\S]*?\n(?=\S)/)![0];
   assert.ok(!/price_ils|מחיר מוצר/.test(draw), 'a product price on the costs tab');
 });
 

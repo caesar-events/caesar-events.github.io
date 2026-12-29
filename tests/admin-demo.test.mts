@@ -42,11 +42,16 @@ await t("every call is answered here; changes stay in the page until a reload (c
   const ph = (await ask("catalog_photo", { photo: "AAAA", thumb: "BBBB" })).b; assert.match(ph.img, /^catalog\/img\/[0-9a-f-]{36}\.jpg$/);
   for (const a of ["leads_xlsx", "lead_xlsx", "customer_forget", "product_delete", "pictures_sweep"]) assert.deepEqual(await ask(a), { s: 400, b: { error: "demo" } }, a);
   assert.ok((await ask("costs_days")).b.costs.days.length >= 7, "made-up days for the costs' day list");
+  const cs = (await ask("costs_days")).b.costs;
+  assert.equal(cs.today.total_ils, cs.days[0].total_ils, "today is the first day"); assert.equal(cs.yesterday.pictures, cs.days[1].pictures);
+  assert.ok(Math.abs(cs.today.total_ils - cs.today.ils - cs.today.chat_ils) < 0.02, "the total is its two parts");
   // the overview's numbers agree (coordinator 29.12: 8 specs at the top, and 0 in the funnel)
   const st = (await ask("stats")).b.stats, f = st.funnel, sum = (o: Record<string, number>) => Object.values(o).reduce((x, y) => x + y, 0);
   assert.equal(f.screen_done, st.orders); assert.equal(sum(st.from), st.orders); assert.equal(st.by_day.reduce((x: number, d: { n: number }) => x + d.n, 0), st.orders);
-  const steps = ["screen_photo", "screen_guests", "screen_join", "screen_result", "screen_checkout", "screen_done"].map((k) => f[k]);
+  const steps = ["screen_photo", "screen_join", "screen_guests", "screen_result", "screen_checkout", "screen_done"].map((k) => f[k]);
   assert.ok(steps.every((v, k) => k === 0 || v <= steps[k - 1]) && steps[0] <= st.sessions && st.joins <= st.sessions && st.realistic <= st.orders);
+  const bf = st.by_from, fs = ["open", "join", "photo", "list", "sent"].map((k) => sum(bf[k]));
+  assert.deepEqual(bf.sent, st.from, "the drop-off ends at the same specs sent"); assert.ok(fs.every((v, k) => k === 0 || v <= fs[k - 1]) && fs[0] <= st.sessions && sum(bf.qs_done) <= sum(bf.qs));
   const names = new Set((await ask("products")).b.products.map((x: { id: string }) => x.id));
   assert.ok(st.top.every((x: { id: string; n: number }) => names.has(x.id) && x.n <= st.orders), "each top piece has its name");
   assert.equal(win.CAESAR_DEMO, true); assert.deepEqual(seen, [], "no call left the page");
@@ -56,13 +61,14 @@ await t("made-up people only: example.com mails; the call, WhatsApp and mail but
   const leadsJs = readFileSync(new URL("../admin/leads.js", import.meta.url), "utf8");
   assert.ok(!leadsJs.includes("if(window.CAESAR_DEMO)return''"), "the links show in the preview");
   const { win, clicks, said } = boot();
-  for (const h of ["tel:0511234567", "https://wa.me/972511234567", "mailto:test0@example.com"]) {
+  for (const h of ["tel:0500000001", "https://wa.me/972500000001", "mailto:test0@example.com"]) {
     let stopped = false; const a = { getAttribute: () => h };
     clicks[0]({ target: { closest: () => a }, preventDefault: () => { stopped = true; }, stopPropagation() {} });
     assert.ok(stopped, h);
     assert.equal((win.open as (u: string) => unknown)(h), null, "window.open " + h);
   }
   assert.ok(said.length >= 6 && /לא מתקשרים/.test(said[0]));
-  const nums = [...demo.matchAll(/phone: "05" \+ \(i \+ 1\) \+ "1234567"/g)]; assert.equal(nums.length, 1, "phones are 10 digits starting 05");
+  const nums = [...demo.matchAll(/phone: "050000000" \+ \(i \+ 1\)/g)]; assert.equal(nums.length, 1, "made-up phones are 050-000-000N, never a real-format number");
+  assert.ok(!/1234567/.test(demo), "no real-format made-up number left");
 });
 console.log(`admin demo: ${n} checks passed`);

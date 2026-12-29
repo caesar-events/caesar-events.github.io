@@ -57,6 +57,31 @@
   const tidy = o => { for (const [k, n] of [['name', 120], ['size', 80], ['site_category', 60]]) if (typeof o[k] === 'string') o[k] = str(o[k], n); return o; };
   const pick = (o, keys) => { const out = {}; for (const k of keys) if (own(o, k) !== undefined) out[k] = o[k]; return out; };
 
+  // The app's own pieces (engine/catalog.json, 78) by the staff (release 17, spec's proposal, coordinator's yes 29.12): overlay.app is
+  // { id: { name?, img?, hide? } }. Only names and photos change, never a count: the engine still counts with its own rules.
+  // A piece a rule needs (guard, 35) takes a new name and photo but is never hidden. A new photo is a bucket path only.
+  // appItems: the engine's catalog items (id → {name, group, img, ...}); guardMap: guard(rules, catalog). Returns the cleaned section,
+  // the items with the changes in (a copy; the input is never changed), the hidden ids and what was skipped and why.
+  function mergeApp(appItems, app, guardMap, skipped) {
+    const items = Object.assign({}, appItems || {}), out = { app: {}, items, hide: [], skipped: skipped || [] };
+    if (!app || typeof app !== 'object' || Array.isArray(app)) return out;
+    const g = guardMap || {}, skip = (id, why) => out.skipped.push({ id: String(id).slice(0, 40), why });
+    for (const id of Object.keys(app).slice(0, 200)) {
+      const e = app[id];
+      if (!own(appItems, id) || !e || typeof e !== 'object' || Array.isArray(e)) { skip(id, 'unknown'); continue; }
+      if (Object.keys(e).some(k => PRICE.test(k))) { skip(id, 'price'); continue; }
+      const took = {};
+      if (e.name !== undefined) { const n = str(e.name, 120); if (!n) { skip(id, 'name'); continue; } took.name = n; }
+      if (e.img !== undefined) { if (!(typeof e.img === 'string' && BUCKET.test(e.img))) { skip(id, 'picture'); continue; } took.img = e.img; }
+      if (e.hide === true) { if (own(g, id)) skip(id, 'protected'); else took.hide = true; }
+      if (!Object.keys(took).length) continue;
+      out.app[id] = took;
+      items[id] = Object.assign({}, items[id], took.name ? { name: took.name } : {}, took.img ? { img: STORE + took.img } : {});
+      if (took.hide) out.hide.push(id);
+    }
+    return out;
+  }
+
   // base: the site pieces as an array (site-catalog.json items). overlay: the staff's changes, or null. protect: ids that can't be
   // hidden (a piece a rule or a default needs; engine's rule: pick its replacement first). Returns the pieces in base order, the
   // added ones after, the overlay's version (0 for none) and what was skipped and why.
@@ -97,6 +122,11 @@
     out.items = hide.size ? items.filter(i => !hide.has(i && i.id)) : items;
     out.v = Number.isInteger(overlay.v) && overlay.v > 0 ? overlay.v : 0;
     out.overlay = { v: out.v, hide: took.hide, edit: took.edit, add: took.add };
+    // the app's own pieces: checked only where the caller gives their list (opt.app: the engine's catalog items, opt.appGuard: guard())
+    if (opt && opt.app && overlay.app) {
+      const a = mergeApp(opt.app, overlay.app, opt.appGuard, out.skipped);
+      out.overlay.app = a.app; out.app = a.items; out.appHide = a.hide;
+    }
     return out;
   }
 
@@ -148,7 +178,7 @@
     return out;
   }
 
-  const api = { GROUPS, KINDS, isId, isImg, isThumb, src, check, merge, slim, unslim, load, guard, version: 1 };
+  const api = { GROUPS, KINDS, isId, isImg, isThumb, src, check, merge, mergeApp, slim, unslim, load, guard, version: 1 };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.CaesarCatalog = api;
 })(typeof window !== 'undefined' ? window : globalThis);
