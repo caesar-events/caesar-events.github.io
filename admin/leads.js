@@ -51,8 +51,9 @@ function cbMenu(r){return`<details class="lcbm"${LS.tr?'':' inert'}><summary ari
   ${r.callback_on?`<button type="button" role="menuitem" class="link" onclick="setCb('${esc(r.id)}',null,this)">בלי תאריך</button>`:''}</div></details>`}
 function setCb(id,d,el){const m=el.closest('details');if(m)m.open=false;rowSave(id,{fields:{callback_on:d||null}})}
 function drawLeads(){const open=LS.open&&LS.card,card=open?cardHtml():'',onlyCard=open&&!lwide();
+  const dv0=open&&$('dv-'+LS.card.id),dvKeep=dv0&&!dv0.querySelector('.dv-wait')?dv0.innerHTML:'';
   const who=whoOk()?'':`<form class="card who" onsubmit="event.preventDefault();setWho(this.w.value);drawLeads()"><label>השם שלך<input name="w" required minlength="2" maxlength="40" autocomplete="name"></label><span class="hint">נרשם ליד כל שינוי, כדי שכולם יראו מי טיפל.</span><button>להמשיך</button></form>`;
-  if(onlyCard){$('leads').innerHTML=`<div class="crm">${who}${card}</div>`;return}
+  if(onlyCard){$('leads').innerHTML=`<div class="crm">${who}${card}</div>`;dvBack(dvKeep);return}
   const tab=([k,t])=>`<button type="button" class="lf${k==='stuck'?' warn':''}" aria-pressed="${LS.f===k}" onclick="LS.f='${k}';LS.open='';drawLeads()">${t} <small>${tabCount(k)}</small></button>`;
   const L=LS.limits,mgr=ROLE==='manager';
   $('leads').innerHTML=`<div class="crm">`+who+`<div class="lhead"><h2>פניות</h2><span class="lcount" id="lcount"></span><span class="sp"></span>${LS.exp?`<button type="button" class="b sm xl" onclick="leadsFile(this)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>אקסל</button>`:''}</div>
@@ -69,7 +70,9 @@ function drawLeads(){const open=LS.open&&LS.card,card=open?cardHtml():'',onlyCar
    <datalist id="lhs">${hands().map(h=>`<option value="${esc(h)}">`).join('')}</datalist>
    <div class="${open?'lsplit':''}"><div class="lwrap" id="lrows"></div>${card}</div>
    <p class="hint lfnote" id="lfnote" hidden>קובץ שהורד נשאר אצלכם רק כל עוד צריך לטפל בפניות, ונמחק אחר כך. לקוח שביקש מחיקה, צריך למחוק גם מהקבצים שהורדו.</p></div>`;
-  drawRows()}
+  drawRows();dvBack(dvKeep)}
+// the delivery line under the card's spec: kept across redraws (a sort, a filter), fetched when the card is new
+function dvBack(html){if(!LS.card)return;const el=$('dv-'+LS.card.id);if(!el)return;if(html)el.innerHTML=html;else if(typeof loadDeliveries==='function')loadDeliveries([LS.card.id])}
 function numStep(b,d){const i=b.parentNode.querySelector('input');i.value=Math.max(+i.min,Math.min(+i.max,(+i.value||0)+d))}
 function sortBy(k){LS.sort=LS.sort.k===k?{k,dir:-LS.sort.dir}:{k,dir:k==='wait'||k==='at'?-1:1};drawRows()}
 function th(k,t,cls){const on=LS.sort.k===k;return`<th class="${cls}" aria-sort="${on?(LS.sort.dir<0?'descending':'ascending'):'none'}"><button type="button" onclick="sortBy('${k}')">${t}</button></th>`}
@@ -124,7 +127,7 @@ async function openLead(id){LS.open=id;const r=LS.rows.find(x=>x.id===id);if(!r)
   try{const[o,lg,all]=await Promise.all([call('orders',{id}),call('lead_log',{id}),r.user?call('orders',{user:r.user}):Promise.resolve({orders:[]})]);
     LS.card={id,s:(o.orders||[])[0]||{},log:lg.log||[],others:(all.orders||[]).filter(x=>x.id!==id)};drawLeads();say('');
     if(!lwide())scrollTo(0,0);else{const c=document.querySelector('#leads .ccard');if(c&&c.getBoundingClientRect().top<0)c.scrollIntoView({block:'start'})}
-    if(typeof loadDeliveries==='function')loadDeliveries([id])}
+    }
   catch(e){say(why(e),'bad')}}
 const thumbOf=l=>{if(l.thumb)return String(l.thumb);const m=/^site-(\d+)$/.exec(String(l.id||''));return m?`assets/products/site/t/${m[1]}.webp`:''};
 function nextLine(r){if(isDone(r))return{t:r.crm==='won'?'נסגר. אין צעד הבא.':'לא נסגר.',calm:1};
