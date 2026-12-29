@@ -33,7 +33,8 @@ export type Spec = {
   eventType?: string;                                   // Hebrew name of the event kind, from the chat
   kindSaid?: string;                                    // (26.12) no known kind (a memorial, an engagement...): the customer's own words for it, shown as theirs
   holiday?: string;                                     // which holiday, when the event is a holiday meal (e.g. "פסח"), from the chat
-  removed?: { id: string; name: string; reason: string }[]; // what the rules wanted and the customer took out
+  removed?: { id: string; name: string; reason: string; ln?: string }[]; // what the rules wanted and the customer took out; ln: its
+  // name in the customer's language (29.12), for their own mail only
   assumptions?: string[];                               // the engine's notes where Caesar's rules are not set yet
   unchecked?: boolean;                                  // the list came from an older phone and was not recomputed on the server (lines.ts)
   overMax?: boolean;                                    // more guests than Caesar's 100: a rep handles it by hand
@@ -517,7 +518,7 @@ const button = (href: string, label: string, gold: boolean) => mailButton(esc(hr
 const heRun = (html: string, L: MailLang) => L === "he" ? html : `<span dir='auto'>${html}</span>`;
 function removedHtml(s: Spec, title: string, L: MailLang = "he") {
   const r = s.removed || [];
-  return r.length ? `${mailTitle(`${esc(title)}`)}<p style="margin:0 0 18px">${heRun(joinNames(r.map((x) => esc(whiteName(x.name))), L), L)}</p>` : "";
+  return r.length ? `${mailTitle(`${esc(title)}`)}<p style="margin:0 0 18px">${heRun(joinNames(r.map((x) => esc(L !== "he" && x.ln ? x.ln : whiteName(x.name))), L), L)}</p>` : "";
 }
 
 // (24.12) a spec sent again for the same event date within a few days is most likely the customer's edited spec, not a
@@ -682,7 +683,7 @@ export function customerText(s: Spec, picture: string, canReply = false) {
     w(STEPS_TITLE), ...STEPS.map((t, i) => `${i + 1}. ${w(t)}`), GAP, oneLine(he ? warm(s.style || "", s.app?.big || s.guests) : warmIn(s.style || "", s.app?.big || s.guests, L)), GAP,
     w("הציוד, ולמה הוא ברשימה"), !he && !allLocal(customerLines(s.lines), L) && w("שמות הפריטים וחלק מההסברים לידם כתובים בעברית. הנציג יעבור איתכם על הרשימה."), bigLineIn(s.guests, s.app?.big, L), itemText(customerLines(s.lines), false, !!s.app?.sample, L), GAP,
     s.app?.more && w(SITE_MORE_NOTE),
-    (s.removed || []).length > 0 && w("מה שהורדנו לבקשתכם") + ": " + joinNames((s.removed || []).map((x) => oneLine(whiteName(x.name))), L) + "\n",
+    (s.removed || []).length > 0 && w("מה שהורדנו לבקשתכם") + ": " + joinNames((s.removed || []).map((x) => oneLine(L !== "he" && x.ln ? `${x.ln} (${whiteName(x.name)})` : whiteName(x.name))), L) + "\n",
     (note.wish || note.asks.length > 0) && w("הבקשה המיוחדת שלכם") + ":", note.wish && quoted(note.wish), note.asks.length > 0 && w(ASKED_NOTE), (note.wish || note.asks.length > 0) && GAP,
     w("פרטי האירוע"), `${w("תאריך")}: ${day}`, `${w("כתובת")}: ${oneLine(s.address)} (${he ? s.areaName || s.area : w(s.areaName || s.area)})`, `${w("אורחים")}: ${he ? guestsCustomer(s) : guestsIn(s.guests, s.app?.big, L)}`, s.style && w("סגנון") + ": " + oneLine(styleIn(s.style, L)), `${w("מספר בקשה")}: ${s.no}`, GAP,
     pictureText(picture, w("ההדמיה מצורפת כקובץ. היא להמחשה בלבד: העיצוב שעל השולחנות אינו כלול בציוד, והרשימה היא שקובעת."), w("ההדמיה (הקישור פתוח 30 ימים, ואחרי זה אפשר לבקש אותה מהנציג):")), GAP,
