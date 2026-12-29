@@ -33,7 +33,7 @@ assert.ok(/^let CAT=\{\},siteIn=\(\)=>\[\],siteOver=\(\)=>0,siteOut=o=>o,addShor
 const cat = fs.readFileSync('ui/catalog.js', 'utf8'); // the whole sheet and the site load
 assert.ok(cat.length > 2000 && !/priceTxt|priceOf|nis\(|₪/.test(cat), 'no prices in the catalog');
 assert.ok(!/CHAIRS|TABLES/.test(cat.replace(/Chairs and tables[^*]*/, '')), 'chairs and tables are not in the catalog');
-assert.ok(/function openCat\(\.\.\.a\)\{catLoad\(\)\.then\(\(\)=>catOpen\(\.\.\.a\)/.test(app) && /el\.src='ui\/catalog\.js'/.test(app), 'the sheet loads when it first opens, not with the first screens');
+assert.ok(/function openCat\(\.\.\.a\)\{catLoad\(\)\.then\(\(\)=>catOpen\(\.\.\.a\)/.test(app) && /add\('ui\/catalog\.js',ok\)/.test(app), 'the sheet loads when it first opens, not with the first screens (29.12: after the shared catalog loader)');
 { // "יווני" in a search finds the white piece: the word is turned white before the final letters are folded (23.12)
   const spec = require('../spec/spec.js'), norm = new Function('window', 'CaesarSpec', pick(/const catNorm=[^\n]*/) + ';return catNorm')({ CaesarSpec: spec }, spec);
   assert.strictEqual(norm('שולחן יווני'), norm('שולחן לבן'), '"יווני" in a search finds the white piece');
@@ -81,7 +81,7 @@ assert.ok(fs.readFileSync('tools/preview/states.html', 'utf8').includes("sc:i.si
 
 // the real app reads Caesar's site list itself (23.12, contract.md "site"): tables and chairs stay out, a piece the app has stays out,
 // the picked pieces go to the engine's input as site:[{id,q}] and show on the spec as the customer's own lines
-const load = pick(/function siteFill\(\)\{(?:[^\n]*\n){7}[^\n]*/); // ui/catalog.js
+const load = pick(/function siteFill\(\)\{(?:[^\n]*\n){8}[^\n]*/); // ui/catalog.js (29.12: one line more, the overlay read)
 assert.ok(/i\.group==='seating'&&/.test(load) && /\(i\.group==='tables'&&pt>0/.test(load) && /a\.some\(x=>P\[x\]\)\)return/.test(load), 'model tables and chairs go to "דגם אחר", not the add list; a piece the app has stays out');
 assert.ok(/fetch\('engine\/site-catalog\.json'\)/.test(load) && !/https?:/.test(load), 'read from this site only');
 assert.ok(/site:siteIn\(\)/.test(pick(/function engineIn\(\)[^\n]*\n[^\n]*/)), 'the engine input carries the picked site pieces');

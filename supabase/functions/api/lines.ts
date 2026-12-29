@@ -30,7 +30,9 @@ const str = (v: unknown, max: number) => (typeof v === "string" ? v.replace(/[\u
 // a catalog entry by its own key only: an id like "constructor" is not a product (code review 23.12)
 export const own = <T>(o: Record<string, T> | undefined | null, k: string): T | undefined => (o && Object.hasOwn(o, k) ? o[k] : undefined);
 const ids = (v: unknown, n = 40) => (Array.isArray(v) ? v.slice(0, n).map((x) => str(x, 40)).filter((x) => ID.test(x)) : []);
-const SITE_ID = /^site-\d{1,6}$/;
+// a piece from Caesar's site (site-N), or one the staff add in the back office (c-xxxxxxxx): engine/catalog-source.js isId, the same
+// test the app uses. An id that isn't in the site list the server reads is skipped below, as before.
+const SITE_ID = /^(?:site-\d{1,6}|c-[0-9a-f]{8})$/;
 const MAX_SITE = 60;
 // the site pieces the customer picked: [{id: "site-1512", q: 2}], each once, ids only (the server names them from its own copy)
 const siteLines = (v: unknown) => {

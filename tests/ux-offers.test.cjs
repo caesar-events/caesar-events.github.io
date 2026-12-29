@@ -40,7 +40,7 @@ const lead = new Function('S', 'tu', pick(/const offLead=[^\n]*/) + ';return off
 assert.strictEqual(lead, 'אם יהיה קר:');
 // the screen
 assert.ok(html.includes("<h2 class=\"shadd\">${tu('להוסיף עוד')}</h2>${shopOffers()}${shopOff()}${shopRows()}"), 'the offers lead "להוסיף עוד"');
-assert.ok(/ofs=new Set\(typeof shOffers==='function'\?shOffers\(\)\.map\(f=>f\.id\):\[\]\)/.test(html) && html.includes("if(id==='crew'||ofs.has(id))continue"), 'an offered piece shows once');
+assert.ok(/ofs=new Set\(typeof shOffers==='function'\?shOffers\(\)\.map\(f=>f\.id\):\[\]\)/.test(html) && html.includes("if(id==='crew'||ofs.has(id)||"), 'an offered piece shows once');
 assert.ok(/\.shof\{[^}]*\}/.test(css) && /\.shofa\{[^}]*width:44px;height:44px/.test(css), 'a 44px + on each offer row');
 for (const k of ['אם האירוע בחוץ:', 'אם יהיה קר:', 'נוסף לרשימה:']) assert.ok(lang.includes(`'${k}':[`), 'translated: ' + k);
 console.log('ux-offers: ok');

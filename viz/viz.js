@@ -28,7 +28,7 @@
     if (l.group === 'kitchen') return 'kitchen';
     if (l.group === 'custom' || BUILT_WORDS.test(String(l.name || ''))) return 'built'; // a pergola can sit in any group (פרגולה לשולחן is a table piece on the site)
     if (isChair(l)) return 'loose chair';
-    if (/^site-/.test(String(l.id)) && !img) return 'no photo';
+    if (/^(?:site-|c-[0-9a-f]{8}$)/.test(String(l.id)) && !img) return 'no photo';
     return '';
   }
 
@@ -65,7 +65,7 @@
     const tableL = L.find(l => /^per_table\./.test(l.rule || '')), chairL = L.find(l => l.rule === 'spare_pct');
     // the tablecloth is the engine's cloth line (rule "cloth"); a textile piece from Caesar's site (a mat, cushions) is a piece of its own, not the tables' cloth
     // the site's own tablecloths (מפה/מפות...) dress the tables too
-    const isCloth = l => l.rule === 'cloth' || (l.group === 'textile' && (!/^site-/.test(String(l.id)) || /^מפ(?:ה|ות)(?![א-ת])/.test(String(l.name || ''))));
+    const isCloth = l => l.rule === 'cloth' || (l.group === 'textile' && (!/^(?:site-|c-[0-9a-f]{8}$)/.test(String(l.id)) || /^מפ(?:ה|ות)(?![א-ת])/.test(String(l.name || ''))));
     const clothL = L.find(isCloth);
     const seated = tableL && chairL ? Math.min(out.seated || chairL.qty, chairL.qty) : 0;
     const tables = tableL ? tableL.qty : 0, per = out && out.per_table || 0;
@@ -84,7 +84,7 @@
     const reception = dining && out.profile === 'reception' && (out.alt || 0) > 0 && layout !== 'long' && seated * 2 < gAll;
 
     // a line with no name (a site id the catalog doesn't know yet) is named by its group, never by its id
-    const name = l => whiteName(String(l.name || (/^site-/.test(String(l.id)) ? l.group || 'item' : l.id))).slice(0, 60);
+    const name = l => whiteName(String(l.name || (/^(?:site-|c-[0-9a-f]{8}$)/.test(String(l.id)) ? l.group || 'item' : l.id))).slice(0, 60);
     // the server keeps 120 characters of a description: cut at a word, never in the middle of one (round 4: "יפה ע" reached the model)
     const cut120 = (d) => { d = whiteName(noPrice(d)); if (d.length <= 120) return d; const c = d.slice(0, 121), i = Math.max(c.lastIndexOf(' '), c.lastIndexOf(';')); return c.slice(0, i > 60 ? i : 120).replace(/[;,\s]+$/, ''); };
     const ref = (l, qty, desc) => ({ id: l.id, name: name(l), qty, desc: cut120(desc), img: o.imgOf ? o.imgOf(l) : l.img, group: l.group });
