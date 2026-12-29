@@ -9,7 +9,7 @@
 // names agreed with spec (admin/catalog.js draws the real one). Checks the look at phone and computer widths without the admin code.
 const q = new URLSearchParams(location.search), f = document.getElementById('f'), V = q.get('v') || 'list';
 if (+q.get('w')) f.style.width = +q.get('w') + 'px'; if (+q.get('h')) f.style.height = +q.get('h') + 'px';
-const T = '../../assets/products/site/t/';
+const T = 'assets/products/site/t/'; // the markup lives in admin.html, so paths start at the site root
 const G = [['הכל', 972], ['ישיבה', 110], ['שולחנות', 71], ['לאונג׳', 229], ['בר', 67], ['מזנונים', 32], ['שירות', 24], ['מיוחד', 42], ['נוחות', 20], ['עיצוב', 176], ['טקסטיל', 11], ['כלי אוכל', 163], ['מטבח', 27]];
 const IT = [['כיסא שבלי לבן', 10113, 'שונה על ידי דנה · 29.12'], ['כיסא מרלו בורדו', 10112, 'ישיבה'], ['כיסא אופרה בורדו', 10111, 'ישיבה'], ['כיסא אופרה לבן', 10110, 'הוסתר על ידי יוסי · 28.12', 'off'], ['כיסא שרדונה', 10108, 'ישיבה'], ['כיסא לואי קטיפה חום / אדמה', 8295, 'ישיבה'], ['כיסא נפוליאון שחור', 8296, 'ישיבה', 'calc'], ['כיסא לואי גב רשת', 4782, 'חדש · נוסף על ידי דנה'], ['כיסא זהב דוכס סקאי שנהב', 4713, 'ישיבה'], ['כיסא ביירון מושב שמנת', 2196, 'ישיבה', 'off'], ['כיסא ים מקרמה', 2317, 'ישיבה'], ['כיסא RIO בית קפה עץ', 8215, 'ישיבה']];
 const tag = k => k === 'off' ? '<span class="tag">מוסתר</span>' : k === 'calc' ? '<span class="tag calc">בחישוב</span>' : '';
