@@ -76,7 +76,7 @@ export function cleanInput(v: unknown, guests: number, date = ""): Record<string
   const guessed = Array.isArray(ev0.guessed) ? [...new Set(ev0.guessed.filter((k) => k === "setting" || k === "seating"))] as string[] : [];
   const table = str(i.table, 40), chair = str(i.chair, 40);
   return {
-    guests, event: guessed.length ? { ...event, guessed } : event, date: /^\d{4}-\d{2}-\d{2}$/.test(date) ? date : "", table: ID.test(table) ? table : "", chair: ID.test(chair) ? chair : "",
+    guests, event: guessed.length ? { ...event, guessed } : event, date: /^\d{4}-\d{2}-\d{2}$/.test(date) ? date : "", month: Number.isInteger(i.month) && (i.month as number) >= 1 && (i.month as number) <= 12 ? i.month as number : 0, table: ID.test(table) ? table : "", chair: ID.test(chair) ? chair : "",
     cloth: i.cloth === true ? true : i.cloth === "style" ? "style" : false,
     tableware: i.tableware === "yes" || i.tableware === "no" ? i.tableware : "ask",
     off: ids(i.off), want: ids(i.want), mine: ids(i.mine), asked: ids(i.asked), asked_qty: barCounts(i.asked_qty), hand_qty: handCounts(i.hand_qty), site: siteLines(i.site),

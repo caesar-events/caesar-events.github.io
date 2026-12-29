@@ -237,8 +237,17 @@
     // a place that is only guessed offers what hangs on it, and adds it only when the customer picked it, asked for it or set a count
     const byPlace = (id, when) => placeGuessed && !!when && !!when.setting && !(mine && mine.has(id)) && !asked.has(id) && !hand.has(id);
     const addOrOffer = (id, n, why, src, when) => byPlace(id, when) ? offers.push({ id, qty: n, reason: why }) : add(id, n, why, src);
+    // (29.12) heaters in the two edge months (rules.ratios.heater.edge: April, November) at a morning or noon event: offered, not added,
+    // unless the customer picked, asked for or counted them. The month is the date's, or input.month when only a month was said.
+    const evMonth = dm ? +dm[2] : (Number.isInteger(input.month) && input.month >= 1 && input.month <= 12 ? input.month : 0);
+    const he = rt.heater.edge, heatEdge = !!he && (he.months || []).includes(evMonth) && (he.time || []).includes(ev.time)
+      && !(mine && mine.has('heater')) && !asked.has('heater') && !hand.has('heater');
     if (matches(rt.umb.when, ev)) addOrOffer('umb', q(rt.umb), `אירוע יום בחוץ: שמשיה לכל ${rt.umb.per} אורחים`, 'ratios.umb', rt.umb.when);
-    if (matches(rt.heater.when, ev)) addOrOffer('heater', q(rt.heater), `אירוע בחוץ בחודשים הקרירים: פטריית חימום לכל ${rt.heater.per} אורחים`, 'ratios.heater', rt.heater.when);
+    if (matches(rt.heater.when, ev)) {
+      const why = `אירוע בחוץ בחודשים הקרירים: פטריית חימום לכל ${rt.heater.per} אורחים`;
+      if (heatEdge) { offers.push({ id: 'heater', qty: q(rt.heater), reason: why }); assumptions.push(he.note); }
+      else addOrOffer('heater', q(rt.heater), why, 'ratios.heater', rt.heater.when);
+    }
     if (matches(rt.fan.when, ev)) add('fan', q(rt.fan), `אירוע בחודשים החמים: מאוורר לכל ${rt.fan.per} אורחים`, 'ratios.fan');
     if (!ev.season) assumptions.push('לא ידוע אם האירוע בקיץ או בחורף, לכן לא נוספו מאווררים או פטריות חימום.');
     if (!ev.setting) assumptions.push('לא ידוע אם האירוע בפנים או בחוץ.');
