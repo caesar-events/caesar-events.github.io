@@ -150,8 +150,14 @@ export function checkLines(E: Engine | null, input: Record<string, unknown> | nu
       // (24.12) the reason is the one the phone showed (ui/catalog.js modelLines): the rep and both mails read the same
       // words as the customer's screen. A piece picked from the site is "הלקוח ביקש" (the customer copy says "בחרתם").
       let q = p.q, reason = "הלקוח ביקש";
-      if (p.id === model.tables && seated > 0 && per > 0) { q = Math.ceil(seated / per); reason = `${seated} אורחים ליד שולחנות, עד ${per} לשולחן`; }
-      else if (p.id === model.seating && Number(out.chairs) > 0) { q = Math.round(Number(out.chairs)); reason = `כיסא לכל אחד מ-${seated} היושבים ליד שולחן, ועוד 5% רזרבה`; }
+      // (29.12, release 14) a model keeps the count the customer set on its card (or on the app piece before the model), as the
+      // screen does (ui/catalog.js modelLines): the page sends it as hand_qty under the model's id, like any count of theirs.
+      // The site line's q is still never taken for a model (lines.test: the phone's number does not stand). Ours stands beside
+      // theirs for the rep (deliver.ts HAND_RE).
+      const hq = (input.hand_qty as Record<string, number> | undefined) || {}, h = own(hq, p.id);
+      const mine = (calc: number) => Number.isInteger(h) && (h as number) > 0 && h !== calc ? h as number : null;
+      if (p.id === model.tables && seated > 0 && per > 0) { const c = Math.ceil(seated / per), n = mine(c); q = n ?? c; reason = n !== null ? `${n} כמו שקבעתם (לפי החישוב שלנו: ${c})` : `${seated} אורחים ליד שולחנות, עד ${per} לשולחן`; }
+      else if (p.id === model.seating && Number(out.chairs) > 0) { const c = Math.round(Number(out.chairs)), n = mine(c); q = n ?? c; reason = n !== null ? `${n} כמו שקבעתם (לפי החישוב שלנו: ${c})` : `כיסא לכל אחד מ-${seated} היושבים ליד שולחן, ועוד 5% רזרבה`; }
       lines.push({ id: p.id, name: str(c.n, 120), q, unit: null, group: group(c.g), optional: false, rule: null, color: colorOf.get(p.id) || null, reason, origin: "picked", checked: true, ...(size ? { size } : {}) });
     }
     if (!lines.length) return { error: "lines" };
