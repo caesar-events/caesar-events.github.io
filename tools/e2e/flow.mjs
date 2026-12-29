@@ -278,6 +278,10 @@ async function resume(browser) {
   await see2("home offers to go on with the event", page2.getByRole("button", { name: /^להמשיך(:| באירוע שלכם)/ }));
   if (!(await page2.getByText(new RegExp(g0 + " אורחים")).count())) await fail(page2, `${later}: the home screen does not say the kept event is for ${g0} guests`);
   await page2.getByRole("button", { name: /^להמשיך(:| באירוע שלכם)/ }).click();
+  // Noam 29.12: going on with a saved event asks mail and phone first, filled in; the same two go on without a code
+  await see2("details before the kept event", knownJoinOf(page2));
+  if ((await page2.getByRole("textbox", { name: "מייל" }).inputValue()) !== "test@example.com") await fail(page2, `${later}: the kept event's details lost the mail`);
+  await page2.getByRole("button", { name: "להמשיך", exact: true }).click();
   // the event was on the sample place, and that is kept with it: no photo step, straight back to the event (UX 28.12, #1037)
   await see2("conversation page", page2.getByRole("heading", { name: "ספרו לנו על האירוע" }), 30000);
   if (await page2.getByRole("heading", { name: /צלמו את המקום|בחרו תמונה של המקום/ }).count()) await fail(page2, `${later}: the sample place asked for a photo again`);
