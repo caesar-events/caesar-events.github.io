@@ -1520,7 +1520,7 @@
    "kind": "family",
    "kind_name": "אירוח משפחתי",
    "kind_text": "אירוח משפחתי",
-   "guests": 100,
+   "guests": 40,
    "season": "summer",
    "time": "day",
    "setting": "indoor",
@@ -1537,27 +1537,26 @@
    "פופים לילדים"
   ],
   "server": "",
-  "big": 120,
   "replies": [
    "בפנים, לא בחוץ: עדכנתי.",
-   "יגיעו מאה ועשרים איש: לאירוע מעל 100 אורחים, נציג יחזור אליכם."
+   "יגיעו מאה ועשרים איש: האפליקציה מתאימה לאירועים של עד 100 אורחים. לאירוע גדול יותר אפשר לפנות לצוות של קיסר אירועים, או לבחור מספר עד 100."
   ],
   "engine": {
    "type": "family",
    "unknown": 0,
    "lines": [
-    "bin:20",
-    "buffet-classic-white:10",
-    "ch-nap:105",
-    "cup:210",
-    "fan:20",
-    "fork:210",
-    "knife:105",
-    "napkin:105",
-    "plate:315",
+    "bin:8",
+    "buffet-classic-white:4",
+    "ch-nap:42",
+    "cup:84",
+    "fan:8",
+    "fork:84",
+    "knife:42",
+    "napkin:42",
+    "plate:126",
     "reception:1",
-    "tablecloth:10",
-    "tb-oval:10"
+    "tablecloth:4",
+    "tb-oval:4"
    ],
    "assume": [
     "אירועים עד 100 אורחים. מעל זה הבקשה עוברת לנציג."
@@ -1662,7 +1661,7 @@
    "kind": "family",
    "kind_name": "אירוח משפחתי",
    "kind_text": "אירוח משפחתי",
-   "guests": 100,
+   "guests": 40,
    "season": "summer",
    "time": "day",
    "setting": "indoor",
@@ -1677,30 +1676,29 @@
    "פופים לילדים"
   ],
   "server": "app,app,app,app,ai,ai,app",
-  "big": 120,
   "replies": [
-   "יגיעו מאה ועשרים איש: לאירוע מעל 100 אורחים, נציג יחזור אליכם."
+   "יגיעו מאה ועשרים איש: האפליקציה מתאימה לאירועים של עד 100 אורחים. לאירוע גדול יותר אפשר לפנות לצוות של קיסר אירועים, או לבחור מספר עד 100."
   ],
   "engine": {
    "type": "family",
    "unknown": 0,
    "lines": [
-    "arm:2",
-    "barstool-cross:6",
-    "bin:20",
-    "buffet-wash-white:10",
-    "ch-byron:105",
-    "coffee:2",
-    "cup:210",
-    "fan:20",
-    "fork:210",
-    "hibar:3",
-    "knife:105",
-    "napkin:105",
-    "plate:315",
+    "arm:1",
+    "barstool-cross:2",
+    "bin:8",
+    "buffet-wash-white:4",
+    "ch-byron:42",
+    "coffee:1",
+    "cup:84",
+    "fan:8",
+    "fork:84",
+    "hibar:1",
+    "knife:42",
+    "napkin:42",
+    "plate:126",
     "reception:1",
-    "sofam:2",
-    "tb-oak:10"
+    "sofam:1",
+    "tb-oak:4"
    ],
    "assume": [
     "אירועים עד 100 אורחים. מעל זה הבקשה עוברת לנציג."
@@ -3590,9 +3588,8 @@
    "פופים לילדים"
   ],
   "server": "app,app,app,app,ai,ai,app",
-  "big": 150,
   "replies": [
-   "יגיעו מאה וחמישים איש: לאירוע מעל 100 אורחים, נציג יחזור אליכם."
+   "יגיעו מאה וחמישים איש: האפליקציה מתאימה לאירועים של עד 100 אורחים. לאירוע גדול יותר אפשר לפנות לצוות של קיסר אירועים, או לבחור מספר עד 100."
   ],
   "engine": {
    "type": "wedding",
@@ -3641,9 +3638,8 @@
    "פופים לילדים"
   ],
   "server": "",
-  "big": 300,
   "replies": [
-   "יגיעו 300 עובדים: לאירוע מעל 100 אורחים, נציג יחזור אליכם."
+   "יגיעו 300 עובדים: האפליקציה מתאימה לאירועים של עד 100 אורחים. לאירוע גדול יותר אפשר לפנות לצוות של קיסר אירועים, או לבחור מספר עד 100."
   ],
   "engine": {
    "type": "company",
@@ -3972,7 +3968,7 @@
    "setting": "outdoor",
    "food": "light",
    "seating": "standing",
-   "layout": "bar",
+   "layout": "rows",
    "style": "עסקי נקי"
   },
   "style": "עסקי נקי",
@@ -3986,18 +3982,21 @@
    "type": "company",
    "unknown": 0,
    "lines": [
+    "arm:1",
     "bar-white:3",
-    "barstool-cross:10",
+    "barstool-cross:4",
     "bin:10",
     "buffet-classic-white:1",
     "ch-napblk:53",
+    "coffee:1",
     "cup:106",
     "fan:10",
     "fork:53",
-    "hibar:5",
+    "hibar:2",
     "napkin:53",
     "plate:53",
     "reception:1",
+    "sofam:1",
     "tb-x:5"
    ],
    "assume": [
@@ -6910,7 +6909,7 @@
    "kind": "wedding",
    "kind_name": "חתונה קטנה",
    "kind_text": "חתונה קטנה בחצר, בערך מאה ועשרים איש",
-   "guests": 100,
+   "guests": 30,
    "season": "winter",
    "setting": "outdoor",
    "food": "served",
@@ -6925,22 +6924,21 @@
    "פופים לילדים"
   ],
   "server": "",
-  "big": 120,
   "engine": {
    "type": "wedding",
    "unknown": 0,
    "lines": [
-    "bar-white:5",
-    "bin:20",
-    "ch-nap:105",
-    "cup:210",
-    "fork:210",
-    "heater:20",
-    "knife:105",
-    "napkin:105",
-    "plate:315",
+    "bar-white:2",
+    "bin:6",
+    "ch-nap:32",
+    "cup:64",
+    "fork:64",
+    "heater:6",
+    "knife:32",
+    "napkin:32",
+    "plate:96",
     "reception:1",
-    "tb-round:13"
+    "tb-round:4"
    ],
    "assume": [
     "אירועים עד 100 אורחים. מעל זה הבקשה עוברת לנציג."
