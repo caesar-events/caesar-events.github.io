@@ -1298,6 +1298,9 @@ function startClear(){
     const d=r.ok?await r.json().catch(()=>({})):{};
     if(S.clr===id){if(d.usable===false){S.clr='';S.read={why:d.why||'floor',size:d.size||0};stopDraw()}else if(r.ok&&d.empty){S.clr='';if(d.floor&&d.floor.size){S.read={why:'',size:d.floor.size};stopDraw()}}else if(r.ok){S.clrOk=true;S.floorRead=d.floor&&d.floor.usable?d.floor:null;S.guideOn=d.guide===true;if(S.guideOn)guideLoad().catch(()=>{});if(d.floor&&d.floor.size){S.read={why:'',size:d.floor.size};stopDraw()}}else S.clr='';stash()}}catch(e){}})(); // a final no (limit, refusal, engine failure) drops the id; an already clear floor (empty) drops it too, so the picture is drawn on the photo itself, so later pictures don't name an emptied photo that will never exist; a dropped connection keeps it, since the server may still have made it
 }
+// A photo Caesar's staff took in the back office (catalog/img/<uuid>.jpg in our public products bucket) goes as its full address,
+// which the picture server fetches from our own storage (visualize photoAllowed); any other picture is as before (viz 29.12)
+const ownImg=u=>{u=String(u||'');return /^catalog\/img\/[0-9a-f-]{36}(-t)?\.(jpg|png|webp)$/.test(u)?VIZ.replace(/\/functions\/v1\/.*$/,'/storage/v1/object/public/products/')+u:u};
 // Everything the picture engine gets for the event as it is chosen right now.
 // With the quantity engine loaded, the picture gets the engine's full list (every line it marks as pictured: buffets,
 // bars, bins, fans, the lounge corner...) and only the guests who sit at tables, at Caesar's number per table.
@@ -1305,7 +1308,7 @@ function startClear(){
 async function vizBodyEngine(job){
   const eo=(()=>{try{return vizList()}catch(e){return null}})();if(!eo||!window.CaesarViz||!eo.lines)return null;
   const p=S.pick,pl=plan()||{},bar=S.layout==='bar',hasCloth=eo.lines.some(l=>(l.rule==='cloth'||l.group==='textile'&&(!/^(?:site-|c-[0-9a-f]{8}$)/.test(l.id)||/^מפ(?:ה|ות)(?![א-ת])/.test(l.name||'')))&&l.qty>0); // a site textile (a mat, cushions) is not the tables' cloth (viz.js does the same)
-  const imgOf=l=>{const q=P[l.id]&&P[l.id].q;if(!q)return l.img||(isDrinksBar(l.id)?src(P.bar.q):''); // a bar model with no picture: the app's own bar
+  const imgOf=l=>{const q=P[l.id]&&P[l.id].q;if(!q)return ownImg(l.img)||(isDrinksBar(l.id)?src(P.bar.q):''); // a bar model with no picture: the app's own bar
     if(l.id===p.table)return src(q+(hasCloth||S.add.cloth?'-c'+tint('cloth'):''));if(l.id==='sofa')return src(q+tint('sofa'));return src(q)};
   const lines=eo.lines.map(l=>P[l.id]?{...l,name:nameOf(l.id)}:l);
   const V=CaesarViz.plan({...eo,lines,...(S.layout!=='bar'&&typeof nTables==='function'?{tables:nTables(),chairs:nChairs()}:{})},{imgOf,descOf:l=>P[l.id]&&P[l.id].d||'',layout:S.layout||'',cloth:COLORS[S.col.cloth][0],round:/round|louis-1/.test(p.table),tableware:dishOn(),guests:S.guests,floor:S.read&&!S.read.why&&S.read.size||0}); // floor: the photo check's free floor in m², so the drawing keeps true sizes (viz 26.12). table settings are drawn whenever the screen shows tableware on (also the engine's suggested set), so the picture matches what the customer sees

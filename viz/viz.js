@@ -25,10 +25,12 @@
   const BUILT_WORDS = /פרגול|חופ[הת]|גזיבו|ארון קודש|בימ[הת]|(?:^|\s)במ[הת](?![א-ת])|מבנה|תפאור|מחיצ[הת]|פרגוד|קונסטרוקצי/;
   const isChair = l => (l.group === 'seating' || l.group === 'chair') && /כי?סא/.test(String(l.name || '')) && !/(?:^|\s)בר(?![א-ת])/.test(String(l.name || ''));
   function offPicture(l, img) {
+    // viz 29.12: a piece Caesar's staff took down in the back office, still in an open event, is never drawn and never named in the order text
+    if (l.hidden === true || l.available === false) return 'not offered';
     if (l.group === 'kitchen') return 'kitchen';
     if (l.group === 'custom' || BUILT_WORDS.test(String(l.name || ''))) return 'built'; // a pergola can sit in any group (פרגולה לשולחן is a table piece on the site)
     if (isChair(l)) return 'loose chair';
-    if (/^(?:site-|c-[0-9a-f]{8}$)/.test(String(l.id)) && !img) return 'no photo';
+    if (/^(?:site-|c-[0-9a-f]{8}$)/.test(String(l.id)) && !img) return 'no photo'; // c-xxxxxxxx: a piece the staff added in the back office
     return '';
   }
 
