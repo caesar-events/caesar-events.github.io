@@ -32,7 +32,8 @@
   margin:0;padding:8px 0;overflow:visible;background:none;-webkit-backdrop-filter:none;backdrop-filter:none;border:0}
  .tabs button,.tabs button.q{display:flex;align-items:center;gap:12px;width:100%;min-width:0;min-height:44px;padding:0 12px;border-radius:10px;
   background:none;color:var(--c-mute);box-shadow:none;font-weight:600;text-align:start}
- .tabs button.q:hover{background:var(--c-gold-soft);color:var(--c-ink)}
+ /* a hover is lighter than the open tab, so the mouse resting on one never reads as a second open tab (spec's walk 29.12) */
+ .tabs button.q:hover{background:var(--c-sunk);color:var(--c-ink)}
  .tabs button[aria-pressed=true]{background:var(--c-gold-soft);color:var(--c-ink);box-shadow:none;font-weight:700}
  .tabs button[hidden]{display:none}
  #orders>.olist{top:calc(var(--ob,0px) + 16px);max-height:calc(100vh - 32px)}
@@ -351,6 +352,9 @@
 #stats .deskall .link:focus-visible{outline:2px solid var(--c-gold-deep);outline-offset:3px;border-radius:4px}
 #stats .kpi:first-child{background:var(--c-paper);box-shadow:var(--sh-card)}#stats .kpi:first-child b{color:inherit}
 .crm .lhow[hidden],.crm .lnoans[hidden]{display:none}
+/* "לא נסגר": the reason in one step (spec 29.12), the same calm panel as "איך הלך?"; the message line's "לבטל" sits beside "נשמר" */
+.crm .lwhy{display:grid;gap:8px;margin:10px 0;padding:12px;border-radius:12px;background:var(--c-sunk)}.crm .lwhy b{font-size:14px}.crm .lwhy .ladd,.crm .lwhy .lqk{margin:0}.crm .lwhy>.link{justify-self:start}
+.msg .undo{margin-inline-start:8px;font-weight:600}
 /* the simpler back office (admin-simpler.md 29.12): one Excel button that asks which days; the card's phone, notes and folded rest */
 .crm .lxl{position:relative}.crm .lxl>summary{list-style:none;cursor:pointer}.crm .lxl>summary::-webkit-details-marker{display:none}
 .crm .lxl .lmenu{min-width:220px}.crm .lmenu .lmh{display:block;padding:4px 10px 6px;font-size:13px;color:var(--c-mute);font-weight:600}

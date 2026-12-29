@@ -7,7 +7,7 @@ const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Jerusalem" }).f
 const dAgo = (n) => new Date(Date.now() - n * 864e5).toISOString();
 const P = ["דנה כהן", "יואב לוי", "מיכל אברהם", "רון שמעוני", "נועה פרץ", "איתי ברק", "שירה גולן", "עמית רוזן"], K = ["חתונה", "בר מצווה", "אירוע חברה", "יום הולדת", "ברית"];
 const leads = P.map((name, i) => ({ id: `0000000${i}-aaaa-4bbb-8ccc-00000000000${i}`, user: `1111111${i}-aaaa-4bbb-8ccc-00000000000${i}`, at: dAgo([0.1, 0.4, 1.2, 2.5, 3.1, 4, 6, 9][i]), name, phone: "050000000" + (i + 1), email: `test${i}@example.com`, kind: K[i % 5],
-  event_date: `2027-0${(i % 8) + 2}-1${i}`, guests: [120, 80, 250, 40, 60, 300, 150, 90][i], area: ["מרכז", "צפון", "שרון", "דרום"][i % 4],
+  event_date: `2027-0${(i % 8) + 2}-1${i}`, guests: [100, 80, 60, 40, 30, 90, 70, 50][i], area: ["מרכז", "צפון", "שרון", "דרום"][i % 4],
   state: ["new", "new", "today", "late", "open", "open", "done", "done"][i], crm: ["new", "new", "in_talk", "no_answer", "in_talk", "in_talk", "won", "lost"][i],
   status: i === 6 ? "confirmed" : i === 7 ? "cancelled" : "new", handler: ["", "", "יוסי", "מירב", "יוסי", "מירב", "יוסי", ""][i], follow_up: "", callback_on: i === 2 ? today : i === 3 ? "2026-12-27" : "", note: i === 4 ? "מחכה לתשובה על תאריך" : "", v: i > 1 ? dAgo(i) : "",
   // the stored fields agree with the shown status (UX's walk 29.12: the log read "חדש ← לא ענו" for a lead in handling)
@@ -23,7 +23,7 @@ const now = () => new Date().toISOString(), who = (b) => String(b.by || "נוע�
 const logs = Object.fromEntries(leads.map((l, i) => [l.id, i === 2 ? [{ at: dAgo(0.2), act: "call", by: "יוסי", role: "staff" }, { at: dAgo(1), before: { status: "new", follow_up: null }, after: { status: "new", follow_up: "in_talk", handler: "יוסי" }, by: "יוסי", role: "staff" }, { at: dAgo(1.1), act: "wa", by: "מירב", role: "staff" }] : []]));
 function setLead(id, crm, fields, by) {
   const l = leads.find((x) => x.id === id); if (!l) return { code: 404, error: "not found" };
-  const before = { status: l.status, follow_up: l.follow_up || null, handler: l.handler || null, callback_on: l.callback_on || null };
+  const before = { status: l.status, follow_up: l.follow_up || null, handler: l.handler || null, callback_on: l.callback_on || null, rep_note: l.note || null };
   if (crm) { l.crm = crm; l.status = STATUS[crm]; l.follow_up = FOLLOW[crm] || ""; }
   const f = fields || {};
   if ("handler" in f) l.handler = String(f.handler || "").slice(0, 40);
@@ -31,7 +31,7 @@ function setLead(id, crm, fields, by) {
   if ("rep_note" in f) l.note = String(f.rep_note || "").slice(0, 300);
   if ("follow_up" in f) l.follow_up = f.follow_up || "";
   l.v = now(); l.idle = 0; l.stuck = false; l.state = stateOf(l);
-  logs[id].unshift({ at: l.v, before, after: { status: l.status, follow_up: l.follow_up || null, handler: l.handler || null, callback_on: l.callback_on || null }, by, role: "manager" });
+  logs[id].unshift({ at: l.v, before, after: { status: l.status, follow_up: l.follow_up || null, handler: l.handler || null, callback_on: l.callback_on || null, ...("rep_note" in f ? { rep_note: l.note || null } : {}) }, by, role: "manager" });
   return { code: 200, ok: true, track: { handler: l.handler, follow_up: l.follow_up, callback_on: l.callback_on, rep_note: l.note, updated_at: l.v }, status: l.status };
 }
 // the items: the same shape as the server's file (supabase/functions/admin/catalog.ts), kept in the page
@@ -68,6 +68,11 @@ function catUndo(b) {
 // ?demo&staff walks the page as the staff code: the server's refusals as the real one gives them (admin/roles.ts)
 const STAFF = typeof location !== "undefined" && /[?&]staff\b/.test(location.search);
 const MANAGER_ONLY = new Set(["catalog_reset", "costs", "costs_days", "customer_forget", "customers_expire", "health_report", "lead_limits_set", "pictures_sweep", "product_delete", "products_import"]);
+// one lead's made-up spec, by Noam's rule of 29.12: a seat at a table for every guest, no fewer; bars and sofas only ever add to it.
+// Tables for 10, a cloth each, and heaters by the CEO's ratio (12 for 60 guests)
+const specOf = (l) => { const t = Math.ceil(l.guests / 10);
+  return { id: l.id, created_at: l.at, kind: l.kind, guests: l.guests, no: leads.indexOf(l) === 5 ? "K-1A2B3C" : "K-00000" + leads.indexOf(l), picture: "assets/venue.jpg", thumb: "assets/venue-thumb.webp", note: "חשוב לנו שיהיה מקום לרחבת ריקודים גדולה ליד הים",
+    lines: [{ id: "site-10113", name: "כיסא שבלי לבן", q: l.guests }, { id: "site-1509", name: "שולחן עגול ל-10", q: t }, { id: "site-3030", name: "מפה לבנה", q: t }, { id: "site-6562", name: "פטריית חימום", q: Math.round(l.guests / 5) }] }; };
 const answer = (b) => {
   switch (b.action) {
     // the overview's made-up numbers agree with each other (coordinator 29.12): 8 specs sent, the funnel ends at 8, the days add up to 8
@@ -81,7 +86,7 @@ const answer = (b) => {
       by_day: [6, 5, 3, 2, 1].map((k, x) => ({ d: new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Jerusalem" }).format(new Date(Date.now() - k * 864e5)), n: [1, 2, 1, 3, 1][x] })) } };
     case "products": return { ok: true, products: [{ id: "ch-napgold", name: "כיסא נפוליאון זהב" }, { id: "tb-round", name: "שולחן עגול 1.6 מ׳ עם מפה" }, { id: "heater", name: "פטריית חימום" }, { id: "bar-white", name: "בר משקאות לבן" }] };
     case "leads": return { ok: true, today, limits, leads, counts: countsOf(), tracking: true, export: true };
-    case "orders": return { ok: true, tracking: true, today, orders: b.id ? [{ id: b.id, created_at: dAgo(1), kind: "חתונה", guests: 120, no: "K-1A2B3C", lines: [{ id: "site-10113", name: "כיסא שבלי לבן", q: 132 }, { id: "site-1509", name: "שולחן עגול", q: 12 }, { id: "site-3030", name: "מפה לבנה", q: 12 }, { id: "site-6562", name: "פטריית חימום", q: 24 }], picture: "assets/venue.jpg", thumb: "assets/venue-thumb.webp", note: "חשוב לנו שיהיה מקום לרחבת ריקודים גדולה ליד הים" }] : b.user ? [{ id: "x", created_at: dAgo(40), kind: "יום הולדת", guests: 50 }] : leads.map((l, i) => ({ id: l.id, no: i === 5 ? "K-1A2B3C" : "K-00000" + i, created_at: l.at, name: l.name, phone: l.phone, email: l.email, kind: l.kind, event_date: l.event_date, guests: l.guests, status: l.status, lang: "he", lines: [{ id: "site-10113", name: "כיסא שבלי לבן", q: Math.round(l.guests * 1.1) }, { id: "site-1509", name: "שולחן עגול", q: Math.ceil(l.guests / 10) }], picture: i === 5 ? "assets/venue.jpg" : "", track: { handler: l.handler, callback_on: l.callback_on, follow_up: l.crm } })) };
+    case "orders": return { ok: true, tracking: true, today, orders: b.id ? [specOf(leads.find((l) => l.id === b.id) || leads[0])] : b.user ? [{ id: "x", created_at: dAgo(40), kind: "יום הולדת", guests: 50 }] : leads.map((l, i) => ({ id: l.id, no: i === 5 ? "K-1A2B3C" : "K-00000" + i, created_at: l.at, name: l.name, phone: l.phone, email: l.email, kind: l.kind, event_date: l.event_date, guests: l.guests, status: l.status, lang: "he", lines: specOf(l).lines, picture: i === 5 ? "assets/venue.jpg" : "", track: { handler: l.handler, callback_on: l.callback_on, follow_up: l.crm } })) };
     case "lead_log": return { ok: true, log: logs[b.id] || [] };
     case "leads_set": return { ok: true, results: (b.items || []).map((x) => { const r = setLead(x.id, x.crm, x.fields, who(b)); return { id: x.id, ...r }; }) };
     case "order_track": { const r = setLead(b.id, null, b.fields, who(b)); return r; }

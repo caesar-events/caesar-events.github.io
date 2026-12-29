@@ -100,7 +100,7 @@ function rowHtml(r){const sel=LS.sel.has(r.id),k=waitKind(r);
   return`<tr data-s="${esc(r.crm)}" class="${r.stuck?'late':''}${sel?' sel':''}"${LS.open===r.id?' aria-current="true"':''} onclick="if(!event.target.closest('select,input,button,details,a,label'))openLead('${esc(r.id)}')">
    <td class="lc-ck"><input type="checkbox" aria-label="לסמן את ${esc(r.name||'הפנייה')}" ${sel?'checked':''} onchange="this.checked?LS.sel.add('${esc(r.id)}'):LS.sel.delete('${esc(r.id)}');bulkBar()"></td>
    <td class="lc-name"><a href="#" onclick="event.preventDefault();openLead('${esc(r.id)}')"><b>${esc(r.name||'בלי שם')}</b><small>${esc([r.kind,short(r.event_date),r.guests?r.guests+' אורחים':''].filter(Boolean).join(' · '))}</small></a></td>
-   <td class="lc-st"><select class="lst" aria-label="מצב" onchange="rowSave('${esc(r.id)}',{crm:this.value})" ${LS.tr?'':'disabled'}>${Object.entries(CRM_HE).map(([v,t])=>`<option value="${v}" ${r.crm===v?'selected':''}>${t}</option>`).join('')}</select></td>
+   <td class="lc-st"><select class="lst" aria-label="מצב" onchange="crmPick('${esc(r.id)}',this.value)" ${LS.tr?'':'disabled'}>${Object.entries(CRM_HE).map(([v,t])=>`<option value="${v}" ${r.crm===v?'selected':''}>${t}</option>`).join('')}</select></td>
    <td class="lc-age"><span class="age ${k}">${esc(isDue(r)?(r.callback_on<LS.today?'באיחור':''):waitText(r))}</span>${r.rep_fail||r.undelivered?' <span class="lfail">לא הגיע למייל המכירות</span>':''}</td>
    <td class="lc-hd">${handlerSel(r,'lhd')}</td><td class="lc-cb">${isDone(r)?'':cbMenu(r)}</td>
    <td class="lc-meta">${isDone(r)?'':`<span class="age ${k}">${esc(waitText(r))}${r.callback_on&&!isDue(r)?' · לחזור '+esc(cbText(r)):''}</span>`}<span>${esc(r.handler||(isDone(r)?'':'אין מטפל'))}</span>${r.rep_fail||r.undelivered?'<span class="lfail">לא הגיע למייל המכירות</span>':''}</td></tr>`}
@@ -118,7 +118,7 @@ async function leadsSave(items,btn){if(!whoOk()){say('צריך להקליד את
     // the open card's history shows the change at once (coordinator 29.12: "לקחת לטיפול" left no line until the card was reopened)
     if(LS.card&&items.some(x=>x.id===LS.card.id)){try{const lg=await call('lead_log',{id:LS.card.id});if(LS.card){LS.card.log=lg.log||[];drawLeads()}}catch(e){}}
     if(stale.length)say(stale.length===1?'מישהו אחר עדכן את הליד הזה בינתיים. הרשימה עודכנה, אפשר לנסות שוב.':`${stale.length} לידים עודכנו בינתיים על ידי מישהו אחר ולא נשמרו. הרשימה עודכנה.`,'bad');
-    else if(bad.length)say('חלק מהשינויים לא נשמרו. נסו שוב.','bad');else say('נשמר.','ok');return d}
+    else if(bad.length)say('חלק מהשינויים לא נשמרו. נסו שוב.','bad');else if(items.length===1)sayUndo('נשמר.',items[0].id);else say('נשמר.','ok');return d}
   catch(e){say(FILE_ERR[e.message]||why(e),'bad');return null}finally{if(btn)btn.disabled=false}}
 function rowSave(id,ch){const r=LS.rows.find(x=>x.id===id);if(!r)return;return leadsSave([{id,seen:r.v,...ch}])}
 function bulkSave(btn){const s=$('lbs').value,h=$('lbh').value.trim();if(!s&&!h){say('בחרו סטטוס או מטפל.','bad');return}
@@ -148,11 +148,12 @@ function logLine(x){const who=esc(x.by||'')+(x.role==='manager'?' (מנהל)':''
   if('handler' in a&&a.handler&&!b.handler){ch.length=0;ch.push(`<b>עבר לטיפול של ${esc(a.handler)}</b>`)} /* taking a lead reads as one act, not a status and a name */
   else if('handler' in a&&(a.handler||'')!==(b.handler||''))ch.push(`מטפל: ${esc(a.handler||'אף אחד')}`);
   if('callback_on' in a&&(a.callback_on||'')!==(b.callback_on||''))ch.push(a.callback_on?`לחזור ב-${dmy(a.callback_on)}`:'בלי תאריך חזרה');
-  if('rep_note' in a&&(a.rep_note||'')!==(b.rep_note||''))ch.push('הערה: '+esc(a.rep_note||''));
+  if('rep_note' in a&&(a.rep_note||'')!==(b.rep_note||'')){const ra=reasonOf(a.rep_note),rb=reasonOf(b.rep_note),na=String(a.rep_note||'').replace(REASON_RE,''),nb=String(b.rep_note||'').replace(REASON_RE,'');
+    if(ra!==rb&&ra)ch.push('סיבה: '+esc(ra));if(na!==nb)ch.push('הערה: '+esc(na))} /* a lost lead's reason reads as its own fact (spec 29.12) */
   return ch.length?`<li><time>${ago(x.at)}</time> ${ch.join(' · ')} <small>${who}</small></li>`:''}
-async function openLead(id){LS.open=id;LS.allLog=false;const r=LS.rows.find(x=>x.id===id);if(!r)return;say('טוענים…');
+async function openLead(id){LS.open=id;LS.allLog=false;const r=LS.rows.find(x=>x.id===id);if(!r)return;const keep=undoShown();if(!keep)say('טוענים…');
   try{const[o,lg,all]=await Promise.all([call('orders',{id}),call('lead_log',{id}),r.user?call('orders',{user:r.user}):Promise.resolve({orders:[]})]);
-    LS.card={id,s:(o.orders||[])[0]||{},log:lg.log||[],others:(all.orders||[]).filter(x=>x.id!==id)};drawLeads();say('');
+    LS.card={id,s:(o.orders||[])[0]||{},log:lg.log||[],others:(all.orders||[]).filter(x=>x.id!==id)};drawLeads();if(!keep)say('');
     if(!lwide())scrollTo(0,0);else{const c=document.querySelector('#leads .ccard');if(c&&c.getBoundingClientRect().top<0)c.scrollIntoView({block:'start'})}
     }
   catch(e){say(why(e),'bad')}}
@@ -167,14 +168,30 @@ function waMsg(r){const nm=r.name?' '+r.name:'',what=[r.kind?'ל'+r.kind:'',r.ev
   return r.crm==='no_answer'?`שלום${nm}, ניסינו להשיג אתכם לגבי רשימת הציוד${what?' '+what:''}. מתי נוח שנחזור אליכם?`
     :`שלום${nm}, כאן ${r.handler||WHO||'הצוות'} מקיסר אירועים. קיבלנו את רשימת הציוד${what?' '+what:''}${g}. מתי נוח לכם לדבר כמה דקות?`}
 // a WhatsApp sent: written to the log, and a new lead moves to "בטיפול" with the sender as its handler (leads-flow.md step 2)
+// "לבטל" (coordinator 29.12): after one change or one press, the line that says "נשמר" offers to take it back, for 15 seconds;
+// no button stands on the card. It undoes this person's last step on the lead within the hour (window.Leads.undoLast, checked
+// again by the server). After it, the line says "בוטל."
+let undoT=0;
+function sayUndo(t,id){const m=$('msg');if(!m)return;clearTimeout(undoT);m.className='msg ok';m.innerHTML=`${esc(t)} <button type="button" class="link undo" onclick="undoNow('${esc(id)}',this)">לבטל</button>`;undoT=setTimeout(()=>{if(m.querySelector('.undo'))m.textContent=''},15000)}
+const undoShown=()=>{const m=$('msg');return!!(m&&m.querySelector('.undo'))};
+async function undoNow(id,b){if(b)b.disabled=true;clearTimeout(undoT);try{const lg=await call('lead_log',{id});await window.Leads.undoLast(id,lg.log||[]);say('בוטל.','ok');if(LS.card&&LS.card.id===id)openLead(id)}
+  catch(e){say(e.message==='too_late'?'אפשר לבטל רק את הצעד האחרון שלך, בשעה האחרונה.':'הביטול לא נשמר. אפשר לנסות שוב.','bad')}}
+// "לא נסגר" (UX 29.12, coordinator): one step, a tap on a reason or a few words of your own, or skip; the reason is kept at the start
+// of the note as "סיבה: X. " (admin/leads.ts reasonOf), which the Excel file reads into its own column
+function crmPick(id,v,sel){if(v!=='lost')return rowSave(id,{crm:v});LS.why=id;if(LS.card&&LS.card.id===id)drawLeads();else openLead(id)}
+function whyHtml(r){if(LS.why!==r.id)return'';return`<div class="lwhy" role="group" aria-label="למה לא נסגר"><b>למה לא נסגר?</b><div class="lqk">${LOST_REASONS.filter(x=>x!=='אחר').map(x=>`<button type="button" class="b sm" onclick="lostSave('${esc(r.id)}','${esc(x)}')">${esc(x)}</button>`).join('')}</div>
+   <form class="ladd" onsubmit="event.preventDefault();lostSave('${esc(r.id)}','אחר',this.t.value)"><input name="t" maxlength="120" placeholder="או במילים שלך…" aria-label="סיבה במילים שלך"><button class="b sm">לשמור</button></form>
+   <button type="button" class="link" onclick="lostSave('${esc(r.id)}','')">לדלג</button></div>`}
+function lostSave(id,why,text){const r=LS.rows.find(x=>x.id===id);if(!r)return;LS.why='';const t=String(text||'').replace(/\s+/g,' ').trim(),rest=String(r.note||'').replace(REASON_RE,'').trim();
+  const note=why?withReason((why==='אחר'&&t?t+(rest?'. '+rest:''):rest),why):r.note||'';return rowSave(id,{crm:'lost',fields:{rep_note:note.slice(0,300)}}).then(()=>{if(LS.card&&LS.card.id===id)openLead(id)})}
 // one press takes a lead (coordinator 29.12): it becomes "בטיפול" with the one who pressed as its handler, both in one save
 function takeLead(id){const r=LS.rows.find(x=>x.id===id);if(!r)return;return rowSave(id,{...(r.crm==='new'?{crm:'in_talk'}:{}),fields:{handler:WHO}})}
-function waSent(id){const r=LS.rows.find(x=>x.id===id);leadAct(id,'wa');if(r&&r.crm==='new')rowSave(id,{crm:'in_talk',fields:{handler:r.handler||WHO}})}
+function waSent(id){const r=LS.rows.find(x=>x.id===id);leadAct(id,'wa',false,'',!!(r&&r.crm==='new'));if(r&&r.crm==='new')rowSave(id,{crm:'in_talk',fields:{handler:r.handler||WHO}})}
 // a call: ענו moves the lead to בטיפול; לא ענו asks when to call back and saves the status and the date in one press
 function callHow(){const w=document.querySelector('#leads .lhow');if(!w)return;w.hidden=false;setTimeout(()=>w.querySelector('button').focus(),300)}
 async function callDone(id,crm,days){const r=LS.rows.find(x=>x.id===id);if(!r)return;
   if(crm==='no_answer'&&days===undefined){const n=document.querySelector('#leads .lnoans');if(n){n.hidden=false;n.querySelector('.pri').focus()}return}
-  await leadAct(id,crm==='no_answer'?'call_no':'call_yes'); /* "התקשרתי, ענו" or "לא ענו" in the log (admin/leads.ts ACTS) */const ch={crm,fields:{handler:r.handler||WHO}};if(days!==undefined)ch.fields.callback_on=dayAdd(days);await rowSave(id,ch);if(LS.card&&LS.card.id===id)openLead(id)}
+  await leadAct(id,crm==='no_answer'?'call_no':'call_yes',false,'',true); /* "התקשרתי, ענו" or "לא ענו" in the log (admin/leads.ts ACTS) */const ch={crm,fields:{handler:r.handler||WHO}};if(days!==undefined)ch.fields.callback_on=dayAdd(days);await rowSave(id,ch);if(LS.card&&LS.card.id===id)openLead(id)}
 // the card (admin-simpler.md, 29.12): each fact once. Name and event; the phone; status, handler and next step in one block; the three
 // ways to reach the customer (a call asks how it went); the customer's words; notes and history as one list; the spec; the rest folded.
 function cardHtml(){const C=LS.card,r=LS.rows.find(x=>x.id===C.id);if(!r)return'';const s=C.s,id=r.id,wa=waOf(r.phone),tel=telOf(r.phone),lines=Array.isArray(s.lines)?s.lines:[],nx=nextLine(r),mgr=ROLE==='manager';
@@ -183,7 +200,7 @@ function cardHtml(){const C=LS.card,r=LS.rows.find(x=>x.id===C.id);if(!r)return'
   return`<article class="lcard" data-id="${esc(id)}"><button type="button" class="lback" onclick="LS.open='';LS.card=null;drawLeads()">→ פניות</button>
    <section class="lpane lc-top" data-s="${esc(r.crm)}"><h2>${esc(r.name||'בלי שם')}</h2><p class="sub">${esc([r.kind,r.event_date?dmy(r.event_date):'בלי תאריך',r.guests?r.guests+' אורחים':'',r.area].filter(Boolean).join(' · '))}</p>
     ${r.phone?`<p class="lphone"><bdi dir="ltr">${esc(r.phone)}</bdi><button type="button" class="link" onclick="copyPhone(this,'${esc(r.phone)}')">להעתיק</button></p>`:''}
-    <div class="lctl"><label>מצב<select class="lst" onchange="rowSave('${esc(id)}',{crm:this.value})" ${LS.tr?'':'disabled'}>${Object.entries(CRM_HE).map(([v,t])=>`<option value="${v}" ${r.crm===v?'selected':''}>${t}</option>`).join('')}</select></label><label>מטפל${handlerSel(r,'lhd')}</label></div>
+    <div class="lctl"><label>מצב<select class="lst" onchange="crmPick('${esc(id)}',this.value)" ${LS.tr?'':'disabled'}>${Object.entries(CRM_HE).map(([v,t])=>`<option value="${v}" ${r.crm===v?'selected':''}>${t}</option>`).join('')}</select></label><label>מטפל${handlerSel(r,'lhd')}</label></div>${whyHtml(r)}
     ${isDone(r)?'':`<div class="lnext${nx.calm?' calm':''}"><span>${esc(nx.t)}</span>${!r.handler&&LS.tr?`<button type="button" class="b sm pri ltake" onclick="takeLead('${esc(id)}')">לקחת לטיפול</button>`:cbMenu(r)}</div>`}
     <div class="lacts">${tel?`<a class="b" href="${esc(tel)}" onclick="callHow()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/></svg>להתקשר</a>`:'<span class="b" aria-disabled="true">אין טלפון</span>'}${wa?`<a class="b" href="${esc(wa)}?text=${waText}" target="_blank" rel="noopener" onclick="waSent('${esc(id)}')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1.3-4A8 8 0 1 1 8 18.7z"/></svg>וואטסאפ</a>`:''}${r.email?`<a class="b" href="mailto:${esc(r.email)}"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg>מייל</a>`:''}</div>
     <div class="lhow" hidden><b>איך הלך?</b><div class="lqk"><button type="button" class="b sm" onclick="callDone('${esc(id)}','in_talk')">ענו</button><button type="button" class="b sm" onclick="callDone('${esc(id)}','no_answer')">לא ענו</button><button type="button" class="link" onclick="this.closest('.lhow').hidden=true">לא התקשרתי</button></div>
@@ -216,7 +233,7 @@ function cardSave(f,id){const r=LS.rows.find(x=>x.id===id);if(!r)return;const mi
     say(st.track&&st.track.handler?`${st.track.handler} עדכן את הליד הזה בינתיים. מה שכתבת נשאר בטופס: בדקו ושמרו שוב.`:'מישהו אחר עדכן את הליד הזה בינתיים. מה שכתבת נשאר בטופס: בדקו ושמרו שוב.','bad')})}
 // "התקשרתי", "נשלח וואטסאפ" or a note: written to the lead's log; a tap on the call or WhatsApp link writes it too
 // a press that didn't reach the server says so, also the one under the call link, and a note stays in its field
-async function leadAct(id,act,redraw,text){if(!whoOk())return;try{await call('lead_act',{by:WHO,id,act,...(text?{text}:{})});if(redraw){await loadLeads(false);openLead(id)}else loadLeads(false)}
+async function leadAct(id,act,redraw,text,quiet){if(!whoOk())return;try{await call('lead_act',{by:WHO,id,act,...(text?{text}:{})});if(!quiet)sayUndo(act==='note'?'ההערה נשמרה.':'נרשם ביומן.',id);if(redraw){await loadLeads(false);openLead(id)}else loadLeads(false)}
   catch(e){say(act==='note'?'ההערה לא נשמרה. היא נשארה בשדה, ואפשר לשמור שוב.':act==='call'?'"התקשרתי" לא נרשם ביומן. אפשר ללחוץ שוב.':'"שלחתי וואטסאפ" לא נרשם ביומן. אפשר ללחוץ שוב.','bad')}}
 
 // ---- the data and actions, for design's markup (coordinator 29.12: design owns the leads screens' markup, spec the data). Every
@@ -264,7 +281,7 @@ window.Leads = {
   async undoLast(id, log) { const m = this.lastMine(log); if (!m) throw new Error('too_late');
     if (m.kind === 'act') { await call('lead_act', { by: WHO, id, act: 'undo', ref: m.at }); await loadLeads(false); return { ok: [id], stale: [], failed: [] } }
     const b = m.e.before || {}, crm = b.status === 'confirmed' || b.status === 'paid' ? 'won' : b.status === 'cancelled' ? 'lost' : b.follow_up || 'new';
-    return this.save([{ id, crm, fields: { handler: b.handler || '', callback_on: b.callback_on || null } }]) },
+    return this.save([{ id, crm, fields: { handler: b.handler || '', callback_on: b.callback_on || null, ...('rep_note' in (m.e.after || {}) ? { rep_note: b.rep_note || '' } : {}) } }]) },
   // the log as it reads: an undone press and its "בוטל" both leave it
   visibleLog: l => visibleLog(l),
   // delete a customer from the lead card (manager only, the same confirm: their mail typed in); the server refuses the staff code
