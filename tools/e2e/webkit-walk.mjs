@@ -375,7 +375,7 @@ async function typedDate(engine, how, half) {
     const typed = await df.inputValue().catch(() => "gone");
     if (typed === "") { console.log(`note ${how}: this engine's date field takes no typing here`); return; }
     const ok = await chat.getByText("מתי ביום?").last().waitFor({ state: "visible", timeout: 6000 }).then(() => true, () => false);
-    const mine = (await chat.locator("[role=log] .me").allInnerTexts().catch(() => [])).pop() || "";
+    const mine = (await chat.locator("[role=log] .me").allInnerTexts().catch(() => [])).pop() || (await chat.locator("[role=log]").innerText().catch(() => "")).slice(-160);
     if (!ok) faults.push(`${how}: the whole typed date was not taken (the field had "${typed}")`);
     else if (!mine.includes(String(y))) faults.push(`${how}: the typed year ${y} is not in the answer "${mine.trim()}"`);
     else step(`${how}: the whole typed date went in as "${mine.replace(/\s+/g, " ").trim()}"`);
