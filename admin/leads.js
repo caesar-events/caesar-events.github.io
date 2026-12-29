@@ -37,7 +37,7 @@ function leadsShown(){const q=LS.q.trim().toLowerCase(),dq=q.replace(/\D/g,''),f
   return LS.rows.filter(r=>{if(f==='stuck'?!r.stuck:f==='due'?!isDue(r):f&&r.crm!==f)return false;const d=ilDay(r.at);if(LS.from&&d<LS.from)return false;if(LS.to&&d>LS.to)return false;
     if(!q)return true;return[r.name,r.email,r.kind,r.handler,r.note].some(x=>String(x||'').toLowerCase().includes(q))||(dq.length>=3&&String(r.phone||'').replace(/\D/g,'').includes(dq))})
     .sort((a,b)=>{const x=key(a),y=key(b);return(x<y?-1:x>y?1:(a.at<b.at?1:-1))*(x===y?1:dir)})}
-const wide=()=>matchMedia('(min-width:1100px)').matches;
+const lwide=()=>matchMedia('(min-width:1100px)').matches;
 const hands=()=>[...new Set(LS.rows.map(r=>r.handler).filter(Boolean))].sort();
 function handlerSel(r,cls){const hs=hands();return`<select class="${cls}${r.handler?'':' none'}" aria-label="מטפל" ${LS.tr?'':'disabled'} onchange="pickHandler(this,'${esc(r.id)}')"><option value="">לבחור</option>${hs.map(h=>`<option ${h===r.handler?'selected':''}>${esc(h)}</option>`).join('')}<option value="__new">שם חדש…</option></select>`}
 // a new name: the list becomes a box for one name, saved when the rep leaves it
@@ -50,7 +50,7 @@ function cbMenu(r){return`<details class="lcbm"${LS.tr?'':' inert'}><summary ari
   <button type="button" role="menuitem" onclick="setCb('${esc(r.id)}',dayAdd(7),this)">בעוד שבוע</button><label>תאריך<input type="date" value="${esc(r.callback_on||'')}" onchange="setCb('${esc(r.id)}',this.value,this)"></label>
   ${r.callback_on?`<button type="button" role="menuitem" class="link" onclick="setCb('${esc(r.id)}',null,this)">בלי תאריך</button>`:''}</div></details>`}
 function setCb(id,d,el){const m=el.closest('details');if(m)m.open=false;rowSave(id,{fields:{callback_on:d||null}})}
-function drawLeads(){const open=LS.open&&LS.card,card=open?cardHtml():'',onlyCard=open&&!wide();
+function drawLeads(){const open=LS.open&&LS.card,card=open?cardHtml():'',onlyCard=open&&!lwide();
   const who=whoOk()?'':`<form class="card who" onsubmit="event.preventDefault();setWho(this.w.value);drawLeads()"><label>השם שלך<input name="w" required minlength="2" maxlength="40" autocomplete="name"></label><span class="hint">נרשם ליד כל שינוי, כדי שכולם יראו מי טיפל.</span><button>להמשיך</button></form>`;
   if(onlyCard){$('leads').innerHTML=`<div class="crm">${who}${card}</div>`;return}
   const tab=([k,t])=>`<button type="button" class="lf${k==='stuck'?' warn':''}" aria-pressed="${LS.f===k}" onclick="LS.f='${k}';LS.open='';drawLeads()">${t} <small>${tabCount(k)}</small></button>`;
@@ -123,7 +123,7 @@ function logLine(x){const who=esc(x.by||'')+(x.role==='manager'?' (מנהל)':''
 async function openLead(id){LS.open=id;const r=LS.rows.find(x=>x.id===id);if(!r)return;say('טוענים…');
   try{const[o,lg,all]=await Promise.all([call('orders',{id}),call('lead_log',{id}),r.user?call('orders',{user:r.user}):Promise.resolve({orders:[]})]);
     LS.card={id,s:(o.orders||[])[0]||{},log:lg.log||[],others:(all.orders||[]).filter(x=>x.id!==id)};drawLeads();say('');
-    if(!wide())scrollTo(0,0);else{const c=document.querySelector('#leads .ccard');if(c&&c.getBoundingClientRect().top<0)c.scrollIntoView({block:'start'})}
+    if(!lwide())scrollTo(0,0);else{const c=document.querySelector('#leads .ccard');if(c&&c.getBoundingClientRect().top<0)c.scrollIntoView({block:'start'})}
     if(typeof loadDeliveries==='function')loadDeliveries([id])}
   catch(e){say(why(e),'bad')}}
 const thumbOf=l=>{const m=/^site-(\d+)$/.exec(String(l.id||''));return m?`assets/products/site/t/${m[1]}.webp`:''};
