@@ -24,7 +24,7 @@ const walk=async(first,q,lang)=>{const c=await start(q);if(lang)c.ctx.S.lang=lan
  // 6. kind words that were missing
  {const c=await start();for(const [t,k] of [['מסיבת הפתעה לבעלי','birthday'],['surprise party for my wife','birthday'],['חנוכת בית','family'],['baby shower','family'],['מסיבת פרישה לאבא','toast'],['ארוחה עסקית','company'],['מסיבת הפתעה לבר המצווה','mitzvah']])assert.equal((vm.runInContext('kindOf('+JSON.stringify(t)+')',c.ctx)||{}).id,k,t)}ok();
  // 7. more than 100: short and warm, in the same bubble as the next question
- {const {b}=await walk('חתונה, 150 איש');assert.ok(b[1].includes('150 אורחים, אירוע גדול! נכין רשימה ל-100 מתוך 150, ונציג ישלים איתכם את השאר.')&&b[1].endsWith('מתי האירוע, בערך?'),b[1])}ok();
+ /* Noam 29.12: only up to 100 guests, so the count is asked again */{const {b}=await walk('חתונה, 150 איש');assert.ok(b[1].includes('האפליקציה מתאימה לאירועים של עד 100 אורחים. לאירוע גדול יותר אפשר לפנות לצוות של קיסר אירועים, או לבחור מספר עד 100.')&&b[1].endsWith('כמה אורחים בערך?'),b[1])}ok();
  // 8. the four languages: the same six bubbles
  for(const [L,first] of [['en','a birthday party'],['ru','день рождения'],['ar','عيد ميلاد']]){const {b}=await walk(first,undefined,L);assert.equal(b.length,6,L+': '+b.join(' | '))}ok();
  // 9. the microphone: shown only with the browser's dictation; it fills the field, never sends, and stops when the answer goes
@@ -79,7 +79,7 @@ const walk=async(first,q,lang)=>{const c=await start(q);if(lang)c.ctx.S.lang=lan
   for(const t of ['אחה״צ','באחה"צ','אחהצ'])assert.equal(vm.runInContext('timeOf('+JSON.stringify(t)+')',(await start()).ctx),'day',t+' is the afternoon')}ok();
  // 17. walks 29.12, round 3 continued (a henna in Hebrew, a bar mitzvah in English, children's birthdays in English and Arabic, a baby naming at home)
  {const run1=async(L,ans)=>{const c=await start();if(L)c.ctx.S.lang=L;for(const a of ans){await c.ctx.answer(a);await idle(c)}await new Promise(r=>setTimeout(r,60));await idle(c);return c},last=c=>bot(c).slice(-3).join(' | ');
-  {const c=await run1(0,['חינה לבת שלי, 100 איש, באוגוסט בערב','מזנון','בעצם 110, וצריך כיסא מלכותי לכלה']);assert.equal(c.ctx.S.big,110,'a comma after the count');assert.ok(/110: לאירוע מעל 100 אורחים/.test(last(c)),last(c))}
+  {const c=await run1(0,['חינה לבת שלי, 100 איש, באוגוסט בערב','מזנון','בעצם 110, וצריך כיסא מלכותי לכלה']);assert.deepEqual([c.ctx.S.guests,c.ctx.S.big||0],[100,0],'a comma after the count, and over 100 changes nothing (Noam 29.12)');assert.ok(/האפליקציה מתאימה לאירועים של עד 100 אורחים/.test(last(c)),last(c))}
   {const c=await run1('ar',['عيد ميلاد ابني الخامس، حوالي 30 طفل وأهل','في نيسان','بعد الظهر','ضيافة خفيفة','في الحقيقة 35، وبدون شمسيات']);assert.equal(c.ctx.S.guests,35);assert.ok(/حدّثت العدد إلى 35/.test(last(c))&&/بدون شمسيات: لم تعد/.test(last(c)),last(c))}
   for(const [t,m] of [['may',5],['May 2027',5],['May 5',0],['we may come',0]])assert.equal(vm.runInContext('monthIn('+JSON.stringify(t)+')',(await start()).ctx),m,t);
   {const c=await run1('en',["my son's bar mitzvah, 80 guests, mid March",'evening']);assert.ok(!bot(c).some(x=>/^Noted: in the evening/.test(x)),'an English time typed by the customer is not said back: '+bot(c).join(' | '))}
