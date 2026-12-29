@@ -53,7 +53,7 @@ const home = (sent, back = null) => new Function('S', 'signedUp', 'BACK', 'SENT'
   { name: '' }, () => false, back, sent, { search: '' }, () => 'האירוע שלכם שמור במכשיר הזה.', v => `המפרט שלכם (בקשה ${v.no}) כבר אצל הנציג.`)();
 ok('coming back after sending: the home screen says the spec is with the rep and that changes go through the rep', () => {
   const h = home({ no: 'K-9' });
-  assert.ok(h.includes('<p class="hi">המפרט שלכם (בקשה K-9) כבר אצל הנציג.</p>'));
+  assert.ok(h.includes('<p class="hi st">המפרט שלכם (בקשה K-9) כבר אצל הנציג.</p>'));
   assert.ok(h.includes('>לתכנן אירוע נוסף</button>'), 'the button says it starts another event, not a change to the sent one');
   assert.ok(h.includes('הנציג יחזור אליכם עם הפרטים. רוצים לשנות משהו? ספרו לו כשיחזור, אין צורך לשלוח שוב.'));
   assert.ok(h.includes('onclick="openPrivacy()">פרטיות</button>') && h.includes('href="accessibility.html">נגישות</a>'));
