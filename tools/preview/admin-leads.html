@@ -41,7 +41,7 @@ const card = bare => bare ? `<div class="lcard"><button class="lback">→ פני
   <div class="lctl"><label>מצב${sel('new')}</label><label>מטפל${hsel('')}</label></div><div class="lnext"><span>הצעד הבא: לבחור מטפל · לא טופל 20 דקות</span><button class="b sm">לקחת</button></div>
   <div class="lacts"><a class="b" aria-disabled="true">להתקשר</a><a class="b" aria-disabled="true">וואטסאפ</a><a class="b">מייל</a></div></div>
   <div class="lpane"><dl class="ldet"><dt>טלפון</dt><dd>לא נמסר</dd><dt>מייל</dt><dd><bdi>guest@example.com</bdi></dd><dt>תאריך</dt><dd>עוד לא יודעים</dd><dt>איפה</dt><dd>לא נמסר</dd></dl></div>
-  <div class="lpane"><div class="lsec">מה נעשה</div><ol class="llog"><li class="k"><span></span><span><b>הפנייה התקבלה מהאפליקציה</b><small>29.12 · 12:58 · בלי הדמיה</small></span></li></ol></div>
+  <div class="lpane"><div class="lsec">מה נעשה</div><ol class="llog"><li class="k"><span><b>הפנייה התקבלה מהאפליקציה</b><small>29.12 · 12:58 · בלי הדמיה</small></span></li></ol></div>
   <div class="lpane"><div class="lsec">המפרט</div><p class="lpic"><span>אין הדמיה לפנייה הזאת.</span></p></div></div>`
  : `<div class="lcard"><button class="lback">→ פניות</button>
   <div class="lpane lc-top" data-s="work"><h2>אבי ושירן</h2><p class="sub">אירוסין · א׳ 10.1.2027 · 60 אורחים · בקשה K-2035 · הגיעה 23.12 17:02</p>
@@ -51,10 +51,10 @@ const card = bare => bare ? `<div class="lcard"><button class="lback">→ פני
   <div class="lpane"><dl class="ldet"><dt>טלפון</dt><dd><bdi>054-000-0000</bdi></dd><dt>מייל</dt><dd><bdi>avi@example.com</bdi></dd><dt>איפה</dt><dd>חצר פרטית, מודיעין</dd><dt>פניות קודמות</dt><dd>אין</dd></dl><p class="lwish">"אפשר משהו בגוונים של חול? וגם שמשיות."</p></div>
   <div class="lpane"><div class="lsec">מה נעשה</div><div class="lqk"><button class="b sm">התקשרתי, דיברנו</button><button class="b sm">לא ענו</button><button class="b sm">שלחתי וואטסאפ</button></div>
    <div class="ladd"><input placeholder="להוסיף הערה…" aria-label="הערה"><button class="b pri">לשמור</button></div>
-   <ol class="llog"><li class="k"><span></span><span><b>יוסי שינה מצב: חדש ← בטיפול</b><small>24.12 · 10:15</small></span></li>
-    <li><span></span><span><b>יוסי: שיחה, דיברנו</b><small>24.12 · 10:12</small><q>רוצים לראות גם בלי שמשיות. יחזרו אחרי שיבדקו עם ההורים.</q></span></li>
-    <li><span></span><span><b>דנה העבירה ליוסי</b><small>23.12 · 18:40</small></span></li>
-    <li><span></span><span><b>הפנייה התקבלה מהאפליקציה</b><small>23.12 · 17:02 · עם הדמיה</small></span></li></ol></div>
+   <ol class="llog"><li class="k"><span><b>יוסי שינה מצב: חדש ← בטיפול</b><small>24.12 · 10:15</small></span></li>
+    <li><span><b>יוסי: שיחה, דיברנו</b><small>24.12 · 10:12</small><q>רוצים לראות גם בלי שמשיות. יחזרו אחרי שיבדקו עם ההורים.</q></span></li>
+    <li><span><b>דנה העבירה ליוסי</b><small>23.12 · 18:40</small></span></li>
+    <li><span><b>הפנייה התקבלה מהאפליקציה</b><small>23.12 · 17:02 · עם הדמיה</small></span></li></ol></div>
   <div class="lpane"><div class="lsec">המפרט <button class="b sm"><svg viewBox="0 0 24 24"><path d="M7 9V4h10v5M7 17H5v-6h14v6h-2M7 14h10v6H7z"/></svg>להדפיס</button></div>
    <p class="lpic"><img src="assets/venue-thumb.webp" alt=""><span>ההדמיה שהלקוח ראה. להמחשה בלבד.</span></p>
    <table class="lits">${ITS.map(([n, id, c]) => id ? `<tr><td><img src="${T + id}.webp" alt="">${n}</td><td>× ${c}</td></tr>` : `<tr class="g"><td colspan="2">${n}</td></tr>`).join('')}</table></div></div>`;
