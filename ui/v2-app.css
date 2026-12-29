@@ -25,6 +25,10 @@ h2{letter-spacing:-.015em}
 .hero.dark h1,.hin h1{font-size:clamp(36px,10.5cqi,46px);line-height:var(--v2-lh-tight);letter-spacing:-.025em;text-wrap:balance}
 .hero.dark h1 em{color:var(--v2-gold-display)}
 .hin .hi{background:none;padding:0;margin:0 auto var(--v2-2);color:var(--v2-gold-ink);font-size:var(--v2-t-xs);letter-spacing:.02em}
+.hin .hi.st{display:block;width:fit-content;max-width:100%;text-align:center;padding:8px 16px 8px 14px;border-radius:999px;background:var(--v2-surface);box-shadow:inset 0 0 0 1px var(--v2-line);color:var(--v2-ink);font-size:var(--v2-t-sm);font-weight:600;letter-spacing:0;line-height:1.35;text-wrap:balance} /* a returning customer's news (sent, or an event kept) is the first thing they read, not the smallest line on the screen (design walk 29.12) */
+.hin .hi.st .nw{white-space:nowrap} /* "(בקשה K-…)" stays on one line, never broken at the bracket or the hyphen */
+.hin .hi.st::before{content:"";display:inline-block;vertical-align:.1em;margin-inline-end:8px;width:8px;height:8px;border-radius:50%;background:var(--v2-gold)}
+.hin .fine.sn .lgl{display:block;margin-top:var(--v2-2)} /* after a send the note is a sentence of its own; privacy and accessibility get their own line */
 .hero.dark.plain .say{display:block;margin:var(--v2-3) auto 0;padding:0;list-style:none;max-width:32ch;color:var(--v2-ink-2);font-size:16.5px;line-height:1.5;text-align:center}
 .hero.dark.plain .say li{display:inline;margin:0;padding:0}
 .hero.dark.plain .say li::before,.hero.dark.plain .say li::marker{content:none!important;display:none!important}
@@ -62,3 +66,5 @@ h2{letter-spacing:-.015em}
   :root .hero.dark.plain .langs{grid-row:9;grid-column:1 / -1;justify-self:center;margin:var(--v2-5) 0 0}
 }
 @media (min-width:1600px){:root .hero.dark.plain .hin{max-width:1440px}}
+/* "Спланировать ещё одно мероприятие" broke over two lines on a 390 phone: outside Hebrew the start button is a size smaller there (design walk 29.12) */
+@media (max-width:480px){html:not(:lang(he)) .hero.dark.plain .cta{font-size:15px;letter-spacing:-.01em;padding-inline:10px}}

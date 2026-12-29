@@ -88,6 +88,8 @@ Every function but brief also has `health.ts` (`GET ?health=1`). Files with the 
 
 ### 2. Database and storage
 
+**A fresh project** (a restore drill, a new copy) is built in three steps, in the Supabase SQL editor: `supabase/schema/base.sql` first, then every file in `supabase/migrations/` in date order, then `supabase/sql/2026-12-11-catalog.sql` (`supabase/schema/README.md`).
+
 | Table | Written by | What it holds |
 |---|---|---|
 | `profiles` | api | one row per signed-up customer: email, phone, `verified` |
@@ -193,7 +195,7 @@ The site goes live by merging the frozen `integration` commit into `main` with `
 
 ### 6a. Rollbacks
 
-- **Site:** `git revert -m 1 <the release merge>` on `main`. Never a force-push. Release 10's merge is `5aacc780`.
+- **Site:** `git revert -m 1 <the release merge>` on `main`. Never a force-push. Release 12's merge is `1f9ab923` (release 11's `a569cf0e`).
 - **Functions:** before each live step, the previous wrapper (pinned to the earlier sha) is saved next to that release's plan in the project folder (ask the owner). It is not in this public repository. Deploying it brings the earlier code back in seconds. Release 10's is the `api` wrapper pinned to `5cfb3a79` (v16).
 - **Database:** each database change has its undo in its migration file (`supabase/migrations/`, a drop or unschedule line). Deleted rows don't come back until the daily backup runs: it needs two GitHub secrets (`SUPABASE_SERVICE_ROLE_KEY`, `BACKUP_KEY`), and `supabase/BACKUP.md` has the restore.
 - **Secrets:** wrong mail settings are fixed by changing the secret and resending stuck specs from the back office. No code rollback is needed.

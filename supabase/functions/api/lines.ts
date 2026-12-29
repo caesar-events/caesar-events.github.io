@@ -140,6 +140,8 @@ export function checkLines(E: Engine | null, input: Record<string, unknown> | nu
     // m marks a model in the server's own copy (tools/site-catalog.mjs, the same rule as the screen's): a kids' chair or a pouf is not one
     const modelOf = (g: string) => sent.find((p) => { const c = own(E.site, p.id); return c?.g === g && c.m === 1 && (g !== "tables" || Math.round(Number(c.p)) > 0); })?.id;
     const model = { tables: offGroups.has("tables") ? modelOf("tables") : undefined, seating: offGroups.has("seating") ? modelOf("seating") : undefined };
+    let tablesOff = false; // the customer removed the model tables (a 0 on the model's card)
+    const zeroed: Record<string, string> = {}; // the model the customer removed, by group: what the removed list names (UX #1098, 29.12)
     for (const p of sent) {
       const c = own(E.site, p.id);
       if (!c || lines.some((x) => x.id === p.id)) continue;
@@ -150,8 +152,16 @@ export function checkLines(E: Engine | null, input: Record<string, unknown> | nu
       // (24.12) the reason is the one the phone showed (ui/catalog.js modelLines): the rep and both mails read the same
       // words as the customer's screen. A piece picked from the site is "הלקוח ביקש" (the customer copy says "בחרתם").
       let q = p.q, reason = "הלקוח ביקש";
-      if (p.id === model.tables && seated > 0 && per > 0) { q = Math.ceil(seated / per); reason = `${seated} אורחים ליד שולחנות, עד ${per} לשולחן`; }
-      else if (p.id === model.seating && Number(out.chairs) > 0) { q = Math.round(Number(out.chairs)); reason = `כיסא לכל אחד מ-${seated} היושבים ליד שולחן, ועוד 5% רזרבה`; }
+      // (29.12, release 14) a model keeps the count the customer set on its card (or on the app piece before the model), as the
+      // screen does (ui/catalog.js modelLines): the page sends it as hand_qty under the model's id, like any count of theirs.
+      // The site line's q is still never taken for a model (lines.test: the phone's number does not stand). Ours stands beside
+      // theirs for the rep (deliver.ts HAND_RE).
+      const hq = (input.hand_qty as Record<string, number> | undefined) || {}, h = own(hq, p.id);
+      const mine = (calc: number) => Number.isInteger(h) && (h as number) > 0 && h !== calc ? h as number : null;
+      // a 0 of theirs is the model's "להסיר מהאירוע": no chairs, or no tables (and their cloths, below), as on the screen
+      if (h === 0 && (p.id === model.tables || p.id === model.seating)) { if (p.id === model.tables) tablesOff = true; zeroed[p.id === model.tables ? "tables" : "seating"] = p.id; continue; }
+      if (p.id === model.tables && seated > 0 && per > 0) { const c = Math.ceil(seated / per), n = mine(c); q = n ?? c; reason = n !== null ? `${n} כמו שקבעתם (לפי החישוב שלנו: ${c})` : `${seated} אורחים ליד שולחנות, עד ${per} לשולחן`; }
+      else if (p.id === model.seating && Number(out.chairs) > 0) { const c = Math.round(Number(out.chairs)), n = mine(c); q = n ?? c; reason = n !== null ? `${n} כמו שקבעתם (לפי החישוב שלנו: ${c})` : `כיסא לכל אחד מ-${seated} היושבים ליד שולחן, ועוד 5% רזרבה`; }
       lines.push({ id: p.id, name: str(c.n, 120), q, unit: null, group: group(c.g), optional: false, rule: null, color: colorOf.get(p.id) || null, reason, origin: "picked", checked: true, ...(size ? { size } : {}) });
     }
     if (!lines.length) return { error: "lines" };
@@ -159,6 +169,7 @@ export function checkLines(E: Engine | null, input: Record<string, unknown> | nu
     // app table's place (the CEO's "a cloth for every table"), and none only because the app table needs one
     // (cloth_needed) once that table is gone. A cloth the customer asked for (cloth: true or by the style) stays.
     const tq = model.tables ? lines.find((l) => l.id === model.tables)?.q || 0 : 0;
+    if (tablesOff) { const at = lines.findIndex((l) => l.id === "tablecloth" && l.rule === "cloth"); if (at >= 0) lines.splice(at, 1); } // no tables, no cloths for them
     if (tq > 0) {
       // a cloth the customer took out (off) stays out, whatever the cloth answer says (edge check 24.12)
       const clothOff = ((input.off as string[] | undefined) || []).includes("tablecloth");
@@ -180,7 +191,12 @@ export function checkLines(E: Engine | null, input: Record<string, unknown> | nu
         const id = String(r.id), g = String(own(E.catalog, id)?.group || ""), had = g === "tables" ? input.table : g === "seating" ? input.chair : "";
         return !(swapped.has(g) && (!had || id === had));
       })
-      .map((r) => ({ id: String(r.id), name: nameOf(String(r.id), String(r.name || r.id)), reason: str(r.reason, 160) }));
+      .map((r) => {
+        // the customer removed the site model, not the app piece it stood in for: the rep and both mails name the model, as the screen does
+        const id = String(r.id), g = String(own(E.catalog, id)?.group || ""), had = g === "tables" ? input.table : g === "seating" ? input.chair : "", z = zeroed[g];
+        if (z && (!had || id === had)) return { id: z, name: str(own(E.site, z)?.n, 120) || nameOf(id, String(r.name || id)), reason: str(r.reason, 160) };
+        return { id, name: nameOf(id, String(r.name || id)), reason: str(r.reason, 160) };
+      });
     // the season the engine worked out itself (from the event date, or from the holiday when no date or season was said, #344),
     // so the rep and the CRM read the season the list was built for, not the one the chat answer guessed
     const season = (out.season_from === "date" || out.season_from === "holiday") && ["summer", "winter", "mid"].includes(String(out.season)) ? String(out.season) : undefined;

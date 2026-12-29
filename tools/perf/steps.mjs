@@ -87,12 +87,36 @@ await step("spec", () => bar.first().click(), page.getByRole("heading", { name: 
 await page.locator("#addr").fill("הרצל 1, תל אביב");
 await page.locator("#date").fill(new Date(Date.now() + 40 * 86400000).toISOString().slice(0, 10));
 await step("sent (demo)", async () => { await page.locator("#knob").click(); await page.waitForTimeout(300); await page.locator("#knob").click(); }, page.getByText("דמו: ככה נראה המסך אחרי השליחה"));
+// The first screen in English, Russian and Arabic on the same slow phone (design 29.12, #1080): 1.5 s after the page
+// starts, the logo shows and no Hebrew word does (the language row's own "עברית" aside), never a blank page.
+const langFirst = [];
+for (const L of ["en", "ru", "ar"]) {
+  const c2 = await browser.newContext({ ...devices["iPhone 13"], locale: "he-IL", timezoneId: "Asia/Jerusalem" });
+  await c2.route("**/*", (r) => (r.request().url().startsWith(BASE) ? r.continue() : r.abort()));
+  const p2 = await c2.newPage(), d2 = await c2.newCDPSession(p2);
+  await d2.send("Network.enable");
+  await d2.send("Network.emulateNetworkConditions", { offline: false, latency: 150, downloadThroughput: (1.6 * 1024 * 1024) / 8, uploadThroughput: (750 * 1024) / 8 });
+  await d2.send("Emulation.setCPUThrottlingRate", { rate: 4 });
+  await p2.goto(BASE + "/index.html?lang=" + L, { waitUntil: "commit" });
+  await p2.waitForTimeout(1500);
+  const r = await p2.evaluate(() => {
+    const seen = (el) => { for (let e = el; e && e.nodeType === 1; e = e.parentElement) { const st = getComputedStyle(e); if (st.visibility === "hidden" || st.display === "none" || +st.opacity === 0) return false; } const b = el.getBoundingClientRect(); return b.width > 0 && b.height > 0 && b.bottom > 0 && b.top < innerHeight; };
+    const logo = [...document.querySelectorAll(".brand img.logo")].some((i) => seen(i));
+    const he = [], w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    for (let n; (n = w.nextNode()); ) { const t = n.textContent.trim(), el = n.parentElement; if (!t || !/[\u0590-\u05FF]/.test(t) || !el || el.closest(".langs,script,style,noscript")) continue; if (seen(el)) he.push(t.slice(0, 30)); }
+    return { logo, he: he.slice(0, 3) };
+  }).catch((e) => ({ logo: false, he: ["(page not ready: " + e.message.slice(0, 40) + ")"] }));
+  langFirst.push(`${L}: logo ${r.logo ? "shows" : "MISSING"}, Hebrew words ${r.he.length ? "SHOWN (" + r.he.join(" | ") + ")" : "none"}`);
+  if (!r.logo || r.he.length) process.exitCode = 1;
+  await c2.close();
+}
 await browser.close();
 
 console.log("\nstep on a slow phone (slow 4G, CPU 4x)          time     downloaded  files    images   scripts  shift");
 for (const [s, t, b, f, i, j, c] of rows) console.log(`${s.padEnd(46).slice(0, 46)} ${(t / 1000).toFixed(1).padStart(5)} s  ${kb(b).padStart(9)}  ${String(f).padStart(5)} ${kb(i).padStart(9)} ${kb(j).padStart(9)}  ${c.toFixed(3)}`);
 if (movers.length) console.log("what moved (shift 0.05 or more): " + movers.join("; "));
 console.log(`total downloaded: ${kb(bytes)} in ${files} files (images ${kb(img)}, scripts ${kb(js)})`);
+console.log("first screen at 1.5 s, slow phone: " + langFirst.join("; "));
 // 3D (model-viewer, about 1 MB) and the 360 picture load only when someone opens them; the walk never opens them
 console.log(early3d.length ? `3D loaded before anyone opened it: ${early3d.join(", ")}` : "3D: nothing loaded before it was opened");
 if (early3d.length) process.exitCode = 1;

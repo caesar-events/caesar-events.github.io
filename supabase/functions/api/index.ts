@@ -212,10 +212,15 @@ export const localBack = (lines: unknown, pr: Record<string, unknown>) => {
   const ln = localNames(pr.ln, Array.isArray(lines) ? (lines as Record<string, unknown>[]).map((l) => String(l?.id)) : []);
   return !ln || !Array.isArray(lines) ? lines : (lines as Record<string, unknown>[]).map((l) => ln[String(l?.id)] ? { ...l, ln: ln[String(l.id)][0], lr: ln[String(l.id)][1] || undefined } : l);
 };
+// (29.12) what the customer took out, with its name in their language where the page sent one (lines_l, or the stored ln)
+export const removedLocal = <T extends { id: string }>(removed: T[], pr: Record<string, unknown>): (T & { ln?: string })[] => {
+  const ln = localNames(pr.ln, removed.map((x) => x.id));
+  return !ln ? removed : removed.map((x) => ln[x.id] ? { ...x, ln: ln[x.id][0] } : x);
+};
 export function notesBack(pr: Record<string, unknown>): { removed?: { id: string; name: string; reason: string }[]; assumptions?: string[] } {
   const r = Array.isArray(pr.removed) ? (pr.removed as Record<string, unknown>[]).filter((x) => x && typeof x.id === "string" && typeof x.name === "string").map((x) => ({ id: String(x.id), name: String(x.name), reason: typeof x.reason === "string" ? x.reason : "" })) : [];
   const a = Array.isArray(pr.assumptions) ? (pr.assumptions as unknown[]).filter((x): x is string => typeof x === "string") : [];
-  return { ...(r.length ? { removed: r } : {}), ...(a.length ? { assumptions: a } : {}) };
+  return { ...(r.length ? { removed: removedLocal(r, pr) } : {}), ...(a.length ? { assumptions: a } : {}) };
 }
 
 // Release 12 (chat's short flow): which of the place and the seating the chat chose without asking, as known codes only
@@ -552,7 +557,7 @@ async function order(b: Record<string, unknown>, source: string) {
     const up = await db.storage.from("viz").upload(pp, planBytes(plan), { contentType: "image/png", upsert: false, cacheControl: PIC_CACHE });
     if (up.error) console.error("plan not kept", cleanErr(up.error.message));
   }
-  await db.from("events").insert({ session: text(b.session, 40) || "-", user_id: uid, name: N("order"), source, props: { guests, layout: layout || "rows", order_id: ins.data.id, test: isNext || undefined, from, place, place_photo, ev: evIdOf(b.ev ?? o.ev) || undefined, kind: eventType || undefined, kind_said: kindSaid || undefined, holiday: holiday || undefined, details, app: Object.keys(app).length ? app : undefined, app_names: flaggedNames(app), chat: chat.length ? chat : undefined, brief: chat.length || note ? briefFor(chat, note) : undefined, ...keptNotes(removed, assumptions), ln: localNames(o.lines_l, lines.map((l) => String(l.id))) } });
+  await db.from("events").insert({ session: text(b.session, 40) || "-", user_id: uid, name: N("order"), source, props: { guests, layout: layout || "rows", order_id: ins.data.id, test: isNext || undefined, from, place, place_photo, ev: evIdOf(b.ev ?? o.ev) || undefined, kind: eventType || undefined, kind_said: kindSaid || undefined, holiday: holiday || undefined, details, app: Object.keys(app).length ? app : undefined, app_names: flaggedNames(app), chat: chat.length ? chat : undefined, brief: chat.length || note ? briefFor(chat, note) : undefined, ...keptNotes(removed, assumptions), ln: localNames(o.lines_l, lines.map((l) => String(l.id)).concat(removed.map((x) => x.id))) } });
   // the chat's answers are kept with the order event, so sending again (back office) shows the rep the same details
   const who = await db.from("profiles").select("email,phone,verified").eq("id", uid).limit(1);
   const email = who.data?.[0]?.email || "", phone = who.data?.[0]?.phone || "", verified = who.data?.[0]?.verified === true;
@@ -561,7 +566,7 @@ async function order(b: Record<string, unknown>, source: string) {
   const past = await historyOf(uid, phone, ins.data.created_at, ins.data.id, evIdOf(b.ev ?? o.ev)).catch((e) => { console.error("history", cleanErr(e)); return {}; });
   const sent = await deliver(deps, {
     orderId: ins.data.id, no, createdAt: ins.data.created_at, guests, date, address, area, areaName: AREA_NAMES[area],
-    style, layout, note, lines: localBack(lines, { ln: localNames(o.lines_l, lines.map((l) => String(l.id))) }) as Spec["lines"], unchecked: !checked || undefined, viz, customer: { email, phone, verified, name: customerName || undefined }, userId: uid, eventType, kindSaid: kindSaid || undefined, removed, assumptions, overMax, details, holiday: holiday || undefined, plan: plan || undefined, test: isNext || undefined, app: appNames(app), chat: chat.length ? chat : undefined, ...past,
+    style, layout, note, lines: localBack(lines, { ln: localNames(o.lines_l, lines.map((l) => String(l.id))) }) as Spec["lines"], unchecked: !checked || undefined, viz, customer: { email, phone, verified, name: customerName || undefined }, userId: uid, eventType, kindSaid: kindSaid || undefined, removed: removedLocal(removed, { ln: o.lines_l }), assumptions, overMax, details, holiday: holiday || undefined, plan: plan || undefined, test: isNext || undefined, app: appNames(app), chat: chat.length ? chat : undefined, ...past,
   });
   // Older specs that didn't reach the rep go out now, but only when this one did (when the mail service is slow or
   // down, trying three more would only make this customer wait longer), and after the answer, so the phone isn't kept.

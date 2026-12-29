@@ -63,6 +63,6 @@ The restore refuses the live project unless `--live-i-am-sure` is also given. Wr
 project owner, never a routine step.
 
 ## Restore drill
-Once after go-live, and again after any change to the tables: make a scratch free project, apply the migrations and
-the catalog SQL, restore the newest backup into it with `--into`, compare the counts, then delete the scratch project.
+Once after go-live, and again after any change to the tables: make a scratch free project, run `supabase/schema/base.sql`, the migrations and
+the catalog SQL (`supabase/schema/README.md`), restore the newest backup into it with `--into`, compare the counts, then delete the scratch project.
 The steps and who approves them are in the go-live runbook, step 6c.

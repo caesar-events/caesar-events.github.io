@@ -10,7 +10,7 @@ const ctx = { S: { add: { 'site-935': 7, 'site-1486': true, 'site-1': false, 'si
 vm.createContext(ctx); vm.runInContext('var siteIn;' + line + ';this.siteIn=siteIn;', ctx);
 assert.deepEqual(JSON.parse(JSON.stringify(ctx.siteIn())), [{ id: 'site-935', q: 7 }, { id: 'site-1486', q: 1 }, { id: 'site-2', q: 5000 }], 'a count goes out as it is, true as one, at most 5000, off pieces not at all');
 // the card: a site piece on the list has − and + wired to siteQty, the model table or chair does not
-assert.ok(/sq=site&&!!P\[id\]&&!!\(S\.add&&S\.add\[id\]\)&&modelOn\('tbs'\)!==id&&modelOn\('chs'\)!==id/.test(html), 'a site piece on the list gets the steppers, the site model does not');
+assert.ok(/mk=mdlKind\(id\),sq=site&&!mk&&!!P\[id\]&&!!\(S\.add&&S\.add\[id\]\)/.test(html), 'a site piece on the list gets the steppers, the site model does not');
 assert.ok(/onclick="\$\{qf\}\('\$\{id\}',-1\)">−<\/button>/.test(html) && /onclick="\$\{qf\}\('\$\{id\}',1\)">\+<\/button>/.test(html), 'both buttons call the right counter');
 // siteQty: +1 from one is two, the minus at one takes the piece off the usual way
 const fn = html.slice(html.indexOf('function siteQty('), html.indexOf('\n', html.indexOf('function siteQty(')));

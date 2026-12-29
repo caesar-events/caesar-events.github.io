@@ -16,6 +16,8 @@
   :root .phone:not(.home) .scr:has(>.stick){--col:1320px;display:grid;grid-template-columns:minmax(380px,.85fr) minmax(0,1.25fr);column-gap:clamp(32px,4vw,64px);align-content:start}
   :root .phone:not(.home) .scr:has(>.stick)>*{grid-column:1;min-width:0}
   :root .phone:not(.home) .scr>.stick{grid-column:2;grid-row:1 / span 40;align-self:start;position:sticky;top:0;padding-top:8px}
+  /* a wide picture used to sit at the top of its column with the rest of the column empty below it while the list scrolled: the column now keeps the window's height and holds the picture in its middle, so it stays in view and balanced (design walk 29.12) */
+  :root .phone:not(.home) .scr>.stick{display:flex;flex-direction:column;justify-content:center;min-height:calc(100svh - 160px)}
   :root .phone:not(.home) .stick .shot,:root .phone:not(.home) .stick.mini .shot{width:100%;border-radius:var(--v2-r-l);transition:none}
   :root .phone:not(.home) .stick .shot.vz{width:100%}
   :root .phone:not(.home) .stick .shot.vz img{width:100%;max-height:calc(100svh - 120px);object-fit:cover;border-radius:var(--v2-r-l)}
@@ -26,6 +28,11 @@
   /* the photo page: a photo can be dragged onto the tile */
   :root .phone:not(.home) .tile.upb .v2-drop{display:block;margin-top:var(--v2-1);color:var(--v2-ink-3);font-size:var(--v2-t-sm);font-weight:500}
   :root .phone:not(.home) .tile.upb.drag{box-shadow:inset 0 0 0 2px var(--v2-gold);background:var(--v2-surface)}
+  /* the photo page on a computer: the drop tile is the big picture on one side and the words on the other, like the sign-up and the result, instead of a phone column in the middle of the window (design walk 29.12) */
+  :root .phone:not(.home) .scr:has(>.tile.upb){--col:1320px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);grid-template-rows:repeat(9,auto) 1fr;column-gap:clamp(40px,5vw,96px);align-content:start}
+  :root .phone:not(.home) .scr:has(>.tile.upb)>*{grid-column:1;min-width:0}
+  :root .phone:not(.home) .scr:has(>.tile.upb)>.tile.upb{grid-column:2;grid-row:1 / -1;align-self:start;aspect-ratio:auto;width:100%;min-height:min(70svh,640px);margin:0}
+  :root .phone:has(>.scr>.tile.upb) .stepbar{width:min(1320px,100% - 64px)}
   /* the "להזיז" hint is about the picture: on a computer it sits right under it, not loose above "האירוע שלכם" in the list column (UX, PR 987) */
   :root .phone:not(.home) .scr:has(>.stick) .stick .v2-hintd{display:block}
   :root .phone:not(.home) .scr:has(>.stick)>.v2-hintm{display:none}
@@ -269,8 +276,9 @@ h3.cat:has(+.rail:not(.v2-open)) small,h3.cat:has(+.rail:not(.v2-open)) .rnav{di
 .shc{display:flex;flex-direction:column;background:var(--v2-surface);border:1px solid var(--v2-line);border-radius:var(--v2-r-m);overflow:hidden}
 .shc .shp,.shm .shp{display:block;width:100%;aspect-ratio:1/1;padding:var(--v2-3);border:0;background:#F3F1ED;cursor:pointer;overflow:hidden;min-height:0;position:relative;flex:none} /* one warm tile for every photo: white studio shots melt into it and grey ones sit close to it (coordinator 28.12: one background) */
 .shc .shp img,.shm .shp img{position:absolute;inset:var(--v2-3);width:calc(100% - 2*var(--v2-3));height:calc(100% - 2*var(--v2-3));object-fit:contain;border-radius:0!important;mix-blend-mode:multiply}
+.shc .shp:focus-visible,.shm .shp:focus-visible{box-shadow:inset 0 0 0 3px var(--v2-ink)} /* UX 29.12: the card clips an outer ring, so on a computer the focus on a product photo showed as a thin line; it is drawn inside the tile */
 .shp .gl{display:grid;place-items:center;width:100%;height:100%;background:var(--v2-sunk);border-radius:var(--v2-r-s)}.shp .gl svg{width:40%;height:40%}
-.shc .shn{flex:1;border:0;background:none;padding:var(--v2-2) var(--v2-3) 0;font:600 var(--v2-t-sm)/1.3 var(--v2-font);color:var(--v2-ink);text-align:start;cursor:pointer;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:calc(2 * 1.3em + var(--v2-2))}
+.shc .shn{flex:1;border:0;background:none;padding:var(--v2-2) var(--v2-3) 0;font:600 var(--v2-t-sm)/1.3 var(--v2-font);color:var(--v2-ink);text-align:start;cursor:pointer;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;min-height:calc(2 * 1.3em + var(--v2-2))} /* three lines: a Russian or Arabic name ("Модульный диван «Мейзи», кремовый") lost its colour at two (design walk 29.12) */
 .shs{display:flex;align-items:center;justify-content:space-between;margin:var(--v2-2);padding:2px;border-radius:999px;background:var(--v2-gold-wash)}
 .shs button{width:44px;height:44px;border:0;border-radius:50%;background:var(--v2-surface);color:var(--v2-ink);font:600 22px/1 var(--v2-font);box-shadow:0 1px 2px rgba(22,21,19,.12);cursor:pointer}
 .shs b{font-size:var(--v2-t-body);font-variant-numeric:tabular-nums}
@@ -283,10 +291,16 @@ h3.cat:has(+.rail:not(.v2-open)) small,h3.cat:has(+.rail:not(.v2-open)) .rnav{di
 .shm{position:relative;flex:0 0 136px;scroll-snap-align:start}
 .shm .shp{border:1px solid var(--v2-line);border-radius:var(--v2-r-m);overflow:hidden}
 .shc .shn,.shm .shn{overflow-wrap:anywhere;hyphens:auto} /* the site names in Russian and Arabic (#1031) have words like "средиземноморский" wider than a 136px row card: break inside the word, never clip it (release 10) */
-.shm .shn{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;margin-top:var(--v2-2);font-size:14px;line-height:1.3;color:var(--v2-ink)}
+.shm .shn{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;margin-top:var(--v2-2);font-size:14px;line-height:1.3;color:var(--v2-ink)}
 .shm .sha,.shm .shq{position:absolute;inset-inline-end:var(--v2-2);top:calc(136px - 52px);width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font:500 24px/1 var(--v2-font)}
 .shm .sha{border:0;background:var(--v2-ink);color:#fff;box-shadow:0 4px 10px -4px rgba(22,21,19,.5);cursor:pointer}
 .shm .shq{background:var(--v2-gold);color:var(--v2-on-gold);font-size:var(--v2-t-sm);font-weight:700}
+/* a piece with no room in the photo (release 14): the + stays, outlined, and asks the rep to check; the line under the name says so */
+.shm.no .shp img{opacity:.6}
+.shm.no .sha{background:var(--v2-surface);color:var(--v2-ink);box-shadow:inset 0 0 0 1.5px var(--v2-ink),0 4px 10px -4px rgba(22,21,19,.3)}
+.shm.no .sha.asked{background:var(--v2-gold);color:var(--v2-on-gold);box-shadow:none;font-size:20px}
+.shm .shno{display:block;margin-top:var(--v2-1);font-size:12px;line-height:1.35;color:var(--v2-ink-2)}
+.shnop{color:var(--v2-ink-2);margin:var(--v2-3) 0}
 .shall{margin-top:var(--v2-6)}
 .shstart{text-align:center;margin:var(--v2-5) 0 0}
 .cartbar.shbar{position:sticky;bottom:calc(12px + env(safe-area-inset-bottom,0px));z-index:3;display:flex;align-items:center;justify-content:space-between;width:100%;min-height:58px;margin-top:var(--v2-5);padding:0 var(--v2-2) 0 var(--v2-5);padding-inline:var(--v2-5) var(--v2-2);border-radius:999px;font-weight:700;font-size:var(--v2-t-body)}
@@ -312,6 +326,7 @@ h3.cat:has(+.rail:not(.v2-open)) small,h3.cat:has(+.rail:not(.v2-open)) .rnav{di
 .sheet .shtag{margin:var(--v2-1) 0 0}.sheet .shtag .spec-badge{font-size:12px}
 .sheet .shtag .spec-opt{background:transparent;border:1px solid currentColor}
 .sheet .shrm{margin:var(--v2-4) 0 0;text-align:center}.sheet .shrm .lnk{min-height:44px;color:var(--v2-ink-2)}
+.sheet .shback{display:block;width:100%;min-height:44px;margin:var(--v2-2) 0 0;text-align:center;color:var(--v2-gold-ink,inherit)} /* a model's sheet: back to the chair or table we chose (release 14) */
 /* coordinator 28.12: the first add card lines up with the titles; save sits quietly under the picture; the general-list note is one line */
 .shrow{scroll-padding-inline:var(--v2-gutter,20px)}
 .scr:has(>.stick) .vact .vb.vzb.q{min-height:44px;padding-block:var(--v2-2);font-weight:500;box-shadow:inset 0 0 0 1px var(--v2-line)}
@@ -446,3 +461,84 @@ h3.cat:has(+.rail:not(.v2-open)) small,h3.cat:has(+.rail:not(.v2-open)) .rnav{di
 @keyframes enter{from{opacity:0;transform:translateY(6px)}}
 /* dark mode: the item count on the bottom bar kept white text on a light circle and couldn't be read; it takes the page colour */
 .cartbar.shbar .n{color:var(--v2-paper)}
+/* ---------- the wait for the picture (design 29.12, release 13) ----------
+   The longest moment in the app should feel like something is being made for them: their own photo, a soft light passing over
+   it, one calm moving line (no filling bar, which read as a percentage), and one line that follows the real step (vstep).
+   On a phone the photo fills the screen down to the bottom bar, so the bar sits over the gap under "מה בחרנו לכם" and never
+   over half a card. All of it stops for people who ask for less motion. */
+.shot.vz:has(.vwait)::after{content:"";position:absolute;inset:0;z-index:3100;pointer-events:none;border-radius:inherit;background:linear-gradient(100deg,transparent 35%,rgba(255,250,240,.26) 50%,transparent 65%) 0 0/260% 100% no-repeat;animation:v2build 3.2s ease-in-out infinite}
+@keyframes v2build{from{background-position:130% 0}to{background-position:-30% 0}}
+:root .vwait i{background:var(--v2-line)}
+:root .vwait i::after{inset:0 auto 0 0;width:36%;transform:none;border-radius:inherit;background:var(--v2-gold);animation:v2glide 1.6s var(--v2-ease) infinite alternate}
+@keyframes v2glide{from{translate:0}to{translate:178%}}
+@media (prefers-reduced-motion:reduce){.shot.vz:has(.vwait)::after{animation:none;background:none}:root .vwait i::after{animation:none;width:100%;opacity:.5}}
+@media (max-width:639px){:root .phone:not(.home) .scr:has(>.stick) .stick .shot.vz:has(.vwait) img{height:max(300px,calc(100cqh - 165px));max-height:none;object-fit:cover}}
+/* the bottom bar sits on a soft dock of the page colour, so a card scrolling under it fades out instead of being cut in half
+   (design 29.12; the dock is the bar's own soft shadow in the page colour) */
+.cartbar.shbar{box-shadow:0 -10px 26px 14px var(--v2-paper),0 22px 0 22px var(--v2-paper)}
+:root .scr:has(.vact .vb.go) .cartbar.shbar{box-shadow:inset 0 0 0 1.5px var(--v2-line-2),0 -10px 26px 14px var(--v2-paper),0 22px 0 22px var(--v2-paper)}
+
+/* "סיום ההזמנה" (design 29.12, release 13): only what is needed in the first view.
+   The place and the date are one light card of rows, as in the chat: the label on the start side, the field beside it,
+   a thin line between rows. Area and date look like the text field (no box of their own, the same grey mark at the end).
+   The send bar joins the family of the other bars: a light bar with the gold circle, gold filling it as it is pulled. */
+:root .scr:has(>.ckside) .ckwhere .f{display:grid;grid-template-columns:minmax(6.2em,auto) 1fr;align-items:center;gap:0;margin-top:var(--v2-2);padding:0 18px;border-radius:var(--v2-r-m);background:var(--v2-surface);box-shadow:inset 0 0 0 1.5px var(--v2-line)}
+:root .scr:has(>.ckside) .ckwhere .f>label{grid-column:1;margin:0;align-self:stretch;display:flex;align-items:center;padding-inline-end:var(--v2-3);font:600 var(--v2-t-sm)/1.25 var(--v2-font);color:var(--v2-ink-2)}
+:root .scr:has(>.ckside) .ckwhere .f>:is(input,select,.dfld){grid-column:2}
+:root .scr:has(>.ckside) .ckwhere .f>:not(label,input,select,.dfld){grid-column:1/-1}
+:root .scr:has(>.ckside) .ckwhere .f>label~label,:root .scr:has(>.ckside) .ckwhere .f>label~label+*{border-top:1px solid var(--v2-line)}
+:root .scr:has(>.ckside) .ckwhere .f :is(input,select){min-height:56px;padding-inline:0 30px;border-radius:0;background-color:transparent;box-shadow:none}
+:root .scr:has(>.ckside) .ckwhere .f :is(input,select):focus{background-color:transparent;box-shadow:none}
+:root .scr:has(>.ckside) .ckwhere .f:has(:is(input,select):focus-visible){box-shadow:inset 0 0 0 2px var(--v2-ink)}
+:root .scr:has(>.ckside) .ckwhere .f input:has(+ .err:not(:empty)){box-shadow:none}
+:root .scr:has(>.ckside) .ckwhere .f select{-webkit-appearance:none;appearance:none;cursor:pointer;background:transparent url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%236b6560' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") no-repeat left 0 center/20px}
+:root .scr:has(>.ckside) .ckwhere .f select:dir(ltr){background-position:right 0 center}
+:root .scr:has(>.ckside) .ckwhere .dfld .dshow{inset-inline-start:0}
+:root .scr:has(>.ckside) .ckwhere .dfld::after{inset-inline-end:0}
+:root .scr:has(>.ckside) .ckwhere .f .hint:empty{display:none}
+:root .scr:has(>.ckside) .ckwhere .f>:is(.hint,.lnk){justify-self:start;margin:0 0 var(--v2-3);font-size:var(--v2-t-xs)}
+:root .scr:has(>.ckside) .ckwhere .f>.lnk{margin-top:calc(-1 * var(--v2-2))}
+:root .scr:has(>.ckside) .ckwhere .lbl{margin-top:var(--v2-5)}
+:root .scr:has(>.ckside) .gencard{margin-top:var(--v2-3);padding:10px 12px 10px 16px;gap:var(--v2-3)}
+:root .scr:has(>.ckside) .gencard p{flex-basis:12em;font-size:var(--v2-t-xs);color:var(--v2-ink-2)}
+:root .scr:has(>.ckside) .gencard .chipb{min-height:40px;padding-inline:14px;font-size:var(--v2-t-xs)}
+:root .scr:has(>.ckside) .bar .swipe{background:var(--v2-surface);box-shadow:inset 0 0 0 1.5px var(--v2-line-2),0 6px 18px -10px rgba(22,21,19,.35)}
+:root .scr:has(>.ckside) .bar .swipe .lab{color:var(--v2-ink)}
+:root .scr:has(>.ckside) .bar .swipe::before{background:var(--v2-gold)}
+
+/* "המפרט נשלח" (design 29.12, release 13): a big thank you, what happens next in three short lines, the details folded below.
+   The step "המפרט נשלח · עכשיו" repeats the title, so the line of steps starts at the rep. "אירוע חדש" is a quiet button: nothing here pushes. */
+:root .scr .done{text-align:center}
+:root .scr .done .tick{width:96px;height:96px;margin:var(--v2-5) auto}
+:root .scr .done .tick svg{width:44px;height:44px}
+:root .scr .done>h2{font-size:var(--v2-t-display);line-height:1.08;margin-inline:auto;max-width:12em}
+:root .scr .done>.sub{margin-top:var(--v2-2);color:var(--v2-ink-3);font-variant-numeric:tabular-nums}
+:root .scr .done .next{max-width:22rem;margin:var(--v2-6) auto var(--v2-5)}
+:root .scr .done .next li.done{display:none}
+:root .scr .done .next li{padding-bottom:var(--v2-4);font-size:var(--v2-t-sm)}
+:root .scr .done .next li b{font-size:var(--v2-t-body)}
+:root .scr .done :is(.dnmain,.dnside)>.cap{max-width:24rem;margin-inline:auto;text-align:center}
+:root .scr .done .dnfold{max-width:36rem;margin:var(--v2-5) auto var(--v2-4);border-radius:var(--v2-r-m);background:var(--v2-surface);box-shadow:inset 0 0 0 1.5px var(--v2-line);text-align:start}
+:root .scr .done .dnfold>summary{list-style:none;display:flex;align-items:center;justify-content:space-between;min-height:56px;padding:0 18px;cursor:pointer;font:700 var(--v2-t-body) var(--v2-font);color:var(--v2-ink)}
+:root .scr .done .dnfold>summary::-webkit-details-marker{display:none}
+:root .scr .done .dnfold>summary::after{content:"";width:20px;height:20px;flex:none;background:var(--v2-ink-3);-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") center/contain no-repeat;transition:rotate var(--v2-fast) var(--v2-ease)}
+:root .scr .done .dnfold[open]>summary::after{rotate:180deg}
+:root .scr .done .dnfold>summary:focus-visible{outline:2px solid var(--v2-ink);outline-offset:-2px;border-radius:var(--v2-r-m)}
+:root .scr .done .dnfold>:not(summary){margin-inline:18px}
+:root .scr .done .dnfold .recap{margin-top:0;padding:0;background:none;box-shadow:none;border-top:1px solid var(--v2-line);border-radius:0}
+:root .scr .done .dnfold .rows{background:none;box-shadow:none;padding:0}
+:root .scr .done .dnfold>.recap:last-child,:root .scr .done .dnfold>:last-child{margin-bottom:var(--v2-3)}
+:root .scr .done .dnside>.btn.dark{display:block;width:100%;max-width:36rem;margin-inline:auto;background:var(--v2-surface);color:var(--v2-ink);box-shadow:inset 0 0 0 1.5px var(--v2-line-2)}
+/* on a phone each row puts its label above the field, so a long address ("שדרות ירושלים 118, כניסה ב, תל אביב") has the whole width;
+   the label is part of the row, so a tap anywhere on it reaches the field */
+@media (max-width:479px){
+  :root .scr:has(>.ckside) .ckwhere .f{grid-template-columns:minmax(0,1fr)}
+  :root .scr:has(>.ckside) .ckwhere .f>label{grid-column:1;padding-block:12px 0;padding-inline-end:0;font-size:var(--v2-t-xs);cursor:pointer}
+  :root .scr:has(>.ckside) .ckwhere .f>:is(input,select,.dfld){grid-column:1}
+  :root .scr:has(>.ckside) .ckwhere .f :is(input,select){min-height:44px;padding-block:2px 10px}
+  :root .scr:has(>.ckside) .ckwhere .f>label~label+*{border-top:0}
+}
+:root .scr:has(>.ckside) .gencard p{color:var(--v2-ink)}
+
+/* on a phone in Russian (and any language but Hebrew) the sample-place button kept to one line only at a smaller size (design walk 29.12) */
+@media (max-width:480px){html:not(:lang(he)) .alt .lnk:has(.sample-thumb){font-size:14px;gap:6px;padding-inline:5px 10px}html:not(:lang(he)) .alt .lnk .sample-thumb{width:28px;height:28px}}
