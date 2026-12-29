@@ -239,7 +239,7 @@
     // (29.12, UX for the rep) a piece the list only offers that the customer took with + (it is in mine): its reason says they added it,
     // and it is theirs (origin picked), so the summary, both mails and the file list it under what they chose, not under what we added
     const TOOK = 'הוספתם בעצמכם. ', took = (id, offered) => offered && !!mine && mine.has(id) && !asked.has(id) && !hand.has(id);
-    const addOrOffer = (id, n, why, src, when) => byPlace(id, when) ? offers.push({ id, qty: n, reason: why })
+    const addOrOffer = (id, n, why, src, when) => byPlace(id, when) ? offers.push({ id, qty: n, reason: why, place: true })
       : took(id, placeGuessed && !!when && !!when.setting) ? add(id, n, TOOK + why, src, { origin: 'picked' }) : add(id, n, why, src);
     // (29.12) heaters in the two edge months (rules.ratios.heater.edge: April, November) at a morning or noon event: offered, not added,
     // unless the customer picked, asked for or counted them. The month is the date's, or input.month when only a month was said.
@@ -275,7 +275,7 @@
       // A number they named (asked_qty) wins over the ratio here too.
       if (isDrinksBar(id)) { if (!hasBar && (ownPick(id) || asked.has(id))) add(id === 'bar' ? byStyle(R.bar_by_style, ev.style) : id, barNamed || q(rt.bar), barNamed ? `${barNamed === 1 ? 'בר משקאות אחד' : `${barNamed} ברי משקאות`}, כמו שביקשתם` : `${kids ? `בר לשתייה קלה בלבד לכל ${rt.bar.per} אורחים` : `בר משקאות לכל ${rt.bar.per} אורחים`}, ${mine && mine.has(id) ? 'כמו שבחרתם' : 'לפי מה שביקשתם'}`, 'want', { origin: 'picked' }); continue; }
       const cr = comfortRule(id);
-      if (cr && byPlace(id, cr.when)) { offers.push({ id, qty: 1, reason: 'לפי סגנון האירוע' }); continue; }
+      if (cr && byPlace(id, cr.when)) { offers.push({ id, qty: 1, reason: 'לפי סגנון האירוע', place: true }); continue; }
       add(id, 1, ownPick(id) ? 'בחרתם' : asked.has(id) ? 'לפי מה שביקשתם' : 'לפי סגנון האירוע', 'want');
     }
 
@@ -332,7 +332,12 @@
       if (names.length) large_note = ln.text.replace('{max}', String(R.max_guests)).replace('{items}', join);
     }
     const offered = offers.filter(o => !lines.some(l => l.id === o.id) && !off.has(o.id));
-    if (offered.length) assumptions.push('לא נשאל אם האירוע בפנים או בחוץ, לכן לא נוספו שמשיות או פטריות חימום.'); // the same words as spec's GUESS_NOTE (deliver.ts, #1052), which keeps it out of the rep's mail once its own line asks it
+    // (29.12, release 16, code + spec) only what a guessed place still offers is named: a heater the customer took while umbrellas are
+    // offered leaves "...לכן לא נוספו שמשיות." The start stays the same, so the rep's mail drops it by prefix (deliver.ts, #1102).
+    // An edge-month heater offer has its own note (rules heater.edge) and is not named here.
+    const byP = offered.filter(o => o.place), pU = byP.some(o => /^umb(-|$)/.test(o.id)), pH = byP.some(o => /^heater(-|$)/.test(o.id));
+    if (pU || pH) assumptions.push(`לא נשאל אם האירוע בפנים או בחוץ, לכן לא נוספו ${pU && pH ? 'שמשיות או פטריות חימום' : pU ? 'שמשיות' : 'פטריות חימום'}.`);
+    for (const o of offers) delete o.place;
     return {
       v: 1, rules_version: R.version, profile, seat_pct: layout === 'bar' ? 0 : pct, large_note,
       event_type: ev.kind || '', season: ev.season || '', season_from, guests, over_max, seated, seated_guests: seated, alt, reserve_pct: R.spare_pct || 0,

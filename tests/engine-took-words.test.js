@@ -18,4 +18,11 @@ for (let i = 0; i < 3; i++) {
 }
 const u = E.compute({ guests: 60, table: 'tb-oak', chair: 'ch-nap', off: [], want: ['umb'], mine: ['umb'], date: '2027-07-10', event: { kind: 'wedding', setting: 'outdoor', time: 'day', food: 'buffet', guessed: ['setting'] } }).lines.find(l => l.id === 'umb');
 assert.ok(uiReason(u.reason, 0).startsWith('You added this yourself. '), u.reason);
+// (release 16, code + spec) the guessed-place note names only what is still offered, and keeps its start for the rep mail's filter
+const g = (o, ev) => E.compute({ guests: 60, table: 'tb-oak', chair: 'ch-nap', off: [], want: [], mine: [], ...o, event: { kind: 'wedding', setting: 'outdoor', food: 'buffet', time: 'day', guessed: ['setting'], ...ev } }).assumptions.filter(a => a.startsWith('לא נשאל אם האירוע בפנים או בחוץ'));
+assert.deepEqual(g({ date: '2027-01-10' }), ['לא נשאל אם האירוע בפנים או בחוץ, לכן לא נוספו פטריות חימום.'], 'winter: heaters only');
+assert.deepEqual(g({ date: '2027-07-10' }), ['לא נשאל אם האירוע בפנים או בחוץ, לכן לא נוספו שמשיות.'], 'summer: umbrellas only');
+assert.deepEqual(g({ date: '2027-01-10', mine: ['heater'] }), [], 'the heater taken: nothing left to name');
+assert.deepEqual(g({ date: '2027-07-10', off: ['umb'] }), [], 'umbrellas taken off: nothing is offered');
+assert.deepEqual(g({ date: '2027-04-10', time: 'day' }, { guessed: [] }), [], 'an edge-month offer has its own note, not this one');
 console.log('engine-took-words: ok');
