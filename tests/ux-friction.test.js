@@ -41,7 +41,7 @@ t('a tap while something is missing goes to it at once (placeOrder checks and se
 t('the bar is drawn with the missing words, and typing the address or date refreshes it', () => {
   assert.ok(html.includes('<div class="swipe" id="swipe" onclick="trackTap(event)"><span class="lab" id="swlab">${sendNeed()?needText(sendNeed()):tu(DESK?'));
   assert.ok(/<input id="addr"[^>]*oninput="[^"]*needLab\(\)"/.test(html));
-  assert.ok(/<input id="date"[^>]*oninput="[^"]*needLab\(\)"/.test(html));
+  assert.ok(/<input id="date"[^>]*oninput="dPend\(\)"/.test(html) && /function dPend\(\)\{[^\n]*needLab\(\)/.test(html) && /function dOk\(\)\{[^\n]*needLab\(\)/.test(html), 'the date field refreshes the bar through dPend and "זה התאריך" (dOk)');
 });
 t('placeOrder still checks the same two things, so a tap that goes to a field can never send', () => {
   const po = html.slice(html.indexOf('async function placeOrder(){'), html.indexOf('async function placeOrder(){') + 1500);

@@ -250,7 +250,7 @@ async function send(browser) {
   await see("spec screen", page.getByRole("heading", { name: "סיום ההזמנה" }));
   const addr = "הרצל 1, תל אביב", date = inDays(40);
   await page.locator("#addr").fill(addr);
-  await page.locator("#date").fill(date);
+  await page.locator("#date").fill(date); if (await page.locator("#dok").isVisible().catch(() => false)) await page.locator("#dok").click(); /* Noam 29.12: the date counts after "זה התאריך" */
   const slide = async () => { await page.locator("#knob").click(); await sleep(400); await page.locator("#knob").click(); };
   const still = async (when) => {
     const [a, d] = await Promise.all([page.locator("#addr").inputValue(), page.locator("#date").inputValue()]);
