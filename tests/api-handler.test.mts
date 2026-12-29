@@ -257,9 +257,19 @@ await t('the event date decides the season the rep and the CRM read, not the cha
 });
 await t('bad guests, area, address or date are refused and nothing is sent', async () => {
   const tk = await signUp('a@b.co'); sent = [];
-  for (const [bad, err] of [[{ guests: 5 }, 'guests'], [{ guests: 500 }, 'guests'], [{ area: 'mars' }, 'area'], [{ address: 'x' }, 'address'], [{ event_date: '2020-01-01' }, 'date'], [{ lines: [{ id: 'nope' }] }, 'lines']] as const)
+  for (const [bad, err] of [[{ guests: 5 }, 'guests'], [{ guests: 500 }, 'guests_max'], [{ guests: 101 }, 'guests_max'], [{ area: 'mars' }, 'area'], [{ address: 'x' }, 'address'], [{ event_date: '2020-01-01' }, 'date'], [{ lines: [{ id: 'nope' }] }, 'lines']] as const)
     assert.equal((await call({ action: 'order', ticket: tk, order: legacyOrder(bad) })).body.error, err);
   assert.equal((db.tables.orders || []).length, 0); assert.equal(mails().length, 0);
+});
+await t('(29.12, Noam) a new order is only up to 100 guests: 101 or more, engine order too, is refused with guests_max and nothing is kept or sent', async () => {
+  const tk = await signUp('a@b.co'); sent = [];
+  for (const g of [101, 150, 600]) {
+    const r = await call({ action: 'order', ticket: tk, order: legacyOrder({ guests: g, engine: 1, engine_input: { guests: g, event: { kind: 'wedding' } } }) });
+    assert.equal(r.status, 400); assert.equal(r.body.error, 'guests_max'); assert.equal(r.body.max, 100);
+  }
+  assert.equal((db.tables.orders || []).length, 0); assert.equal(mails().length, 0);
+  const ok = await call({ action: 'order', ticket: tk, order: legacyOrder({ guests: 100 }) });
+  assert.ok(ok.body.ok, '100 still goes through');
 });
 await t('the same order key again is the same spec, answered without sending anything', async () => {
   const tk = await signUp('a@b.co'); const key = crypto.randomUUID();
