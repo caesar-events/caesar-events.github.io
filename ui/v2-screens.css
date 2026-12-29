@@ -26,6 +26,11 @@
   /* the photo page: a photo can be dragged onto the tile */
   :root .phone:not(.home) .tile.upb .v2-drop{display:block;margin-top:var(--v2-1);color:var(--v2-ink-3);font-size:var(--v2-t-sm);font-weight:500}
   :root .phone:not(.home) .tile.upb.drag{box-shadow:inset 0 0 0 2px var(--v2-gold);background:var(--v2-surface)}
+  /* the photo page on a computer: the drop tile is the big picture on one side and the words on the other, like the sign-up and the result, instead of a phone column in the middle of the window (design walk 29.12) */
+  :root .phone:not(.home) .scr:has(>.tile.upb){--col:1320px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);grid-template-rows:repeat(9,auto) 1fr;column-gap:clamp(40px,5vw,96px);align-content:start}
+  :root .phone:not(.home) .scr:has(>.tile.upb)>*{grid-column:1;min-width:0}
+  :root .phone:not(.home) .scr:has(>.tile.upb)>.tile.upb{grid-column:2;grid-row:1 / -1;align-self:start;aspect-ratio:auto;width:100%;min-height:min(70svh,640px);margin:0}
+  :root .phone:has(>.scr>.tile.upb) .stepbar{width:min(1320px,100% - 64px)}
   /* the "להזיז" hint is about the picture: on a computer it sits right under it, not loose above "האירוע שלכם" in the list column (UX, PR 987) */
   :root .phone:not(.home) .scr:has(>.stick) .stick .v2-hintd{display:block}
   :root .phone:not(.home) .scr:has(>.stick)>.v2-hintm{display:none}
