@@ -22,7 +22,7 @@ for (const [s, en] of [['עדכנו ל-150 אורחים.', 'Updated to 150 guest
   assert.equal(uiLine(s, 'en'), en);
   for (const L of ['ru', 'ar']) { const t = uiLine(s, L); assert.ok(t && !HE.test(t), L + ': ' + s); }
 }
-assert.ok(html.includes("toast('עדכנו ל-'+S.guests+' אורחים.')") && html.includes("toast('הרשימה עודכנה ל־'+S.guests+' אורחים.')"), 'the guests toasts keep the shape uiLine reads');
+assert.ok(html.includes("toast('עדכנו ל-'+S.guests+' אורחים.')") && html.includes("toast('הרשימה עודכנה ל־'+S.guests+' אורחים.'+(S.hq&&Object.keys(S.hq).length?' הכמויות ששיניתם בעצמכם נשארו כמו שהן.':''))"), 'the guests toasts keep the shape uiLine reads');
 // the scan screen right after the chat ("Секунду, расставляем.") takes the chat's direction, so a Russian line isn't laid out right to left
 assert.match(html, /function uiDir\(\)\{const L=UID\(\),/, 'every screen follows the language shown (the start screen\'s pick, then the chat\'s), scan included');
 // the small Hebrew name under a translated name follows the page's side, not its own dir=rtl (RU checkout card, 21.12)

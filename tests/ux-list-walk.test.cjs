@@ -1,0 +1,41 @@
+// release 14, UX list walk 29.12 (a wedding for 100 on a phone): a chair or table model from Caesar's site ("דגם אחר") keeps the
+// customer's own count, its card has − and + and its sheet has "דגם אחר" and the way back, its remove really removes, and what the
+// customer took off stays one tap away after its toast. A piece with no room asks the rep in the whole-catalog sheet too.
+'use strict';
+const assert = require('assert'), fs = require('fs');
+const html = fs.readFileSync('index.html', 'utf8'), cat = fs.readFileSync('ui/catalog.js', 'utf8'), app = html + '\n' + cat;
+const pick = (src, re, what) => { const m = re.exec(src); assert.ok(m, what || String(re)); return m[0]; };
+const E = require('../engine/engine.js'); E.use(require('../engine/rules.json'), require('../engine/catalog.json'));
+const g = {};
+new Function('g', 'E', `const S=g.S,P=g.P,SITE_TB=['site-t'],SITE_CH=['site-c'],ENG_OK=true,CaesarEngine=E;
+  let modelOn,modelOff,modelLines;${pick(cat, /^modelOn=[^\n]*/m)};${pick(cat, /^modelOff=[^\n]*/m)};${pick(cat, /^modelLines=function\(inp,o\)\{[^\n]*\n[^\n]*\n[^\n]*\n[^\n]*\n[^\n]*/m)}
+  ${pick(html, /const handIn=\(\)=>\{[^\n]*/, 'handIn')}
+  g.modelOn=modelOn;g.modelOff=modelOff;g.modelLines=modelLines;g.handIn=handIn`)(Object.assign(g, {
+  S: { layout: '', pick: { table: 'tb-oak', chair: 'ch-byron', tbs: '', chs: 'site-c', x: {} }, hq: { 'ch-byron': 90, bin: 25 } },
+  P: { 'site-t': { n: 'שולחן זהב', pt: 10 }, 'site-c': { n: 'כיסא שבלי לבן' } },
+}), E);
+// the engine never gets a count for the app's chair while a site model stands in for it (it read that as no chairs at all)
+assert.deepStrictEqual(g.handIn(), { bin: 25 }, 'the app chair\'s count stays out of the engine while the model is on');
+const inp = { guests: 100, event: { layout: 'rows' }, table: 'tb-oak', chair: 'ch-byron', off: g.modelOff(), hand_qty: g.handIn() };
+const o = E.compute(inp), m = g.modelLines(inp, o), c = m.find((l) => l.id === 'site-c');
+assert.ok(o.chairs > 0, 'the engine still counts the chairs');
+assert.ok(c && c.qty === 90, 'the model takes the customer\'s 90, as the app chair had it');
+assert.strictEqual(c.reason, `90 כמו שקבעתם (לפי החישוב שלנו: ${o.chairs})`, 'the rep reads that the customer set it, with our number beside it');
+g.S.hq['ch-byron'] = 0; assert.ok(!g.modelLines(inp, o).some((l) => l.id === 'site-c'), 'a 0 takes the model\'s chairs off');
+delete g.S.hq['ch-byron']; assert.strictEqual(g.modelLines(inp, o).find((l) => l.id === 'site-c').qty, o.chairs, 'with no count of theirs, the engine\'s');
+g.S.pick.chs = ''; g.S.hq['ch-byron'] = 80; assert.deepStrictEqual(g.handIn(), { 'ch-byron': 80, bin: 25 }, 'with the app\'s own chair, its count goes to the engine as before');
+// the screen
+assert.ok(/mk=mdlKind\(id\),sq=site&&!mk/.test(html) && /qf=mk\?'modelQty'/.test(html), "the model's card has − and +");
+assert.ok(/modelOn\('chs'\)===id\|\|/.test(html) && /modelOn\('tbs'\)===id\|\|/.test(html), 'the model sits where the chairs and tables sit, not at the end');
+assert.ok(/if\(mdlKind\(id\)\)return modelItem\(id,l\)/.test(html), "a model's card opens its own sheet");
+const mi = pick(html, /function modelItem\(id,l\)\{[\s\S]*?\n\/\/ \(release 14\) what the customer took off/, 'modelItem');
+assert.ok(/openCat\('',k\)/.test(mi) && /'דגם אחר'/.test(mi) && /'לחזור ל\{x\}'/.test(mi) && /modelSet\(k,''\)/.test(mi) && /בציור מופיע כיסא דומה/.test(mi), 'its sheet: another model, the way back, and that the drawing shows a similar piece');
+assert.ok(/const mk=mdlKind\(id\);if\(mk\)\{const a=mdlApp\(mk\);S\.hq=Object\.assign\(\{\},S\.hq,\{\[a\]:0\}\)/.test(html), "its remove takes the chairs to 0 (it said 'removed' and changed nothing)");
+assert.ok(/\$\{shopOff\(\)\}\$\{shopRows\(\)\}/.test(html) && /function offBack\(id\)/.test(html), 'what they took off opens the add list, one tap to bring back');
+assert.ok(/function catPick\(id\)\{if\(typeof noRoom==='function'&&noRoom\(id\)\)\{askRoom\(id,1\)/.test(cat), "the catalog sheet's + on a piece with no room asks the rep");
+assert.ok(/if\(id\)toast\(tu\('בחרתם \{x\}\.'\)/.test(cat), 'a new model says what changed and why the drawing looks the same');
+// every new line in four languages
+global.window = global; require('../chat/lang.js');
+for (const k of ['בחרתם {x}.', 'חזרנו ל{x}.', 'לחזור ל{x}', 'החזרנו לרשימה:', 'הכמויות ששיניתם בעצמכם נשארו כמו שהן.', 'הוצאתם מהרשימה', 'בציור מופיע כיסא דומה.', 'בציור מופיע שולחן דומה.'])
+  assert.ok(Array.isArray(global.TR[k]) && global.TR[k].length === 3, 'translated: ' + k);
+console.log('ok ux list walk: site models keep the customer\'s count and a way back, removed pieces come back (release 14)');

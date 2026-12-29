@@ -326,6 +326,7 @@ h3.cat:has(+.rail:not(.v2-open)) small,h3.cat:has(+.rail:not(.v2-open)) .rnav{di
 .sheet .shtag{margin:var(--v2-1) 0 0}.sheet .shtag .spec-badge{font-size:12px}
 .sheet .shtag .spec-opt{background:transparent;border:1px solid currentColor}
 .sheet .shrm{margin:var(--v2-4) 0 0;text-align:center}.sheet .shrm .lnk{min-height:44px;color:var(--v2-ink-2)}
+.sheet .shback{display:block;width:100%;min-height:44px;margin:var(--v2-2) 0 0;text-align:center;color:var(--v2-gold-ink,inherit)} /* a model's sheet: back to the chair or table we chose (release 14) */
 /* coordinator 28.12: the first add card lines up with the titles; save sits quietly under the picture; the general-list note is one line */
 .shrow{scroll-padding-inline:var(--v2-gutter,20px)}
 .scr:has(>.stick) .vact .vb.vzb.q{min-height:44px;padding-block:var(--v2-2);font-weight:500;box-shadow:inset 0 0 0 1px var(--v2-line)}
