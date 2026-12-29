@@ -622,11 +622,11 @@ const siteCount=(p,id)=>{let t=sKey(p);for(const n of sitePcNames(id)){const c=s
 const sNear=(a,b)=>{if(a===b)return true;if(a.length>=3&&b.startsWith(a))return true;if(a.length<5||Math.abs(a.length-b.length)>1)return false;let i=0,j=0,d=0;while(i<a.length&&j<b.length){if(a[i]===b[j]){i++;j++;continue}if(++d>1)return false;if(a.length>b.length)i++;else if(b.length>a.length)j++;else{i++;j++}}return d+(a.length-i)+(b.length-j)<=1};
 function siteNear(p){const w=sKey(p).trim().split(' ').filter(x=>x&&!SITE_FILL.has(x)&&!/^\d+$/.test(x));if(w.length<2||w.length>6)return [];
   const out=[];for(const [id,names] of siteLive()){const ln=names.map(n=>sKey(n).trim().split(' ')).filter(nw=>w.every(x=>nw.some(y=>sNear(x,y)))).map(nw=>nw.length);if(ln.length)out.push([id,Math.min(...ln)])}return out.sort((a,b)=>a[1]-b[1]).map(([id])=>id)} // the closest first: the fewest words besides theirs
-// a hidden piece named: the nearest one still there, in its group, by the words they share (none shared: none offered)
+// a hidden piece named: the nearest one still there, in its group, by the words they share (fewer than two shared: none offered, the rep hears it)
 function siteGone(p){const g=(typeof CAT_GONE!=='undefined'&&Array.isArray(CAT_GONE)?CAT_GONE:[]).filter(i=>i&&SITE_PC.test(i.id)&&!P[i.id]);if(!g.length)return null;
   const h=siteHits(p,g.map(i=>[i.id,[i.name]]));if(h.length!==1)return null;const it=g.find(i=>i.id===h[0]),w=new Set(sKey(it.name).trim().split(' ').filter(x=>x.length>1&&!SITE_FILL.has(x)));
   let best='',bn=0;for(const [id] of siteLive()){if(P[id].g!==it.group||P[id].pt||(typeof SITE_CH!=='undefined'&&SITE_CH.includes(id)))continue;const n=sKey(P[id].n).trim().split(' ').filter(x=>w.has(x)).length;if(n>bn){bn=n;best=id}}
-  return {id:it.id,alt:best}}
+  return {id:it.id,alt:bn>=2?best:''}} // two shared words at least: one is often the kind's own word ("שולחן", "כיסא"), and that alone is far off (code 29.12)
 function wishReplies(){
   const x=S.pick.x||{},sp=(()=>{try{return typeof specNow==='function'&&window.CaesarSpec?specNow():null}catch(e){return null}})(),line=re=>!!sp&&sp.lines.some(l=>re.test(l.id)&&(l.q||l.qty||1)>0);
   const CHECK=[[/אבירים|knight/i,()=>S.pick.table==='tb-knight'],[/עגול|round table/i,()=>S.pick.table==='tb-round'],[/אלון|\boak\b/i,()=>S.pick.table==='tb-oak'],[/שולחן (?:אחד )?ארוך|שולחנות מחוברים|long table/i,()=>S.layout==='long'],
