@@ -283,7 +283,7 @@
 @media screen and (max-width:1099.98px){.crm .lmenu{inset-inline-end:auto;inset-inline-start:0}}
 /* print: the open lead alone, one clean A4 page, right to left, no buttons */
 @media print{
- body.one #app>*:not(#leads),body.one .crm>*:not(.lsplit),body.one .crm .lsplit>*:not(.lcard),body.one .lcard>*:not(.lc-top):not(.lpane){display:none!important}
+ body.one #app>*:not(#leads),body.one .crm>*:not(.lsplit):not(.lcard),body.one .crm .lsplit>*:not(.lcard),body.one .lcard>*:not(.lc-top):not(.lpane){display:none!important}
  body.one .lcard{display:block}body.one .lpane{box-shadow:none;border:0;padding:6px 0;break-inside:avoid}
  body.one .lcard button,body.one .lcard .lacts,body.one .lcard .lctl,body.one .lcard .lqk,body.one .lcard .ladd,body.one .lcard .lcbm,body.one .lcard .lmore,body.one .lcard .dv{display:none!important}
  body.one .lits img{width:28px;height:28px}
@@ -318,3 +318,76 @@
 #catalog .iprev .img0{display:block;width:100%;aspect-ratio:1;border-radius:12px;background:var(--c-page)}
 #catalog .empty .link{margin-top:6px}
 @media screen and (min-width:1100px){#catalog .iform{row-gap:24px}#catalog .iform>.ititle{margin-top:-14px}#catalog .ifindw{max-width:560px}}
+/* the statuses as the leads data names them: חדש gold, בטיפול blue, לא ענו amber, נסגר green, לא נסגר a muted red, so no two look alike */
+.crm [data-s=in_talk] .lst,.crm .lst[data-s=in_talk]{--l-dot:var(--l-blue)}.crm [data-s=no_answer] .lst,.crm .lst[data-s=no_answer]{--l-dot:var(--l-amb)}
+.crm [data-s=lost] .lst,.crm .lst[data-s=lost]{--l-dot:#B5655A}
+.crm .ldemo{display:grid;gap:6px;margin-top:10px;padding:12px 14px;border-radius:12px;background:var(--c-page);box-shadow:inset 0 0 0 1px var(--c-line-strong)}
+.crm .ldemo p{margin:0;padding:10px 12px;border-radius:10px;background:#DCF8C6;color:#1b1b1b;line-height:1.5}
+.crm .ldemo small{color:var(--c-mute);font-size:12px}.crm .ldemo .link{justify-self:start;min-height:36px}
+/* dots bright enough to tell apart at 7 px (the text colours above are too dark for a dot) */
+.crm [data-s=in_talk] .lst,.crm .lst[data-s=in_talk],.crm [data-s=work] .lst{--l-dot:#3B7DD8}
+.crm [data-s=no_answer] .lst,.crm .lst[data-s=no_answer],.crm [data-s=noans] .lst{--l-dot:#E39B17}
+.crm [data-s=lost] .lst,.crm .lst[data-s=lost]{--l-dot:#C2564A}.crm [data-s=won] .lst,.crm .lst[data-s=won]{--l-dot:#2E8B57}
+/* 1440 fixes (coordinator 29.12): the column titles on one line, the switch's knob centred, room above the save button */
+.crm .ltbl th{vertical-align:middle}.crm .ltbl th button{display:inline-flex;align-items:center;height:40px;line-height:1}
+#catalog .sw input[type=checkbox]{min-height:0;min-width:0;height:32px;padding:0;align-self:center}
+#catalog .sw input[type=checkbox]::after{top:50%;transform:translateY(-50%)}
+@media screen and (min-width:1100px){#catalog .idock{margin-top:12px}}
+/* a piece with no picture on Caesar's site (5 of 972), or one still loading: a quiet square, never an empty gap */
+#catalog .irow .img0{flex:none;display:grid;place-items:center;width:44px;height:44px;border-radius:8px;background:var(--c-page)}
+#catalog .irow .img0::after{content:"אין תמונה";font-size:10px;color:var(--c-mute)}
+#catalog .irow img{background:var(--c-page)}
+@media screen and (min-width:1100px){#catalog .irow .img0{width:100%;height:auto;aspect-ratio:1}#catalog .irow .img0::after{font-size:13px}}
+/* the phone: a call-back or date menu opens as a sheet at the bottom of the screen, reachable with a thumb and never cut off */
+@media screen and (max-width:1099.98px){
+ .crm details[open]>.lmenu{position:fixed;inset:auto 12px calc(84px + env(safe-area-inset-bottom,0px)) 12px;z-index:40;min-width:0;padding:10px;box-shadow:0 0 0 1px var(--c-line-strong),0 -8px 32px rgba(0,0,0,.18)}
+ .crm details[open]>.lmenu button{min-height:48px;font-size:16px}
+}
+.crm .lhow{display:grid;gap:8px;margin:10px 0;padding:12px;border-radius:12px;background:var(--c-sunk)}.crm .lhow b{font-size:14px}.crm .lnoans{display:grid;gap:8px}
+/* נתונים: the specs desk is a quiet link, not the page's main button; the five figures look alike, none is singled out */
+#stats .deskall{margin:-6px 0 14px}
+#stats .deskall .link{all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:6px;min-height:40px;font-size:15px;font-weight:600;color:var(--c-gold-deep);text-decoration:underline;text-underline-offset:3px;text-decoration-color:var(--c-line-strong)}
+#stats .deskall .link:hover{text-decoration-color:currentColor}
+#stats .deskall .link:focus-visible{outline:2px solid var(--c-gold-deep);outline-offset:3px;border-radius:4px}
+#stats .kpi:first-child{background:var(--c-paper);box-shadow:var(--sh-card)}#stats .kpi:first-child b{color:inherit}
+.crm .lhow[hidden],.crm .lnoans[hidden]{display:none}
+/* the simpler back office (admin-simpler.md 29.12): one Excel button that asks which days; the card's phone, notes and folded rest */
+.crm .lxl{position:relative}.crm .lxl>summary{list-style:none;cursor:pointer}.crm .lxl>summary::-webkit-details-marker{display:none}
+.crm .lxl .lmenu{min-width:220px}.crm .lmenu .lmh{display:block;padding:4px 10px 6px;font-size:13px;color:var(--c-mute);font-weight:600}
+.crm .lmenu button small{margin-inline-start:auto;color:var(--c-mute);font-size:12px;font-weight:500}.crm .lmenu button{display:flex;gap:8px;align-items:center}
+.crm .lphone{display:flex;align-items:center;gap:10px;margin:6px 0 0;font-size:17px;font-weight:600}.crm .lphone .link{min-height:32px;font-size:13px}
+.crm .lprev{margin:8px 0 0;font-size:13px;color:var(--c-mute)}
+.crm .lmorelog{min-height:36px;font-size:14px}
+.crm .lall{margin-top:10px;border-top:1px solid var(--c-line)}.crm .lall>summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-weight:600}
+.crm .lallb{display:grid;gap:8px;padding-bottom:8px;font-size:14px}.crm .lallb .nt small{display:block;color:var(--c-mute);font-size:12px}
+.crm .lfoot{margin:4px 2px 12px;font-size:12px;color:var(--c-mute)}
+/* the delivery line shows only when something didn't arrive, with its button to send again */
+.crm .lcard .dv:not(:has(.dv-no,.dv-err,button)){display:none}
+.crm .lcard .fg>summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-size:14px;color:var(--c-mute)}
+.crm .lcard .fg form{display:grid;gap:10px}
+.crm .lcard>.fg{margin:0 2px 16px;border-top:1px solid var(--c-line)}
+/* נתונים: costs first, one period for the customer figures, the rare tools folded */
+#stats .scost{margin-bottom:20px}#stats .scost h2,#stats .shead h2{margin:16px 0 10px;font-size:20px}
+#stats .shead{display:flex;align-items:center;gap:12px;flex-wrap:wrap}#stats .shead h2{margin-inline-end:auto}#stats .sper{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--c-mute)}
+#stats .kpis.k3{grid-template-columns:repeat(3,minmax(0,1fr))}
+#stats .sh3{margin:20px 0 8px;font-size:16px}#stats .snone{margin:4px 0 0;color:var(--c-mute);font-size:14px}
+#stats .smore>summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-weight:600;font-size:14px}
+#stats .stools{margin-top:28px;border-top:1px solid var(--c-line)}#stats .stools>summary{min-height:52px;display:flex;align-items:center;cursor:pointer;font-weight:600}
+#stats .stoolsb{display:grid;gap:22px;padding-bottom:20px}#stats .stoolsb h3{margin:0 0 4px;font-size:15px}#stats .stoolsb form{display:grid;gap:10px;max-width:420px}
+#stats .stoolsb .lrow{display:flex;align-items:center;justify-content:space-between;gap:12px;max-width:420px;min-height:52px}
+#stats .stoolsb .lnum{display:inline-flex;align-items:center;gap:6px}#stats .stoolsb .lnum button{width:40px;height:40px}#stats .stoolsb .lnum input{width:56px;text-align:center}
+/* the card on the computer (coordinator 29.12, the approved crm-card-1440): two columns, nothing stretched. Right: the customer,
+   status and notes; left: the picture and the spec. All a lead needs is in view without scrolling. */
+@media(min-width:1100px){
+ .crm>.lcard{grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-areas:"back back" "top spec" "notes spec" "foot spec" "fg spec";align-items:start;column-gap:20px;max-width:1180px}
+ .crm>.lcard>.lback{grid-area:back;justify-self:start}.crm>.lcard>.lc-top{grid-area:top}.crm>.lcard>.lnotes{grid-area:notes}.crm>.lcard>.lspec{grid-area:spec;position:sticky;top:16px}
+ .crm>.lcard>.lfoot{grid-area:foot}.crm>.lcard>.fg{grid-area:fg}
+ .crm>.lcard .lctl{grid-template-columns:repeat(2,minmax(0,220px))}.crm>.lcard .lacts .b{min-height:44px}
+}
+/* a delivery line shows only what didn't arrive: the ones that did, and the dots between, stay out */
+.crm .lcard .dv{font-size:0}.crm .lcard .dv>*{font-size:14px;margin-inline-end:8px}.crm .lcard .dv .dv-ok{display:none}
+.crm .lspec .lpic{display:block}.crm .lspec .lpic img{display:block;width:100%;height:auto;max-height:280px;object-fit:cover;border-radius:10px}
+/* an item's fixed details are plain text (coordinator 29.12), not greyed fields */
+#catalog .ifix{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;margin:4px 0;font-size:15px}#catalog .ifix dt{color:var(--c-mute)}#catalog .ifix dd{margin:0;font-weight:600}
+#catalog .icount:empty{display:none}
+#stats .kpis.k3>.kpi{grid-column:auto!important;min-width:0}@media(max-width:720px){#stats .kpis.k3{gap:8px}#stats .kpis.k3>.kpi{padding:12px 10px}#stats .kpis.k3 .kpi b{font-size:22px}}

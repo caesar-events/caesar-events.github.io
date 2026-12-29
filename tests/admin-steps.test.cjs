@@ -20,7 +20,7 @@ assert.equal(ctx.dShort('2026-12-13'), "יום א' 13.12.2026");
 assert.equal(ctx.dShort('2026-12-19T00:00:00'), 'שבת 19.12.2026');
 assert.equal(ctx.dShort('<b>'), '&lt;b&gt;', 'anything else stays escaped');
 assert.ok(!/<span>\$\{esc\((d\.d|x\.d)\)\}<\/span>/.test(html), 'no bar shows a raw date');
-assert.ok(html.includes('הדמיות מציאותיות') && !html.includes('תמונות מציאותיות'), 'the overview says הדמיות like the costs tab');
+assert.ok(!html.includes('תמונות מציאותיות'), 'pictures are called הדמיות (29.12: counted once, in the costs inside נתונים)');
 // round 55: the funnel says why sign-up can be shorter than the step after it
 assert.ok(html.includes('לקוחות שכבר נרשמו בעבר מדלגים על ההרשמה, ולכן שלב ההרשמה יכול לצאת קצר יותר מהשלב שאחריו.'));
 assert.ok(!html.includes('so the bars only get shorter'));

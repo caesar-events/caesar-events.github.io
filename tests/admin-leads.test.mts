@@ -3,8 +3,8 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { execFileSync } from "node:child_process";
 import { createRequire } from "node:module"; const require = createRequire(import.meta.url);
-import { LOST_REASONS, reasonOf, cleanLimits, counts, repFailed, crmOf, LIMITS, stuck, crmTo, idleDays, fileRows, leadRow, leadState, range, specRows, staffMayExport, FILE_HEAD } from "../supabase/functions/admin/leads.ts";
-import { crc32, risky, sheetXml, workbook } from "../supabase/functions/admin/xlsx.ts";
+import { LOST_REASONS, reasonOf, SUM_HEAD, summaryRows, withStuck, cleanLimits, counts, repFailed, crmOf, LIMITS, stuck, crmTo, idleDays, fileRows, leadRow, leadState, range, specRows, staffMayExport, FILE_HEAD } from "../supabase/functions/admin/leads.ts";
+import { book, crc32, risky, sheetXml, workbook } from "../supabase/functions/admin/xlsx.ts";
 let n = 0; const t = (name: string, f: () => void) => { try { f(); n++; } catch (e) { console.log("FAIL " + name); throw e; } };
 const today = "2026-12-29";
 t("a lead's state comes from what is stored: closed, late, today, in handling, new", () => {
@@ -103,5 +103,18 @@ t("a lost lead's reason is the start of its note, the same five words on the pag
   const won = leadRow({ id: "00000000-2", created_at: "2026-12-20T10:00:00Z", status: "paid", track: { rep_note: "סיבה: אחר" } } as never, "2026-12-29");
   assert.equal(fileRows([won])[0][head], "", "only a lost lead shows a reason");
   assert.equal(fileRows([base])[0].length, FILE_HEAD.length);
+});
+t("the leads file opens on a one-look summary (coordinator 29.12): counts by status, handler, kind and lost reason, real dates", () => {
+  const mk = (id: string, status: string, track: unknown) => withStuck(leadRow({ id, created_at: "2026-12-20T10:00:00Z", status, guests: 100, area: "מרכז", event_date: null, name: "x", phone: "050", email: "", kind: "חתונה", track } as never, "2026-12-29"), LIMITS);
+  const rows = [mk("00000000-1", "new", null), mk("00000000-2", "paid", { handler: "יוסי" }), mk("00000000-3", "cancelled", { handler: "יוסי", rep_note: "סיבה: תאריך תפוס. " }), mk("00000000-4", "new", { handler: "מירב", follow_up: "in_talk" })];
+  const sum = summaryRows(rows, "2026-12-01", "2026-12-29"), get = (k: string) => sum.find((r) => r[0] === k)?.[1];
+  assert.ok(get("מתאריך") instanceof Date && get("עד תאריך") instanceof Date);
+  assert.deepEqual([get("פניות"), get("חדש"), get("בטיפול"), get("נסגר"), get("לא נסגר"), get("אחוז שנסגרו מתוך מה שהוכרע")], [4, 1, 1, 1, 1, "50%"]);
+  assert.equal(get("  יוסי"), 2); assert.equal(get("  תאריך תפוס"), 1); assert.equal(get("  חתונה"), 4);
+  assert.ok(!sum.flat().some((v) => typeof v === "string" && /₪|מחיר|050/.test(v)), "no price and no customer's details in the summary");
+  const f = book([{ name: "סיכום", head: SUM_HEAD, rows: sum, filter: false }, { name: "לידים", head: FILE_HEAD, rows: fileRows(rows) }]);
+  const txt = new TextDecoder("latin1").decode(f);
+  assert.ok(txt.includes("xl/worksheets/sheet2.xml") && txt.includes('localSheetId="1"') && !txt.includes('localSheetId="0" hidden'), "the list sheet has the filter, the summary none");
+  assert.ok(txt.includes('fitToWidth="1"') && txt.includes("_xlnm.Print_Titles"), "printed: one page wide, the header on each page");
 });
 console.log(`admin leads: ${n} checks passed`);

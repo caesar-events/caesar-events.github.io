@@ -56,4 +56,38 @@ await t("read-only when the switch is off: no new item, no save", async () => {
   (ctx.itemOpen as (id: string) => void)("site-10113"); assert.ok(!els.catalog.innerHTML.includes("idock"));
   vm.runInContext("CATALOG_EDIT=true", ctx);
 });
+await t("a new piece on the real save path (catalog.ts) is in the list, the search and the count straight after; one without a photo is refused before saving", async () => {
+  const C = await import("../supabase/functions/admin/catalog.ts");
+  const said: [string, string][] = []; ctx.say = (t: string, k: string) => said.push([t, k]);
+  const saveForm = (name: string, img: string) => ({ name: { value: name }, group: { value: "decor" }, site_category: { value: "" }, size: { value: "" }, img: { value: img }, thumb: { value: "" }, querySelector: () => null });
+  let cur = C.parseOverlay(JSON.stringify(overlay))!, k = 0;
+  const ids = new Set(JSON.parse(R("supabase/functions/admin/engine/app-ids.json")));
+  ctx.call = async (a: string, b: Record<string, unknown>) => {
+    if (a === "catalog_list") return { ok: true, overlay: cur, broken: false, log: [] };
+    if (a === "catalog_save") {
+      const r = C.applyChanges(cur, b.changes as never, { base: (id) => (site.items as { id: string }[]).find((x) => x.id === id) ?? null, guard: () => null, app: (id) => ids.has(id),
+        newId: () => "c-" + String(++k).padStart(8, "a"), used: new Set() }, "דנה", "staff", new Date().toISOString());
+      if ("error" in r) throw new Error(r.error);
+      cur = r.next; return { ok: true, v: r.next.v, added: r.added };
+    }
+    return {};
+  };
+  await (ctx.loadItems as () => Promise<void>)();
+  const before = (ctx.itemsAll as () => unknown[])().length;
+  (ctx.itemOpen as (id: string) => void)("");
+  await (ctx.itemSave as (f: unknown, id: string) => Promise<void>)(saveForm("פנס קש", ""), "");
+  assert.equal(said.at(-1)![1], "bad", "no photo: said before saving"); assert.equal(cur.add.length, 1, "nothing was saved");
+  await (ctx.itemSave as (f: unknown, id: string) => Promise<void>)(saveForm("פנס קש", pic), "");
+  assert.deepEqual(said.at(-1), ["נוסף לקטלוג. הלקוחות יראו אותו תוך דקה.", "ok"]);
+  const all = (ctx.itemsAll as () => { id: string; name: string }[])();
+  assert.equal(all.length, before + 1, "the count");
+  const C2 = ctx.CG as { q: string; g: string; hid: boolean }; C2.q = "פנס קש"; C2.g = ""; C2.hid = false;
+  assert.equal((ctx.itemsShown as (a: unknown) => unknown[])(all).length, 1, "the search finds it"); C2.q = "";
+  // hiding says what it did
+  const newId = all.find((x) => x.name === "פנס קש")!.id;
+  const f = { ...saveForm("פנס קש", ""), shown: { checked: false } };
+  await (ctx.itemSave as (f: unknown, id: string) => Promise<void>)(f, newId);
+  assert.deepEqual(said.at(-1), ["הוסתר. הלקוחות לא יראו אותו.", "ok"]);
+  (ctx.itemOpen as (id: string) => void)(newId); assert.ok(els.catalog.innerHTML.includes("<b>מוסתר מהלקוחות</b>"), "the switch's words follow it");
+});
 console.log(`admin items page: ${n} checks passed`);
