@@ -15,6 +15,8 @@ assert.equal(at(),0,'no bar on the home screen');assert.equal(bar.hidden,true);
 const seen=[];for(const [scr,o,adv] of [['photo'],['guests'],['guests',true],['guests',false,true],['join',false,true],['scan',false,true],['result',false,true],['checkout',false,true]]){S.scr=scr;open=!!o;S.advised=!!adv;seen.push(at())}
 assert.deepEqual(seen,[1,2,2,3,3,3,4,5],'the bar only moves forward: '+seen.join(' '));
 assert.equal(kids.filter(k=>k.classList.on).length,5,'step 5 lights all five parts');
+// sign-up right after the brown button is not a step of its own: the bar starts at the photo, so Continue moves it (UX walk 29.12: sign-up and photo were both 1)
+S.scr='join';S.back='start';assert.equal(at(),0,'no bar on the first sign-up');S.scr='photo';S.back=null;assert.equal(at(),1,'the photo is step 1');S.scr='join';S.back='checkout';assert.equal(at(),5,'sign-up just before sending stays step 5');S.back=null;
 S.scr='home';assert.equal(at(),0,'and hides again on a screen with no step');
 // the conversation's page: closing the chat midway does not move the bar back (it went 3 to 2 on 27.12)
 S.scr='guests';S.advised=false;open=true;const withChat=at();open=false;const closed=at();
