@@ -1895,7 +1895,9 @@ function skipMark(){const n=$('sgnum');if(n)n.textContent=S.guests;document.quer
 // the chat's button for the picture (chat #958: chatGoOn calls it): sign-up once, inside analyze(), then the list and the picture
 function chatDone(){analyze()}
 const gwhyText=()=>goChatText()==='להמשיך בשיחה'?'התשובות שלכם שמורות. ממשיכים בשיחה מהשאלה שעצרתם בה.':'כמה שאלות קצרות, פחות מדקה, יתאימו את רשימת הציוד לאירוע שלכם.'; /* UX 27.12 (chat's walk): the old line read as if only the questions need sign-up, so the chat looked like the longer way */ // after a chat closed midway the line says the answers wait, not that the questions are still ahead (UX path walk 24.12)
-function closeSheet(){if(typeof CH==='object'&&!CH.busy)CH.run=0;CAT.back=0;$('sheet').classList.remove('open');$('sheetBody').classList.remove('full');$('sheetBody').style.transform='';$('sheetBody').style.transition='';stepbar();const gc=$('gochat'),gw=$('gwhy');if(gc)gc.textContent=tu(goChatText());if(gw)gw.textContent=tu(gwhyText())}
+function closeSheet(){if(typeof CH==='object'&&!CH.busy)CH.run=0;CAT.back=0;$('sheet').classList.remove('open');$('sheetBody').classList.remove('full');$('sheetBody').style.transform='';$('sheetBody').style.transition='';stepbar();const gc=$('gochat'),gw=$('gwhy');if(gc)gc.textContent=tu(goChatText());if(gw)gw.textContent=tu(gwhyText());
+  // UX 29.12: the chat opens by itself, so nothing gave it focus; closed with ✕ or Escape, the focus would fall on the page itself. It goes to "להמשיך בשיחה" instead
+  if(gc)setTimeout(()=>{const a=document.activeElement;if(!$('sheet').classList.contains('open')&&(!a||a===document.body||a.id==='scr'||$('sheet').contains(a)))gc.focus()},80)}
 // The sheet is a dialog. While it is open the page behind it is inert, focus moves into it, and it is named after its own heading
 // (an h4, or an element marked data-dlg-name). When it closes, focus goes back to what opened it, and the closed sheet is hidden from screen readers.
 const SHEET={open:false,from:null},sheetBack=()=>['.top','#stepbar','#scr','.pitch'].map(q=>document.querySelector(q)).filter(Boolean);
