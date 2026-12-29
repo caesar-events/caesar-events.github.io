@@ -380,7 +380,6 @@ body:has(#onew:not(.top)) #msg{bottom:calc(76px + env(safe-area-inset-bottom,0px
  #ctw .cat td:last-child .q{min-height:44px;padding-block:4px}
  /* a11y 13.12: the grid above beats the hidden attribute, so without this the specs and catalog showed on every tab */
  #leads[hidden],#stats[hidden],#orders[hidden],#catalog[hidden],#costs[hidden]{display:none}
- [data-role=staff] [data-mgr]{display:none!important} /* manager-only buttons; the server refuses them to the staff code too */
 }
 /* design 13.12 (states): the first load of a tab, a tab that couldn't load, the offline strip and the delivery check,
    in the customer app's look (notice and strip copied from ui/ui.css). Nothing moves with reduced motion. */
@@ -585,6 +584,9 @@ input:focus,select:focus{border-color:var(--c-ink);box-shadow:0 0 0 1px var(--c-
  input::-webkit-calendar-picker-indicator{filter:invert(.85)}
 }
 </style>
+<style>/* manager-only buttons, at every width (29.12: inside the computer-width block, a phone showed them to the staff code;
+ the server refuses them to the staff code too) */
+[data-role=staff] [data-mgr]{display:none!important}</style>
 <link rel="stylesheet" href="ui/admin.css"><!-- design 29.12: the shell and the catalog look; loaded last -->
 </head>
 <body>
@@ -668,11 +670,15 @@ function show(id,btn){if((id==='costs'||id==='stats')&&ROLE!=='manager')return;i
   if(first){el.innerHTML=LD;el.setAttribute('aria-busy','true');say('')}else say('טוענים…');
   // coordinator 29.12: a tab never stays on "טוענים…" with no word. A part of the page that didn't load (a script that failed)
   // or an answer that hasn't come in 20 seconds shows the problem box with "לנסות שוב", like a failed load
-  const go=()=>{const f=typeof window[LOADERS[id]]==='function'&&window[LOADERS[id]];if(!f)throw Object.assign(new Error('page'),{page:true});return f()};
+  const go=()=>need(id).then(()=>{const f=typeof window[LOADERS[id]]==='function'&&window[LOADERS[id]];if(!f)throw Object.assign(new Error('page'),{page:true});return f()});
   let tm;Promise.race([Promise.resolve().then(go),new Promise((_,no)=>{tm=setTimeout(()=>no(Object.assign(new Error('slow'),{slow:true})),LOAD_MS)})])
     .finally(()=>clearTimeout(tm)).then(()=>{el.removeAttribute('aria-busy');say('')})
     .catch(e=>{el.removeAttribute('aria-busy');if(first){el.innerHTML=failBox(id,e);say('')}else say(why(e),'bad')})}
 const LOADERS={leads:'loadLeads',stats:'loadStats',orders:'loadOrders',catalog:'loadItems',costs:'loadCosts'},LOAD_MS=20000;
+// the scripts a tab needs, loaded once, in order, the first time it opens; one that fails to load shows the tab's problem box
+const NEED={leads:['admin/leads.js'],stats:['admin/leads.js'],catalog:['admin/leads.js','engine/catalog-source.js','ui/photo-prep.js','admin/catalog.js']},LOADED={};
+const need=id=>(NEED[id]||[]).reduce((p,src)=>p.then(()=>LOADED[src]||(LOADED[src]=new Promise((ok,no)=>{const x=document.createElement('script');x.src=src;x.onload=ok;
+  x.onerror=()=>{delete LOADED[src];no(Object.assign(new Error('page'),{page:true}))};document.head.appendChild(x)}))),Promise.resolve());
 const LD='<div class="ld"><span class="vh" role="status">טוענים…</span><i aria-hidden="true"></i><i aria-hidden="true"></i><i aria-hidden="true"></i></div>';
 const failBox=(id,e)=>`<div class="notice prob lf" role="alert"><span class="ni" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 7.5v5.5M12 16.5v.01"/><circle cx="12" cy="12" r="9"/></svg></span><div class="nt"><b>${esc(failText(e))}</b>${failRetry(e)?`<div class="na"><button onclick="${e.page?'location.reload()':`show('${id}',document.querySelector('.tabs [aria-pressed=true]'))`}">לנסות שוב</button></div>`:''}</div></div>`;
 // A tab that didn't load says what happened in its own words (UX 13.12), not why(), which already ends in "נסו שוב" beside the button.
@@ -1064,10 +1070,8 @@ function drawCosts(c){const est=c.days.some(x=>x.estimate),top=Math.max(.01,...c
   <p><small>${est?'העלות היא הערכה: מספר ההדמיות שנעשו בפועל, כפול עלות משוערת להדמיה. ':''}השקלים לפי ${c.usd_ils} ₪ לדולר. ימים לפי שעון ישראל. החיוב המדויק מופיע בחשבון Google.</small></p>
   <h2>לפי יום</h2><div class="card">${c.days.length?c.days.map(x=>`<div class="bar"><span>${dShort(x.d)}</span><i style="width:${100*x.ils/top}%"></i><em>${ils(x.ils)}</em></div><small class="bsub">${x.pictures} הדמיות · <span dir="ltr">${usd(x.usd)}</span>${x.chats?` · שיחות ${ils(x.chat_ils)}`:''}${x.estimate?' · הערכה':''}</small>`).join(''):empty('אין עדיין הדמיות בחודשיים האחרונים.')}</div>`}
 </script>
-<script src="admin/leads.js"></script>
-<script src="engine/catalog-source.js"></script>
-<script src="ui/photo-prep.js"></script>
-<script src="admin/catalog.js"></script>
+<!-- admin/leads.js, engine/catalog-source.js, ui/photo-prep.js and admin/catalog.js load when their tab first opens (NEED in show()),
+     so the sign-in screen stays light (tools/perf/walks.mjs repHome 110 KB) -->
 <script>/* pictures with made-up customers (admin/demo.js): only on a preview address with ?demo, never on the live site */
 if(/^((raw|rawcdn)\.githack\.com|localhost|127\.0\.0\.1)$/.test(location.hostname)&&/[?&]demo\b/.test(location.search)){const s=document.createElement('script');s.src='admin/demo.js';s.async=false;document.head.appendChild(s)}</script>
 </body>

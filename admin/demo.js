@@ -106,7 +106,8 @@ const answer = (b) => {
   };
   // a photo taken in the preview is kept in the page and shown from there
   const wrapSrc = () => { const C = window.CaesarCatalog; if (!C || C.demoSrc) return; const src = C.src; C.src = (p) => photos[p] || src(p); C.demoSrc = true; };
-  wrapSrc(); document.addEventListener('DOMContentLoaded', wrapSrc);
+  // the loader comes in when the items tab first opens (admin.html NEED), so look for it until it is there
+  wrapSrc(); const ws = typeof setInterval === 'function' && setInterval(() => { wrapSrc(); if (window.CaesarCatalog && window.CaesarCatalog.demoSrc) clearInterval(ws); }, 300);
   // the call, WhatsApp and mail links are real-looking (so the buttons show) but a tap in the preview opens nothing
   const tell = () => { try { say('זו תצוגה עם לקוחות לדוגמה: לא מתקשרים ולא שולחים מכאן.'); } catch (e) { /* the page's say() (admin.html) */ } };
   const isOut = (h) => /^(tel:|mailto:|https:\/\/wa\.me\/)/.test(String(h || ''));
