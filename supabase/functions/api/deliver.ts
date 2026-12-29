@@ -346,9 +346,19 @@ export function appNoteLines(s: Pick<Spec, "app" | "guests">): string[] {
 // ללקוח" block has it (admin.html askLines), so the rep can make the call without scrolling: past 100 guests, what the phone
 // noticed about the room, a list that was not checked, the pieces marked to check the room, and the recommendations to confirm.
 export const ODD_WORDS = "מה חריג במפרט:";
-export function oddLines(s: Pick<Spec, "app" | "guests" | "overMax" | "unchecked" | "lines"> & { assumptions?: string[] }): string[] {
+// a piece the customer chose in a saved event that Caesar's staff took down since (engine #1118, s.dropped; UX's words 29.12):
+// it is out of the list and the count, and the rep alone reads that it was asked for. Never in the customer's mail. A model that
+// went back to the default names the default as the list has it. The names come from the catalog the engine read, not the page.
+export function droppedLines(s: { dropped?: Spec["dropped"]; lines?: { id?: string; name: string }[] }): string[] {
+  return (Array.isArray(s.dropped) ? s.dropped.slice(0, 20) : []).filter((d) => d && typeof d.name === "string" && d.name.trim()).map((d) => {
+    const name = oneLine(whiteName(d.name)).slice(0, 80), to = d.to ? (s.lines || []).find((l) => l.id === d.to) : null;
+    return d.to ? `הלקוח בחר את ${name}, שהוסר מהקטלוג, והמפרט עבר ל${to ? nameText(to as Line) : "דגם ברירת המחדל"}.` : `הלקוח בחר את ${name}, שהוסר מהקטלוג. כדאי להציע לו חלופה.`;
+  });
+}
+export function oddLines(s: Pick<Spec, "app" | "guests" | "overMax" | "unchecked" | "lines"> & { assumptions?: string[]; dropped?: Spec["dropped"] }): string[] {
   const out: string[] = [];
   out.push(...zeroLines(s));
+  out.push(...droppedLines(s));
   if (s.overMax) out.push(`אירוע של ${s.guests} אורחים, מעל 100: הכמויות הן הערכה של המערכת, כדאי לבנות אותן יחד עם הלקוח.`);
   out.push(...appNoteLines(s));
   if (s.unchecked) out.push("הרשימה לא נבדקה מול כללי הכמויות (גרסה ישנה של האפליקציה). כדאי לבדוק את הכמויות לפני שחוזרים ללקוח.");
