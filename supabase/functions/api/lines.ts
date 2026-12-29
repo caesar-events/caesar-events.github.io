@@ -82,6 +82,9 @@ export function cleanInput(v: unknown, guests: number, date = ""): Record<string
     cloth: i.cloth === true ? true : i.cloth === "style" ? "style" : false,
     tableware: i.tableware === "yes" || i.tableware === "no" ? i.tableware : "ask",
     off: ids(i.off), want: ids(i.want), mine: ids(i.mine), asked: ids(i.asked), asked_qty: barCounts(i.asked_qty), hand_qty: handCounts(i.hand_qty), site: siteLines(i.site),
+    // the number the customer typed over the counter's top (index.html S.big, the chat's "כמה אורחים יגיעו בערך?"): the engine names the
+    // large pieces the rep sizes with them (large_note). A whole number above the guests and up to 5000, the same as AppNotes.big.
+    ...(Number.isInteger(i.big) && (i.big as number) > guests && (i.big as number) <= 5000 ? { big: i.big } : {}),
   };
 }
 
