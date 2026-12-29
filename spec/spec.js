@@ -186,9 +186,9 @@
       if (!long || (!fold && arr.length < 6)) return rows(arr); // a handful of picks reads fine without headings
       if (!fold) return `<div class="rows">${groups(arr).map(({ h, ls }) => `<h4 class="spec-gh">${esc(cap(T(h)))}</h4>${ls.map((l) => row(l)).join('')}`).join('')}</div>`;
       return `<div class="rows spec-gs">${groups(arr).map(({ h, ls }) => {
-        const first = ls.slice(0, 2).map((l) => { const t = N ? N(l) : false; return t ? esc(t) : t === '' ? heSpan(l.name) : esc(T(l.name)); }).join(' · ') + (ls.length > 2 ? ' …' : '');
+        const first = ls.slice(0, 2).map((l) => { const t = N ? N(l) : false; return t ? esc(t) : t === '' ? heSpan(l.name) : esc(T(l.name)); }).join(' · ') + (ls.length > 2 ? ` · +${ls.length - 2}` : ''); // the names say what's inside, "+3" how many more (UX walk 29.12: a bare "1" beside "בר משקאות לבן" read as one bar)
         return `<details class="spec-g" data-g="${esc(h)}"><summary><span class="spec-gn"><b>${esc(cap(T(h)))}</b><small>${first}</small></span>`
-          + `${ls.some((l) => l.optional) ? `<span class="spec-badge spec-opt">${T('לאישורכם')}</span>` : ''}<span class="spec-gc">${ls.length}</span></summary><div class="spec-gr">${ls.map((l) => row(l)).join('')}</div></details>`;
+          + `${ls.some((l) => l.optional) ? `<span class="spec-badge spec-opt">${T('לאישורכם')}</span>` : ''}</summary><div class="spec-gr">${ls.map((l) => row(l)).join('')}</div></details>`;
       }).join('')}</div>`;
     };
     const gone = (spec.removed || []).length
