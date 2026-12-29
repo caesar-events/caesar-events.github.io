@@ -146,6 +146,12 @@
         "season": [
           "winter"
         ]
+      },
+      "edge": {
+        "months": [4, 11],
+        "time": ["morning", "day"],
+        "note": "באפריל ובנובמבר בבוקר או בצהריים בדרך כלל לא קר, אז לא הוספנו פטריות חימום. אפשר להוסיף אותן ב\"להוסיף עוד\".",
+        "_note": "(29.12, coordinator's decision) The month split is ours, not the CEO's. In the two edge months an outdoor event in the morning or at noon gets no heaters by itself: they come back in offers at the CEO's count (1 per 5), for the customer to add. Evening, no time given, and December to March stay as they are. The month is the event date's, or input.month (beside date) when only a month was said."
       }
     },
     "fan": {
