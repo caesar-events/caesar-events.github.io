@@ -11,7 +11,7 @@ button,input,select,textarea{font:inherit;color:inherit}
 .logo{font:700 20px/1 Georgia,serif;letter-spacing:.06em}.top .sep{width:1px;height:18px;background:var(--line2)}.top .sub{color:var(--goldink);font-weight:700;font-size:15px}
 .top .who{margin-inline-start:auto;font-size:14px;color:var(--ink3)}
 .side{display:none}
-main{flex:1;padding:20px 20px 110px;max-width:1360px;width:100%;margin:0 auto}
+main{flex:1;scrollbar-width:none;padding:20px 20px 110px;max-width:1360px;width:100%;margin:0 auto}
 h1{font-size:28px;line-height:1.15;margin:0 0 4px;letter-spacing:-.01em}.lede{color:var(--ink2);margin:0 0 18px}
 .tabs{position:fixed;inset-inline:0;bottom:0;display:grid;grid-template-columns:repeat(3,1fr);background:var(--surface);border-top:1px solid var(--line);padding:6px 8px calc(6px + env(safe-area-inset-bottom))}
 .tabs a{display:flex;flex-direction:column;align-items:center;gap:3px;padding:8px 0;min-height:56px;border-radius:14px;color:var(--ink3);text-decoration:none;font-size:13px;font-weight:600}
@@ -101,8 +101,8 @@ h1{font-size:28px;line-height:1.15;margin:0 0 4px;letter-spacing:-.01em}.lede{co
 </div>
 <script>
 const A='../../../assets/products/site/t/';
-const IT=[['כיסא שבלי לבן',10113],['כיסא מרלו בורדו',10112],['כיסא אופרה בורדו',10111],['כיסא אופרה לבן',10110,1],['כיסא שרדונה',10108],['כיסא לואי קטיפה חום / אדמה',8295],['כיסא בר נפוליאון שחור',10101],['כיסא בר זהב דוכס קטיפה כחול',6571],['כיסא בר זהב דוכס קטיפה שמנת',6569],['כיסא בר זהב דוכס קטיפה ורוד',6568,1]];
-const Q=new URLSearchParams(location.search),v=Q.get('v')||'list',M=document.getElementById('m');if(Q.get('w')){const ap=document.querySelector('.app');ap.style.cssText=`width:${+Q.get('w')}px;height:100vh;overflow:auto;transform:translateZ(0);box-shadow:0 0 0 1px var(--line2)`}
+const IT=[['כיסא שבלי לבן',10113],['כיסא מרלו בורדו',10112],['כיסא אופרה בורדו',10111],['כיסא אופרה לבן',10110,1],['כיסא שרדונה',10108],['כיסא לואי קטיפה חום / אדמה',8295],['כיסא נפוליאון שחור',8296],['כיסא לואי גב רשת',4782],['כיסא זהב דוכס סקאי שנהב',4713],['כיסא ביירון מושב שמנת',2196,1],['כיסא ים מקרמה',2317],['כיסא RIO בית קפה עץ',8215]];
+const Q=new URLSearchParams(location.search),v=Q.get('v')||'list',M=document.getElementById('m');if(Q.get('w')){const ap=document.querySelector('.app');ap.style.cssText=`width:${+Q.get('w')}px;height:100vh;overflow:auto;scrollbar-width:none;transform:translateZ(0);box-shadow:0 0 0 1px var(--line2)`}
 document.querySelectorAll('[data-v]').forEach(a=>{if(a.dataset.v===(v==='edit'?'list':v))a.setAttribute('aria-current','page')});
 const plus='<svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>';
 if(v==='list'){M.innerHTML=`<div class="head"><div><h1>פריטים</h1><p class="lede">כל הציוד שהלקוחות רואים באפליקציה.</p></div><button class="fab">${plus}פריט חדש</button></div>
