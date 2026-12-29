@@ -160,7 +160,7 @@ async function itemsWrite(action, body, btn, reopen, op) {
     const next = reopen === '' ? (d.added || [])[0] : reopen;
     // the saved piece must be in the list the customer sees, or the staff hear it: a save never vanishes quietly
     if (next && !itemsAll().some(x => x.id === next)) { say('השינוי נשמר, אבל הפריט לא מופיע ברשימה. כדאי לפתוח אותו שוב ולבדוק את התמונה והשם.', 'bad'); return }
-    say(SAVED[op] || SAVED[action === 'catalog_undo' ? 'undo' : action === 'catalog_reset' ? 'reset' : 'edit'], 'ok');
+    const said = op === 'hideq' ? '' : SAVED[op] || SAVED[action === 'catalog_undo' ? 'undo' : action === 'catalog_reset' ? 'reset' : 'edit']; if (said) say(said, 'ok'); // a hide from the switch says it once, under the switch
     if (next) itemOpen(next);
   } catch (e) { say(catErr(e), 'bad'); if (e.message === 'stale') { await loadItems(); if (reopen) itemOpen(reopen); } }
   finally { if (btn) btn.disabled = false }
@@ -172,7 +172,7 @@ async function itemShown(el, id, back) {
   const i = itemsAll().find(x => x.id === id); if (!i) return; const show = back ? true : el.checked, f = $('catalog').querySelector('form');
   const keep = f && CG.dirty ? Object.fromEntries(['name', 'group', 'size', 'per_table', 'img', 'thumb'].filter(k => f[k]).map(k => [k, f[k].value])) : null;
   CG.justHid = show ? '' : id;
-  await itemsWrite('catalog_save', { changes: [{ id: i.target || id, op: show ? 'show' : 'hide' }] }, el, id, show ? 'show' : 'hide');
+  await itemsWrite('catalog_save', { changes: [{ id: i.target || id, op: show ? 'show' : 'hide' }] }, el, id, show ? 'show' : 'hideq');
   const g = $('catalog').querySelector('form'); if (keep && g) { for (const [k, v] of Object.entries(keep)) if (g[k]) g[k].value = v; CG.dirty = true; itemPrev(g) }
 }
 // leaving a piece with an unsaved change asks once: save, or leave without saving (the only way to cancel)
