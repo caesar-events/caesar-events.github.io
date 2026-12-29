@@ -368,12 +368,14 @@ async function typedDate(engine, how) {
     if (!(await df.isVisible().catch(() => false))) faults.push(`${how}: Enter sent a half-typed year`);
     else if (!msg.trim()) faults.push(`${how}: Enter with a half-typed year said nothing`);
     else step(`${how}: a half year waits, and Enter says "${msg.trim()}"`);
-    await page.keyboard.type(String(y).slice(1), { delay: 60 });
+    // the field takes the focus back on its first part (the day), so the whole date is typed again from there, as a person would
+    await df.focus();
+    await page.keyboard.type("1506" + y, { delay: 60 });
     const ok = await chat.getByText("מתי ביום?").last().waitFor({ state: "visible", timeout: 6000 }).then(() => true, () => false);
     if (!ok) { await page.keyboard.press("Enter"); await chat.getByText("מתי ביום?").last().waitFor({ state: "visible", timeout: 4000 }).catch(() => faults.push(`${how}: the whole typed date ${y}-06-15 was not taken`)); }
     const said = (await chat.locator("[role=log]").innerText()).includes(`15 ביוני ${y}`) || (await chat.locator("[role=log]").innerText()).includes("15 ביוני");
     if (!said) faults.push(`${how}: the typed date is not in the chat as 15 June ${y}`);
-    step(`${how}: the typed date 15.06.${y} went in whole`);
+    if (ok || said) step(`${how}: the typed date 15.06.${y} went in whole`);
   } finally { await browser.close(); }
 }
 
