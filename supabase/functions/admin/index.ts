@@ -19,6 +19,8 @@ import { callerNet, cleanErr, fnError, health, isHealth, readBody } from "./heal
 import { isPicture } from "./picture.ts";
 import { bounceCheck, neverTried, sentId, undelivered } from "./deliveries.ts";
 import { withCors } from "./cors.ts";
+import { CHAT_EVENTS, dailyCosts } from "./costs.ts";
+
 
 // The caller's address for per-caller caps. cf-connecting-ip and x-real-ip are set by the platform's proxy (Cloudflare),
 // so a client can't choose them; the first x-forwarded-for entry is the client's own word and is used by nothing here.
@@ -396,6 +398,15 @@ Deno.serve(withCors(async (req: Request) => {
         } catch { return null; }
       }, test).catch(() => null);
       return json({ ok: true, stats: { ...r.data, from: fr.error ? null : fromCounts(fr.data), by_from: funnel } });
+    }
+    // the daily cost by Israel day (costs.ts): reads only, no database change; 62 days so this month and the last both fit
+    if (b.action === "costs_days") {
+      const since = new Date(Date.now() - 62 * 864e5).toISOString();
+      const [v, e] = await Promise.all([
+        db.from("visualizations").select("at,provider,ok").gt("at", since).order("at").limit(20000),
+        db.from("events").select("at,name,props").in("name", [...CHAT_EVENTS, "viz_cost"]).gt("at", since).order("at").limit(20000),
+      ]);
+      return v.error || e.error ? json({ error: "server" }, 500) : json({ ok: true, costs: dailyCosts(v.data ?? [], e.data ?? []) });
     }
     if (b.action === "costs") {
       const num = (v: unknown, d: number) => (Number(v) > 0 && Number(v) < 100 ? Number(v) : d);
