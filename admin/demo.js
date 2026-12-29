@@ -120,10 +120,12 @@ const answer = (b) => {
     return new Response(JSON.stringify(body), { status: bad ? 400 : 200, headers: { 'content-type': 'application/json' } });
   };
   // a photo taken in the preview is kept in the page and shown from there
-  const wrapSrc = () => { const C = window.CaesarCatalog; if (!C || C.demoSrc) return; const src = C.src; C.src = (p) => photos[p] || src(p); C.demoSrc = true; };
-  // the loader comes in when the items tab first opens (admin.html NEED), so look for it until it is there
-  wrapSrc(); const ws = typeof setInterval === 'function' && setInterval(() => { wrapSrc(); if (window.CaesarCatalog && window.CaesarCatalog.demoSrc) clearInterval(ws); }, 300);
-  window.CAESAR_AFTER_ITEMS = wrapSrc;
+  const wrapSrc = (C = window.CaesarCatalog) => { if (!C || C.demoSrc) return; const src = C.src; C.src = (p) => photos[p] || src(p); C.demoSrc = true; };
+  // the loader comes in when the items tab first opens (admin.html NEED), and a second load replaces the object; so wrap
+  // whichever object is set, the moment it is set, and the photo just taken always shows (it raced at 1440 in the e2e job)
+  let cat = window.CaesarCatalog; wrapSrc(cat);
+  try { Object.defineProperty(window, 'CaesarCatalog', { configurable: true, enumerable: true, get: () => cat, set: (v) => { cat = v; wrapSrc(v); } }); } catch (e) {}
+  window.CAESAR_AFTER_ITEMS = () => wrapSrc();
   // the call, WhatsApp and mail links are real-looking (so the buttons show) but a tap in the preview opens nothing
   const tell = () => { try { say('זו תצוגה עם לקוחות לדוגמה: לא מתקשרים ולא שולחים מכאן.'); } catch (e) { /* the page's say() (admin.html) */ } };
   const isOut = (h) => /^(tel:|mailto:|https:\/\/wa\.me\/)/.test(String(h || ''));
