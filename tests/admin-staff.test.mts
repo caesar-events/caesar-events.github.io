@@ -34,7 +34,7 @@ t("the page hides from the staff code what the server refuses: costs, overview, 
   for (const k of ["הלקוח ביקש למחוק את הפרטים שלו", "תמונות ישנות באחסון", "עדכון תמונות ושמות מקובץ"]) {
     const i = page.indexOf("<summary>" + k) > 0 ? page.indexOf("<summary>" + k) : page.indexOf(">" + k); assert.ok(i > 0, k); assert.ok(/data-mgr/.test(page.slice(Math.max(0, i - 260), i)), k + " carries data-mgr");
   }
-  assert.ok(/ROLE === 'manager' && CATALOG_EDIT \? `<details class="card imgr" data-mgr>/.test(R("admin/catalog.js")), "the catalog's manager tools");
+  assert.ok(/<details class="stools" data-mgr>[\s\S]*?catTool\(this,'itemsReset'\)/.test(R("admin.html")), "the catalog's manager tools, in נתונים' closed manager row (29.12)");
   assert.match(page, /function show\(id,btn\)\{if\(\(id==='costs'\|\|id==='stats'\)&&ROLE!=='manager'\)return;/);
   // the page's source carries the code that draws costs, never a figure: the figures come only from the server, to the manager
   assert.ok(!/\b\d+(\.\d+)?\s*₪/.test(page.replace(/<script[\s\S]*?<\/script>/g, "")), "no amount in the page's own markup");

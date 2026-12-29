@@ -391,3 +391,7 @@
 #catalog .ifix{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;margin:4px 0;font-size:15px}#catalog .ifix dt{color:var(--c-mute)}#catalog .ifix dd{margin:0;font-weight:600}
 #catalog .icount:empty{display:none}
 #stats .kpis.k3>.kpi{grid-column:auto!important;min-width:0}@media(max-width:720px){#stats .kpis.k3{gap:8px}#stats .kpis.k3>.kpi{padding:12px 10px}#stats .kpis.k3 .kpi b{font-size:22px}}
+/* the switch saved: one line under it with "להחזיר"; leaving with an unsaved change asks once at the save button */
+#catalog .iswdone{margin:-4px 0 6px;padding:10px 12px;border-radius:10px;background:var(--c-sunk);font-size:14px}#catalog .iswdone .link{min-height:32px;margin-inline-start:6px}
+#catalog .iask{display:grid;gap:10px;width:100%;padding:12px;border-radius:12px;background:var(--c-paper);box-shadow:0 0 0 1px var(--c-line-strong)}#catalog .iask span{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+#catalog .idock:has(.iask)>.isave{display:none}
