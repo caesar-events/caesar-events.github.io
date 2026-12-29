@@ -138,7 +138,7 @@ async function openLead(id){LS.open=id;const r=LS.rows.find(x=>x.id===id);if(!r)
     if(!lwide())scrollTo(0,0);else{const c=document.querySelector('#leads .ccard');if(c&&c.getBoundingClientRect().top<0)c.scrollIntoView({block:'start'})}
     }
   catch(e){say(why(e),'bad')}}
-const thumbOf=l=>{if(l.thumb)return String(l.thumb);const m=/^site-(\d+)$/.exec(String(l.id||''));return m?`assets/products/site/t/${m[1]}.webp`:''};
+const leadThumb=l=>{if(l.thumb)return String(l.thumb);const m=/^site-(\d+)$/.exec(String(l.id||''));return m?`assets/products/site/t/${m[1]}.webp`:''};
 function nextLine(r){if(isDone(r))return{t:r.crm==='won'?'נסגר. אין צעד הבא.':'לא נסגר.',calm:1};
   if(!r.handler)return{t:`הצעד הבא: לקחת לטיפול · ${waitText(r)}`};
   if(isDue(r))return{t:`הצעד הבא: ${r.callback_on<LS.today?'לחזור, היה אמור להיות ב-'+short(r.callback_on):'לחזור היום'}${r.idle?' · '+waitText(r):''}`};
@@ -158,7 +158,7 @@ function cardHtml(){const C=LS.card,r=LS.rows.find(x=>x.id===C.id);if(!r)return'
     <ol class="llog">${C.log.map(logLine).join('')||'<li class="k"><b>הפנייה התקבלה מהאפליקציה</b><small>'+esc(ago(r.at))+'</small></li>'}</ol></section>
    <section class="lpane lspec"><div class="lsec">המפרט <span><button type="button" class="b sm" onclick="printLead(this)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 9V4h10v5M7 17H5v-6h14v6h-2M7 14h10v6H7z"/></svg>להדפיס</button>${LS.exp?` <button type="button" class="b sm" onclick="leadFile('${esc(id)}',this)">לאקסל</button>`:''}</span></div>
     ${s.picture?`<a class="lpic" href="${esc(s.picture)}" target="_blank" rel="noopener" aria-label="ההדמיה בגודל מלא"><img src="${esc(s.thumb||s.picture)}" alt="" loading="lazy"><span>ההדמיה שהלקוח ראה. להמחשה בלבד. לחיצה מגדילה.</span></a>`:'<p class="lpic"><span>אין הדמיה לפנייה הזאת.</span></p>'}
-    <table class="lits">${lines.map(l=>{const t=thumbOf(l);return`<tr><td>${t?`<img src="${t}" alt="" loading="lazy" onerror="this.remove()">`:''}${esc(typeof wn==='function'?wn(l.name||l.id||''):(l.name||l.id||''))}</td><td>× ${esc(l.qty??l.q??'')}</td></tr>`}).join('')||'<tr><td class="hint">אין שורות במפרט.</td></tr>'}</table>
+    <table class="lits">${lines.map(l=>{const t=leadThumb(l);return`<tr><td>${t?`<img src="${t}" alt="" loading="lazy" onerror="this.remove()">`:''}${esc(typeof wn==='function'?wn(l.name||l.id||''):(l.name||l.id||''))}</td><td>× ${esc(l.qty??l.q??'')}</td></tr>`}).join('')||'<tr><td class="hint">אין שורות במפרט.</td></tr>'}</table>
     <p class="dv" id="dv-${esc(id)}"><small class="dv-wait">בודק אם המפרט הגיע לנציג…</small></p>
     ${s.no?`<p class="lmore">`:''}${s.no?`<button type="button" class="link" onclick="openDesk('${esc(s.no)}')">כל פרטי המפרט והשיחה</button></p>`:''}</section>
   </article>`}
