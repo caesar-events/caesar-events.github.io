@@ -115,6 +115,8 @@ async function leadsSave(items,btn){if(!whoOk()){say('צריך להקליד את
   try{const d=await call('leads_set',{by:WHO,items});const bad=d.results.filter(x=>x.code!==200),stale=bad.filter(x=>x.error==='stale');
     for(const x of d.results.filter(x=>x.code===200)){const r=LS.rows.find(y=>y.id===x.id);if(r){Object.assign(r,{handler:x.track.handler||'',callback_on:x.track.callback_on||'',follow_up:x.track.follow_up||'',note:x.track.rep_note||'',v:x.track.updated_at||'',status:x.status});}}
     await loadLeads(true);
+    // the open card's history shows the change at once (coordinator 29.12: "לקחת לטיפול" left no line until the card was reopened)
+    if(LS.card&&items.some(x=>x.id===LS.card.id)){try{const lg=await call('lead_log',{id:LS.card.id});if(LS.card){LS.card.log=lg.log||[];drawLeads()}}catch(e){}}
     if(stale.length)say(stale.length===1?'מישהו אחר עדכן את הליד הזה בינתיים. הרשימה עודכנה, אפשר לנסות שוב.':`${stale.length} לידים עודכנו בינתיים על ידי מישהו אחר ולא נשמרו. הרשימה עודכנה.`,'bad');
     else if(bad.length)say('חלק מהשינויים לא נשמרו. נסו שוב.','bad');else say('נשמר.','ok');return d}
   catch(e){say(FILE_ERR[e.message]||why(e),'bad');return null}finally{if(btn)btn.disabled=false}}
@@ -139,7 +141,8 @@ function logLine(x){const who=esc(x.by||'')+(x.role==='manager'?' (מנהל)':''
   const b=x.before||{},a=x.after||{},ch=[];
   const crm=o=>CRM_HE[o.status==='confirmed'||o.status==='paid'?'won':o.status==='cancelled'?'lost':o.follow_up||'new'];
   if('status' in a||'follow_up' in a){const f=crm(b),t=crm({...b,...a});if(f!==t)ch.push(`מצב: ${f} ← ${t}`)} /* "מצב", the word on the screen (UX's walk 29.12) */
-  if('handler' in a&&(a.handler||'')!==(b.handler||''))ch.push(`מטפל: ${esc(a.handler||'אף אחד')}`);
+  if('handler' in a&&a.handler&&!b.handler){ch.length=0;ch.push(`<b>${esc(a.handler)} לקח/ה לטיפול</b>`)} /* taking a lead reads as one act, not a status and a name */
+  else if('handler' in a&&(a.handler||'')!==(b.handler||''))ch.push(`מטפל: ${esc(a.handler||'אף אחד')}`);
   if('callback_on' in a&&(a.callback_on||'')!==(b.callback_on||''))ch.push(a.callback_on?`לחזור ב-${dmy(a.callback_on)}`:'בלי תאריך חזרה');
   if('rep_note' in a&&(a.rep_note||'')!==(b.rep_note||''))ch.push('הערה: '+esc(a.rep_note||''));
   return ch.length?`<li><time>${ago(x.at)}</time> ${ch.join(' · ')} <small>${who}</small></li>`:''}
