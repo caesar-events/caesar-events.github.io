@@ -52,4 +52,12 @@ t('a 0 on the table model removes the tables and the cloths that follow them', (
   const r: any = checkLines(ES, { ...inp(100, ['tb-oak'], [{ id: TB, q: 1 }], { [TB]: 0 }), cloth: true }, []);
   assert.equal(q(r, TB), undefined); assert.equal(q(r, 'tb-oak'), undefined); assert.ok(!r.lines.some((l: any) => l.id === 'tablecloth' && l.rule === 'cloth'));
 });
+t('a removed model is named in what the customer took out, not the app piece it stood in for', () => {
+  const c: any = checkLines(ES, inp(100, ['ch-byron'], [{ id: CH, q: 1 }], { [CH]: 0 }), []);
+  assert.deepEqual(c.removed.map((x: any) => [x.id, x.name]), [[CH, 'כיסא שבלי לבן']]);
+  const tb: any = checkLines(ES, { ...inp(100, ['tb-oak'], [{ id: TB, q: 1 }], { [TB]: 0 }), cloth: true }, []);
+  assert.ok(tb.removed.some((x: any) => x.id === TB && x.name === 'שולחן זהב טופ מראה') && !tb.removed.some((x: any) => x.id === 'tb-oak'));
+  const plain: any = checkLines(ES, inp(100, ['ch-byron'], []), []); // no model: the app chair, as before
+  assert.ok(plain.removed.some((x: any) => x.id === 'ch-byron'));
+});
 console.log(`model hand count: ${n} checks passed`);
