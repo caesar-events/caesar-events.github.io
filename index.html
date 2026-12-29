@@ -1185,10 +1185,11 @@ function slots(nT,front=0){ // [cx, y, width, squash] for each table, front to b
   return out;
 }
 // viz 29.12 (UX walk): round and oval tables, with their chairs all around, took more floor than the rows above (made for long tables) give,
-// so they ran into each other and could not be counted, and past 80 guests some were not drawn at all. They stand in their own grid instead,
+// so they ran into each other and could not be counted, and past 100 guests some were not drawn at all. They stand in their own grid instead,
 // sized on the floor to the table with its chairs ([width, depth] in meters), rows staggered, and every table on the list is drawn. When the
 // floor can't take them all at full size, or a nearer table would hide a farther one's top, all of them are drawn smaller together.
-const FOOT_T={'tb-round':[2.5,2.5],'tb-oval':[2.9,2.3]};
+// UX, 1440 walk (29.12): long tables had the same trouble (the back rows ran into one cream shape, the front one covered half the picture), so they use it too.
+const FOOT_T={'tb-round':[2.5,2.5],'tb-oval':[2.9,2.3],'tb-oak':[2.7,2.1],'tb-knight':[2.7,2.1],'tb-x':[2.7,2.2]};
 function fitSlots(nT,front,id){
   const pl=plan(),fp=FOOT_T[id];if(front||!pl||!fp||!pl.e||!pl.rows||!pl.rows[0]||!nT)return null;
   const r0=pl.rows[0],h=pl.h,K=r0.w/2/(r0.y-h),pp=y=>K*(y-h),yOf=z=>h+77/z/K,{fl,fr,nl,nr}=pl.e,ar=AR[P[id].q],tk=P[id].k||1,
