@@ -80,7 +80,12 @@ async function toChat(page, see, url, first = "ספרו לי על האירוע �
     await page.getByRole("button", { name: /^(להמשיך|לשלוח לי קוד)$/ }).click();
     await see("photo screen", page.getByRole("heading", { name: /צלמו את המקום|בחרו תמונה של המקום/ }), 30000);
     await page.locator((await page.locator("#fgal").count()) ? "#fgal" : "#fcam").setInputFiles("assets/venue.jpg");
-  } else await page.getByRole("button", { name: /מקום לדוגמה/ }).click();
+  } else { // release 17 (Noam 29.12): a known customer sees the sign-up too, filled in, and goes on with "להמשיך"
+    await see("known customer's details", page.getByRole("heading", { name: "הפרטים שלכם" }), 20000);
+    await page.getByRole("button", { name: "להמשיך" }).click();
+    await see("photo screen", page.getByRole("heading", { name: /צלמו את המקום|בחרו תמונה של המקום/ }), 30000);
+    await page.getByRole("button", { name: /מקום לדוגמה/ }).click();
+  }
   // UX 27.12 night: no guests screen; the chat opens by itself on its page. These tests are about the waits, so the count is
   // set to 31 here and the chat is told not to ask it (flow.mjs answers the count question in the chat).
   await see("conversation page", page.getByRole("heading", { name: "ספרו לנו על האירוע" }), 30000);

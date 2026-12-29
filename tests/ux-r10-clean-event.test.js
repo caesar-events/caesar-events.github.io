@@ -19,7 +19,7 @@ const env = {
   go: s => { went.push(s); S.scr = s }, render() {}, CHAIRS: ['c1', 'c2'], TABLES: ['t1'], clampG: n => Math.min(200, Math.max(10, n)),
   fresh: () => ({ chair: 'c1', table: 't1' }), today: () => '2027-01-10', esc: x => String(x), signedUp: () => true, tu: x => x, UID: () => 'he',
   uuid: () => ids.shift(), picDrop() {}, restoreTab() { throw new Error('no tab here') }, tabReload: () => false, chatSnap: () => null,
-  useSample() { S.photo = null; S.sample = true; went.push('sample') }, startFlow() { env.go('photo') }, /* release 11: the start goes through sign-up; signed in here, so straight to the photo */ document: { querySelectorAll: () => [] },
+  useSample() { S.photo = null; S.sample = true; went.push('sample') }, startFlow() { env.go('photo') }, goOnSaved() { env.go('photo') }, /* 29.12: going on with a saved event skips the sign-up when signed in */ /* release 11: the start goes through sign-up; signed in here, so straight to the photo */ document: { querySelectorAll: () => [] },
 };
 const api = new Function('env', 'with(env){' + evSrc + '\n' + clrSrc + '\nreturn {evLive,saveEv,newEvent,resetAll,clearEvent,evsResume,evsLoad,resumeEvent,evCur,get BACK(){return BACK},set BACK(v){BACK=v}}}')(env);
 // event A: answers, hand counts (− / +), own extras, wishes, a real photo and a picture, moves; then it is saved

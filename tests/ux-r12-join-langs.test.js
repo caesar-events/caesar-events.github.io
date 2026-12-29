@@ -20,8 +20,34 @@ assert.ok(J.includes('oninput="joinOk(this);S.mail=this.value.trim();stash()"') 
 console.log('ok release 12: the language row under the first sign-up');
 // the file itself runs (it is 'use strict': a helper assigned without a declaration throws and the sign-up screen stays blank)
 {
-  const vm = require('vm'), ctx = { S: { back: 'start', lang: '' }, LIVE: false, esc: (x) => x, backBtn: () => '', joinBackName: () => '', JOIN_T: null };
+  const vm = require('vm'), ctx = { S: { back: 'start', lang: '' }, LIVE: false, esc: (x) => x, backBtn: () => '', joinBackName: () => '', knownMe: () => false, JOIN_T: null };
   vm.createContext(ctx); vm.runInContext(J, ctx);
   assert.ok(typeof ctx.JOIN_T === 'function' && ctx.JOIN_T().includes('class="langs jlangs"'), 'ui/join.js runs and draws the row');
 }
 console.log('ok ui/join.js runs in strict mode');
+// Noam 29.12 "עדיין שאני נכנס מחדש האתר לא מבקש מייל וטלפון": the brown button shows the sign-up every time. A customer this phone
+// knows sees mail and phone filled in, confirms with "להמשיך", and is told that another mail or phone gets a code.
+{
+  const vm = require('vm'), ctx = { S: { back: 'start', lang: '', user: 'a@b.co', phone: '0501234567' }, LIVE: true, esc: (x) => x, backBtn: () => '', joinBackName: () => '', knownMe: () => true, window: {}, JOIN_T: null };
+  vm.createContext(ctx); vm.runInContext(J, ctx);
+  const h = ctx.JOIN_T();
+  assert.ok(h.includes('>הפרטים שלכם<') && h.includes('value="a@b.co"') && h.includes('value="0501234567"'), 'a known customer: mail and phone filled in');
+  assert.ok(h.includes('onclick="join()">להמשיך<') && !h.includes('לשלוח לי קוד'), 'a known customer confirms with "להמשיך"');
+  assert.ok(h.includes('<span>מייל או טלפון אחרים יקבלו קוד קצר למייל.</span>'), 'and hears that a change gets a code');
+  ctx.knownMe = () => false; ctx.S.user = null;
+  const n = ctx.JOIN_T();
+  assert.ok(n.includes('>נרשמים ומתחילים<') && n.includes('לשלוח לי קוד') && n.includes('<span>נשלח לכם קוד קצר למייל.</span>'), 'a new customer: sign-up as before');
+}
+{
+  const idx = require('fs').readFileSync(require('path').join(__dirname, '..', 'index.html'), 'utf8');
+  assert.ok(idx.includes("function startFlow(){S.back='start';go('join')}"), 'the brown button always opens the sign-up');
+  assert.ok(idx.includes("function newEvent(){evsPark();resetAll();startFlow()}"), 'a new event too');
+  assert.ok(idx.includes("BACK_FOR=evShort(o);goOnSaved()}") && idx.includes("function goOnSaved(){if(needJoin('start'))return;go('photo')}"), 'going on with a saved event skips it when signed in');
+  const sm = idx.match(/^const digits=.*$/m)[0] + '\n' + idx.match(/^const sameMe=.*$/m)[0];
+  const mk = (stored) => new Function('LIVE', 'TICKET', 'S', 'localStorage', sm + '\nreturn sameMe;')(true, 't1', { user: 'A@b.co', phone: '' }, { getItem: () => JSON.stringify({ u: 'A@b.co', p: stored, t: 't1' }) });
+  assert.ok(mk('050-1234567')('a@b.co', '0501234567'), 'same mail (any case) and same phone digits: no new code');
+  assert.ok(mk('050-1234567')('a@b.co', '+972501234567'), '+972 is the same phone');
+  assert.ok(!mk('050-1234567')('a@b.co', '0529999999'), 'another phone: a code, so the server keeps it');
+  assert.ok(!mk('050-1234567')('c@d.co', '0501234567'), 'another mail: a code');
+}
+console.log('ok 29.12: sign-up on every brown button, known customers confirm');
