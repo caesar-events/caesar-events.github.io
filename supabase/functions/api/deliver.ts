@@ -318,7 +318,7 @@ function b64(u: Uint8Array) {
 export const PLAN_WORDS = "התרשים צויר בטלפון של הלקוח ולא נבדק מול הרשימה, ולכן הרשימה שלמעלה היא הקובעת.";
 // The phone's own notes in words, for the rep: never inside the customer's words, and not in the customer's copy.
 // the customer's own line when the request left out site pieces past the 60 it takes (spec/spec.js SITE_MORE_NOTE, 23.12)
-export const SITE_MORE_NOTE = "חלק מהפריטים שבחרתם מהאתר לא נכנסו לבקשה הזו: אפשר לשלוח עד 60 פריטים מהאתר בבקשה אחת. הנציג ישלים איתכם את השאר.";
+export const SITE_MORE_NOTE = "חלק מהפריטים שבחרתם מהאתר לא נכנסו למפרט הזה: אפשר לשלוח עד 60 פריטים מהאתר במפרט אחד. הנציג ישלים איתכם את השאר.";
 // the rep mail when an older profile lacks the phone or the email (24.12)
 const NO_PHONE = "אין טלפון", NO_CONTACT = "אין טלפון ואין מייל. כדאי לבדוק את הלקוח בעמוד הניהול", NOT_GIVEN = "לא נמסר";
 // (25.12, as the list screen in #778) a list of item names where one name holds its own comma ("בר משקאות כפרי, טופ
@@ -346,9 +346,19 @@ export function appNoteLines(s: Pick<Spec, "app" | "guests">): string[] {
 // ללקוח" block has it (admin.html askLines), so the rep can make the call without scrolling: past 100 guests, what the phone
 // noticed about the room, a list that was not checked, the pieces marked to check the room, and the recommendations to confirm.
 export const ODD_WORDS = "מה חריג במפרט:";
-export function oddLines(s: Pick<Spec, "app" | "guests" | "overMax" | "unchecked" | "lines"> & { assumptions?: string[] }): string[] {
+// a piece the customer chose in a saved event that Caesar's staff took down since (engine #1118, s.dropped; UX's words 29.12):
+// it is out of the list and the count, and the rep alone reads that it was asked for. Never in the customer's mail. A model that
+// went back to the default names the default as the list has it. The names come from the catalog the engine read, not the page.
+export function droppedLines(s: { dropped?: Spec["dropped"]; lines?: { id?: string; name: string }[] }): string[] {
+  return (Array.isArray(s.dropped) ? s.dropped.slice(0, 20) : []).filter((d) => d && typeof d.name === "string" && d.name.trim()).map((d) => {
+    const name = oneLine(whiteName(d.name)).slice(0, 80), to = d.to ? (s.lines || []).find((l) => l.id === d.to) : null;
+    return d.to ? `הלקוח בחר את ${name}, שהוסר מהקטלוג, והמפרט עבר ל${to ? nameText(to as Line) : "דגם ברירת המחדל"}.` : `הלקוח בחר את ${name}, שהוסר מהקטלוג. כדאי להציע לו חלופה.`;
+  });
+}
+export function oddLines(s: Pick<Spec, "app" | "guests" | "overMax" | "unchecked" | "lines"> & { assumptions?: string[]; dropped?: Spec["dropped"] }): string[] {
   const out: string[] = [];
   out.push(...zeroLines(s));
+  out.push(...droppedLines(s));
   if (s.overMax) out.push(`אירוע של ${s.guests} אורחים, מעל 100: הכמויות הן הערכה של המערכת, כדאי לבנות אותן יחד עם הלקוח.`);
   out.push(...appNoteLines(s));
   if (s.unchecked) out.push("הרשימה לא נבדקה מול כללי הכמויות (גרסה ישנה של האפליקציה). כדאי לבדוק את הכמויות לפני שחוזרים ללקוח.");

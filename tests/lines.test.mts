@@ -277,4 +277,11 @@ t('a drinks bar picked from the site list is one of the ratio\'s bars, not a sec
   const bars = c.lines.filter((l: any) => /^bar(-(?!stool)|$)/.test(l.id) || l.id === 'site-387');
   assert.deepEqual(bars.map((l: any) => `${l.id}x${l.q}`), ['bar-whitex3'], 'the white bar at the ratio count, no rustic bar and no site line on top');
 });
+t('over 100 guests: the number the customer typed reaches the server\'s run, so the rep reads the same large-pieces note the page showed', () => {
+  const page = { ...input({ guests: 100 }), guests: 100, big: 250 };
+  const inp: any = cleanInput(page, 100)!;
+  assert.equal(inp.big, 250);
+  assert.equal(E.compute(inp).large_note, E.compute(page).large_note); assert.ok(E.compute(inp).large_note, 'a note at 250');
+  for (const bad of [100, 99, 5001, 12.5, '300', null]) assert.equal((cleanInput({ ...page, big: bad }, 100) as any).big, undefined, String(bad));
+});
 console.log(`${n} server list tests passed`);

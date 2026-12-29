@@ -66,7 +66,8 @@ await t('the spec list sends no price: an old spec\'s lines lose their price fie
 });
 await t('stats and costs ask the database for whole days, and keep the per-picture and per-chat prices in range', async () => {
   db.rpcs = { admin_stats: (a) => ({ days: a.days }), admin_costs: (a) => a };
-  assert.deepEqual((await send({ action: 'stats', days: 7.4 })).body, { ok: true, role: 'manager', stats: { days: 7, from: { ad: 0, site: 0, rep: 0, none: 0 }, by_from: Object.fromEntries(['open', 'photo', 'join', 'list', 'sent', 'qs', 'qs_done'].map((k) => [k, { ad: 0, site: 0, rep: 0, none: 0 }])) } });
+  // (29.12) "specs sent" is read from the same order events as the from line and the funnel's last step, so the three agree
+  assert.deepEqual((await send({ action: 'stats', days: 7.4 })).body, { ok: true, role: 'manager', stats: { days: 7, orders: 0, from: { ad: 0, site: 0, rep: 0, none: 0 }, by_from: Object.fromEntries(['open', 'photo', 'join', 'list', 'sent', 'qs', 'qs_done'].map((k) => [k, { ad: 0, site: 0, rep: 0, none: 0 }])) } });
   assert.equal((await send({ action: 'stats' })).body.stats.days, 30, 'no days means 30');
   const c = await send({ action: 'costs', days: 14, image_ils: 0.5, chat_ils: 0.02 });
   assert.deepEqual(c.body.costs, { days: 14, image_ils: 0.5, chat_ils: 0.02 });

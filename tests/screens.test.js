@@ -46,7 +46,7 @@ t('sign-up says where the customer goes next: the picture, the list, or sending'
   const m = html.match(/<p class="v2-lede">\$\{([^\n]*?)\}\$\{LIVE/); assert.ok(m, 'the sign-up line');
   const say = back => new Function('S', 'return ' + m[1])({ back });
   assert.ok(say('event').includes('התשובות שלכם שמורות.') && say('event').includes('מכינים את ההדמיה'), 'after the last question');
-  assert.ok(say('analyze').includes('רואים את רשימת הציוד ואת ההדמיה.'), 'from the general list');
+  assert.ok(say('analyze').includes('רואים את הרשימה ואת ההדמיה.'), 'from the general list');
   assert.equal(say('photo'), 'מייל וטלפון, פעם אחת.', 'any other way in');
   assert.ok(say('checkout').startsWith('כדי לשלוח את המפרט'), 'just before sending');
 });

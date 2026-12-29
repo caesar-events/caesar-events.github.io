@@ -39,5 +39,5 @@ assert(f.goneSeats()[0].t.includes('כיסא נפוליאון זהב'));f.goneSe
 assert(html.includes("${shopGone()}<div class=\"shgrid\">"));
 assert(html.includes("const appDrop=o=>{if(!APP_GONE.size||!o)return o;if(typeof appSeat==='function'){appSeat();for(const k of['chair','table'])if(APP_GONE.has(o[k]))o[k]=S.pick[k]}"));
 // four languages for the new lines
-for(const k of['קיסר הוריד את הפריט הזה מהקטלוג, ולכן הוא לא נכנס להזמנה.','קיסר הוריד את הפריטים האלה מהקטלוג, ולכן הם לא נכנסים להזמנה.','לא זמין יותר'])assert(lang.includes("'"+k+"':["),'lang: '+k);
+for(const k of['קיסר אירועים הוריד את הפריט הזה מהקטלוג, ולכן הוא לא יישלח במפרט.','קיסר אירועים הוריד את הפריטים האלה מהקטלוג, ולכן הם לא יישלחו במפרט.','לא זמין יותר'])assert(lang.includes("'"+k+"':["),'lang: '+k);
 console.log('ux-gone ok');

@@ -53,10 +53,11 @@ export function dailyCosts(viz: Viz[], ev: Ev[], now = Date.now(), exactName = "
     x.usd += price;
   }
   for (const [d, e] of exactDays) { const x = get(d); x.usd = e.usd; x.calls = e.calls; x.exact = e.calls - e.nulls; x.pictures = e.reqs.size; }
-  const list = [...days.values()].sort((a, b) => (a.d < b.d ? 1 : -1)).map((x) => ({ ...x, usd: r3(x.usd), chat_usd: r3(x.chat_usd), ils: r2(x.usd * USD_ILS), chat_ils: r2(x.chat_usd * USD_ILS), estimate: x.exact < x.calls || !x.calls }));
+  const list = [...days.values()].sort((a, b) => (a.d < b.d ? 1 : -1)).map((x) => ({ ...x, usd: r3(x.usd), chat_usd: r3(x.chat_usd), ils: r2(x.usd * USD_ILS), chat_ils: r2(x.chat_usd * USD_ILS), total_ils: r2((x.usd + x.chat_usd) * USD_ILS), estimate: x.exact < x.calls || !x.calls }));
   const today = ilDay(now), yday = ilDay(now - 864e5), month = today.slice(0, 7);
   const sum = (f: (x: (typeof list)[number]) => boolean) => { const s = list.filter(f); const pictures = s.reduce((a, x) => a + x.pictures, 0), usd = s.reduce((a, x) => a + x.usd, 0), chat = s.reduce((a, x) => a + x.chat_usd, 0);
-    return { pictures, usd: r3(usd), ils: r2(usd * USD_ILS), chat_ils: r2(chat * USD_ILS) }; };
+    // total_ils: pictures and chat together, the one figure a day is shown by (coordinator 29.12); ils and chat_ils are its parts
+    return { pictures, usd: r3(usd), ils: r2(usd * USD_ILS), chat_ils: r2(chat * USD_ILS), total_ils: r2((usd + chat) * USD_ILS) }; };
   const all = sum(() => true);
   return { usd_ils: USD_ILS, today: sum((x) => x.d === today), yesterday: sum((x) => x.d === yday), month: sum((x) => x.d.startsWith(month)),
     avg_ils: all.pictures ? r2(all.ils / all.pictures) : null, avg_usd: all.pictures ? r3(all.usd / all.pictures) : null, days: list };
