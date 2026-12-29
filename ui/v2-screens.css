@@ -534,4 +534,4 @@ h3.cat:has(+.rail:not(.v2-open)) small,h3.cat:has(+.rail:not(.v2-open)) .rnav{di
 :root .scr:has(>.ckside) .gencard p{color:var(--v2-ink)}
 
 /* on a phone in Russian (and any language but Hebrew) the sample-place button kept to one line only at a smaller size (design walk 29.12) */
-@media (max-width:480px){html:not(:lang(he)) .alt .lnk:has(.sample-thumb){font-size:15px;gap:6px;padding-inline:6px 12px}}
+@media (max-width:480px){html:not(:lang(he)) .alt .lnk:has(.sample-thumb){font-size:14px;gap:6px;padding-inline:5px 10px}html:not(:lang(he)) .alt .lnk .sample-thumb{width:28px;height:28px}}
