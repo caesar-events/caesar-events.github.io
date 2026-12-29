@@ -132,7 +132,7 @@ TR={
  'עוד לא יודעים':['Don\'t know yet','Пока не знаем','لا نعرف بعد'],
  'בבוקר, בצהריים או בערב?':['In the morning, at noon or in the evening?','Утром, днём или вечером?','صباحًا، ظهرًا أم مساءً؟'],
  'מתי ביום?':['What time of day?','В какое время дня?','في أي وقت من اليوم؟'],
- 'צהריים':['Noon','День','ظهرًا'],
+ 'צהריים':['Noon','день','الظهر'],
  'בצהריים':['at noon','днём','ظهرًا'],
  'תאריך משוער':['Approximate date','Примерная дата','تاريخ تقريبي'],
  'זה התאריך':['That\'s the date','Это дата','هذا هو التاريخ'],
@@ -631,6 +631,7 @@ function uiLine(s,L){const i=TRI[L];let m;
  if((m=s.match(/^(\d{1,2}) ב(.+)$/))&&MON_HE_ALL.includes(m[2])){const k=MON_HE_ALL.indexOf(m[2]);return [`${MON_TR[0][k]} ${m[1]}`,`${m[1]} ${MON_TR[1][k]}`,`${m[1]} ${MON_TR[2][k]}`][i]}
  if(KIND_TR[s])return cap1(KIND_TR[s][i].replace(/^(a|an) /,''));
  if(WT(s))return cap1(WT(s)[i]);
+ if((m=s.match(/^רשימה ל-(\d+) אורחים\. נציג של קיסר ישלים את השאר\.$/))){const n=+m[1];return [`A list for ${n} guests. A Caesar representative will complete the rest.`,`Список на ${ruD(n)}. Представитель Caesar дополнит остальное.`,`قائمة لـ${arG(n)}. سيُكمل مندوب قيصر الباقي.`][i]}
  if((m=s.match(/^רשימה ל-(\d+) אורחים מתוך כ-(\d+)\. נציג של קיסר ישלים את השאר\.$/))){const n=+m[1];return [`A list for ${n} guests out of about ${m[2]}. A Caesar representative will complete the rest.`,`Список на ${ruD(n)} из примерно ${m[2]}. Представитель Caesar дополнит остальное.`,`قائمة لـ${arG(n)} من نحو ${m[2]}. سيُكمل مندوب قيصر الباقي.`][i]}
  if((m=uiReason(s,i)))return m;
  return ''}
@@ -694,7 +695,7 @@ Object.assign(TR,{
 'סוג האירוע':['Type of event','Тип мероприятия','نوع المناسبة'],'סגנון':['Style','Стиль','النمط'],'אוכל':['Food','Еда','الطعام'],
 'הציוד':['The equipment','Оборудование','المعدات'],'המפרט לאירוע':['Event equipment list','Список оборудования для мероприятия','قائمة معدات المناسبة'],
 'המפרט לאירוע שלכם':['Your event equipment list','Список оборудования для вашего мероприятия','قائمة معدات مناسبتكم'],'קיסר אירועים':['Caesar Events','Caesar Events','قيصر للمناسبات'],
-'מה שהורדנו לבקשתכם':['What we removed at your request','Что мы убрали по вашей просьбе','ما أزلناه بناءً على طلبكم'],'הבקשה שלכם':['Your request','Ваша просьба','طلبكم'],'בערך':['about','примерно','حوالي'],'התאריך עוד פתוח':['The date is still open','Дата ещё не выбрана','التاريخ لم يُحدَّد بعد'],'בצהריים':['at noon','днём','ظهرًا'],'צהריים':['Noon','День','ظهرًا'], // release 9: the date and time on the spec (whenLine)
+'מה שהורדנו לבקשתכם':['What we removed at your request','Что мы убрали по вашей просьбе','ما أزلناه بناءً على طلبكم'],'הבקשה שלכם':['Your request','Ваша просьба','طلبكم'],'בערך':['about','примерно','حوالي'],'התאריך עוד פתוח':['The date is still open','Дата ещё не выбрана','التاريخ لم يُحدَّد بعد'],'בצהריים':['at noon','днём','ظهرًا'],'צהריים':['Noon','день','الظهر'], // release 9: the date and time on the spec (whenLine)
  'התאריך משוער, עוד לא סגרנו יום.':['The date is a rough one; you haven\'t fixed a day yet.','Дата примерная, день ещё не выбран.','التاريخ تقريبي، لم تحددوا يومًا بعد.'],
 'ההדמיה להמחשה בלבד. העיצוב שעל השולחנות (פרחים, נרות ותאורה) אינו כלול בציוד, והרשימה שלמטה היא שקובעת.':['The visualization is for illustration only. Table styling (flowers, candles and lighting) isn\'t part of the equipment, and the list below is what counts.','Визуализация только для наглядности. Оформление столов (цветы, свечи и освещение) не входит в оборудование, а решает список ниже.','الصورة التوضيحية للعرض فقط. تزيين الطاولات (الزهور والشموع والإضاءة) غير مشمول في المعدات، والقائمة أدناه هي التي تحدد.'],
 'זו בקשה לנציג, לא הזמנה. נציג של קיסר אירועים עובר על המפרט וחוזר אליכם עם הפרטים.':['It\'s a request to the representative, not an order. A Caesar Events representative goes over your list and gets back to you with the details.', 'Это запрос представителю, а не заказ. Представитель Caesar Events просмотрит ваш список и свяжется с вами.', 'هذا طلب إلى المندوب، وليس طلب شراء. يراجع مندوب من قيصر للمناسبات قائمتكم ويعود إليكم بالتفاصيل.'],
