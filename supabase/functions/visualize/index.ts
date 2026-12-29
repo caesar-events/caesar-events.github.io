@@ -238,6 +238,10 @@ const label = (r: Ref, n: number, seat = "") =>
 // SEAT_LABEL (SEAT_LABEL_NEXT on the test copy), off unless "on" (28.12, not paid-tested): the seats per table said again
 // right beside the table's and the chair's own catalog photo, where the model looks while it draws them. Tonight's words
 // in the order text (4+4+1+1=10, plates, table length, a nearer table) left 10 chairs drawn as 8 in 11 of 12 tables.
+// SITE_DRAW (SITE_DRAW_NEXT on the test copy), off unless "on" (viz 29.12, coordinator's decision; not paid-tested): the pieces a
+// customer added from Caesar's site (or the staff added in the back office) come marked extra: true, with the order text that names
+// them (items_site). Off, they are dropped before any photo is fetched and `items` is read, so the request is word for word today's.
+export const siteDrawOn = (get: (k: string) => string | undefined, next: boolean) => (get(next ? "SITE_DRAW_NEXT" : "SITE_DRAW") || "").trim().toLowerCase() === "on";
 export const seatLabelOn = (get: (k: string) => string | undefined, next: boolean) => (get(next ? "SEAT_LABEL_NEXT" : "SEAT_LABEL") || "").trim().toLowerCase() === "on";
 export function seatLabel(refs: Ref[], n: number, items: string): string {
   const t = refs[0]?.qty || 0, ch = refs[1]?.qty || 0;
@@ -616,7 +620,9 @@ Deno.serve(withCors(async (req: Request) => {
   const slot = provider.name === "mock" ? { id: 0 } : await claim(b.prev ? "update" : "styled");
   if (slot instanceof Response) return slot;
   // NEXT: a product photo comes either inline (data) or as an address on Caesar's site (url), fetched here in order.
-  const rawRefs = (Array.isArray(b.refs) ? b.refs : []).slice(0, MAX_REFS) as Record<string, unknown>[];
+  const siteOn = siteDrawOn((k) => Deno.env.get(k), NEXT);
+  const rawRefs = ((Array.isArray(b.refs) ? b.refs : []) as Record<string, unknown>[]).filter((r) => siteOn || !(r && r.extra === true)).slice(0, MAX_REFS);
+  const drawsSite = siteOn && rawRefs.some((r) => r && r.extra === true) && typeof b.items_site === "string" && b.items_site.length > 0;
   const refs: Ref[] = (await Promise.all(rawRefs.map(async (r) => {
     if (!r || !plain(r.name, 60)) return null;
     const base = { name: plain(r.name, 60), desc: plain(r.desc, 120), qty: Math.min(2000, Math.max(1, Math.round(Number(r.qty)) || 1)) }; // 2000: the most guests the page takes (index.html #bign); 200 told a 250-guest wedding "200 chairs" (round 4, 26.12)
@@ -627,7 +633,7 @@ Deno.serve(withCors(async (req: Request) => {
   }))).filter((r): r is Ref => !!r);
   const input: Input = {
     // NEXT: the order line, the style and the wish lose addresses, long numbers and price signs (words.ts), so the picture cannot carry them
-    place: placePic, refs, items: plain(b.items, ITEMS_MAX), style: styleEn(styleWords(b.style, 60)), seatLabels: b.dining !== false && seatLabelOn((k) => Deno.env.get(k), NEXT), // never for a standing event (code, 28.12)
+    place: placePic, refs, items: plain(drawsSite ? b.items_site : b.items, ITEMS_MAX), style: styleEn(styleWords(b.style, 60)), seatLabels: b.dining !== false && seatLabelOn((k) => Deno.env.get(k), NEXT), // never for a standing event (code, 28.12)
     note: plain(b.note, 300), aspect, cleared: false, fix: "", reception: b.reception === true,
   };
   const g = b.guide as Record<string, unknown> | undefined;
@@ -760,13 +766,13 @@ Deno.serve(withCors(async (req: Request) => {
       await after;
       if (storedOk) {
         console.log("visualize done", ms, "ms", "pictures made", made, "photos", refs.length, "of", rawRefs.length, "reply without picture (preview)");
-        return json({ id: job, stored: true, mime: out.mime, provider: provider.name, on_emptied: input.cleared, updated: !!input.prev, tries: made, ...(guided ? { guide: true } : {}), photos: refs.length, photos_asked: rawRefs.length, ...(few ? { few_seats: true } : {}) });
+        return json({ id: job, stored: true, mime: out.mime, provider: provider.name, on_emptied: input.cleared, updated: !!input.prev, tries: made, ...(guided ? { guide: true } : {}), photos: refs.length, photos_asked: rawRefs.length, ...(drawsSite ? { site: true } : {}), ...(few ? { few_seats: true } : {}) });
       }
       console.error("preview: full picture not stored, sending it in the reply");
     } else if (!(globalThis as any).EdgeRuntime?.waitUntil) await after; // deno-lint-ignore no-explicit-any
     later(shrunk);
     console.log("visualize done", ms, "ms", "pictures made", made, "photos", refs.length, "of", rawRefs.length);
-    return json({ ...out, id: job, provider: provider.name, on_emptied: input.cleared, updated: !!input.prev, tries: made, ...(guided ? { guide: true } : {}), photos: refs.length, photos_asked: rawRefs.length, ...(few ? { few_seats: true } : {}) });
+    return json({ ...out, id: job, provider: provider.name, on_emptied: input.cleared, updated: !!input.prev, tries: made, ...(guided ? { guide: true } : {}), photos: refs.length, photos_asked: rawRefs.length, ...(drawsSite ? { site: true } : {}), ...(few ? { few_seats: true } : {}) });
   } catch (e) {
     await (unpaid(e) ? giveBack(slot.id, input.prev ? "update" : "styled", Date.now() - t) : settle(slot.id, input.prev ? "update" : "styled", Date.now() - t, false));
     console.error("visualize failed", cleanErr(e));
