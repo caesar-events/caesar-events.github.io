@@ -23,7 +23,7 @@ import { CHAT_EVENTS, dailyCosts } from "./costs.ts";
 import { allowed, CODE_MIN, roleOf, staffStats } from "./roles.ts";
 import { ACTS, ALL_DAYS, ALL_ROWS, bounds, cleanLimits, LIMITS, type Limits, withStuck, CRM, type Crm, crmTo, counts, FILE_DAYS, FILE_HEAD, FILE_ROWS, fileRows, FILES_PER_DAY, type LeadIn, leadRow, range, SPEC_HEAD, specRows, staffMayExport, type Track } from "./leads.ts";
 import { workbook } from "./xlsx.ts";
-import { applyChanges, type Ctx, ID_RE, type LogRow, type Overlay, parseOverlay, photoType, PHOTOS_PER_DAY, resetAll, stripJpeg, undoItem, undoSave } from "./catalog.ts";
+import { applyChanges, type Ctx, type Item, LOADER, type LogRow, type Overlay, parseOverlay, photoType, PHOTOS_PER_DAY, resetAll, stripJpeg, undoItem, undoSave } from "./catalog.ts";
 
 // ---- the leads (leads.ts): the specs in an Israel-day range, with the customer's name, phone and mail, the event's kind and
 // the follow-up row; null when a read fails
@@ -83,9 +83,13 @@ async function saveLead(idIn: string, fields: unknown, seen: string | null, crm:
 // ---- Caesar's catalog on top of the repo's (catalog.ts). The public file is the only thing the app reads; who changed what lives
 // in events ("catalog_change"), written here only. Every version is also created once as catalog/v/<n>.json with upsert off, so of
 // two saves made on the same version only the first lands and the second gets the fresh file back (409 "stale").
-const LIVE = "catalog/live.json";
-async function readOverlay(): Promise<{ o: Overlay | null; missing: boolean }> {
-  const r = await db.storage.from("products").download(LIVE);
+// the live file, and the test copy's own (the api-next copy reads catalog/next.json, engine's catalog-live.ts), so tries there
+// never touch what customers see
+import SITE_BASE from "./engine/site.json" with { type: "json" };
+const BASE = new Map(LOADER.unslim(SITE_BASE).map((i) => [String(i.id), i as Item]));
+const fileOf = (test: boolean) => (test ? "catalog/next.json" : "catalog/live.json"), versionsOf = (test: boolean) => (test ? "catalog/v-next" : "catalog/v");
+async function readOverlay(test: boolean): Promise<{ o: Overlay | null; missing: boolean }> {
+  const r = await db.storage.from("products").download(fileOf(test));
   if (r.error || !r.data) return { o: parseOverlay(null), missing: true }; // never saved yet: the repo catalog as it is
   return { o: parseOverlay(await r.data.text()), missing: false };
 }
@@ -93,13 +97,14 @@ async function catalogLog(n = 400): Promise<LogRow[]> {
   const r = await db.from("events").select("at,props").eq("name", "catalog_change").order("id", { ascending: false }).limit(n);
   return ((r.data ?? []) as { at: string; props: unknown }[]).map((x) => ({ ...(x.props as LogRow), at: x.at } as LogRow));
 }
-// rule-named pieces are engine's call (its guard comes with the shared loader); until then every app piece counts as "בחישוב"
-const catalogGuard = (id: string) => (ID_RE.test(id) ? null : "בחישוב");
-async function writeOverlay(next: Overlay, log: LogRow[], role: string): Promise<"ok" | "stale" | "error"> {
+// the pieces that can't be taken down are engine's (its guard over rules.json); an app piece is never in the overlay at all, so
+// only a site piece can be guarded here, and none is until engine's protect list names one
+const catalogGuard = (id: string) => (LOADER.isId(id) ? null : "בחישוב");
+async function writeOverlay(next: Overlay, log: LogRow[], role: string, test: boolean): Promise<"ok" | "stale" | "error"> {
   const body = JSON.stringify(next), blob = new Blob([body], { type: "application/json" });
-  const v = await db.storage.from("products").upload(`catalog/v/${next.v}.json`, blob, { contentType: "application/json", upsert: false });
+  const v = await db.storage.from("products").upload(`${versionsOf(test)}/${next.v}.json`, blob, { contentType: "application/json", upsert: false });
   if (v.error) return /exist|duplicate|409/i.test(v.error.message) ? "stale" : "error";
-  const live = await db.storage.from("products").upload(LIVE, new Blob([body], { type: "application/json" }), { contentType: "application/json", upsert: true, cacheControl: "30" });
+  const live = await db.storage.from("products").upload(fileOf(test), new Blob([body], { type: "application/json" }), { contentType: "application/json", upsert: true, cacheControl: "30" });
   if (live.error) return "error";
   if (log.length) await db.from("events").insert(log.map((props) => ({ session: "-", name: "catalog_change", source: "admin:" + role, props })));
   return "ok";
@@ -550,26 +555,26 @@ Deno.serve(withCors(async (req: Request) => {
       return json({ ok: true, name, b64: btoa(bin) });
     }
     if (b.action === "catalog_list") {
-      const [{ o, missing }, log] = await Promise.all([readOverlay(), catalogLog(200)]);
+      const [{ o, missing }, log] = await Promise.all([readOverlay(test), catalogLog(200)]);
       return json({ ok: true, overlay: o, broken: o === null, missing, log });
     }
     if (["catalog_save", "catalog_undo", "catalog_reset"].includes(String(b.action))) {
       const by = text(b.by, 40).replace(/[<>]/g, ""); // the name the staff member typed at entry (one shared code for now)
       if (by.length < 2) return json({ error: "by" }, 400);
-      const { o: cur } = await readOverlay(), now = new Date().toISOString();
+      const { o: cur } = await readOverlay(test), now = new Date().toISOString();
       if (b.action !== "catalog_reset") {
         if (!cur) return json({ error: "broken" }, 409); // only the manager's "back to the repo" replaces a broken file
         if (Number(b.v) !== cur.v) return json({ error: "stale", overlay: cur }, 409);
       }
       const log = await catalogLog(1000);
-      const ctx: Ctx = { known: () => true, guard: (id) => catalogGuard(id), newId: () => "c-" + crypto.randomUUID().replace(/-/g, "").slice(0, 8),
-        used: new Set([...log.map((r) => r.id), ...Object.keys(cur?.add ?? {})]) };
+      const ctx: Ctx = { base: (id) => BASE.get(id) ?? null, guard: (id) => catalogGuard(id), newId: () => "c-" + crypto.randomUUID().replace(/-/g, "").slice(0, 8),
+        used: new Set([...log.map((r) => r.id), ...(cur?.add ?? []).map((x) => String(x.id))]) };
       const r = b.action === "catalog_save" ? applyChanges(cur!, b.changes as never, ctx, by, role, now)
-        : b.action === "catalog_reset" ? resetAll(cur ?? { v: Math.max(0, ...log.map((x) => x.v)), at: "", hide: [], edit: {}, add: {} }, by, role, now)
+        : b.action === "catalog_reset" ? resetAll(cur ?? { v: Math.max(0, ...log.map((x) => x.v)), at: "", hide: [], edit: {}, add: [] }, by, role, now)
         : b.kind === "save" ? undoSave(cur!, log, ctx, by, role, now) : undoItem(cur!, String(b.id ?? ""), log, ctx, by, role, now);
       if ("error" in r) return json({ error: r.error, id: (r as { id?: string }).id }, 400);
-      const w = await writeOverlay(r.next, r.log, role);
-      if (w === "stale") return json({ error: "stale", overlay: (await readOverlay()).o }, 409);
+      const w = await writeOverlay(r.next, r.log, role, test);
+      if (w === "stale") return json({ error: "stale", overlay: (await readOverlay(test)).o }, 409);
       if (w === "error") return json({ error: "server" }, 500);
       return json({ ok: true, overlay: r.next, added: (r as { added?: string[] }).added ?? [] });
     }
@@ -584,13 +589,16 @@ Deno.serve(withCors(async (req: Request) => {
       if (!big || !small || photoType(big) !== "jpg" || photoType(small) !== "jpg") return json({ error: "image" }, 400);
       const a = stripJpeg(big), t = stripJpeg(small);
       if (a.length < 500 || t.length < 200) return json({ error: "image" }, 400);
-      const name = crypto.randomUUID(), img = `catalog/img/${name}.jpg`, thumb = `catalog/img/${name}-t.jpg`;
-      for (const [path, data] of [[img, a], [thumb, t]] as const) {
-        const up = await db.storage.from("products").upload(path, new Blob([data as Uint8Array<ArrayBuffer>], { type: "image/jpeg" }), { contentType: "image/jpeg", upsert: false });
+      // engine's loader takes a picture only as products/catalog/<name>.jpg in our bucket, by its full public address
+      const name = crypto.randomUUID(), path = `catalog/${name}.jpg`, tpath = `catalog/${name}-t.jpg`;
+      for (const [p, data] of [[path, a], [tpath, t]] as const) {
+        const up = await db.storage.from("products").upload(p, new Blob([data as Uint8Array<ArrayBuffer>], { type: "image/jpeg" }), { contentType: "image/jpeg", upsert: false });
         if (up.error) return json({ error: "server" }, 500);
       }
-      await db.from("events").insert({ session: "-", name: "catalog_photo", source: "admin:" + role, props: { img } });
-      return json({ ok: true, img, thumb });
+      const img = db.storage.from("products").getPublicUrl(path).data.publicUrl, thumb = db.storage.from("products").getPublicUrl(tpath).data.publicUrl;
+      if (!LOADER.isImg(img)) return json({ error: "server" }, 500);
+      await db.from("events").insert({ session: "-", name: "catalog_photo", source: "admin:" + role, props: { path } });
+      return json({ ok: true, img, thumb: LOADER.check({ id: "c-00000000", name: "xx", group: "bar", img, thumb }, { fresh: true }) ? "" : thumb });
     }
     if (b.action === "costs_days") {
       const since = new Date(Date.now() - 62 * 864e5).toISOString();
