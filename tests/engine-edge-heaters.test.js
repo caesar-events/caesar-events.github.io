@@ -26,6 +26,9 @@ t('evening, no time, and December to March stay as they are', () => {
 });
 t('a heater the customer picked, asked for or counted is added', () => {
   assert.equal(heat(run('day', '2027-04-15', { want: ['heater'], mine: ['heater'] })), 12, 'picked');
+  const took = run('day', '2027-04-15', { want: ['heater'], mine: ['heater'] }).lines.find(l => l.id === 'heater');
+  assert.ok(/^הוספתם בעצמכם: /.test(took.reason), 'the rep reads that the customer took the offer: ' + took.reason);
+  assert.ok(!/^הוספתם/.test(run('evening', '2027-04-15', { want: ['heater'], mine: ['heater'] }).lines.find(l => l.id === 'heater').reason), 'an evening heater is ours, not an offer taken');
   assert.equal(heat(run('day', '2027-04-15', { asked: ['heater'] })) > 0, true, 'asked');
   assert.equal(heat(run('day', '2027-04-15', { hand_qty: { heater: 6 } })), 6, 'counted');
 });
