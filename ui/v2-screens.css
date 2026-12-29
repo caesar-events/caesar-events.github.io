@@ -284,6 +284,12 @@ h3.cat:has(+.rail:not(.v2-open)) small,h3.cat:has(+.rail:not(.v2-open)) .rnav{di
 .shs b{font-size:var(--v2-t-body);font-variant-numeric:tabular-nums}
 .shs.ro{justify-content:center;min-height:48px;background:none;margin-top:0}.shs.ro b{font-size:var(--v2-t-sm);font-weight:600;color:var(--v2-ink-2)}
 .shadd{margin:var(--v2-6) 0 0;font-size:var(--v2-t-h2);font-weight:800;letter-spacing:-.015em}
+/* (release 15) what the engine offers and didn't add (heaters, umbrellas): one row each at the top of "להוסיף עוד", picture, reason and count, one + */
+.shofs{display:grid;gap:var(--v2-2);margin:var(--v2-4) 0 0}
+.shof{display:flex;align-items:center;gap:var(--v2-3);padding:var(--v2-2);border:1px solid var(--v2-line);border-radius:var(--v2-r-m);background:var(--v2-gold-wash)}
+.shofp{flex:0 0 56px;width:56px;height:56px;border-radius:var(--v2-r-s);overflow:hidden;background:var(--v2-surface)}.shofp img{width:100%;height:100%;object-fit:contain}
+.shoft{flex:1;min-width:0;font-size:var(--v2-t-sm);line-height:1.35;color:var(--v2-ink);overflow-wrap:anywhere}.shoft b{font-weight:700}
+.shofa{flex:0 0 44px;width:44px;height:44px;border:0;border-radius:50%;background:var(--v2-ink);color:#fff;font:500 24px/1 var(--v2-font);cursor:pointer;box-shadow:0 4px 10px -4px rgba(22,21,19,.5)}
 .shr{margin:var(--v2-5) 0 var(--v2-3);font-size:var(--v2-t-body);font-weight:700}
 .shop h3.shr::first-letter{text-transform:uppercase} /* "more equipment", "tableware": a row title starts with a capital in English and Russian (release 10 language walk) */
 .shrow{display:flex;gap:var(--v2-3);overflow-x:auto;scroll-snap-type:x mandatory;margin-inline:calc(-1 * var(--v2-gutter,20px));padding:0 var(--v2-gutter,20px) var(--v2-1);scrollbar-width:none}
