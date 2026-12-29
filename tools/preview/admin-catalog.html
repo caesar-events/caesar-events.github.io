@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>עמוד הניהול: מראה הקטלוג</title>
+<style>body{font-family:Arial,sans-serif;background:#ddd;margin:0;padding:12px}iframe{border:0;background:#fff;box-shadow:0 2px 10px #0003;display:block;width:100%;height:900px}p{font-size:13px;margin:0 0 6px}</style></head>
+<body>
+<p>מראה הקטלוג בעמוד הניהול, עם נתוני דוגמה בלבד. שום דבר לא נשלח לשרת. ?v= list | edit | new | locked | empty, ?w= רוחב, ?h= גובה.</p>
+<iframe id="f" title="עמוד הניהול"></iframe>
+<script>
+// Preview only (design, 29.12): admin.html in a frame with ui/admin.css, the catalog tab open, and sample markup in the class
+// names agreed with spec (admin/catalog.js draws the real one). Checks the look at phone and computer widths without the admin code.
+const q = new URLSearchParams(location.search), f = document.getElementById('f'), V = q.get('v') || 'list';
+if (+q.get('w')) f.style.width = +q.get('w') + 'px'; if (+q.get('h')) f.style.height = +q.get('h') + 'px';
+const T = '../../assets/products/site/t/';
+const G = [['הכל', 972], ['ישיבה', 110], ['שולחנות', 71], ['לאונג׳', 229], ['בר', 67], ['מזנונים', 32], ['שירות', 24], ['מיוחד', 42], ['נוחות', 20], ['עיצוב', 176], ['טקסטיל', 11], ['כלי אוכל', 163], ['מטבח', 27]];
+const IT = [['כיסא שבלי לבן', 10113, 'שונה על ידי דנה · 29.12'], ['כיסא מרלו בורדו', 10112, 'ישיבה'], ['כיסא אופרה בורדו', 10111, 'ישיבה'], ['כיסא אופרה לבן', 10110, 'הוסתר על ידי יוסי · 28.12', 'off'], ['כיסא שרדונה', 10108, 'ישיבה'], ['כיסא לואי קטיפה חום / אדמה', 8295, 'ישיבה'], ['כיסא נפוליאון שחור', 8296, 'ישיבה', 'calc'], ['כיסא לואי גב רשת', 4782, 'חדש · נוסף על ידי דנה'], ['כיסא זהב דוכס סקאי שנהב', 4713, 'ישיבה'], ['כיסא ביירון מושב שמנת', 2196, 'ישיבה', 'off'], ['כיסא ים מקרמה', 2317, 'ישיבה'], ['כיסא RIO בית קפה עץ', 8215, 'ישיבה']];
+const tag = k => k === 'off' ? '<span class="tag">מוסתר</span>' : k === 'calc' ? '<span class="tag calc">בחישוב</span>' : '';
+const list = () => `<div class="ihead"><div><h2>פריטים</h2><p>כל הציוד שהלקוחות רואים באפליקציה.</p></div><button class="iadd">פריט חדש</button></div>
+ <input class="ifind" type="search" placeholder="לחפש בכל 972 הפריטים" aria-label="חיפוש פריט">
+ <div class="ilay"><div class="ichips">${G.map(([n, c], i) => `<button class="ichip" aria-pressed="${i === 1}">${n} <small>${c}</small></button>`).join('')}</div><div>
+ <p class="icount"><span>ישיבה: 110 פריטים</span><button class="ihid">2 מוסתרים מהלקוחות</button></p>
+ <div class="irows">${IT.map(([n, id, s, k]) => `<button class="irow${k === 'off' ? ' off' : ''}"><img src="${T + id}.webp" alt=""><span class="t"><b>${n}</b><small>${s}</small></span>${tag(k)}</button>`).join('')}</div></div></div>`;
+const form = o => `<form class="iform" onsubmit="return false"><button class="iback" type="button">→ כל הפריטים</button><div class="ihead ititle"><div><h2>${o.title}</h2><p>מה שתשנו כאן מופיע אצל הלקוחות בפעם הבאה שהם נכנסים.</p></div></div>
+ <div class="idrop">${o.img ? `<img src="${T + o.img}.webp" alt="">` : ''}<span>${o.img ? 'להחליף תמונה' : 'תמונה של הפריט'}</span><small>תמונה על רקע לבן נראית הכי טוב</small><span class="two"><label class="btn">לצלם או לבחור תמונה<input type="file" accept="image/*"></label></span></div>
+ <div style="display:grid;gap:16px">${o.sw || ''}
+ <div class="fld"><label for="n1">שם הפריט</label><input id="n1" value="${o.name || ''}" placeholder="למשל: כיסא נפוליאון לבן">${o.err ? '<span class="hint err">צריך שם לפריט.</span>' : ''}</div>
+ <div class="fld"><label for="g1">קבוצה</label><select id="g1"><option>${o.group || 'לבחור קבוצה'}</option></select></div>
+ <div class="fld"><label for="s1">תת-קבוצה <i>(לא חובה)</i></label><input id="s1" value="${o.sub || ''}" placeholder="למשל: כיסא גובה רגיל"></div>
+ <div class="fld"><label for="z1">מידה <i>(לא חובה)</i></label><input id="z1" value="${o.size || ''}" placeholder="למשל: 240/120 ס״מ, גובה 75"></div>
+ ${o.diners ? '<div class="fld"><label for="d1">כמה יושבים ליד השולחן</label><input id="d1" type="number" value="10"><span class="hint">בין 2 ל-20.</span></div>' : ''}
+ ${o.clash ? '<div class="iclash" role="alert"><b>יוסי שינה את הפריט הזה לפני רגע. לראות את השינוי שלו?</b><span class="two"><button type="button" class="q">לראות</button><button type="button" class="q">לשמור בכל זאת</button></span></div>' : ''}
+ ${o.hist ? `<div class="hist"><h3>שינויים אחרונים</h3><div class="hrow"><span>דנה שינתה את השם · 29.12 14:10</span><button type="button" class="link">לבטל</button></div><div class="hrow"><span>יוסי החליף תמונה · 28.12 09:30</span><button type="button" class="link">לבטל</button></div></div>` : ''}
+ <div class="idock"><button class="isave"${o.dirty ? '' : ' disabled'}>${o.save || 'לשמור'}</button></div></div>
+ <aside class="iprev"><h3>כך זה ייראה ללקוח</h3><div class="pc">${o.img ? `<img src="${T + o.img}.webp" alt="">` : '<div class="idrop" style="aspect-ratio:1;border:0"><small>התמונה תופיע כאן</small></div>'}<b>${o.name || 'שם הפריט'}</b><small>${o.size || ''}</small></div></aside></form>`;
+const SW = '<label class="sw"><span><b>מוצג ללקוחות</b><small>הסתרה לא מוחקת. אפשר להחזיר מתי שרוצים.</small></span><input type="checkbox" checked aria-label="מוצג ללקוחות"></label>';
+const LOCK = '<label class="sw locked"><span><b>מוצג ללקוחות</b><span class="hint">זה ברירת המחדל לכיסא באירוע בסגנון לבן. כדי להסתיר אותו, בחרו קודם כיסא אחר.</span></span><input type="checkbox" checked disabled aria-label="מוצג ללקוחות"></label>';
+const VIEW = { list,
+  edit: () => form({ title: 'כיסא שבלי לבן', img: 10113, sw: SW, name: 'כיסא שבלי לבן', group: 'ישיבה', sub: 'כיסאות · כיסא גובה רגיל', size: 'רוחב 56, עומק 58, גובה 82 ס״מ', hist: 1, dirty: 1 }),
+  new: () => form({ title: 'פריט חדש', group: 'שולחנות', diners: 1, err: 1, save: 'להוסיף' }),
+  locked: () => form({ title: 'כיסא נפוליאון לבן', img: 8296, sw: LOCK, name: 'כיסא נפוליאון לבן', group: 'ישיבה', size: 'רוחב 40, עומק 45, גובה 90 ס״מ', clash: 1, dirty: 1 }),
+  empty: () => list().replace(/<div class="irows">[\s\S]*<\/div><\/div><\/div>$/, '<div class="empty"><b>לא מצאנו "כיסא טיפאני"</b><p>אולי בשם אחר? אפשר גם לחפש בכל הקבוצות.</p><button class="q">לחפש בכל הקבוצות</button></div></div></div>') };
+f.onload = () => { try {
+  const win = f.contentWindow, doc = f.contentDocument; doc.documentElement.style.display = '';
+  win.fetch = async (url, init) => { const a = JSON.parse((init && init.body) || '{}').action;
+    const A = { products: { products: [] }, orders: { orders: [], tracking: true, today: new Date().toISOString().slice(0, 10) }, stats: { stats: { days: 30, sessions: 0, joins: 0, orders: 0, realistic: 0, funnel: {}, top: [], by_day: [] } }, admin_deliveries: { setup: {}, deliveries: {} } };
+    return new Response(JSON.stringify(A[a] || { ok: true, role: 'manager' }), { status: 200, headers: { 'Content-Type': 'application/json' } }); };
+  doc.getElementById('code').value = 'preview'; doc.querySelector('#gate form').requestSubmit();
+  setTimeout(() => { const b = [...doc.querySelectorAll('.tabs button')].find(x => x.getAttribute('onclick').includes("'catalog'")); if (b) b.click();
+    setTimeout(() => { doc.getElementById('catalog').innerHTML = (VIEW[V] || list)(); }, 600); }, 900);
+  } catch (e) { document.querySelector('p').textContent = 'שגיאה בתצוגה: ' + e; } };
+f.src = '../../admin.html';
+</script>
+</body></html>
