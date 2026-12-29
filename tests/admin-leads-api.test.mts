@@ -15,7 +15,7 @@ await (L.load as () => Promise<void>)();
 assert.equal(L.rows.length, 8);
 const wait = (L.list as (o: object) => { idle: number; state: string }[])({ sort: "wait" });
 assert.ok(wait.slice(0, -2).every((r, i, a) => i === 0 || a[i - 1].idle >= r.idle) && wait.slice(-2).every((r) => r.state === "done"), "longest waiting first, closed last");
-assert.equal((L.list as (o: object) => unknown[])({ f: "idle" }).length, 2);
+assert.equal((L.list as (o: object) => unknown[])({ f: "stuck" }).length, 2); assert.equal((L.list as (o: object) => unknown[])({ f: "in_talk" }).length, 3);
 const c = (L.counts as () => { new: number; crm: Record<string, number>; all: number })();
 assert.equal(c.new, 2); assert.equal(c.all, 8); assert.equal(c.crm.in_talk, 3); assert.equal(c.crm.won, 1); assert.equal(c.crm.lost, 1);
 assert.equal(JSON.stringify(L.handlers()), JSON.stringify(["יוסי", "מירב"]));

@@ -6,13 +6,13 @@
 'use strict';
 const LS={rows:[],f:'',q:'',from:'',to:'',sel:new Set(),today:'',limits:{new_days:1,open_days:3},exp:false,tr:false,open:''};
 const CRM_HE={new:'חדש',in_talk:'בטיפול',no_answer:'לא ענו',won:'נסגר',lost:'לא נסגר'};
-const NOW=[['new','חדשים','עוד לא טיפלו בהם'],['today','לחזור היום',''],['late','עבר מועד החזרה',''],['idle','תקועים','בלי עדכון יותר מדי זמן'],['open','בטיפול',''],['done','סגורים','']];
 // the name the staff member types once (it goes with every change into the log); kept on this device only, not a secret
 let WHO=(()=>{try{return localStorage.getItem('caesar_who')||''}catch(e){return''}})();
 const whoOk=()=>WHO.trim().length>=2;
 function setWho(v){WHO=String(v||'').replace(/[<>]/g,'').trim().slice(0,40);try{localStorage.setItem('caesar_who',WHO)}catch(e){}}
-const waOf=p=>{const n=String(p||'').replace(/\D/g,'');return n?'https://wa.me/'+(n.startsWith('0')?'972'+n.slice(1):n):''};
-const telOf=p=>{const n=String(p||'').replace(/[^\d+]/g,'');return n?'tel:'+n:''};
+// in the preview (admin/demo.js) no button calls, writes or opens WhatsApp: the links are empty, whoever draws them
+const waOf=p=>{if(window.CAESAR_DEMO)return'';const n=String(p||'').replace(/\D/g,'');return n?'https://wa.me/'+(n.startsWith('0')?'972'+n.slice(1):n):''};
+const telOf=p=>{if(window.CAESAR_DEMO)return'';const n=String(p||'').replace(/[^\d+]/g,'');return n?'tel:'+n:''};
 const dmy=d=>{const m=/^(\d{4})-(\d\d)-(\d\d)/.exec(String(d||''));return m?`${+m[3]}.${+m[2]}.${m[1]}`:''};
 const ago=iso=>{const t=Date.parse(iso);if(!t)return'';const m=Math.round((Date.now()-t)/6e4);return m<60?`לפני ${Math.max(1,m)} דק׳`:m<1440?`לפני ${Math.round(m/60)} שע׳`:dmy(new Date(t).toISOString())};
 const idleText=r=>r.state==='done'?'':r.idle===0?'היום':r.idle===1?'יום אחד':`${r.idle} ימים`;
@@ -20,41 +20,79 @@ const ilDay=iso=>new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Jerusalem'}).fo
 
 async function loadLeads(draw=true){const d=await call('leads');Object.assign(LS,{rows:d.leads||[],today:d.today||'',limits:d.limits||LS.limits,exp:!!d.export,tr:!!d.tracking,counts:d.counts||{}});
   LS.sel=new Set([...LS.sel].filter(id=>LS.rows.some(r=>r.id===id)));if(draw)drawLeads()}
-function leadsShown(){const q=LS.q.trim().toLowerCase(),dq=q.replace(/\D/g,'');
-  return LS.rows.filter(r=>{if(LS.f==='idle'?!r.stuck:LS.f&&r.state!==LS.f)return false;const d=ilDay(r.at);if(LS.from&&d<LS.from)return false;if(LS.to&&d>LS.to)return false;
+// what to do now (design owns this markup since 29.12, on spec's data and actions): the five statuses, which add up to "all",
+// then two filters across the statuses: waiting past the limit (stuck) and call back today (or already past its date)
+const TABS=[['','הכל'],['new','חדש'],['in_talk','בטיפול'],['no_answer','לא ענו'],['won','נסגר'],['lost','לא נסגר']];
+const CROSS=[['stuck','מחכים מעבר לזמן'],['due','לחזור היום']];
+const isDone=r=>r.crm==='won'||r.crm==='lost';
+const isDue=r=>!isDone(r)&&!!r.callback_on&&r.callback_on<=LS.today;
+const short=d=>{const m=/^(\d{4})-(\d\d)-(\d\d)/.exec(String(d||''));return m?`${+m[3]}.${+m[2]}`:''};
+const dayAdd=n=>{const t=Date.parse((LS.today||new Date().toISOString().slice(0,10))+'T12:00:00Z')+n*864e5;return new Date(t).toISOString().slice(0,10)};
+const cbText=r=>!r.callback_on?'—':r.callback_on===LS.today?'היום':r.callback_on===dayAdd(1)?'מחר':short(r.callback_on);
+const waitText=r=>isDone(r)?(r.crm==='won'?'נסגר':'לא נסגר'):r.crm==='new'?(r.idle?`לא טופל ${r.idle===1?'יום':r.idle+' ימים'}`:'לא טופל היום'):isDue(r)?(r.callback_on<LS.today?`לחזור, עבר ${short(r.callback_on)}`:'לחזור היום'):(r.idle?`${r.idle===1?'יום':r.idle+' ימים'} בלי עדכון`:'עודכן היום');
+const waitKind=r=>r.stuck?'late':isDue(r)?'soon':'';
+LS.sort=LS.sort||{k:'wait',dir:-1};LS.showLimits=false;LS.dates=false;
+const SORT={wait:r=>isDone(r)?-1:(r.stuck?1000:0)+(isDue(r)?500:0)+(+r.idle||0),name:r=>String(r.name||''),crm:r=>['new','in_talk','no_answer','won','lost'].indexOf(r.crm),handler:r=>String(r.handler||'ת'),cb:r=>r.callback_on||'9999',at:r=>String(r.at||'')};
+function tabCount(k){return k===''?LS.rows.length:k==='stuck'?LS.rows.filter(r=>r.stuck).length:k==='due'?LS.rows.filter(isDue).length:LS.rows.filter(r=>r.crm===k).length}
+function leadsShown(){const q=LS.q.trim().toLowerCase(),dq=q.replace(/\D/g,''),f=LS.f,{k,dir}=LS.sort,key=SORT[k]||SORT.wait;
+  return LS.rows.filter(r=>{if(f==='stuck'?!r.stuck:f==='due'?!isDue(r):f&&r.crm!==f)return false;const d=ilDay(r.at);if(LS.from&&d<LS.from)return false;if(LS.to&&d>LS.to)return false;
     if(!q)return true;return[r.name,r.email,r.kind,r.handler,r.note].some(x=>String(x||'').toLowerCase().includes(q))||(dq.length>=3&&String(r.phone||'').replace(/\D/g,'').includes(dq))})
-    .sort((a,b)=>LS.f==='idle'?b.idle-a.idle:(a.at<b.at?1:-1))}
-function drawLeads(){const c=LS.counts||{},rows=leadsShown(),hs=[...new Set(LS.rows.map(r=>r.handler).filter(Boolean))].sort();
-  const who=whoOk()?'':`<form class="card who" onsubmit="event.preventDefault();setWho(this.w.value);drawLeads()"><label>השם שלך<br><input name="w" required minlength="2" maxlength="40" autocomplete="name"></label><span class="hint">נרשם ליד כל שינוי, כדי שכולם יראו מי טיפל.</span><button>להמשיך</button></form>`;
-  $('leads').innerHTML=who+`<div class="now">${NOW.map(([k,t,s])=>`<button type="button" class="nowcard" data-f="${k}" aria-pressed="${LS.f===k}" onclick="LS.f=LS.f==='${k}'?'':'${k}';drawLeads()"><span class="n">${c[k]||0}</span><b>${t}</b>${s?`<small>${s}</small>`:''}</button>`).join('')}</div>
-  <div class="llist"><div class="lbar" role="search"><input type="search" id="lq" placeholder="חיפוש לפי שם, טלפון, מייל או אירוע" aria-label="חיפוש ליד" value="${esc(LS.q)}" oninput="LS.q=this.value;drawRows()">
-   <label>מ־<input type="date" id="lfrom" value="${esc(LS.from)}" onchange="LS.from=this.value;drawRows()"></label><label>עד <input type="date" id="lto" value="${esc(LS.to)}" onchange="LS.to=this.value;drawRows()"></label>
-   ${LS.exp?`<button type="button" class="xl" onclick="leadsFile(this)">להוריד לאקסל</button>`:''}<span class="icount" id="lcount" aria-live="polite"></span></div>
-   <div class="lbulk" id="lbulk" hidden><b id="lbn"></b> <select id="lbs" aria-label="סטטוס למסומנים"><option value="">סטטוס…</option>${Object.entries(CRM_HE).map(([k,v])=>`<option value="${k}">${v}</option>`).join('')}</select>
-    <input id="lbh" list="lhs" placeholder="מטפל" aria-label="מטפל למסומנים" maxlength="40"><button type="button" onclick="bulkSave(this)">להחיל על המסומנים</button><button type="button" class="link" onclick="LS.sel.clear();drawRows()">לנקות סימון</button></div>
-   <datalist id="lhs">${hs.map(h=>`<option value="${esc(h)}">`).join('')}</datalist>
-   <div class="lrows" id="lrows"></div>
-   ${LS.exp?`<p class="hint">קובץ שהורד נשאר אצלכם רק כל עוד צריך לטפל בפניות, ונמחק אחר כך. לקוח שביקש מחיקה, צריך למחוק גם מהקבצים שהורדו.</p>`:''}
-   ${ROLE==='manager'?`<details class="card" data-mgr><summary>מתי ליד נחשב תקוע</summary><form onsubmit="event.preventDefault();setLimits(this)"><label>ליד חדש אחרי <input name="a" type="number" min="1" max="30" value="${LS.limits.new_days}" style="width:64px"> ימים</label> <label>ליד בטיפול בלי עדכון אחרי <input name="b" type="number" min="1" max="60" value="${LS.limits.open_days}" style="width:64px"> ימים</label> <button>לשמור</button></form></details>`:''}</div>`;
+    .sort((a,b)=>{const x=key(a),y=key(b);return(x<y?-1:x>y?1:(a.at<b.at?1:-1))*(x===y?1:dir)})}
+const lwide=()=>matchMedia('(min-width:1100px)').matches;
+const hands=()=>[...new Set(LS.rows.map(r=>r.handler).filter(Boolean))].sort();
+function handlerSel(r,cls){const hs=hands();return`<select class="${cls}${r.handler?'':' none'}" aria-label="מטפל" ${LS.tr?'':'disabled'} onchange="pickHandler(this,'${esc(r.id)}')"><option value="">לבחור</option>${hs.map(h=>`<option ${h===r.handler?'selected':''}>${esc(h)}</option>`).join('')}<option value="__new">שם חדש…</option></select>`}
+// a new name: the list becomes a box for one name, saved when the rep leaves it
+function pickHandler(el,id){if(el.value!=='__new'){if(id)rowSave(id,{fields:{handler:el.value}});return}
+  const i=document.createElement('input');i.className=el.className.replace(' none','');i.maxLength=40;i.placeholder='שם המטפל';i.setAttribute('aria-label','שם המטפל');el.replaceWith(i);i.focus();
+  i.addEventListener('change',()=>{if(i.value.trim()&&id)rowSave(id,{fields:{handler:i.value.trim()}})})}
+// the call-back: a small button that opens היום, מחר, בעוד שבוע, a date, or none; no raw date box in the row
+function cbMenu(r){return`<details class="lcbm"${LS.tr?'':' inert'}><summary aria-label="לחזור בתאריך: ${esc(cbText(r))}">${esc(cbText(r))}</summary><div class="lmenu" role="menu">
+  <button type="button" role="menuitem" onclick="setCb('${esc(r.id)}',dayAdd(0),this)">היום</button><button type="button" role="menuitem" onclick="setCb('${esc(r.id)}',dayAdd(1),this)">מחר</button>
+  <button type="button" role="menuitem" onclick="setCb('${esc(r.id)}',dayAdd(7),this)">בעוד שבוע</button><label>תאריך<input type="date" value="${esc(r.callback_on||'')}" onchange="setCb('${esc(r.id)}',this.value,this)"></label>
+  ${r.callback_on?`<button type="button" role="menuitem" class="link" onclick="setCb('${esc(r.id)}',null,this)">בלי תאריך</button>`:''}</div></details>`}
+function setCb(id,d,el){const m=el.closest('details');if(m)m.open=false;rowSave(id,{fields:{callback_on:d||null}})}
+function drawLeads(){const open=LS.open&&LS.card,card=open?cardHtml():'',onlyCard=open&&!lwide();
+  const who=whoOk()?'':`<form class="card who" onsubmit="event.preventDefault();setWho(this.w.value);drawLeads()"><label>השם שלך<input name="w" required minlength="2" maxlength="40" autocomplete="name"></label><span class="hint">נרשם ליד כל שינוי, כדי שכולם יראו מי טיפל.</span><button>להמשיך</button></form>`;
+  if(onlyCard){$('leads').innerHTML=`<div class="crm">${who}${card}</div>`;return}
+  const tab=([k,t])=>`<button type="button" class="lf${k==='stuck'?' warn':''}" aria-pressed="${LS.f===k}" onclick="LS.f='${k}';LS.open='';drawLeads()">${t} <small>${tabCount(k)}</small></button>`;
+  const L=LS.limits,mgr=ROLE==='manager';
+  $('leads').innerHTML=`<div class="crm">`+who+`<div class="lhead"><h2>פניות</h2><span class="lcount" id="lcount"></span><span class="sp"></span>${LS.exp?`<button type="button" class="b sm xl" onclick="leadsFile(this)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>אקסל</button>`:''}</div>
+   <nav class="lft" aria-label="סינון">${TABS.map(tab).join('')}<span class="lsep" aria-hidden="true"></span>${CROSS.map(tab).join('')}</nav>
+   <div class="lbar" role="search"><input type="search" class="lfind" id="lq" placeholder="שם, טלפון, מייל או אירוע" aria-label="חיפוש פנייה" value="${esc(LS.q)}" oninput="LS.q=this.value;drawRows()">
+    <details class="ldates"${LS.from||LS.to?' open':''}><summary class="b">${LS.from||LS.to?`${short(LS.from)||'…'} עד ${short(LS.to)||'…'}`:'תאריך'}</summary><div class="lmenu"><label>מ־<input type="date" id="lfrom" value="${esc(LS.from)}" onchange="LS.from=this.value;drawLeads()"></label><label>עד<input type="date" id="lto" value="${esc(LS.to)}" onchange="LS.to=this.value;drawLeads()"></label>${LS.from||LS.to?`<button type="button" class="link" onclick="LS.from='';LS.to='';drawLeads()">כל התאריכים</button>`:''}</div></details></div>
+   <p class="lrule">בראש: מה שמחכה הכי הרבה זמן. באדום: חדש יותר מ${L.new_days===1?'יום':L.new_days+' ימים'}, או בטיפול ${L.open_days===1?'יום':L.open_days+' ימים'} בלי עדכון.${mgr?` <button type="button" class="link" data-mgr aria-expanded="${LS.showLimits}" onclick="LS.showLimits=!LS.showLimits;drawLeads()">לשנות</button>`:''}</p>
+   ${mgr&&LS.showLimits?`<form class="lpane llim" data-mgr onsubmit="event.preventDefault();setLimits(this)"><h3>מתי פנייה מסומנת באדום</h3><p>הגדרה אחת לכל הצוות. רק מנהל משנה.</p>
+    <div class="lrow"><span>פנייה חדשה שאף אחד לא לקח</span><span class="lnum"><button type="button" aria-label="פחות" onclick="numStep(this,-1)">−</button><input name="a" type="number" min="1" max="30" value="${L.new_days}" aria-label="ימים"><button type="button" aria-label="יותר" onclick="numStep(this,1)">+</button></span></div>
+    <div class="lrow"><span>בטיפול, בלי עדכון</span><span class="lnum"><button type="button" aria-label="פחות" onclick="numStep(this,-1)">−</button><input name="b" type="number" min="1" max="60" value="${L.open_days}" aria-label="ימים"><button type="button" aria-label="יותר" onclick="numStep(this,1)">+</button></span></div>
+    <button class="b pri">לשמור</button></form>`:''}
+   <div class="lbulk" id="lbulk" hidden><b id="lbn"></b><span class="sp"></span><select id="lbs" aria-label="מצב למסומנים"><option value="">לשנות מצב</option>${Object.entries(CRM_HE).map(([k,v])=>`<option value="${k}">${v}</option>`).join('')}</select>
+    <input id="lbh" list="lhs" placeholder="להעביר למטפל" aria-label="מטפל למסומנים" maxlength="40"><button type="button" class="b sm" onclick="bulkSave(this)">להחיל</button><button type="button" class="b sm" onclick="LS.sel.clear();drawRows()">לבטל בחירה</button></div>
+   <datalist id="lhs">${hands().map(h=>`<option value="${esc(h)}">`).join('')}</datalist>
+   <div class="${open?'lsplit':''}"><div class="lwrap" id="lrows"></div>${card}</div>
+   <p class="hint lfnote" id="lfnote" hidden>קובץ שהורד נשאר אצלכם רק כל עוד צריך לטפל בפניות, ונמחק אחר כך. לקוח שביקש מחיקה, צריך למחוק גם מהקבצים שהורדו.</p></div>`;
   drawRows()}
-function rowHtml(r){const late=r.stuck?' late':'',sel=LS.sel.has(r.id);
-  return`<div class="lrow${late}" data-id="${esc(r.id)}"><label class="lsel"><input type="checkbox" aria-label="לסמן את ${esc(r.name||'הליד')}" ${sel?'checked':''} onchange="this.checked?LS.sel.add('${esc(r.id)}'):LS.sel.delete('${esc(r.id)}');bulkBar()"></label>
-   <a class="t" href="#" onclick="event.preventDefault();openLead('${esc(r.id)}')"><b>${esc(r.name||'בלי שם')}</b><small>${esc([r.kind,dmy(r.event_date),r.guests?r.guests+' אורחים':''].filter(Boolean).join(' · '))}</small></a>
-   <span class="when">${ago(r.at)}</span>
-   <select class="st" aria-label="סטטוס" onchange="rowSave('${esc(r.id)}',{crm:this.value})" ${LS.tr?'':'disabled'}>${Object.entries(CRM_HE).map(([k,v])=>`<option value="${k}" ${r.crm===k?'selected':''}>${v}</option>`).join('')}</select>
-   <input class="hd" list="lhs" aria-label="מטפל" placeholder="מטפל" maxlength="40" value="${esc(r.handler)}" onchange="rowSave('${esc(r.id)}',{fields:{handler:this.value}})" ${LS.tr?'':'disabled'}>
-   <input class="cb" type="date" aria-label="לחזור בתאריך" value="${esc(r.callback_on)}" onchange="rowSave('${esc(r.id)}',{fields:{callback_on:this.value||null}})" ${LS.tr?'':'disabled'}>
-   <span class="idle${late}" title="ימים בלי טיפול">${idleText(r)}</span></div>`}
-function drawRows(){const rows=leadsShown(),el=$('lrows');if(!el)return;
-  el.innerHTML=rows.length?rows.map(rowHtml).join(''):`<div class="empty in"><b>${LS.rows.length?'אין לידים שמתאימים לחיפוש':'עוד אין לידים'}</b><p>${LS.rows.length?'אפשר לנקות את החיפוש או את התאריכים.':'כשלקוח ישלח מפרט מהאפליקציה, הוא יופיע כאן.'}</p></div>`;
-  $('lcount').textContent=rows.length===LS.rows.length?`${rows.length} לידים`:`מציג ${rows.length} מתוך ${LS.rows.length}`;bulkBar()}
-function bulkBar(){const b=$('lbulk');if(!b)return;b.hidden=!LS.sel.size;$('lbn').textContent=LS.sel.size===1?'ליד אחד מסומן':`${LS.sel.size} לידים מסומנים`}
+function numStep(b,d){const i=b.parentNode.querySelector('input');i.value=Math.max(+i.min,Math.min(+i.max,(+i.value||0)+d))}
+function sortBy(k){LS.sort=LS.sort.k===k?{k,dir:-LS.sort.dir}:{k,dir:k==='wait'||k==='at'?-1:1};drawRows()}
+function th(k,t,cls){const on=LS.sort.k===k;return`<th class="${cls}" aria-sort="${on?(LS.sort.dir<0?'descending':'ascending'):'none'}"><button type="button" onclick="sortBy('${k}')">${t}</button></th>`}
+function rowHtml(r){const sel=LS.sel.has(r.id),k=waitKind(r);
+  return`<tr data-s="${esc(r.crm)}" class="${r.stuck?'late':''}${sel?' sel':''}"${LS.open===r.id?' aria-current="true"':''} onclick="if(!event.target.closest('select,input,button,details,a,label'))openLead('${esc(r.id)}')">
+   <td class="lc-ck"><input type="checkbox" aria-label="לסמן את ${esc(r.name||'הפנייה')}" ${sel?'checked':''} onchange="this.checked?LS.sel.add('${esc(r.id)}'):LS.sel.delete('${esc(r.id)}');bulkBar()"></td>
+   <td class="lc-name"><a href="#" onclick="event.preventDefault();openLead('${esc(r.id)}')"><b>${esc(r.name||'בלי שם')}</b><small>${esc([r.kind,short(r.event_date),r.guests?r.guests+' אורחים':''].filter(Boolean).join(' · '))}</small></a></td>
+   <td class="lc-st"><select class="lst" aria-label="מצב" onchange="rowSave('${esc(r.id)}',{crm:this.value})" ${LS.tr?'':'disabled'}>${Object.entries(CRM_HE).map(([v,t])=>`<option value="${v}" ${r.crm===v?'selected':''}>${t}</option>`).join('')}</select></td>
+   <td class="lc-age"><span class="age ${k}">${esc(waitText(r))}</span>${r.undelivered?' <span class="lfail">המייל לנציג לא נשלח</span>':''}</td>
+   <td class="lc-hd">${handlerSel(r,'lhd')}</td><td class="lc-cb">${cbMenu(r)}</td><td class="lc-in">${esc(ago(r.at))}</td>
+   <td class="lc-meta"><span class="age ${k}">${esc(waitText(r))}</span><span>${esc(r.handler||'אין מטפל')}</span>${r.callback_on&&!isDone(r)?`<span>לחזור ${esc(cbText(r))}</span>`:''}${r.undelivered?'<span class="lfail">המייל לנציג לא נשלח</span>':''}</td></tr>`}
+function drawRows(){const rows=leadsShown(),el=$('lrows');if(!el)return;const N=LS.more||100,cut=rows.slice(0,N);
+  el.innerHTML=rows.length?`<table class="ltbl"><thead><tr><th class="lc-ck"><input type="checkbox" aria-label="לסמן את כל מה שמוצג" onchange="for(const r of leadsShown())this.checked?LS.sel.add(r.id):LS.sel.delete(r.id);drawRows()"></th>${th('name','לקוח','lc-name')}${th('crm','מצב','lc-st')}${th('wait','ממתין','lc-age')}${th('handler','מטפל','lc-hd')}${th('cb','לחזור','lc-cb')}${th('at','הגיעה','lc-in')}</tr></thead><tbody>${cut.map(rowHtml).join('')}</tbody></table>${rows.length>N?`<p class="lmore"><button type="button" class="b" onclick="LS.more=${N+100};drawRows()">להציג עוד ${Math.min(100,rows.length-N)}</button></p>`:''}`
+   :`<div class="lempty"><b>${LS.rows.length?'אין פניות שמתאימות':'עוד אין פניות'}</b><p>${LS.rows.length?'אפשר לנקות את החיפוש, את התאריכים או את הסינון.':'כשלקוח ישלח מפרט מהאפליקציה, הוא יופיע כאן.'}</p></div>`;
+  const c=$('lcount');if(c)c.textContent=rows.length===LS.rows.length?String(rows.length):`${rows.length} מתוך ${LS.rows.length}`;bulkBar()}
+function bulkBar(){const b=$('lbulk');if(!b)return;b.hidden=!LS.sel.size;$('lbn').textContent=LS.sel.size===1?'פנייה אחת נבחרה':`${LS.sel.size} נבחרו`}
 // a save of one lead, or several: each with the version it was read at, so a lead someone else just changed is refused with
 // what is there now, never written over (the server's 409 "stale")
 async function leadsSave(items,btn){if(!whoOk()){say('צריך להקליד את השם שלך קודם.','bad');drawLeads();return null}if(btn)btn.disabled=true;
   try{const d=await call('leads_set',{by:WHO,items});const bad=d.results.filter(x=>x.code!==200),stale=bad.filter(x=>x.error==='stale');
     for(const x of d.results.filter(x=>x.code===200)){const r=LS.rows.find(y=>y.id===x.id);if(r){Object.assign(r,{handler:x.track.handler||'',callback_on:x.track.callback_on||'',follow_up:x.track.follow_up||'',note:x.track.rep_note||'',v:x.track.updated_at||'',status:x.status});}}
-    await loadLeads(!LS.open);
+    await loadLeads(true);
     if(stale.length)say(stale.length===1?'מישהו אחר עדכן את הליד הזה בינתיים. הרשימה עודכנה, אפשר לנסות שוב.':`${stale.length} לידים עודכנו בינתיים על ידי מישהו אחר ולא נשמרו. הרשימה עודכנה.`,'bad');
     else if(bad.length)say('חלק מהשינויים לא נשמרו. נסו שוב.','bad');else say('נשמר.','ok');return d}
   catch(e){say(FILE_ERR[e.message]||why(e),'bad');return null}finally{if(btn)btn.disabled=false}}
@@ -69,7 +107,7 @@ function saveFile(name,b64){const bin=atob(b64),u=new Uint8Array(bin.length);for
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([u],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500)}
 const FILE_ERR={demo:'זו תצוגה עם לקוחות מומצאים, ושום דבר לא נשמר או יורד.',files_cap:'הגעתם ל-10 קבצים היום. אפשר שוב מחר.',range:'אפשר להוריד עד 90 ימים בכל פעם. בחרו טווח תאריכים קצר יותר.',export_off:'הורדת קבצים כבויה לקוד הזה.',by:'צריך להקליד את השם שלך קודם.'};
 async function leadsFile(btn){if(!whoOk()){say(FILE_ERR.by,'bad');return}btn.disabled=true;say('מכינים את הקובץ…');
-  try{const d=await call('leads_xlsx',{by:WHO,from:LS.from||undefined,to:LS.to||undefined});saveFile(d.name,d.b64);say('הקובץ ירד.','ok')}catch(e){say(FILE_ERR[e.message]||why(e),'bad')}finally{btn.disabled=false}}
+  try{const d=await call('leads_xlsx',{by:WHO,from:LS.from||undefined,to:LS.to||undefined});saveFile(d.name,d.b64);say('הקובץ ירד.','ok');const n=$('lfnote');if(n)n.hidden=false}catch(e){say(FILE_ERR[e.message]||why(e),'bad')}finally{btn.disabled=false}}
 async function leadFile(id,btn){if(!whoOk()){say(FILE_ERR.by,'bad');return}btn.disabled=true;try{const d=await call('lead_xlsx',{by:WHO,id});saveFile(d.name,d.b64)}catch(e){say(FILE_ERR[e.message]||why(e),'bad')}finally{btn.disabled=false}}
 
 // the customer card: who, the event, handling (status, handler, call back, note), the log, the spec, and their other requests
@@ -85,27 +123,39 @@ function logLine(x){const who=esc(x.by||'')+(x.role==='manager'?' (מנהל)':''
   return ch.length?`<li><time>${ago(x.at)}</time> ${ch.join(' · ')} <small>${who}</small></li>`:''}
 async function openLead(id){LS.open=id;const r=LS.rows.find(x=>x.id===id);if(!r)return;say('טוענים…');
   try{const[o,lg,all]=await Promise.all([call('orders',{id}),call('lead_log',{id}),r.user?call('orders',{user:r.user}):Promise.resolve({orders:[]})]);
-    const s=(o.orders||[])[0]||{},others=(all.orders||[]).filter(x=>x.id!==id),demo=!!window.CAESAR_DEMO,wa=demo?'#':waOf(r.phone),tel=demo?'#':telOf(r.phone),lines=Array.isArray(s.lines)?s.lines:[];
-    const waText=encodeURIComponent(`שלום${r.name?' '+r.name:''}, כאן קיסר אירועים, לגבי המפרט ששלחתם${r.kind?' ל'+r.kind:''}.`);
-    $('leads').innerHTML=`<p><button type="button" class="link" onclick="LS.open='';drawLeads()">← לכל הלידים</button></p><article class="ccard" data-id="${esc(id)}">
-     <header class="chead"><h2>${esc(r.name||'בלי שם')}</h2><small>נכנס ${ago(r.at)}</small><div class="acts">${tel?`<a class="call" href="${esc(tel)}" onclick="${demo?`event.preventDefault();say(FILE_ERR.demo)`:`leadAct('${esc(id)}','call')`}">להתקשר</a>`:''}${wa?`<a class="wa" href="${demo?'#':esc(wa)+'?text='+waText}" ${demo?'':'target="_blank" rel="noopener"'} onclick="${demo?`event.preventDefault();say(FILE_ERR.demo)`:`leadAct('${esc(id)}','wa')`}">וואטסאפ</a>`:''}${r.email?`<a class="mail" href="${demo?'#':'mailto:'+esc(r.email)}"${demo?` onclick="event.preventDefault();say(FILE_ERR.demo)"`:''}>מייל</a>`:''}</div>
-      <p><bdi dir="ltr">${esc(r.phone)}</bdi>${r.email?' · <bdi dir="ltr">'+esc(r.email)+'</bdi>':''}</p></header>
-     <section class="cevent"><b>${esc(r.kind||'אירוע')}</b> · ${r.event_date?dmy(r.event_date):'בלי תאריך'} · ${r.guests?r.guests+' אורחים':''}${r.area?' · '+esc(r.area):''}</section>
-     <form class="chandle" onsubmit="event.preventDefault();cardSave(this,'${esc(id)}')">${r.handler?`<p class="taken">בטיפול של ${esc(r.handler)}</p>`:''}
-      <label>סטטוס<br><select name="crm">${Object.entries(CRM_HE).map(([k,v])=>`<option value="${k}" ${r.crm===k?'selected':''}>${v}</option>`).join('')}</select></label>
-      <label>מטפל<br><input name="handler" list="lhs" maxlength="40" value="${esc(r.handler)}"></label>
-      <label>לחזור בתאריך<br><input name="cb" type="date" value="${esc(r.callback_on)}"></label>
-      <label>הערה<br><textarea name="note" maxlength="300" rows="2">${esc(r.note)}</textarea></label>
-      <button class="save" ${LS.tr?'':'disabled'}>לשמור</button></form>
-     <section class="clog"><h3>יומן</h3><div class="qa"><button type="button" onclick="leadAct('${esc(id)}','call',true)">התקשרתי</button><button type="button" onclick="leadAct('${esc(id)}','wa',true)">נשלח וואטסאפ</button>
-      <form onsubmit="event.preventDefault();leadAct('${esc(id)}','note',true,this.t.value)"><input name="t" maxlength="300" placeholder="הערה ליומן" aria-label="הערה ליומן"><button>להוסיף</button></form></div>
-      <ul>${(lg.log||[]).map(logLine).join('')||'<li class="hint">עוד אין רישומים.</li>'}</ul></section>
-     <section class="cspec"><h3>המפרט</h3>${s.picture?`<img src="${esc(s.picture)}" alt="ההדמיה של הלקוח" loading="lazy">`:''}
-      <ul>${lines.map(l=>`<li><b>${esc(l.qty??l.q??'')}</b> ${esc(l.name||l.id||'')}</li>`).join('')||'<li class="hint">אין שורות במפרט.</li>'}</ul>
-      ${LS.exp?`<button type="button" class="xl" onclick="leadFile('${esc(id)}',this)">המפרט לאקסל</button>`:''}</section>
-     ${others.length?`<section class="chist"><h3>פניות קודמות של הלקוח</h3><ul>${others.map(x=>`<li>${dmy(String(x.created_at).slice(0,10))} · ${esc(x.kind||'')} · ${x.guests||''} אורחים</li>`).join('')}</ul></section>`:''}
-    </article><datalist id="lhs">${[...new Set(LS.rows.map(x=>x.handler).filter(Boolean))].map(h=>`<option value="${esc(h)}">`).join('')}</datalist>`;say('')}
+    LS.card={id,s:(o.orders||[])[0]||{},log:lg.log||[],others:(all.orders||[]).filter(x=>x.id!==id)};drawLeads();say('');
+    if(!lwide())scrollTo(0,0);else{const c=document.querySelector('#leads .ccard');if(c&&c.getBoundingClientRect().top<0)c.scrollIntoView({block:'start'})}
+    if(typeof loadDeliveries==='function')loadDeliveries([id])}
   catch(e){say(why(e),'bad')}}
+const thumbOf=l=>{const m=/^site-(\d+)$/.exec(String(l.id||''));return m?`assets/products/site/t/${m[1]}.webp`:''};
+function nextLine(r){if(isDone(r))return{t:r.crm==='won'?'נסגר. אין צעד הבא.':'לא נסגר.',calm:1};
+  if(!r.handler)return{t:`הצעד הבא: לקחת לטיפול · ${waitText(r)}`};
+  if(isDue(r))return{t:`הצעד הבא: ${r.callback_on<LS.today?'לחזור, היה אמור להיות ב-'+short(r.callback_on):'לחזור היום'}${r.idle?' · '+waitText(r):''}`};
+  if(r.callback_on)return{t:`הצעד הבא: לחזור ${cbText(r)}`,calm:!r.stuck};
+  return{t:`הצעד הבא: לקבוע מתי לחזור · ${waitText(r)}`,calm:!r.stuck}}
+function cardHtml(){const C=LS.card,r=LS.rows.find(x=>x.id===C.id);if(!r)return'';const s=C.s,id=r.id,wa=waOf(r.phone),tel=telOf(r.phone),lines=Array.isArray(s.lines)?s.lines:[],nx=nextLine(r);
+  const waText=encodeURIComponent(`שלום${r.name?' '+r.name:''}, כאן קיסר אירועים, לגבי המפרט ששלחתם${r.kind?' ל'+r.kind:''}.`),wish=typeof noteParts==='function'?noteParts(s.note).wish:'';
+  return`<article class="lcard" data-id="${esc(id)}"><button type="button" class="lback" onclick="LS.open='';LS.card=null;drawLeads()">→ פניות</button>
+   <section class="lpane lc-top" data-s="${esc(r.crm)}"><h2>${esc(r.name||'בלי שם')}</h2><p class="sub">${esc([r.kind,r.event_date?dmy(r.event_date):'בלי תאריך',r.guests?r.guests+' אורחים':'',r.area].filter(Boolean).join(' · '))}${s.no?' · בקשה '+esc(s.no):''} · הגיעה ${esc(ago(r.at))}</p>
+    <div class="lctl"><label>מצב<select class="lst" onchange="rowSave('${esc(id)}',{crm:this.value})" ${LS.tr?'':'disabled'}>${Object.entries(CRM_HE).map(([v,t])=>`<option value="${v}" ${r.crm===v?'selected':''}>${t}</option>`).join('')}</select></label><label>מטפל${handlerSel(r,'lhd')}</label></div>
+    <div class="lnext${nx.calm?' calm':''}"><span>${esc(nx.t)}</span>${isDone(r)?'':`${cbMenu(r)}`}</div>
+    <div class="lacts">${tel?`<a class="b" href="${esc(tel)}" onclick="leadAct('${esc(id)}','call')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/></svg>להתקשר</a>`:'<span class="b" aria-disabled="true">אין טלפון</span>'}${wa?`<a class="b" href="${esc(wa)}?text=${waText}" target="_blank" rel="noopener" onclick="leadAct('${esc(id)}','wa')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1.3-4A8 8 0 1 1 8 18.7z"/></svg>וואטסאפ</a>`:''}${r.email?`<a class="b" href="mailto:${esc(r.email)}"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg>מייל</a>`:''}</div></section>
+   <section class="lpane"><dl class="ldet">${r.phone?`<dt>טלפון</dt><dd><bdi dir="ltr">${esc(r.phone)}</bdi></dd>`:''}${r.email?`<dt>מייל</dt><dd><bdi dir="ltr">${esc(r.email)}</bdi></dd>`:''}${r.area?`<dt>איפה</dt><dd>${esc(r.area)}</dd>`:''}<dt>פניות קודמות</dt><dd>${C.others.length?C.others.map(x=>`${dmy(String(x.created_at).slice(0,10))} · ${esc(x.kind||'')}${x.guests?' · '+x.guests+' אורחים':''}`).join('<br>'):'אין'}</dd></dl>
+    ${wish?`<p class="lwish">"${esc(wish)}"</p>`:''}${s.details?`<p class="lwish">${esc(s.details)}</p>`:''}</section>
+   <section class="lpane"><div class="lsec">מה נעשה</div><div class="lqk"><button type="button" class="b sm" onclick="leadAct('${esc(id)}','call',true)">התקשרתי</button><button type="button" class="b sm" onclick="leadAct('${esc(id)}','wa',true)">שלחתי וואטסאפ</button></div>
+    <form class="ladd" onsubmit="event.preventDefault();leadAct('${esc(id)}','note',true,this.t.value)"><input name="t" maxlength="300" placeholder="להוסיף הערה…" aria-label="הערה"><button class="b pri">לשמור</button></form>
+    <ol class="llog">${C.log.map(logLine).join('')||'<li class="k"><b>הפנייה התקבלה מהאפליקציה</b><small>'+esc(ago(r.at))+'</small></li>'}</ol></section>
+   <section class="lpane lspec"><div class="lsec">המפרט <span><button type="button" class="b sm" onclick="printLead(this)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 9V4h10v5M7 17H5v-6h14v6h-2M7 14h10v6H7z"/></svg>להדפיס</button>${LS.exp?` <button type="button" class="b sm" onclick="leadFile('${esc(id)}',this)">לאקסל</button>`:''}</span></div>
+    ${s.picture?`<a class="lpic" href="${esc(s.picture)}" target="_blank" rel="noopener" aria-label="ההדמיה בגודל מלא"><img src="${esc(s.thumb||s.picture)}" alt="" loading="lazy"><span>ההדמיה שהלקוח ראה. להמחשה בלבד. לחיצה מגדילה.</span></a>`:'<p class="lpic"><span>אין הדמיה לפנייה הזאת.</span></p>'}
+    <table class="lits">${lines.map(l=>{const t=thumbOf(l);return`<tr><td>${t?`<img src="${t}" alt="" loading="lazy" onerror="this.remove()">`:''}${esc(typeof wn==='function'?wn(l.name||l.id||''):(l.name||l.id||''))}</td><td>× ${esc(l.qty??l.q??'')}</td></tr>`}).join('')||'<tr><td class="hint">אין שורות במפרט.</td></tr>'}</table>
+    <p class="dv" id="dv-${esc(id)}"><small class="dv-wait">בודק אם המפרט הגיע לנציג…</small></p>
+    <p class="lmore">${typeof resend==='function'?`<button type="button" class="b sm" onclick="resend('${esc(id)}',this)">לשלוח שוב לנציג</button> `:''}${s.no?`<button type="button" class="link" onclick="openDesk('${esc(s.no)}')">כל פרטי המפרט והשיחה</button>`:''}</p></section>
+  </article>`}
+// the whole spec as the reps' desk shows it (the chat, the brief, every send, the customer's deletion): one tap from the card
+function openDesk(no){const b=document.querySelector("[onclick^=\"show('orders'\"]");show('orders',b);let n=0;const t=setInterval(()=>{const a=$('o-'+no);if(a||++n>40){clearInterval(t)}if(!a)return;
+  if(typeof setOpen==='function')setOpen(a,true);if(!$('deskback'))$('orders').insertAdjacentHTML('afterbegin','<p id="deskback"><button type="button" class="link" onclick="show(\'leads\',document.querySelector(\'[onclick^=&quot;show(\\\'leads\\\'&quot;]\'))">→ לכרטיס הלקוח</button></p>');a.scrollIntoView({block:'start'})},150)}
+// printing a lead: the card alone, as one clean page (ui/admin.css @media print)
+function printLead(b){const a=b.closest('.lcard');a.classList.add('pick');document.body.classList.add('one');addEventListener('afterprint',()=>{a.classList.remove('pick');document.body.classList.remove('one')},{once:true});print()}
 function cardSave(f,id){const r=LS.rows.find(x=>x.id===id);if(!r)return;
   leadsSave([{id,seen:r.v,crm:f.crm.value,fields:{handler:f.handler.value,callback_on:f.cb.value||null,rep_note:f.note.value}}],f.querySelector('button')).then(d=>{if(d)openLead(id)})}
 // "התקשרתי", "נשלח וואטסאפ" or a note: written to the lead's log; a tap on the call or WhatsApp link writes it too
@@ -117,10 +167,11 @@ window.Leads = {
   load: () => loadLeads(false), // fetches the list (180 days), the counts, the stuck limits; then read the fields below
   get rows() { return LS.rows }, get today() { return LS.today }, get limits() { return LS.limits }, get canExport() { return LS.exp }, get tracking() { return LS.tr },
   get who() { return WHO }, setWho, whoOk, CRM_HE,
-  // a list by filter: f '' | new | today | late | idle | open | done; q text or phone; from/to Israel days; sort 'wait' (longest
-  // without handling first), 'new' (newest first) or 'event' (nearest event date first)
+  // a list by filter: f '' | a status (new, in_talk, no_answer, won, lost) | stuck | due (the screen's own filters, so the counts
+  // and the list agree); q text or phone; from/to Israel days; sort 'wait' (longest without handling first, closed last), 'new'
+  // (newest first) or 'event' (nearest event date first)
   list({ f = '', q = '', from = '', to = '', sort = 'new' } = {}) {
-    const keep = { f: LS.f, q: LS.q, from: LS.from, to: LS.to }; Object.assign(LS, { f, q, from, to });
+    const keep = { f: LS.f, q: LS.q, from: LS.from, to: LS.to }; Object.assign(LS, { f: f === 'idle' ? 'stuck' : f, q, from, to });
     const rows = leadsShown(); Object.assign(LS, keep);
     const by = { wait: (a, b) => (a.state === 'done') - (b.state === 'done') || b.idle - a.idle, new: (a, b) => (a.at < b.at ? 1 : -1),
       event: (a, b) => (a.event_date || '9') < (b.event_date || '9') ? -1 : 1 }[sort] || null;
@@ -159,3 +210,6 @@ window.Leads = {
   errorText: e => FILE_ERR[e && e.message] || CAT_ERR_LEADS[e && e.message] || why(e),
 };
 const CAT_ERR_LEADS = { stale: 'מישהו אחר עדכן את הליד הזה בינתיים. הרשימה עודכנה, אפשר לנסות שוב.', not_ready: 'מעקב הטיפול עוד לא פעיל בשרת.' };
+
+// the reps' full desk of specs, now without a tab of its own (29.12): from a lead's card, and for the manager from נתונים
+function openDeskAll(){show('orders',document.querySelector("[onclick^=\"show('orders'\"]"))}

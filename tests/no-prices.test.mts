@@ -77,7 +77,7 @@ t('the costs tab (the app\'s own AI spend, Noam 29.12) opens, and carries no pro
   const a = read('admin.html');
   assert.match(a, /const SHOW_COSTS=true;/, 'the costs switch is on');
   // the button starts hidden and roleIs() shows it only to the manager's code (the server refuses the costs to the staff code)
-  assert.match(a, /<button[^>]*onclick="show\('costs',this\)"[^>]*data-costs hidden>עלויות<\/button>/);
+  assert.match(a, /<button[^>]*onclick="show\('costs',this\)"[^>]*data-costs hidden>(?:<svg[^>]*>[\s\S]*?<\/svg>)?(?:<span>)?עלויות(?:<\/span>)?<\/button>/);
   assert.match(a, /function roleIs\(r\)\{ROLE=r==='manager'\?'manager':'staff';/);
   const vm = require('vm'), calls: string[] = [];
   const el = () => ({ hidden: true, innerHTML: '', setAttribute() {}, removeAttribute() {}, querySelector: () => null });

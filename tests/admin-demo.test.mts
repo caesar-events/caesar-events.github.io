@@ -27,6 +27,7 @@ await t("every call is answered here; writes and files are refused with 'demo'; 
 await t("made-up people only: example.com mails, and the card's call, WhatsApp and mail do nothing in the preview", () => {
   assert.ok(!/@(?!example\.com)[\w-]+\.[a-z]/i.test(demo.replace(/\/\/[^\n]*/g, "")), "a mail that isn't example.com");
   const leads = readFileSync(new URL("../admin/leads.js", import.meta.url), "utf8");
-  assert.ok(leads.includes("demo=!!window.CAESAR_DEMO,wa=demo?'#':waOf(r.phone),tel=demo?'#':telOf(r.phone)") && leads.includes("if(window.CAESAR_DEMO){say(FILE_ERR.demo);return}"));
+  assert.ok(leads.includes("const waOf=p=>{if(window.CAESAR_DEMO)return'';") && leads.includes("const telOf=p=>{if(window.CAESAR_DEMO)return'';"), "the call and WhatsApp links are empty in the preview, whoever draws them");
+  assert.ok(leads.includes("if(window.CAESAR_DEMO){say(FILE_ERR.demo);return}"), "no log line from the preview");
 });
 console.log(`admin demo: ${n} checks passed`);

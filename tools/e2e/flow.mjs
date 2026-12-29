@@ -389,8 +389,11 @@ async function admin(browser) {
 
   // the costs tab is hidden for now (22.12: no shekel amounts in front of Caesar's staff), so it isn't walked
   if (await page.locator(".tabs").getByRole("button", { name: "עלויות" }).isVisible()) await fail(page, `${how}: the costs tab shows (it should be hidden)`);
-  for (const [tab, what, sel, text] of [["קטלוג", "catalog tab", "#catalog", "מוצר חדש"], ["מבט על", "overview tab", "#stats", /\d/]]) {
-    await page.locator(".tabs").getByRole("button", { name: tab }).click();
+  // tabs 29.12 (design, the coordinator's decision): פניות, פריטים, and for the manager only נתונים and עלויות
+  for (const [tab, what, sel, text] of [["פריטים", "catalog tab", "#catalog", "מוצר חדש"], ["נתונים", "overview tab", "#stats", /\d/]]) {
+    const btn = page.locator(".tabs").getByRole("button", { name: tab });
+    if (tab === "נתונים" && !(await btn.isVisible())) continue; // the staff code has no overview
+    await btn.click();
     await see(what, page.locator(sel).getByText(text));
     await fits(page, how, what);
   }
