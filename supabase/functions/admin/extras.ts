@@ -42,10 +42,20 @@ export function detailsText(d: unknown, date?: unknown): string {
   return [when, mine("setting"), word(o, "food"), mine("seating"), lang, fell].filter(Boolean).join(" · ");
 }
 // release 12: what the chat chose without asking, as the rep's questions for the call, in the rep mail's words (api/deliver.ts repSummary)
-export function guessAsks(d: unknown): string[] {
+// (release 16, code 29.12) the place was only guessed, so heaters and umbrellas are offered, not added; the ask says which the
+// customer added themselves (origin picked on the list), by name, and which were not added. The same words as api/deliver.ts settingAsk.
+export function settingAsk(lines: unknown): string {
+  const ls = Array.isArray(lines) ? lines as Record<string, unknown>[] : [];
+  const took = (re: RegExp) => ls.some((l) => re.test(String(l?.id || "")) && l?.origin === "picked" && Number(l?.q ?? l?.qty ?? 1) > 0);
+  const kinds: [boolean, string][] = [[took(/^heater/), "פטריות חימום"], [took(/^umb/), "שמשיות"]];
+  const yes = kinds.filter(([t]) => t).map(([, n]) => n), no = kinds.filter(([t]) => !t).map(([, n]) => n);
+  if (!yes.length) return "לא נשאל איפה האירוע, בפנים או בחוץ, ולכן לא נוספו שמשיות או פטריות חימום. לברר עם הלקוח.";
+  return `לא נשאל איפה האירוע, בפנים או בחוץ. הלקוח הוסיף בעצמו ${yes.join(" ו")}${no.length ? `, ו${no.join(" ו")} לא נוספו` : ""}. לברר איתו.`;
+}
+export function guessAsks(d: unknown, lines?: unknown): string[] {
   const o = d && typeof d === "object" ? d as Record<string, unknown> : {}, g = Array.isArray(o.guessed) ? o.guessed.map(String) : [];
   return [
-    g.includes("setting") ? "לא נשאל איפה האירוע, בפנים או בחוץ, ולכן לא נוספו שמשיות או פטריות חימום. לברר עם הלקוח." : "",
+    g.includes("setting") ? settingAsk(lines) : "",
     g.includes("seating") ? `לא נשאל איך יושבים. הרשימה בנויה לכך ש${word(o, "seating") || "כולם יושבים ליד שולחנות"}, לברר עם הלקוח.` : "",
   ].filter(Boolean);
 }
@@ -97,16 +107,16 @@ const ZERO_REP: [RegExp, (n: string) => string][] = [
   [/^בחרתם בלי שולחנות אוכל, אז (\d+) היושבים לא מקבלים שולחן\. הנציג יעבור על זה איתכם\.$/, (n) => `הלקוח בחר בלי שולחנות אוכל: ${n} יושבים בלי שולחן. לברר איתו איפה הם יושבים.`],
   [/^בחרתם בלי כיסאות ליד השולחנות\. הנציג יעבור על זה איתכם\.$/, () => "הלקוח בחר בלי כיסאות ליד השולחנות. לברר איתו אם זה בכוונה."],
 ];
-function goneOf(p: Record<string, unknown>): { gone?: string[]; zero?: string[] } {
+function goneOf(p: Record<string, unknown>, lines?: unknown): { gone?: string[]; zero?: string[] } {
   const gone = (Array.isArray(p.removed) ? p.removed : []).slice(0, 30).map((x) => str((x as Record<string, unknown> | null)?.name, 120).replace(/["`]/g, "")).filter(Boolean);
   const zero = (Array.isArray(p.assumptions) ? p.assumptions : []).flatMap((a) => { for (const [re, f] of ZERO_REP) { const m = typeof a === "string" ? re.exec(a) : null; if (m) return [f(m[1])]; } return []; });
-  const asks = [...guessAsks(p.details), ...zero]; // the desk shows each as "• …" under the questions for the call
+  const asks = [...guessAsks(p.details, lines), ...zero]; // the desk shows each as "• …" under the questions for the call
   return { ...(gone.length ? { gone } : {}), ...(asks.length ? { zero: asks } : {}) };
 }
-export function extrasOf(props: unknown, name: unknown, nameOf?: (id: string) => string, date?: unknown): Extras {
+export function extrasOf(props: unknown, name: unknown, nameOf?: (id: string) => string, date?: unknown, lines?: unknown): Extras {
   const p = props && typeof props === "object" ? props as Record<string, unknown> : {};
   const f = own(FROM_NAMES, str(p.from, 8)), pl = f && str(p.from, 8) === "site" ? own(PLACE_NAMES, str(p.place, 10)) : "";
-  return { kind: str(p.kind, 40), kind_said: str(p.kind, 40) ? "" : str(p.kind_said, 60).replace(/["`]/g, ""), holiday: str(p.holiday, 40), details: detailsText(p.details, date), lang: chatLang(p.details), name: txt(name, 60), from: f ? f + (pl ? ", " + pl : "") : "", callback: callbackOf(p.details), app: appOf(p, (id) => nameOf?.(id) || savedName(p, id)), ...chatOf(p), ...goneOf(p) };
+  return { kind: str(p.kind, 40), kind_said: str(p.kind, 40) ? "" : str(p.kind_said, 60).replace(/["`]/g, ""), holiday: str(p.holiday, 40), details: detailsText(p.details, date), lang: chatLang(p.details), name: txt(name, 60), from: f ? f + (pl ? ", " + pl : "") : "", callback: callbackOf(p.details), app: appOf(p, (id) => nameOf?.(id) || savedName(p, id)), ...chatOf(p), ...goneOf(p, lines) };
 }
 
 // Specs sent in the stats period by where the customer came from (UX 14.12). Orders sent before the app kept it, and visits
