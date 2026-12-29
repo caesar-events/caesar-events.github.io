@@ -72,5 +72,11 @@ let n = 0; const t = async (name, f) => { await f(); n++; console.log('ok ' + na
     assert.ok(!g['ch-zigi'], 'a chair no rule names can be taken down');
     assert.ok(Object.values(g).every(w => /[\u0590-\u05FF]/.test(w)), 'reasons in Hebrew');
   });
+  await t('a piece the staff add (c-…) is a site piece on every page check, like site-N (chat 29.12)', () => {
+    const files = ['index.html', 'ui/catalog.js', 'spec/spec.js', 'viz/viz.js', 'supabase/functions/api/deliver.ts'].map(f => fs.readFileSync(path.join(R, f), 'utf8'));
+    for (const [i, f] of files.entries()) assert.ok(!/\/\^site-\/\.test\(/.test(f), 'no site-only check left in file ' + i);
+    const re = /^(?:site-|c-[0-9a-f]{8}$)/; assert.ok(re.test('c-0a1b2c3d') && re.test('site-12') && !re.test('ch-nap') && !re.test('counter'));
+    assert.ok(files[1].includes("/^(?:site-\\d{1,6}|c-[0-9a-f]{8})$/.test(id)&&S.add[id]"), 'siteIn sends a staff piece to the server');
+  });
   console.log(n + ' catalog-source tests passed');
 })().catch(e => { console.error(e); process.exit(1); });

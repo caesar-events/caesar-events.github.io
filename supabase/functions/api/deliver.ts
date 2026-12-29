@@ -447,7 +447,7 @@ export function setName(tw: { id: string }[]) {
 // The customer's copy shows the tableware lines (plates, forks, cups...) as one line, as the app's spec screen does.
 // the app's own tableware pieces make one set line; a piece the customer picked from Caesar's site (a bowl, a pot) keeps its
 // own line, name and size, as on the spec page (spec.js inSet, 23.12)
-const inSet = (l: Line) => l.group === "tableware" && !/^site-/.test(l.id);
+const inSet = (l: Line) => l.group === "tableware" && !/^(?:site-|c-[0-9a-f]{8}$)/.test(l.id);
 function customerLines(lines: Line[]): Line[] {
   const tw = lines.filter(inSet);
   if (tw.length < 2) return lines;
