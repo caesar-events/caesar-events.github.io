@@ -79,4 +79,9 @@ t("the server: switch, 10 files a day, 90 days and 500 rows, everything for the 
   assert.ok(srv.includes('saveLead(String(b.id ?? ""), b.fields, "seen" in b ? String(b.seen ?? "") : null'));
   assert.ok(srv.includes('name: "lead_change"'));
 });
+t("the nightly cleanup keeps a lead's log while its spec exists, and the catalog's log", () => {
+  const sql = readFileSync(new URL("../supabase/migrations/20261213_retention.sql", import.meta.url), "utf8");
+  assert.ok(/e\.name = 'lead_change'\s+and exists \(select 1 from public\.orders o where o\.id::text = e\.props->>'order'\)/.test(sql));
+  assert.ok(sql.includes("and e.name not in ('catalog_change', 'lead_limits');"));
+});
 console.log(`admin leads: ${n} checks passed`);

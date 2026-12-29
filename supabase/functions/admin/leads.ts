@@ -72,7 +72,7 @@ export type LeadRow = ReturnType<typeof leadRow>;
 // follow_up holds only in_talk or no_answer (its table's check), orders.status new, confirmed, paid or cancelled.
 export const CRM = ["new", "in_talk", "no_answer", "won", "lost"] as const;
 export type Crm = (typeof CRM)[number];
-export const CRM_HE: Record<Crm, string> = { new: "חדש", in_talk: "בטיפול", no_answer: "לא ענה", won: "נסגר", lost: "לא רלוונטי" };
+export const CRM_HE: Record<Crm, string> = { new: "חדש", in_talk: "בטיפול", no_answer: "לא ענו", won: "נסגר", lost: "לא נסגר" };
 export function crmOf(status: string | null | undefined, followUp: string | null | undefined): Crm {
   if (status === "confirmed" || status === "paid") return "won";
   if (status === "cancelled") return "lost";

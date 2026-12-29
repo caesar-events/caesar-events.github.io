@@ -192,6 +192,12 @@ const forgetDeps: ForgetDeps = {
   removeFiles: async (paths) => err(await db.storage.from("viz").remove(paths)),
   // their own events, then the events their phone sent in the same sessions before they signed up (only the session ties
   // those to them; a row with someone else's account on it is never touched, and the shared "-" session is left out)
+  // the lead log (lead_change rows: status changes, calls, notes) names the spec, not the account, so it goes by the specs' ids;
+  // in batches of 200 ids
+  deleteLeadLog: async (ids) => {
+    for (let i = 0; i < ids.length; i += 200) { const e = err(await db.from("events").delete().eq("name", "lead_change").in("props->>order", ids.slice(i, i + 200))); if (e) return e; }
+    return null;
+  },
   deleteEvents: async (uid) => {
     const s = await db.from("events").select("session").eq("user_id", uid).neq("session", "-").limit(1000);
     if (s.error) return err(s);
