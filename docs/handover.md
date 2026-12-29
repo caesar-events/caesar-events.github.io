@@ -88,6 +88,8 @@ Every function but brief also has `health.ts` (`GET ?health=1`). Files with the 
 
 ### 2. Database and storage
 
+**A fresh project** (a restore drill, a new copy) is built in three steps, in the Supabase SQL editor: `supabase/schema/base.sql` first, then every file in `supabase/migrations/` in date order, then `supabase/sql/2026-12-11-catalog.sql` (`supabase/schema/README.md`).
+
 | Table | Written by | What it holds |
 |---|---|---|
 | `profiles` | api | one row per signed-up customer: email, phone, `verified` |
