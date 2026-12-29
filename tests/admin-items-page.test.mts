@@ -38,7 +38,7 @@ await t("a piece's page: its last change with לבטל; an app piece can't be ta
   assert.ok(els.catalog.innerHTML.includes("שונה על ידי יוסי") && els.catalog.innerHTML.includes("לבטל את השינוי") && els.catalog.innerHTML.includes('name="shown"'));
   const lockedId = (ctx.itemsAll as () => { id: string; lock?: string }[])().find((i) => i.lock)!.id;
   (ctx.itemOpen as (id: string) => void)(lockedId);
-  assert.ok(els.catalog.innerHTML.includes('class="lock"') && !els.catalog.innerHTML.includes('name="shown"') && !els.catalog.innerHTML.includes("idock"));
+  assert.ok(els.catalog.innerHTML.includes('class="sw locked"') && !els.catalog.innerHTML.includes('name="shown"') && !els.catalog.innerHTML.includes("idock"));
 });
 await t("read-only when the switch is off: no new item, no save", async () => {
   ctx.CATALOG_EDIT = false; vm.runInContext("CATALOG_EDIT=false", ctx);

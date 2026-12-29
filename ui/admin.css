@@ -300,3 +300,20 @@
 .crm .lc-cb .mute{color:var(--c-mute)}
 #leads .lnew{position:sticky;top:8px;z-index:30;display:flex;align-items:center;gap:10px;margin:8px 0;padding:8px 8px 8px 14px;padding-inline:14px 8px;border-radius:12px;background:var(--c-ink);color:var(--c-paper);font-weight:600}
 #leads .lnew span{flex:1}#leads .lnew .b{background:var(--c-paper);color:var(--c-ink);min-height:36px;border:0;border-radius:8px;padding:0 12px;font-weight:600}
+/* items, design's markup (29.12) on spec's data: search with its icon, the title of one piece, its fields, the seat stepper */
+#catalog .ifindw{position:relative;margin:0 0 4px}#catalog .ifindw svg{position:absolute;inset-inline-start:14px;top:50%;width:18px;height:18px;transform:translateY(-50%);fill:none;stroke:var(--c-mute);stroke-width:1.8;stroke-linecap:round;pointer-events:none}
+#catalog .ititle h2{margin:0;font-size:26px;line-height:1.2}#catalog .ititle p{margin:4px 0 0}
+#catalog .ifields{display:grid;gap:16px;align-content:start}
+#catalog .iback{justify-self:start;font:inherit;font-weight:600;cursor:pointer;border:0}
+#catalog .idrop b{font-weight:600}#catalog .idrop small{text-align:center;max-width:34ch}
+#catalog .idrop .img0{display:grid;place-items:center;width:64px;height:64px;border-radius:50%;background:var(--c-paper);color:var(--c-mute)}
+#catalog .idrop .img0 svg,#catalog .idrop label.btn svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round}
+#catalog .idrop label.btn{gap:6px;cursor:pointer}
+#catalog .istep{display:flex;align-items:center;gap:8px}#catalog .istep input{flex:1;text-align:center;font-weight:700;font-size:18px;-moz-appearance:textfield}
+#catalog .istep input::-webkit-inner-spin-button{-webkit-appearance:none}
+#catalog .istep button{flex:none;width:48px;height:48px;border-radius:10px;background:var(--c-paper);color:var(--c-ink);box-shadow:inset 0 0 0 1px var(--c-line-strong);font-size:22px;font-weight:600;border:0;cursor:pointer}
+#catalog .sw.locked{align-items:flex-start}#catalog .sw.locked small{display:block;margin-top:2px}
+#catalog .imore{display:block;margin:12px auto;min-height:44px}
+#catalog .imgr{margin-top:20px}
+#catalog .iprev .img0{display:block;width:100%;aspect-ratio:1;border-radius:12px;background:var(--c-page)}
+#catalog .empty .link{margin-top:6px}
