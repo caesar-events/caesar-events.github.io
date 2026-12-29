@@ -42,4 +42,14 @@ t('the rep reads that the customer set it, and both mails carry the same count',
   assert.ok(/הלקוח קבע כמות בעצמו: [^\n]*כיסא שבלי לבן 90 \(לפי החישוב שלנו: \d+\)/.test(repText(s)), repText(s));
   assert.ok(/כיסא שבלי לבן: 90/.test(customerText(s)));
 });
+t('a 0 on the chair model removes the chairs, as the screen does', () => {
+  const r: any = checkLines(ES, inp(100, ['ch-byron'], [{ id: CH, q: 1 }], { [CH]: 0 }), []);
+  assert.equal(q(r, CH), undefined); assert.equal(q(r, 'ch-byron'), undefined);
+});
+t('a 0 on the table model removes the tables and the cloths that follow them', () => {
+  const on: any = checkLines(ES, { ...inp(100, ['tb-oak'], [{ id: TB, q: 1 }]), cloth: true }, []);
+  assert.equal(q(on, 'tablecloth'), 10);
+  const r: any = checkLines(ES, { ...inp(100, ['tb-oak'], [{ id: TB, q: 1 }], { [TB]: 0 }), cloth: true }, []);
+  assert.equal(q(r, TB), undefined); assert.equal(q(r, 'tb-oak'), undefined); assert.ok(!r.lines.some((l: any) => l.id === 'tablecloth' && l.rule === 'cloth'));
+});
 console.log(`model hand count: ${n} checks passed`);

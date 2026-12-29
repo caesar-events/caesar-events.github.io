@@ -140,6 +140,7 @@ export function checkLines(E: Engine | null, input: Record<string, unknown> | nu
     // m marks a model in the server's own copy (tools/site-catalog.mjs, the same rule as the screen's): a kids' chair or a pouf is not one
     const modelOf = (g: string) => sent.find((p) => { const c = own(E.site, p.id); return c?.g === g && c.m === 1 && (g !== "tables" || Math.round(Number(c.p)) > 0); })?.id;
     const model = { tables: offGroups.has("tables") ? modelOf("tables") : undefined, seating: offGroups.has("seating") ? modelOf("seating") : undefined };
+    let tablesOff = false; // the customer removed the model tables (a 0 on the model's card)
     for (const p of sent) {
       const c = own(E.site, p.id);
       if (!c || lines.some((x) => x.id === p.id)) continue;
@@ -156,6 +157,8 @@ export function checkLines(E: Engine | null, input: Record<string, unknown> | nu
       // theirs for the rep (deliver.ts HAND_RE).
       const hq = (input.hand_qty as Record<string, number> | undefined) || {}, h = own(hq, p.id);
       const mine = (calc: number) => Number.isInteger(h) && (h as number) > 0 && h !== calc ? h as number : null;
+      // a 0 of theirs is the model's "להסיר מהאירוע": no chairs, or no tables (and their cloths, below), as on the screen
+      if (h === 0 && (p.id === model.tables || p.id === model.seating)) { if (p.id === model.tables) tablesOff = true; continue; }
       if (p.id === model.tables && seated > 0 && per > 0) { const c = Math.ceil(seated / per), n = mine(c); q = n ?? c; reason = n !== null ? `${n} כמו שקבעתם (לפי החישוב שלנו: ${c})` : `${seated} אורחים ליד שולחנות, עד ${per} לשולחן`; }
       else if (p.id === model.seating && Number(out.chairs) > 0) { const c = Math.round(Number(out.chairs)), n = mine(c); q = n ?? c; reason = n !== null ? `${n} כמו שקבעתם (לפי החישוב שלנו: ${c})` : `כיסא לכל אחד מ-${seated} היושבים ליד שולחן, ועוד 5% רזרבה`; }
       lines.push({ id: p.id, name: str(c.n, 120), q, unit: null, group: group(c.g), optional: false, rule: null, color: colorOf.get(p.id) || null, reason, origin: "picked", checked: true, ...(size ? { size } : {}) });
@@ -165,6 +168,7 @@ export function checkLines(E: Engine | null, input: Record<string, unknown> | nu
     // app table's place (the CEO's "a cloth for every table"), and none only because the app table needs one
     // (cloth_needed) once that table is gone. A cloth the customer asked for (cloth: true or by the style) stays.
     const tq = model.tables ? lines.find((l) => l.id === model.tables)?.q || 0 : 0;
+    if (tablesOff) { const at = lines.findIndex((l) => l.id === "tablecloth" && l.rule === "cloth"); if (at >= 0) lines.splice(at, 1); } // no tables, no cloths for them
     if (tq > 0) {
       // a cloth the customer took out (off) stays out, whatever the cloth answer says (edge check 24.12)
       const clothOff = ((input.off as string[] | undefined) || []).includes("tablecloth");
