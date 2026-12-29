@@ -26,18 +26,20 @@ export function liveCatalog(base: unknown, read: () => Promise<string | null>, o
   const plain: LiveCatalog = { v: 0, site: base as Record<string, unknown>, overlay: null, at: 0 };
   let cur: LiveCatalog = plain, pending: Promise<LiveCatalog> | null = null;
   const fetchOnce = async (): Promise<LiveCatalog> => {
-    let text: string | null = null;
+    let text: string | null = null, trouble = false;
     try {
       const SLOW = "\u0000slow";
       const t = await Promise.race([read(), new Promise<string>((ok) => setTimeout(() => ok(SLOW), ms))]);
-      if (t === SLOW) console.warn("catalog overlay: no answer in", ms, "ms, using the repo list");
+      if (t === SLOW) { trouble = true; console.warn("catalog overlay: no answer in", ms, "ms, keeping the last good list (the repo list if none)"); }
       text = t === SLOW ? null : t;
-    } catch (e) { console.warn("catalog overlay: read failed, using the repo list", String(e).slice(0, 200)); text = null; }
+    } catch (e) { trouble = true; console.warn("catalog overlay: read failed, keeping the last good list (the repo list if none)", String(e).slice(0, 200)); text = null; }
     let o: unknown = null;
     if (typeof text === "string" && text.length && text.length < 2_000_000) { try { o = JSON.parse(text); } catch { o = null; } }
     // a file that isn't there is the normal case before the first save; anything else that falls back says so in the log (code 29.12)
-    if (text !== null && (!o || typeof o !== "object" || Array.isArray(o))) console.warn("catalog overlay: unreadable or too big, using the repo list");
-    if (!o || typeof o !== "object" || Array.isArray(o)) return { ...plain, at: now() };
+    if (text !== null && (!o || typeof o !== "object" || Array.isArray(o))) { trouble = true; console.warn("catalog overlay: unreadable or too big, keeping the last good list (the repo list if none)"); }
+    // a read that went wrong (slow, failed, broken or half-written) keeps the last list that was read well, so a piece the staff took
+    // down doesn't come back for a minute; with none yet, the repo's list. No file at all is the repo's list (the staff went back to it).
+    if (!o || typeof o !== "object" || Array.isArray(o)) return trouble && cur.v > 0 ? { ...cur, at: now() } : { ...plain, at: now() };
     const m = CATALOG_SRC.merge(baseItems, o, { app: opt.app, appGuard: opt.appGuard });
     if (m.skipped.length) console.warn("catalog overlay: skipped", m.skipped.length, JSON.stringify(m.skipped.slice(0, 5)));
     return { v: m.v, site: CATALOG_SRC.slim(m.items), overlay: m.overlay, at: now(), ...(m.app ? { app: m.app, appHide: m.appHide || [] } : {}) };
@@ -52,4 +54,18 @@ export function liveCatalog(base: unknown, read: () => Promise<string | null>, o
     // after a back-office save (spec's catalog_save), the next request reads the file again
     drop() { cur = { ...cur, at: 0 }; },
   };
+}
+
+// The staff file's read: null only when there is no file (the normal case before the first save, or after "back to the repo");
+// any other storage error throws, so catalog-live treats it as trouble and keeps the last good list (code 29.12: a storage outage
+// must not bring the taken-down pieces back).
+export type Download = { data: { text(): Promise<string> } | null; error: unknown };
+export async function catalogRead(download: (path: string) => Promise<Download>, path: string): Promise<string | null> {
+  const r = await download(path);
+  if (r.error) {
+    const e = r.error as { message?: string; statusCode?: string | number; status?: number }, em = String(e.message || r.error);
+    if (/not.?found|404/i.test(em) || String(e.statusCode ?? e.status ?? "") === "404") return null;
+    throw new Error("storage: " + em.slice(0, 200));
+  }
+  return r.data ? await r.data.text() : null;
 }

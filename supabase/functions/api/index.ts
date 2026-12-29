@@ -19,7 +19,7 @@ import type { Line } from "./deliver.ts"; // apart from the import above, so #10
 import { sendCodeMail } from "./codemail.ts";
 // The quantity engine, the same files as the phone's (engine/, copied by tools/sync-engine.sh): the server recomputes every list.
 import "./engine/engine.js";
-import { CATALOG_SRC, liveCatalog } from "./catalog-live.ts"; // the one catalog loader (engine/catalog-source.js): base plus the back office's changes
+import { CATALOG_SRC, catalogRead, type Download, liveCatalog } from "./catalog-live.ts"; // the one catalog loader (engine/catalog-source.js): base plus the back office's changes
 import RULES from "./engine/rules.json" with { type: "json" };
 import CATALOG from "./engine/catalog.json" with { type: "json" };
 import SITE from "./engine/site.json" with { type: "json" }; // the pieces from Caesar's site, slim copy (tools/sync-engine.sh)
@@ -63,13 +63,7 @@ const SERVICE = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 const db = createClient(Deno.env.get("SUPABASE_URL")!, SERVICE, { auth: { persistSession: false } });
 // the back office's catalog changes: one file in the public "products" bucket (spec's plan, 29.12); the test copy reads its own file
 const APP_GUARD = CATALOG_SRC.guard(RULES, CATALOG);
-const siteCatalog = (next: boolean) => liveCatalog(SITE, async () => {
-  const r = await db.storage.from("products").download(next ? "catalog/next.json" : "catalog/live.json");
-  // no file yet is the normal case before the first save; any other storage error is logged, so it never reads as "no changes" (code 29.12)
-  const em = r.error ? String((r.error as { message?: string }).message || r.error) : "";
-  if (em && !/not.?found|404/i.test(em)) console.warn("catalog overlay: storage error", em.slice(0, 200));
-  return r.error || !r.data ? null : await r.data.text();
-}, { app: (CATALOG as { items: Record<string, Record<string, unknown>> }).items, appGuard: APP_GUARD });
+const siteCatalog = (next: boolean) => liveCatalog(SITE, () => catalogRead((p) => db.storage.from("products").download(p) as Promise<Download>, next ? "catalog/next.json" : "catalog/live.json"), { app: (CATALOG as { items: Record<string, Record<string, unknown>> }).items, appGuard: APP_GUARD });
 const CATALOG_LIVE = siteCatalog(false), CATALOG_NEXT = siteCatalog(true);
 // (release 17) the staff's names and photos for the app's own pieces: the engine counts with the repo's rules as always and only
 // names them from this copy; a piece they took down is dropped from what the customer asked for (dropHidden), never from the rules
