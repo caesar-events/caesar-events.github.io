@@ -1,132 +1,201 @@
 <!doctype html>
 <html lang="he" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>סקיצה: ניהול קיסר</title>
-<!-- Design sketch only (29.12), not the back office itself: three screens of a calmer admin page for Caesar's staff. Made-up numbers. ?v=list|edit|cost -->
+<!-- Design sketch only (29.12), not the back office itself. Made-up numbers and orders.
+     ?v=list|edit|new|locked|orders|order|entry|states|cost  &w=390 draws a phone frame  &role=staff hides costs -->
 <style>
-:root{--paper:#FBF9F5;--surface:#fff;--sunk:#F2EEE7;--ink:#161513;--ink2:#55514B;--ink3:#6E6962;--line:rgba(22,21,19,.09);--line2:rgba(22,21,19,.16);--gold:#B18E66;--goldink:#7A5B35;--wash:#F3ECE1;--ok:#2C7A54;--r:18px;--font:"Heebo","Rubik",Arial,sans-serif}
+:root{--paper:#FBF9F5;--surface:#fff;--sunk:#F2EEE7;--ink:#161513;--ink2:#55514B;--ink3:#6E6962;--line:rgba(22,21,19,.09);--line2:rgba(22,21,19,.16);--gold:#B18E66;--goldink:#7A5B35;--wash:#F3ECE1;--ok:#2C7A54;--okw:#E8F2EC;--warn:#A8432B;--warnw:#F8E9E4;--r:18px;--font:"Heebo","Rubik",Arial,sans-serif}
 *{box-sizing:border-box}html,body{margin:0;height:100%}body{font:16px/1.5 var(--font);color:var(--ink);background:var(--paper);-webkit-font-smoothing:antialiased}
-button,input,select,textarea{font:inherit;color:inherit}
 .app{min-height:100%;display:flex;flex-direction:column}
 .top{display:flex;align-items:center;gap:10px;padding:14px 20px;border-bottom:1px solid var(--line);background:var(--paper)}
 .logo{font:700 20px/1 Georgia,serif;letter-spacing:.06em}.top .sep{width:1px;height:18px;background:var(--line2)}.top .sub{color:var(--goldink);font-weight:700;font-size:15px}
 .top .who{margin-inline-start:auto;font-size:14px;color:var(--ink3)}
 .side{display:none}
-main{flex:1;scrollbar-width:none;padding:20px 20px 110px;max-width:1360px;width:100%;margin:0 auto}
-h1{font-size:28px;line-height:1.15;margin:0 0 4px;letter-spacing:-.01em}.lede{color:var(--ink2);margin:0 0 18px}
+main{flex:1;padding:20px 20px 110px;max-width:1360px;width:100%;margin:0 auto}
+h1{font-size:28px;line-height:1.15;margin:0 0 4px;letter-spacing:-.01em}h2{font-size:17px;margin:0 0 10px}.lede{color:var(--ink2);margin:0 0 18px}
+svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;flex:none}
 .tabs{position:fixed;inset-inline:0;bottom:0;display:grid;grid-template-columns:repeat(3,1fr);background:var(--surface);border-top:1px solid var(--line);padding:6px 8px calc(6px + env(safe-area-inset-bottom))}
 .tabs a{display:flex;flex-direction:column;align-items:center;gap:3px;padding:8px 0;min-height:56px;border-radius:14px;color:var(--ink3);text-decoration:none;font-size:13px;font-weight:600}
-.tabs a svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .tabs a[aria-current]{color:var(--ink);background:var(--wash)}
-.find{display:flex;align-items:center;gap:10px;height:54px;padding:0 18px;border-radius:999px;background:var(--surface);box-shadow:inset 0 0 0 1.5px var(--line2)}
-.find svg{width:20px;height:20px;fill:none;stroke:var(--ink3);stroke-width:2}.find span{color:var(--ink3)}
+.head{display:flex;align-items:flex-start;justify-content:space-between;gap:16px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:56px;padding:0 24px;border:0;border-radius:var(--r);background:var(--gold);color:#1C150D;font:700 17px var(--font);text-decoration:none;white-space:nowrap}
+.btn.sm{height:48px;padding:0 16px;font-size:16px;border-radius:999px}.btn.ghost{background:var(--surface);box-shadow:inset 0 0 0 1.5px var(--line2);color:var(--ink)}.btn.wide{width:100%}
+.btn.link{background:none;height:44px;padding:0;color:var(--goldink);font-size:15px}
+.find{display:flex;align-items:center;gap:10px;height:54px;padding:0 18px;border-radius:999px;background:var(--surface);box-shadow:inset 0 0 0 1.5px var(--line2);color:var(--ink3)}
 .chips{display:flex;gap:8px;overflow-x:auto;margin:14px -20px 6px;padding:0 20px 4px;scrollbar-width:none}
 .chip{flex:none;display:inline-flex;align-items:center;gap:6px;height:44px;padding:0 16px;border-radius:999px;background:var(--surface);box-shadow:inset 0 0 0 1px var(--line2);font-weight:600;font-size:15px;white-space:nowrap}
 .chip small{color:var(--ink3);font-weight:500}.chip[aria-pressed=true]{background:var(--ink);color:var(--paper);box-shadow:none}.chip[aria-pressed=true] small{color:#cfc8bd}
+.chip.hid{color:var(--ink2)}
 .count{color:var(--ink3);font-size:14px;margin:10px 0 8px}
 .list{display:flex;flex-direction:column;background:var(--surface);border-radius:var(--r);box-shadow:inset 0 0 0 1px var(--line);overflow:hidden}
-.row{display:flex;align-items:center;gap:14px;padding:10px 14px;min-height:76px;border-top:1px solid var(--line)}.row:first-child{border-top:0}
+.row{display:flex;align-items:center;gap:14px;padding:10px 14px;min-height:76px;border-top:1px solid var(--line);color:inherit;text-decoration:none}.row:first-child{border-top:0}
 .row img{flex:none;width:56px;height:56px;border-radius:12px;object-fit:contain;background:var(--paper)}
 .row .t{flex:1;min-width:0}.row b{display:block;font-weight:600;line-height:1.3}.row small{color:var(--ink3);font-size:13px}
-.row.off img{opacity:.45}.row.off b{color:var(--ink3)}
-.state{flex:none;font-size:13px;font-weight:600;padding:4px 10px;border-radius:999px;background:#E8F2EC;color:var(--ok)}.state.off{background:var(--sunk);color:var(--ink3)}
-.fab{position:fixed;inset-inline-start:20px;bottom:86px;display:inline-flex;align-items:center;gap:8px;height:56px;padding:0 22px;border:0;border-radius:999px;background:var(--gold);color:#1C150D;font-weight:700;font-size:17px;box-shadow:0 14px 30px -12px rgba(134,103,63,.65)}
-.fab svg,.btn svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round}
+.row.off img{opacity:.4}.row.off b{color:var(--ink3)}
+.tag{flex:none;display:inline-block;font-size:13px;font-weight:600;padding:3px 10px;border-radius:999px;background:var(--sunk);color:var(--ink2)}
+.tag.ok{background:var(--okw);color:var(--ok)}.tag.warn{background:var(--warnw);color:var(--warn)}.tag.gold{background:var(--wash);color:var(--goldink)}
 .ex{display:inline-block;margin-bottom:14px;padding:4px 12px;border-radius:999px;background:#FFF4D6;color:#7A5B00;font-size:13px;font-weight:700}
-/* edit */
 .back{display:inline-flex;align-items:center;gap:6px;height:44px;color:var(--ink2);font-weight:600;text-decoration:none;margin-bottom:6px}
-.drop{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;aspect-ratio:4/3;border-radius:var(--r);background:var(--sunk);border:1.5px dashed var(--line2);color:var(--goldink);font-weight:700;text-align:center}
-.drop img{max-width:62%;max-height:72%;object-fit:contain}.drop small{color:var(--ink3);font-weight:500}
-.fld{display:flex;flex-direction:column;gap:6px;margin-top:16px}.fld label{font-weight:600;font-size:15px}.fld .in{height:56px;display:flex;align-items:center;padding:0 16px;border-radius:14px;background:var(--surface);box-shadow:inset 0 0 0 1.5px var(--line2)}
-.fld .in.sel{justify-content:space-between}.fld .in.sel::after{content:"";width:10px;height:10px;border-inline-start:2px solid var(--ink3);border-bottom:2px solid var(--ink3);transform:rotate(-45deg) translateY(-2px)}
-.fld .hint{color:var(--ink3);font-size:13px}.trio{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.trio .in{justify-content:space-between}.trio .in i{font-style:normal;color:var(--ink3);font-size:13px}
+/* item form */
+.ed{display:grid;gap:18px}
+.drop{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;aspect-ratio:4/3;border-radius:var(--r);background:var(--sunk);border:1.5px dashed var(--line2);color:var(--goldink);font-weight:700;text-align:center;padding:16px}
+.drop img{max-width:62%;max-height:68%;object-fit:contain}.drop small{color:var(--ink3);font-weight:500}
+.drop .two{display:flex;gap:10px;margin-top:6px}.drop .two .btn{height:52px}
+.fld{display:flex;flex-direction:column;gap:6px;margin-top:16px}.fld label{font-weight:600;font-size:15px}.fld label i{font-style:normal;font-weight:500;color:var(--ink3);font-size:13px}
+.in{min-height:56px;display:flex;align-items:center;padding:0 16px;border-radius:14px;background:var(--surface);box-shadow:inset 0 0 0 1.5px var(--line2)}
+.in.ph{color:var(--ink3)}.in.sel{justify-content:space-between}.in.sel::after{content:"";width:9px;height:9px;border-inline-start:2px solid var(--ink3);border-bottom:2px solid var(--ink3);transform:rotate(-45deg) translateY(-2px)}
+.in.err{box-shadow:inset 0 0 0 2px var(--warn)}
+.hint{color:var(--ink3);font-size:13px}.hint.err{color:var(--warn);font-weight:600}
+.step{display:flex;align-items:center;justify-content:space-between;gap:12px}.step .in{flex:1;justify-content:center;font-weight:700;font-size:18px}.step .pm{width:56px;height:56px;border-radius:14px;background:var(--surface);box-shadow:inset 0 0 0 1.5px var(--line2);display:grid;place-items:center;font-size:24px;color:var(--ink2)}
 .sw{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 16px;border-radius:14px;background:var(--surface);box-shadow:inset 0 0 0 1px var(--line)}
 .sw b{display:block}.sw small{color:var(--ink3);font-size:13px}.tog{flex:none;width:52px;height:32px;border-radius:999px;background:var(--ok);position:relative}.tog::after{content:"";position:absolute;top:3px;inset-inline-end:3px;width:26px;height:26px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.2)}
-.dock{position:fixed;inset-inline:0;bottom:0;padding:12px 20px calc(12px + env(safe-area-inset-bottom));background:linear-gradient(to top,var(--paper) 70%,transparent)}
-.btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;height:58px;border:0;border-radius:var(--r);background:var(--gold);color:#1C150D;font-weight:700;font-size:17px;box-shadow:0 14px 30px -12px rgba(134,103,63,.65)}
-.btn.ghost{background:var(--surface);box-shadow:inset 0 0 0 1.5px var(--line2);color:var(--ink)}
+.lock{display:flex;gap:12px;padding:14px 16px;border-radius:14px;background:var(--wash);color:var(--goldink)}.lock b{display:block;color:var(--ink)}.lock small{font-size:14px;color:var(--ink2)}
+.hist{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:18px;padding-top:14px;border-top:1px solid var(--line);font-size:14px;color:var(--ink3)}
+.dock{position:fixed;inset-inline:0;bottom:0;padding:12px 20px calc(12px + env(safe-area-inset-bottom));background:linear-gradient(to top,var(--paper) 72%,transparent)}
+.dock .btn{width:100%}
 .note{margin-top:14px;color:var(--ink3);font-size:13px}
 .prev{display:none}
-.ed{display:grid;gap:18px}body.edit .tabs{display:none}body.staff .tabs{grid-template-columns:1fr 1fr}body.edit main{padding-bottom:120px}
-/* costs */
-.big{display:grid;gap:12px;grid-template-columns:1fr 1fr}.big .hero{grid-column:1/-1}.big .card:not(.hero) .n{font-size:30px}
+body.form .tabs{display:none}body.form main{padding-bottom:120px}body.staff .tabs{grid-template-columns:1fr 1fr}
+/* orders */
+.seg{display:flex;gap:8px;overflow-x:auto;margin:14px -20px 6px;padding:0 20px 4px;scrollbar-width:none}
+.ord{display:flex;flex-direction:column;gap:4px;padding:14px 16px;border-top:1px solid var(--line);color:inherit;text-decoration:none}.ord:first-child{border-top:0}
+.ord .l1{display:flex;align-items:center;justify-content:space-between;gap:10px}.ord b{font-weight:600}.ord small{color:var(--ink3);font-size:14px}
+.kv{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0}
+.kv div{background:var(--surface);border-radius:14px;box-shadow:inset 0 0 0 1px var(--line);padding:12px 14px}.kv small{display:block;color:var(--ink3);font-size:13px}.kv b{font-size:17px}
 .card{background:var(--surface);border-radius:var(--r);box-shadow:inset 0 0 0 1px var(--line);padding:18px}
-.card small{display:block;color:var(--ink3);font-size:14px;font-weight:600}.card .n{font-size:40px;font-weight:700;letter-spacing:-.02em;line-height:1.1;margin-top:4px}.card .n span{font-size:20px;color:var(--ink3);font-weight:600}
-.card .s{color:var(--ink2);font-size:14px;margin-top:4px}
-.hero{background:var(--ink);color:var(--paper);box-shadow:none}.hero small{color:#cfc8bd}.hero .n span{color:#cfc8bd}.hero .s{color:#e6e0d6}
-.cw{display:grid;gap:12px;margin-top:12px}.chart{margin-top:0}.chart h2{font-size:17px;margin:0 0 12px}
-.bars{display:flex;align-items:flex-end;gap:6px;height:150px;padding-top:10px}.bars i{flex:1;border-radius:6px 6px 2px 2px;background:var(--wash)}.bars i.now{background:var(--gold)}
-.axis{display:flex;justify-content:space-between;color:var(--ink3);font-size:12px;margin-top:6px}
-.lines{margin-top:12px}.ln{display:flex;justify-content:space-between;padding:12px 0;border-top:1px solid var(--line);font-size:15px}.ln:first-of-type{border-top:0}.ln b{font-variant-numeric:tabular-nums}
+.pic{width:100%;aspect-ratio:16/10;border-radius:14px;background:linear-gradient(135deg,#d9d2c5,#efe9df);display:grid;place-items:center;color:var(--ink3);font-size:14px;margin-bottom:14px}
+.its{margin:0;padding:0;list-style:none}.its li{display:flex;justify-content:space-between;padding:10px 0;border-top:1px solid var(--line);font-size:15px}.its li:first-child{border-top:0}.its bdi{font-weight:700;color:var(--ink2)}
+.acts{display:grid;gap:10px;margin-top:14px}
+/* entry */
+.entry{max-width:420px;margin:0 auto;padding:48px 4px}.entry .logo{display:block;font-size:30px;margin-bottom:28px;text-align:center}
+.entry .btn{margin-top:22px}
+/* states */
+.states{display:grid;gap:14px}.st{text-align:center;padding:28px 18px}.st .ico{width:56px;height:56px;margin:0 auto 12px;border-radius:50%;background:var(--wash);color:var(--goldink);display:grid;place-items:center}
+.st b{display:block;font-size:17px;margin-bottom:4px}.st p{margin:0 0 14px;color:var(--ink2);font-size:15px}.st .lbl{display:block;font-size:12px;color:var(--ink3);margin-bottom:10px;letter-spacing:.02em}
+.sk{height:14px;border-radius:7px;background:linear-gradient(90deg,var(--sunk),#faf7f2,var(--sunk));margin:8px auto}
+.bar{display:flex;align-items:center;gap:10px;padding:12px 14px;border-radius:14px;background:var(--ink);color:var(--paper);font-size:14px;text-align:start}
+/* costs */
+.big{display:grid;gap:12px;grid-template-columns:1fr 1fr}
+.k small{display:block;color:var(--ink3);font-size:14px;font-weight:600}.k .n{font-size:30px;font-weight:700;letter-spacing:-.02em;line-height:1.1;margin-top:4px}
+.k .s{color:var(--ink2);font-size:14px;margin-top:4px}.k .s i{font-style:normal;color:var(--ink3);font-size:12px}
+.hero{background:var(--ink);color:var(--paper);box-shadow:none}.hero small,.hero .s i{color:#cfc8bd}.hero .s{color:#e6e0d6}
+.days{margin-top:12px}.day{display:grid;grid-template-columns:52px 1fr 56px;align-items:center;gap:10px;padding:9px 0;border-top:1px solid var(--line);font-size:14px}.day:first-of-type{border-top:0}
+.day .tr{height:10px;border-radius:5px;background:var(--sunk);overflow:hidden}.day .tr i{display:block;height:100%;border-radius:5px;background:var(--gold)}.day b{text-align:end;font-variant-numeric:tabular-nums}.day span{color:var(--ink3)}
+.chat{margin-top:10px;font-size:13px;color:var(--ink3)}
 @media (min-width:1024px){
  .app{display:grid;grid-template-columns:248px 1fr;grid-template-rows:auto 1fr}
  .top{grid-column:1/-1;padding:16px 32px}
- .tabs{display:none}
+ .tabs{display:none!important}
  .side{display:flex;flex-direction:column;gap:4px;padding:24px 16px;border-inline-end:1px solid var(--line)}
  .side a{display:flex;align-items:center;gap:12px;height:48px;padding:0 14px;border-radius:14px;color:var(--ink2);text-decoration:none;font-weight:600}
- .side a svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
  .side a[aria-current]{background:var(--wash);color:var(--ink)}
- .side .sp{flex:1}.side .hlp{font-size:13px;color:var(--ink3);padding:0 14px}
- main{padding:32px 40px 48px}
+ main{padding:32px 40px 48px}body.form main{padding-bottom:48px}
  h1{font-size:36px}
- .head{display:flex;align-items:flex-end;justify-content:space-between;gap:24px}
- .fab{position:static;box-shadow:none}
- .tools{display:flex;gap:16px;align-items:center;margin-top:20px}.tools .find{flex:1;max-width:560px}
+ .head{align-items:flex-end}
+ .tools{margin-top:20px}.tools .find{max-width:560px}
  .lay{display:grid;grid-template-columns:220px minmax(0,1fr);gap:32px;margin-top:24px;align-items:start}
  .chips{flex-direction:column;gap:2px;margin:0;padding:0;overflow:visible;position:sticky;top:24px}
- .chip{justify-content:space-between;height:44px;border-radius:12px;box-shadow:none;background:none}.chip[aria-pressed=true]{background:var(--ink)}
+ .chip{justify-content:space-between;border-radius:12px;box-shadow:none;background:none}.chip[aria-pressed=true]{background:var(--ink)}.chip.hid{margin-top:10px;box-shadow:inset 0 0 0 1px var(--line2)}
  .count{margin-top:0}
- .list{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:14px;background:none;box-shadow:none;border-radius:0;overflow:visible}
- .row{flex-direction:column;align-items:stretch;gap:10px;padding:12px 12px 14px;min-height:0;border:0;border-radius:var(--r);background:var(--surface);box-shadow:inset 0 0 0 1px var(--line);position:relative}
- .row img{width:100%;height:auto;aspect-ratio:1;border-radius:12px}
- .row .state{position:absolute;top:20px;inset-inline-start:20px}
- .ed{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr) 300px;gap:40px;align-items:start;margin-top:12px}
+ .list.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:14px;background:none;box-shadow:none;border-radius:0;overflow:visible}
+ .list.grid .row{flex-direction:column;align-items:stretch;gap:6px;padding:12px 12px 14px;min-height:0;border:0;border-radius:var(--r);background:var(--surface);box-shadow:inset 0 0 0 1px var(--line)}
+ .list.grid .row img{width:100%;height:auto;aspect-ratio:1;border-radius:12px}
+ .list.grid .row .tag{align-self:flex-start}
+ .ed{grid-template-columns:minmax(0,1fr) minmax(0,1.1fr) 300px;gap:40px;align-items:start;margin-top:12px}
  .ed .drop{aspect-ratio:1}
- .dock{position:static;padding:0;background:none;margin-top:24px;display:flex;gap:12px}.dock .btn{width:auto;padding:0 32px}
+ .dock{position:static;padding:0;background:none;margin-top:24px}.dock .btn{width:auto;padding:0 32px}
  .prev{display:block;position:sticky;top:24px}.prev h3{font-size:15px;color:var(--ink3);margin:0 0 10px}
  .prev .pc{background:var(--surface);border-radius:var(--r);box-shadow:inset 0 0 0 1px var(--line);padding:12px}.prev .pc img{width:100%;aspect-ratio:1;object-fit:contain;background:var(--paper);border-radius:12px}.prev .pc b{display:block;margin-top:10px}.prev .pc small{color:var(--ink3);font-size:13px}
- .big{grid-template-columns:1.3fr 1fr 1fr}.big .hero{grid-column:auto}.big .card:not(.hero) .n{font-size:40px}
- .cw{display:grid;grid-template-columns:1.6fr 1fr;gap:16px;margin-top:16px}.chart{margin-top:0}.bars{height:240px;gap:10px}
+ .seg{margin:16px 0 8px;padding:0;flex-wrap:wrap}
+ .olay{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:24px;align-items:start}
+ .ord.on{background:var(--wash)}
+ .states{grid-template-columns:repeat(4,1fr)}
+ .big{grid-template-columns:1.3fr 1fr 1fr 1fr}
+ .k .n{font-size:38px}
+ .cw{display:grid;grid-template-columns:1.6fr 1fr;gap:16px;margin-top:16px;align-items:start}.days{margin-top:0}
+ .day{grid-template-columns:64px 1fr 72px;padding:8px 0}
 }
 </style></head><body>
 <div class="app">
- <header class="top"><span class="logo">CAESAR</span><span class="sep"></span><span class="sub">ניהול</span><span class="who">צוות קיסר</span></header>
- <nav class="side" aria-label="ניהול">
-  <a href="#"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg>הזמנות</a>
-  <a href="?v=list" data-v="list"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/><rect x="13" y="13" width="7" height="7" rx="2"/></svg>פריטים</a>
-  <a href="?v=cost" data-v="cost"><svg viewBox="0 0 24 24"><path d="M5 19V11M12 19V5M19 19v-6"/></svg>עלויות</a>
-  <span class="sp"></span>
- </nav>
+ <header class="top"><span class="logo">CAESAR</span><span class="sep"></span><span class="sub">ניהול</span><span class="who"></span></header>
+ <nav class="side" aria-label="ניהול"></nav>
  <main id="m"></main>
- <nav class="tabs" aria-label="ניהול">
-  <a href="#"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg>הזמנות</a>
-  <a href="?v=list" data-v="list"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/><rect x="13" y="13" width="7" height="7" rx="2"/></svg>פריטים</a>
-  <a href="?v=cost" data-v="cost"><svg viewBox="0 0 24 24"><path d="M5 19V11M12 19V5M19 19v-6"/></svg>עלויות</a>
- </nav>
+ <nav class="tabs" aria-label="ניהול"></nav>
 </div>
 <script>
-const A='../../../assets/products/site/t/';
+const A='../../../assets/products/site/t/',Q=new URLSearchParams(location.search),v=Q.get('v')||'list',M=document.getElementById('m'),staff=Q.get('role')==='staff';
+if(Q.get('w')){const ap=document.querySelector('.app');ap.style.cssText=`width:${+Q.get('w')}px;height:100vh;overflow:auto;scrollbar-width:none;transform:translateZ(0);box-shadow:0 0 0 1px var(--line2)`}
+const I={orders:'<path d="M4 6h16M4 12h16M4 18h10"/>',items:'<rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/><rect x="13" y="13" width="7" height="7" rx="2"/>',cost:'<path d="M5 19V11M12 19V5M19 19v-6"/>',plus:'<path d="M12 5v14M5 12h14"/>',find:'<circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/>',cam:'<path d="M4 8h3l2-2h6l2 2h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>',img:'<rect x="4" y="5" width="16" height="14" rx="2"/><path d="M4 16l5-5 4 4 2-2 5 5"/>',lock:'<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',wifi:'<path d="M3 3l18 18M8.5 12.5a6 6 0 0 1 7 0M5 9a11 11 0 0 1 4-2M19 9a11 11 0 0 0-5.5-2.6M12 17h.01"/>',box:'<path d="M4 8l8-4 8 4v8l-8 4-8-4z"/><path d="M4 8l8 4 8-4M12 12v8"/>',sync:'<path d="M4 12a8 8 0 0 1 14-5l2 2M20 12a8 8 0 0 1-14 5l-2-2"/><path d="M20 5v4h-4M4 19v-4h4"/>'};
+const ic=k=>`<svg class="i" viewBox="0 0 24 24">${I[k]}</svg>`;
+const NAV=[['orders','הזמנות'],['list','פריטים'],['cost','עלויות']].filter(n=>!(staff&&n[0]==='cost'));
+const cur={list:'list',edit:'list',new:'list',locked:'list',orders:'orders',order:'orders',cost:'cost',states:'list'}[v];
+const nav=n=>`<a href="?v=${n[0]}"${n[0]===cur?' aria-current="page"':''}>${ic(n[0]==='list'?'items':n[0])}${n[1]}</a>`;
+document.querySelector('.side').innerHTML=NAV.map(nav).join('');document.querySelector('.tabs').innerHTML=NAV.map(nav).join('');
+document.querySelector('.who').textContent=staff?'דנה · צוות':'נועם · מנהל';
+if(staff)document.body.classList.add('staff');
+if(['edit','new','locked','order'].includes(v))document.body.classList.add('form');
+if(v==='entry'){document.querySelector('.top').style.display='none';document.querySelector('.side').style.display='none';document.querySelector('.tabs').style.display='none';document.querySelector('.app').style.gridTemplateColumns='1fr'}
+const G=[['ישיבה',110],['שולחנות',71],['לאונג׳',229],['בר',67],['מזנונים',32],['שירות',24],['מיוחד',42],['נוחות',20],['עיצוב',176],['טקסטיל',11],['כלי אוכל',163],['מטבח',27]];
 const IT=[['כיסא שבלי לבן',10113],['כיסא מרלו בורדו',10112],['כיסא אופרה בורדו',10111],['כיסא אופרה לבן',10110,1],['כיסא שרדונה',10108],['כיסא לואי קטיפה חום / אדמה',8295],['כיסא נפוליאון שחור',8296],['כיסא לואי גב רשת',4782],['כיסא זהב דוכס סקאי שנהב',4713],['כיסא ביירון מושב שמנת',2196,1],['כיסא ים מקרמה',2317],['כיסא RIO בית קפה עץ',8215]];
-const Q=new URLSearchParams(location.search),v=Q.get('v')||'list',M=document.getElementById('m');if(Q.get('w')){const ap=document.querySelector('.app');ap.style.cssText=`width:${+Q.get('w')}px;height:100vh;overflow:auto;scrollbar-width:none;transform:translateZ(0);box-shadow:0 0 0 1px var(--line2)`}
-const staff=Q.get('role')==='staff';document.querySelector('.who').textContent=staff?'צוות קיסר':'מנהל';if(staff){document.body.classList.add('staff');document.querySelectorAll('[data-v=cost]').forEach(a=>a.remove())}
-document.querySelectorAll('[data-v]').forEach(a=>{if(a.dataset.v===(v==='edit'?'list':v))a.setAttribute('aria-current','page')});
-const plus='<svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>';
-if(v==='list'){M.innerHTML=`<div class="head"><div><h1>פריטים</h1><p class="lede">כל הציוד שהלקוחות רואים באפליקציה.</p></div><button class="fab">${plus}פריט חדש</button></div>
- <div class="tools"><div class="find"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/></svg><span>לחפש פריט לפי שם</span></div></div>
- <div class="lay"><div class="chips">${[['כיסאות',110,1],['שולחנות',71],['פינות ישיבה',229],['בר',67],['עיצוב ואווירה',176],['כלי אוכל',163],['מזנונים',32],['מטבח',27],['שירות',24],['נוחות',20],['טקסטיל',11],['מבנים',42]].map(([n,c,p])=>`<span class="chip" aria-pressed="${!!p}">${n} <small>${c}</small></span>`).join('')}</div><div>
- <p class="count">110 כיסאות · 2 מוסתרים מהלקוחות</p>
- <div class="list">${IT.map(([n,id,off])=>`<div class="row${off?' off':''}"><img src="${A+id}.webp" alt=""><span class="t"><b>${n}</b><small>כיסאות</small></span><span class="state${off?' off':''}">${off?'מוסתר':'מוצג'}</span></div>`).join('')}</div>`}
-if(v==='edit'){document.body.classList.add('edit');M.innerHTML=`<a class="back" href="?v=list">→ כל הפריטים</a><h1>כיסא שבלי לבן</h1><p class="lede">מה שתשנו כאן מופיע אצל הלקוחות בפעם הבאה שהם נכנסים.</p>
- <div class="ed"><div class="drop"><img src="${A}10113.webp" alt=""><span>להחליף תמונה</span><small>תמונה על רקע לבן נראית הכי טוב</small></div>
- <div><div class="sw"><span><b>מוצג ללקוחות</b><small>אפשר להסתיר זמנית ולהחזיר מתי שרוצים</small></span><span class="tog" aria-hidden="true"></span></div><div class="fld"><label>שם הפריט</label><div class="in">כיסא שבלי לבן</div></div>
- <div class="fld"><label>קבוצה</label><div class="in sel">כיסאות</div></div>
- <div class="fld"><label>מידות</label><div class="trio"><div class="in">45 <i>רוחב</i></div><div class="in">50 <i>עומק</i></div><div class="in">90 <i>גובה</i></div></div><span class="hint">בסנטימטרים. אפשר להשאיר ריק.</span></div>
- <div class="dock"><button class="btn">לשמור</button></div>
- <p class="note">סקיצה: השדות לפי עמוד הניהול של היום, צוות המפרט עוד מאשר אותם.</p></div>
- <aside class="prev"><h3>כך זה ייראה ללקוח</h3><div class="pc"><img src="${A}10113.webp" alt=""><b>כיסא שבלי לבן</b><small>45 × 50 × 90 ס״מ</small></div></aside></div>`}
-if(v==='cost'){const B=[3.1,4.2,2.8,5.6,6.1,4.4,3.9,7.2,5.1,4.8,6.6,8.3,5.9,7.4];M.innerHTML=`<h1>עלויות</h1><p class="lede">כמה עולות ההדמיות שהלקוחות מקבלים.</p><span class="ex">דוגמה: המספרים כאן לא אמיתיים</span>
- <div class="big"><div class="card hero"><small>היום</small><div class="n">₪27 <span>· 41 הדמיות</span></div><div class="s">בערך 66 אגורות להדמיה</div></div>
- <div class="card"><small>החודש</small><div class="n">₪412</div><div class="s">638 הדמיות</div></div>
- <div class="card"><small>תקרה חודשית</small><div class="n">₪1,000</div><div class="s">נוצלו 41%</div></div></div>
- <div class="cw"><div class="card chart"><h2>לפי יום, שבועיים אחרונים</h2><div class="bars">${B.map((b,i)=>`<i class="${i===B.length-1?'now':''}" style="height:${b/8.3*100}%"></i>`).join('')}</div><div class="axis"><span>16.12</span><span>היום</span></div></div>
- <div class="card"><h2 style="font-size:17px;margin:0 0 4px">על מה הולך הכסף</h2><div class="lines"><div class="ln"><span>הדמיות</span><b>₪24</b></div><div class="ln"><span>שיחה עם הלקוח</span><b>₪2.40</b></div><div class="ln"><span>מיילים</span><b>₪0.60</b></div></div></div></div>`}
+const hist=`<div class="hist"><span>שונה על ידי דנה, היום ב-12:40</span><button class="btn link">לבטל את השינוי</button></div>`;
+const V={};
+V.list=()=>`<div class="head"><div><h1>פריטים</h1><p class="lede">כל הציוד שהלקוחות רואים באפליקציה.</p></div><a class="btn sm" href="?v=new">${ic('plus')}פריט חדש</a></div>
+ <div class="tools"><div class="find">${ic('find')}<span>לחפש פריט לפי שם</span></div></div>
+ <div class="lay"><div class="chips">${G.map(([n,c],i)=>`<span class="chip" aria-pressed="${!i}">${n} <small>${c}</small></span>`).join('')}<span class="chip hid">מוסתרים <small>2</small></span></div><div>
+ <p class="count">ישיבה: 110 פריטים, 2 מוסתרים</p>
+ <div class="list grid">${IT.map(([n,id,off])=>`<a class="row${off?' off':''}" href="?v=edit"><img src="${A+id}.webp" alt=""><span class="t"><b>${n}</b><small>ישיבה</small></span>${off?'<span class="tag">מוסתר</span>':''}</a>`).join('')}</div></div></div>`;
+const form=(o)=>`<a class="back" href="?v=list">→ כל הפריטים</a><h1>${o.title}</h1><p class="lede">${o.lede}</p>
+ <div class="ed">${o.photo}
+ <div>${o.top||''}
+ <div class="fld"${o.top?'':' style="margin-top:0"'}><label>שם הפריט</label><div class="in${o.nm?'':' ph'}">${o.nm||'למשל: כיסא נפוליאון לבן'}</div></div>
+ <div class="fld"><label>קבוצה</label><div class="in sel${o.gr?'':' ph'}">${o.gr||'לבחור קבוצה'}</div></div>
+ <div class="fld"><label>תת-קבוצה <i>(לא חובה)</i></label><div class="in${o.sub?'':' ph'}">${o.sub||'למשל: כיסא גובה רגיל'}</div></div>
+ <div class="fld"><label>מידה <i>(לא חובה)</i></label><div class="in${o.sz?'':' ph'}">${o.sz||'למשל: 240/120 ס״מ, גובה 75'}</div></div>
+ ${o.din?`<div class="fld"><label>כמה יושבים ליד השולחן</label><div class="step"><span class="pm">+</span><div class="in">${o.din}</div><span class="pm">−</span></div><span class="hint">בין 2 ל-20. רק לשולחן.</span></div>`:''}
+ ${o.hist||''}
+ <div class="dock"><button class="btn">${o.save}</button></div>
+ ${o.note?`<p class="note">${o.note}</p>`:''}</div>
+ <aside class="prev"><h3>כך זה ייראה ללקוח</h3><div class="pc">${o.pimg?`<img src="${o.pimg}" alt="">`:'<div class="drop" style="aspect-ratio:1;border:0"><small>התמונה תופיע כאן</small></div>'}<b>${o.nm||'שם הפריט'}</b><small>${o.sz||''}</small></div></aside></div>`;
+V.edit=()=>form({title:'כיסא שבלי לבן',lede:'מה שתשנו כאן מופיע אצל הלקוחות בפעם הבאה שהם נכנסים.',photo:`<div class="drop"><img src="${A}10113.webp" alt=""><span>להחליף תמונה</span><small>תמונה על רקע לבן נראית הכי טוב</small></div>`,
+ top:`<div class="sw"><span><b>מוצג ללקוחות</b><small>הסתרה לא מוחקת. אפשר להחזיר מתי שרוצים.</small></span><span class="tog" aria-hidden="true"></span></div>`,nm:'כיסא שבלי לבן',gr:'ישיבה',sub:'כיסאות · כיסא גובה רגיל',sz:'רוחב 56, עומק 58, גובה 82 ס״מ',hist,save:'לשמור',pimg:A+'10113.webp'});
+V.new=()=>form({title:'פריט חדש',lede:'הפריט יופיע אצל הלקוחות בפעם הבאה שהם נכנסים.',photo:`<div class="drop">${ic('cam')}<span>תמונה של הפריט</span><small>על רקע לבן נראה הכי טוב</small><span class="two"><span class="btn sm">${ic('cam')}לצלם</span><span class="btn sm ghost">${ic('img')}מהגלריה</span></span></div>`,
+ gr:'שולחנות',din:'10',save:'להוסיף לקטלוג',note:'השדות לפי התוכנית של צוות המפרט. עוד לא סופי.'});
+V.locked=()=>form({title:'כיסא נפוליאון לבן',lede:'מה שתשנו כאן מופיע אצל הלקוחות בפעם הבאה שהם נכנסים.',photo:`<div class="drop"><img src="${A}8296.webp" alt="" style="filter:invert(.92) grayscale(1) contrast(.9)"><span>להחליף תמונה</span><small>תמונה על רקע לבן נראית הכי טוב</small></div>`,
+ top:`<div class="lock">${ic('lock')}<span><b>בחישוב: אי אפשר להסתיר אותו</b><small>זה הכיסא שהאפליקציה מוסיפה לבד לאירוע בסגנון לבן. כדי להסתיר אותו, בחרו קודם כיסא אחר במקומו.</small></span></div>`,nm:'כיסא נפוליאון לבן',gr:'ישיבה',sz:'רוחב 40, עומק 45, גובה 90 ס״מ',hist:`<div class="hist"><span>שונה על ידי נועם, 27.12</span><button class="btn link">לבטל את השינוי</button></div>`,save:'לשמור',pimg:A+'8296.webp'});
+const OR=[['משפחת לוי · חתונה','שבת 9.1 · 180 אורחים','חדש','gold',1],['רונית כהן · בר מצווה','חמישי 14.1 · 90 אורחים','לחזור היום','warn'],['חברת אורנים · אירוע חברה','שני 18.1 · 250 אורחים','בטיפול של דנה',''],['יעל ואבי · אירוסין','ראשון 24.1 · 60 אורחים','בטיפול של אבי',''],['משפחת מזרחי · ברית','שלישי 5.1 · 40 אורחים','נסגר','ok']];
+const olist=()=>`<div class="list">${OR.map(([n,d,s,t,on],i)=>`<a class="ord${on&&innerWidth>=1024?' on':''}" href="?v=order"><span class="l1"><b>${n}</b><span class="tag ${t}">${s}</span></span><small>${d}</small></a>`).join('')}</div>`;
+V.orders=()=>`<h1>הזמנות</h1><p class="lede">מה שהלקוחות שלחו מהאפליקציה.</p><span class="ex">דוגמה: הזמנות לא אמיתיות</span>
+ <div class="find">${ic('find')}<span>שם, טלפון או מספר בקשה</span></div>
+ <div class="seg">${[['הכל',23,1],['מחכה לטיפול',4],['לחזור היום',2],['השבוע',6],['בלי נציג',3]].map(([n,c,p])=>`<span class="chip" aria-pressed="${!!p}">${n} <small>${c}</small></span>`).join('')}</div>
+ <div class="olay">${olist()}<div class="side-order" style="display:none"></div></div>`;
+const oneOrder=()=>`<div class="card"><div class="l1" style="display:flex;justify-content:space-between;align-items:center;gap:10px"><h2 style="margin:0;font-size:22px">משפחת לוי · חתונה</h2><span class="tag gold">חדש</span></div>
+ <div class="kv"><div><small>מתי</small><b>שבת 9.1, ערב</b></div><div><small>אורחים</small><b>180</b></div><div><small>טלפון</small><b dir="ltr">050-000-0000</b></div><div><small>בקשה</small><b>K-2041</b></div></div>
+ <div class="pic">ההדמיה של הלקוח</div>
+ <ul class="its"><li>שולחן עגול לבן<bdi>× 18</bdi></li><li>כיסא נפוליאון לבן<bdi>× 180</bdi></li><li>בר לבן<bdi>× 2</bdi></li><li>מזנון<bdi>× 3</bdi></li><li>תנור חימום<bdi>× 6</bdi></li></ul>
+ <div class="fld"><label>מי מטפל</label><div class="in sel">דנה</div></div>
+ <div class="fld"><label>לחזור ללקוח</label><div class="in sel">מחר</div></div>
+ <div class="fld"><label>הערה <i>(נשמרת לבד)</i></label><div class="in ph">למשל: ביקשו לבדוק גם בלי הבר</div></div>
+ <div class="acts"><a class="btn" href="#">להתקשר ללקוח</a><span class="btn ghost">לסמן שטופל</span></div></div>`;
+V.order=()=>innerWidth>=1024?`<h1>הזמנות</h1><p class="lede">מה שהלקוחות שלחו מהאפליקציה.</p><span class="ex">דוגמה: הזמנה לא אמיתית</span><div class="olay">${olist()}${oneOrder()}</div>`:`<a class="back" href="?v=orders">→ כל ההזמנות</a><span class="ex">דוגמה: הזמנה לא אמיתית</span>${oneOrder()}`;
+V.entry=()=>`<div class="entry"><span class="logo">CAESAR</span><h1>כניסה לניהול</h1><p class="lede">לצוות קיסר בלבד.</p>
+ <div class="fld" style="margin-top:0"><label>קוד ניהול</label><div class="in ph">••••••••••••</div></div>
+ <div class="fld"><label>השם שלכם</label><div class="in">דנה</div><span class="hint">יופיע ליד כל שינוי שתעשו. מקלידים פעם אחת.</span></div>
+ <button class="btn wide">להיכנס</button>
+ <div class="fld"><div class="in err" style="min-height:0;padding:12px 16px;color:var(--warn);font-weight:600;font-size:15px">הקוד לא נכון. בדקו אותו ונסו שוב.</div><span class="hint">כך זה נראה כשהקוד לא נכון.</span></div></div>`;
+V.states=()=>`<h1>מצבים</h1><p class="lede">מה רואים כשאין מה להציג, כשזה נטען או כשיש תקלה.</p><div class="states">
+ <div class="card st"><span class="lbl">אין תוצאות</span><span class="ico">${ic('find')}</span><b>לא מצאנו "כיסא טיפאני"</b><p>נסו מילה אחרת, או חפשו בכל הקבוצות.</p><span class="btn sm ghost">לחפש בכל הקבוצות</span></div>
+ <div class="card st"><span class="lbl">נטען</span><div class="sk" style="width:70%"></div><div class="sk" style="width:90%"></div><div class="sk" style="width:55%"></div><div class="sk" style="width:80%"></div><p style="margin-top:12px">טוען את הפריטים…</p></div>
+ <div class="card st"><span class="lbl">אין חיבור</span><span class="ico">${ic('wifi')}</span><b>אין חיבור לאינטרנט</b><p>מה שהקלדתם שמור בטלפון. נשמור כשהחיבור יחזור.</p><span class="btn sm ghost">לנסות שוב</span></div>
+ <div class="card st"><span class="lbl">מישהו שמר לפניכם</span><span class="ico">${ic('sync')}</span><b>אבי שינה את הפריט לפני דקה</b><p>השינוי שלכם עוד לא נשמר. אפשר לראות מה הוא שינה, או לשמור את שלכם במקום.</p><span class="btn sm">לראות מה השתנה</span><br><span class="btn link">לשמור את שלי בכל זאת</span></div>
+ <div class="card st"><span class="lbl">אין הזמנות</span><span class="ico">${ic('box')}</span><b>עוד אין הזמנות</b><p>כשלקוח ישלח מפרט מהאפליקציה, הוא יופיע כאן.</p></div>
+ <div class="card st"><span class="lbl">נשמר</span><div class="bar">✓ נשמר. הלקוחות יראו את השינוי בכניסה הבאה. <span class="btn link" style="color:#E8D3B4;margin-inline-start:auto;height:auto">לבטל</span></div></div></div>`;
+const D=[['29.12',27,41],['28.12',31,47],['27.12',18,27],['26.12',36,55],['25.12',22,33],['24.12',14,21],['23.12',25,38]];
+V.cost=()=>`<h1>עלויות</h1><p class="lede">כמה עולות ההדמיות שהלקוחות מקבלים. הערכה.</p><span class="ex">דוגמה: המספרים כאן לא אמיתיים</span>
+ <div class="big"><div class="card k hero"><small>היום</small><div class="n">₪27</div><div class="s">41 הדמיות <i>· $7.40</i></div></div>
+ <div class="card k"><small>אתמול</small><div class="n">₪31</div><div class="s">47 הדמיות <i>· $8.50</i></div></div>
+ <div class="card k"><small>החודש</small><div class="n">₪412</div><div class="s">638 הדמיות <i>· $113</i></div></div>
+ <div class="card k"><small>הדמיה בממוצע</small><div class="n">₪0.65</div><div class="s">ללקוח בערך ₪0.50 עד ₪0.60 <i>· $0.12–0.16</i></div></div></div>
+ <div class="cw"><div class="card days"><h2>לפי יום</h2>${D.map(([d,s,n],i)=>`<div class="day"><span>${i?d:'היום'}</span><span class="tr"><i style="width:${s/36*100}%"></i></span><b>₪${s}</b></div>`).join('')}<p class="chat">שיחה עם הלקוחות: בערך ₪2 ביום, לא כלול למעלה.</p></div>
+ <div class="card"><h2>מה כלול</h2><ul class="its"><li>ריקון התמונה ששלחו<bdi>₪0.19</bdi></li><li>הדמיה של האירוע<bdi>₪0.29</bdi></li><li>ניסיון שני, כשצריך<bdi>₪0.29</bdi></li></ul><p class="chat">המחירים לכל הדמיה הם הערכה של צוות ההדמיה.</p></div></div>`;
+M.innerHTML=(V[v]||V.list)();
 </script></body></html>
