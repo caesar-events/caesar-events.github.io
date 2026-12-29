@@ -12,4 +12,5 @@ mkdir -p supabase/functions/admin/engine
 cp engine/catalog-source.js supabase/functions/api/engine/site.json supabase/functions/admin/engine/ && node -e '
 const C=require("./engine/catalog-source.js"),fs=require("fs");
 fs.writeFileSync("supabase/functions/admin/engine/protect.json", JSON.stringify(C.guard(require("./engine/rules.json"), require("./engine/catalog.json")), null, 1) + "\n");
-' && echo "loader, site.json and protect.json copied to supabase/functions/admin/engine/"
+fs.writeFileSync("supabase/functions/admin/engine/app-ids.json", JSON.stringify(Object.keys(require("./engine/catalog.json").items)) + "\n"); // the 78 app ids the back office may change (spec, admin/catalog.ts)
+' && echo "loader, site.json, protect.json and app-ids.json copied to supabase/functions/admin/engine/"
