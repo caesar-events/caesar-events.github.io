@@ -129,111 +129,163 @@
  #catalog .iprev .pc{padding:12px;border-radius:var(--i-r);background:var(--c-paper);box-shadow:0 0 0 1px var(--c-line)}#catalog .iprev img{width:100%;aspect-ratio:1;object-fit:contain;border-radius:12px;background:var(--c-page)}#catalog .iprev b{display:block;margin-top:10px}#catalog .iprev small{color:var(--c-mute);font-size:13px}
 }
 
-/* leads on the page (spec's admin/leads.js markup: .now/.nowcard, .llist/.lbar/.lrows/.lrow/.st, .ccard/.chead/.acts/.cevent/
-   .chandle/.clog/.cspec/.chist, .xl). The look of the CRM sketch Noam approved 29.12 (tools/sketch/leads/crm.html):
-   dense rows, the status changed in the row, small even buttons with thin lines, one main action, 44px to touch on a phone. */
-#leads{--l-amb:#8A5A00;--l-ambw:#FFF4DE;--l-blue:#3C5A78;--l-warnw:#FBEFEA}
-/* the page title, the same size and air as פריטים (the script draws none) */
-#leads::before{content:"פניות";display:block;margin:20px 0 0;font-size:24px;font-weight:800;line-height:1.15}
-@media screen and (min-width:1100px){#leads::before{font-size:30px}}
-#leads .lbar input[type=date]{flex:1 1 0;min-width:0}#leads .lbar label{flex:1 1 0;min-width:0}
-#leads button,#leads .acts a{min-height:44px;padding:0 14px;border-radius:10px;background:var(--c-paper);color:var(--c-ink);box-shadow:inset 0 0 0 1px var(--c-line-strong);font-weight:600;font-size:14px}
-#leads button.link{min-height:44px;padding:0 2px;background:none;box-shadow:none;color:var(--c-gold-deep);text-decoration:underline;text-underline-offset:3px}
-#leads .chandle button.save,#leads .who button{background:var(--c-ink);color:var(--c-paper);box-shadow:none}
-#leads input,#leads select,#leads textarea{border:0;border-radius:10px;box-shadow:inset 0 0 0 1px var(--c-line-strong);background-color:var(--c-paper);min-height:44px;font-size:16px}
-#leads .hint{color:var(--c-mute);font-size:13px}
-#leads .who{display:grid;gap:8px;margin:16px 0;padding:14px;border-radius:12px;box-shadow:0 0 0 1px var(--c-line-strong)}#leads .who input{width:100%}
-/* what to do now: filter tabs with counts, an underline on the pressed one */
-#leads .now{display:flex;gap:2px;overflow-x:auto;scrollbar-width:none;margin:16px -16px 0;padding:0 16px;border-bottom:1px solid var(--c-line)}
-#leads .nowcard{flex:none;display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 10px;border-radius:0;background:none;box-shadow:none;color:var(--c-mute);font-size:14px;font-weight:600;white-space:nowrap}
-#leads .nowcard b{order:1;font-weight:600}#leads .nowcard .n{order:2;padding:0 6px;border-radius:6px;background:var(--c-sunk);color:var(--c-mute);font-size:12px;font-weight:600}
-#leads .nowcard small{display:none}
-#leads .nowcard[aria-pressed=true]{color:var(--c-ink);box-shadow:inset 0 -2px 0 var(--c-ink)}
-#leads .nowcard:is([data-f=idle],[data-f=late]) .n{background:var(--l-warnw);color:var(--c-warn)}
-/* the stuck ones lead, where the eye starts */
-#leads .nowcard[data-f=idle]{order:-2}#leads .nowcard[data-f=late]{order:-1}
-/* search, dates, Excel, the count */
-#leads .lbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:10px 0}
-#leads .lbar #lq{flex:1 1 100%;min-width:0;padding:0 12px;padding-inline-start:38px;background:var(--c-paper) no-repeat right 12px center/18px url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%236E6962' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='6'/%3E%3Cpath d='M20 20l-4.5-4.5'/%3E%3C/svg%3E")}
-#leads .lbar label{display:inline-flex;align-items:center;gap:6px;color:var(--c-mute);font-size:13px;font-weight:600}
-#leads .lbar input[type=date]{min-height:40px;padding:0 8px;font-size:14px;width:auto}
-#leads .lbar .xl{min-height:40px;font-size:13px}
-#leads .lbar .icount{margin-inline-start:auto;color:var(--c-mute);font-size:13px}
-#leads .lbulk{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:6px 12px;margin-bottom:8px;border-radius:10px;background:var(--c-sunk);box-shadow:inset 0 0 0 1px var(--c-line);font-size:14px}
-#leads .lbulk[hidden]{display:none}#leads .lbulk select,#leads .lbulk input{min-height:36px;font-size:14px;width:auto}#leads .lbulk button{min-height:36px}
-/* the rows: phone first, two dense lines */
-#leads .lrows{background:var(--c-paper);border-radius:12px;box-shadow:0 0 0 1px var(--c-line);overflow:hidden}
-#leads .lrow{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"t st" "m hd";gap:4px 10px;align-items:center;min-height:64px;padding:10px 12px;border-top:1px solid var(--c-line);position:relative}
-#leads .lrow:first-child{border-top:0}
-#leads .lrow.late{box-shadow:inset -3px 0 0 var(--c-warn)}
-#leads .lrow .lsel,#leads .lrow .cb{display:none}
-#leads .lrow .t{grid-area:t;min-width:0;color:inherit;text-decoration:none}
-#leads .lrow .t b{display:block;font-size:15px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-#leads .lrow .t small{display:block;color:var(--c-mute);font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-#leads .lrow .idle{grid-area:m;justify-self:start;font-size:12px;color:var(--c-mute)}
-#leads .lrow .idle:not(:empty)::before{content:"בלי טיפול: "}
-#leads .lrow .idle.late{color:var(--c-warn);font-weight:700}
-#leads .lrow .when{grid-area:m;justify-self:end;font-size:12px;color:var(--c-mute)}
-#leads .lrow .st{grid-area:st}
-#leads .lrow .hd{grid-area:hd;width:110px}
-/* the status: a small select with a coloured dot, the handler and the call-back the same quiet way */
-#leads .lrow .st,#leads .lrow .hd,#leads .lrow .cb{min-height:34px;height:34px;padding-block:0;padding-inline:10px 26px;font-size:13px;font-weight:600}
-#leads .lrow select.st{padding-inline:24px 26px}
-#leads .lrow .hd,#leads .lrow .cb{padding-inline:10px;box-shadow:inset 0 0 0 1px var(--c-line);font-weight:500}
-#leads select.st{padding-inline-start:22px;background-image:radial-gradient(circle,var(--l-dot,#9A948C) 3.5px,transparent 4px),url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%236E6962' stroke-width='1.8' stroke-linecap='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 6px center,left 9px center;background-size:12px 12px,10px 7px}
-#leads select:has(option[value=new]:checked){--l-dot:var(--c-gold)}#leads select:has(option[value=in_talk]:checked){--l-dot:var(--l-blue)}
-#leads select:has(option[value=no_answer]:checked){--l-dot:var(--l-amb)}#leads select:has(option[value=won]:checked){--l-dot:var(--c-ok)}#leads select:has(option[value=lost]:checked){--l-dot:#9A948C}
-#leads .llist>.hint{margin:10px 2px}
-#leads details.card{margin-top:12px;border-radius:12px;box-shadow:0 0 0 1px var(--c-line)}#leads details.card summary{min-height:44px;display:flex;align-items:center;font-weight:600;cursor:pointer}
-#leads details.card form{display:grid;gap:10px}#leads details.card form button{justify-self:start;background:var(--c-ink);color:var(--c-paper);box-shadow:none}
-/* the customer card: panes on a phone, two columns on a computer */
-#leads>p:first-child{margin:12px 0 4px}#leads>p:first-child .link{color:var(--c-mute);text-decoration:none}
-#leads .ccard{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;margin-bottom:24px}
-#leads .ccard>*{margin:0;padding:14px;border-radius:12px;background:var(--c-paper);box-shadow:0 0 0 1px var(--c-line);min-width:0}
-#leads .chead h2{margin:0;font-size:22px;overflow-wrap:anywhere}#leads .chead>small{color:var(--c-mute);font-size:13px}
-#leads .chead .acts{display:grid;grid-template-columns:repeat(auto-fit,minmax(0,1fr));gap:8px;margin-top:12px}
-#leads .acts a{display:inline-flex;align-items:center;justify-content:center;gap:6px;text-decoration:none}
-#leads .acts a::before{content:"";width:18px;height:18px;flex:none;background:currentColor;-webkit-mask:var(--ic) center/contain no-repeat;mask:var(--ic) center/contain no-repeat}
-#leads .acts .call{--ic:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2'/%3E%3C/svg%3E")}
-#leads .acts .wa{--ic:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 20l1.3-4A8 8 0 1 1 8 18.7z'/%3E%3C/svg%3E")}
-#leads .acts .mail{--ic:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='5' width='18' height='14' rx='2'/%3E%3Cpath d='M3 7l9 6 9-6'/%3E%3C/svg%3E")}
-#leads .chead>p{margin:10px 0 0;color:var(--c-mute);font-size:14px}
-#leads .cevent{font-size:14px;color:var(--c-ink)}
-#leads .chandle{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
-#leads .chandle .taken{grid-column:1/-1;margin:0;padding:8px 12px;border-radius:10px;background:var(--l-ambw);color:var(--l-amb);font-weight:600;font-size:14px}
-#leads .chandle label{display:flex;flex-direction:column;gap:4px;font-size:12px;font-weight:600;color:var(--c-mute)}#leads .chandle label br{display:none}
-#leads .chandle label:has(textarea){grid-column:1/-1}#leads .chandle select,#leads .chandle input,#leads .chandle textarea{width:100%;color:var(--c-ink);font-weight:500}
-#leads .chandle textarea{padding:10px 12px;min-height:64px;resize:vertical}
-#leads .chandle button.save{grid-column:1/-1;justify-self:start;padding:0 24px}
-#leads .ccard h3{margin:0 0 10px;font-size:13px;font-weight:700;color:var(--c-mute)}
-#leads .clog .qa{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}#leads .clog .qa>button{min-height:36px;font-size:13px}
-#leads .clog .qa form{display:flex;gap:8px;flex:1 1 100%}#leads .clog .qa form input{flex:1;min-width:0;padding:0 12px}#leads .clog .qa form button{min-height:44px}
-#leads .clog ul,#leads .cspec ul,#leads .chist ul{list-style:none;margin:0;padding:0}
-#leads .clog li{position:relative;padding:0 0 12px;padding-inline-start:22px;font-size:14px}
-#leads .clog li::before{content:"";position:absolute;inset-inline-start:0;top:6px;width:9px;height:9px;border-radius:50%;box-shadow:inset 0 0 0 2px var(--c-line-strong);background:var(--c-paper)}
-#leads .clog li:not(:last-child)::after{content:"";position:absolute;inset-inline-start:4px;top:17px;bottom:0;width:1px;background:var(--c-line)}
-#leads .clog li.hint::before,#leads .clog li.hint::after{display:none}
-#leads .clog time{display:block;color:var(--c-mute);font-size:12px}#leads .clog li small{color:var(--c-mute);font-size:12px}
-#leads .cspec img{display:block;width:100%;max-width:360px;aspect-ratio:3/2;object-fit:cover;border-radius:10px;margin-bottom:10px;background:var(--c-sunk);cursor:zoom-in}
-#leads .cspec li{display:flex;gap:10px;padding:7px 0;border-top:1px solid var(--c-line);font-size:14px}#leads .cspec li:first-child{border-top:0}#leads .cspec li b{min-width:40px;text-align:end;font-variant-numeric:tabular-nums}
-#leads .cspec .xl{margin-top:10px}
-#leads .chist li{padding:6px 0;border-top:1px solid var(--c-line);font-size:14px;color:var(--c-mute)}#leads .chist li:first-child{border-top:0}
-@media screen and (max-width:1099.98px){#leads .lbulk{display:none}}
+
+/* leads, the reps' workplace (design 29.12; Noam's "כן, לבנות ככה" on tools/sketch/leads/crm.html, round 2).
+   spec draws the markup into .crm with these names and wires the actions; this is the look only.
+   One table for both sizes: on a computer a real table, on a phone each row becomes a dense two-line row.
+   Statuses (UX): data-s=new חדש · work בטיפול · noans לא ענו · won נסגר · lost לא נסגר. */
+.crm{--l-amb:#8A5A00;--l-ambw:#FFF4DE;--l-blue:#3C5A78;--l-warnw:#FBEFEA;--l-r:12px}
+@media (prefers-color-scheme:dark){.crm{--l-amb:#E7B45A;--l-ambw:rgba(231,180,90,.14);--l-blue:#8DB0D4;--l-warnw:rgba(214,110,85,.14)}}
+.crm button.b,.crm a.b{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:0 14px;border:0;border-radius:10px;background:var(--c-paper);color:var(--c-ink);box-shadow:inset 0 0 0 1px var(--c-line-strong);font:inherit;font-weight:600;font-size:14px;white-space:nowrap;text-decoration:none;cursor:pointer}
+.crm .b.pri{background:var(--c-ink);color:var(--c-paper);box-shadow:none}
+.crm .b.ic{width:44px;padding:0}.crm .b.sm{min-height:36px;padding:0 10px;font-size:13px}
+.crm .b svg,.crm .li{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.crm button.link{min-height:44px;padding:0 4px;border:0;background:none;box-shadow:none;color:var(--c-gold-deep);font-weight:600;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.crm .later{display:inline-block;padding:1px 7px;border-radius:6px;background:var(--c-sunk);color:var(--c-mute);font-size:12px;font-weight:600}
+/* heading, filter tabs, search */
+.crm .lhead{display:flex;align-items:center;gap:8px;margin:20px 0 10px}.crm .lhead h2{margin:0;font-size:24px}.crm .lhead .lcount{color:var(--c-mute);font-size:14px}.crm .lhead .sp{flex:1}
+.crm .lft{display:flex;align-items:stretch;gap:2px;overflow-x:auto;scrollbar-width:none;margin:0 -16px;padding:0 16px;border-bottom:1px solid var(--c-line)}
+.crm .lf{flex:none;display:inline-flex;align-items:center;gap:5px;min-height:44px;padding:0 10px;border:0;border-radius:0;background:none;box-shadow:none;color:var(--c-mute);font:inherit;font-weight:600;font-size:14px;white-space:nowrap;cursor:pointer}
+.crm .lf small{padding:0 6px;border-radius:6px;background:var(--c-sunk);color:var(--c-mute);font-size:12px;font-weight:600}
+.crm .lf[aria-pressed=true]{color:var(--c-ink);box-shadow:inset 0 -2px 0 var(--c-ink)}
+.crm .lf.warn small{background:var(--l-warnw);color:var(--c-warn)}
+/* the cross-status filters (over the time, call back today) stand a little apart from the five statuses */
+.crm .lsep{flex:none;width:1px;margin:12px 6px;background:var(--c-line-strong)}
+/* on a phone the tabs scroll sideways, so "over the time" comes right after "all" where the eye starts */
+@media screen and (max-width:1099.98px){.crm .lft>.lf:first-child{order:-2}.crm .lft>.lf.warn{order:-1}}
+.crm .lbar{display:flex;gap:8px;align-items:center;margin:10px 0}
+.crm .lfind{flex:1;min-width:0;min-height:44px;padding:0 12px;padding-inline-start:38px;border:0;border-radius:10px;box-shadow:inset 0 0 0 1px var(--c-line-strong);background:var(--c-paper) no-repeat right 12px center/18px url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%236E6962' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='6'/%3E%3Cpath d='M20 20l-4.5-4.5'/%3E%3C/svg%3E");font-size:16px}
+.crm .lrule{margin:0 0 8px;font-size:12px;color:var(--c-mute)}.crm .lrule button.link{min-height:0;padding:0 2px;font-size:12px}
+.crm .lbulk{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:6px 12px;margin-bottom:8px;border-radius:10px;background:var(--c-sunk);box-shadow:inset 0 0 0 1px var(--c-line);font-weight:600;font-size:14px}.crm .lbulk .sp{flex:1}
+.crm .lbulk[hidden]{display:none}
+@media screen and (max-width:1099.98px){.crm .lbulk{display:none}}
+/* the status as a small select with a coloured dot; handler and call-back the same quiet way */
+.crm .lst,.crm .lhd,.crm .lcb{min-height:32px;height:32px;padding-block:0;padding-inline:10px 26px;border:0;border-radius:8px;background-color:var(--c-paper);box-shadow:inset 0 0 0 1px var(--c-line-strong);color:var(--c-ink);font:inherit;font-size:13px;font-weight:600;max-width:100%}
+.crm .lhd,.crm .lcb{box-shadow:inset 0 0 0 1px var(--c-line);font-weight:500;color:var(--c-ink)}
+.crm .lhd.none{color:var(--c-mute)}
+.crm .lst{padding-inline-start:22px;background-image:radial-gradient(circle,var(--l-dot,#9A948C) 3.5px,transparent 4px),url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%236E6962' stroke-width='1.8' stroke-linecap='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 6px center,left 9px center;background-size:12px 12px,10px 7px}
+.crm .lhd,.crm .lcb{background-position:left 9px center;background-size:10px 7px}
+.crm [data-s=new] .lst,.crm .lst[data-s=new]{--l-dot:var(--c-gold)}.crm [data-s=work] .lst,.crm .lst[data-s=work]{--l-dot:var(--l-blue)}
+.crm [data-s=noans] .lst,.crm .lst[data-s=noans]{--l-dot:var(--l-amb)}.crm [data-s=won] .lst,.crm .lst[data-s=won]{--l-dot:var(--c-ok)}.crm [data-s=lost] .lst,.crm .lst[data-s=lost]{--l-dot:#9A948C}
+.crm .age{font-size:12px;color:var(--c-mute);white-space:nowrap}.crm .age.late{color:var(--c-warn);font-weight:700}.crm .age.soon{color:var(--l-amb);font-weight:700}
+.crm .lfail{display:inline-block;padding:1px 7px;border-radius:6px;background:var(--l-warnw);color:var(--c-warn);font-size:12px;font-weight:700;white-space:nowrap}
+/* the list: phone first, dense two-line rows */
+.crm table{min-width:0}
+.crm .ltbl{display:block;width:100%;border-collapse:separate;border-spacing:0;background:var(--c-paper);border-radius:var(--l-r);box-shadow:0 0 0 1px var(--c-line);overflow:hidden}
+.crm .ltbl thead,.crm .ltbl .lc-ck,.crm .ltbl .lc-in{display:none}
+.crm .ltbl tbody{display:block}
+.crm .ltbl tr{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"n s" "m s";gap:2px 10px;align-items:center;min-height:64px;padding:10px 12px;border-top:1px solid var(--c-line);cursor:pointer}
+.crm .ltbl tr:first-child{border-top:0}
+.crm .ltbl tr.late{box-shadow:inset -3px 0 0 var(--c-warn)}
+.crm .ltbl tr[aria-current=true]{background:var(--c-sunk)}
+.crm .ltbl td{display:block;padding:0;border:0;min-width:0}
+.crm .lc-name{grid-area:n}.crm .lc-name b{display:block;font-size:15px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.crm .lc-name small{display:block;color:var(--c-mute);font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.crm .lc-st{grid-area:s}
+.crm .ltbl tr>.lc-age,.crm .ltbl tr>.lc-hd,.crm .ltbl tr>.lc-cb{grid-area:m}
+/* on a phone age, handler and call-back share the second line as plain text; the selects come back on a computer */
+.crm .ltbl .lc-meta{grid-area:m;display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center;font-size:12px;color:var(--c-mute)}
+.crm .ltbl .lc-age,.crm .ltbl .lc-hd,.crm .ltbl .lc-cb{display:none}
+.crm .lempty{padding:28px 18px;text-align:center;background:var(--c-paper);border-radius:var(--l-r);box-shadow:0 0 0 1px var(--c-line)}.crm .lempty b{display:block;font-size:16px;margin-bottom:4px}.crm .lempty p{margin:0;color:var(--c-mute)}
+/* the card */
+.crm .lback{display:inline-flex;align-items:center;gap:4px;min-height:44px;padding:0;border:0;background:none;box-shadow:none;color:var(--c-mute);font:inherit;font-weight:600;font-size:14px;cursor:pointer}
+.crm .lcard{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;min-width:0}
+.crm .lpane{background:var(--c-paper);border-radius:var(--l-r);box-shadow:0 0 0 1px var(--c-line);padding:14px;min-width:0}
+.crm .lc-top h2{margin:0;font-size:20px;overflow-wrap:anywhere}.crm .lc-top .sub{margin:2px 0 0;color:var(--c-mute);font-size:13px}
+.crm .lctl{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin-top:12px}
+.crm .lctl label{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--c-mute);font-weight:600}
+.crm .lctl select,.crm .lctl input{min-height:44px;height:44px;width:100%;font-size:14px}
+.crm .lnext{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:10px;padding:8px 8px 8px 12px;padding-inline-start:12px;border-radius:10px;background:var(--l-ambw);color:var(--l-amb);font-size:14px;font-weight:600}
+.crm .lnext.calm{background:var(--c-sunk);color:var(--c-ink)}
+.crm .lacts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px}
+.crm .ldet{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 14px;margin:0;font-size:14px}.crm .ldet dt{color:var(--c-mute);font-size:13px}.crm .ldet dd{margin:0;overflow-wrap:anywhere}.crm .ldet bdi{direction:ltr;unicode-bidi:isolate}
+.crm .lwish{margin:10px 0 0;padding:8px 10px;border-inline-start:2px solid var(--c-gold);background:var(--c-page);color:var(--c-ink);font-size:14px}
+.crm .lsec{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:0 0 10px;font-size:13px;font-weight:700;color:var(--c-mute)}
+.crm .lqk{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.crm .ladd{display:flex;gap:8px;margin-bottom:12px}.crm .ladd input{flex:1;min-width:0;min-height:44px;padding:0 12px;border:0;border-radius:10px;box-shadow:inset 0 0 0 1px var(--c-line-strong);background:var(--c-paper);font-size:16px}
+.crm .llog{list-style:none;margin:0;padding:0}
+.crm .llog li{display:grid;grid-template-columns:14px minmax(0,1fr);gap:10px;padding:0 0 12px;position:relative}
+.crm .llog li::before{content:"";width:9px;height:9px;margin-top:5px;border-radius:50%;background:var(--c-paper);box-shadow:inset 0 0 0 2px var(--c-line-strong)}
+.crm .llog li:not(:last-child)::after{content:"";position:absolute;top:16px;bottom:0;inset-inline-start:4px;width:1px;background:var(--c-line)}
+.crm .llog li.k::before{box-shadow:inset 0 0 0 2px var(--c-ink)}
+.crm .llog b{font-weight:600;font-size:14px}.crm .llog small{display:block;color:var(--c-mute);font-size:12px}.crm .llog q{display:block;margin-top:2px;quotes:none;color:var(--c-ink);font-size:14px;overflow-wrap:anywhere}
+.crm .lpic{display:flex;gap:10px;align-items:center;margin-bottom:8px}.crm .lpic img{width:96px;height:64px;border-radius:8px;object-fit:cover;background:var(--c-sunk)}.crm .lpic span{font-size:13px;color:var(--c-mute)}
+.crm .lits{width:100%;border-collapse:collapse;font-size:14px}.crm .lits td{padding:6px 0;border-top:1px solid var(--c-line);vertical-align:middle}
+.crm .lits tr:first-child td{border-top:0}.crm .lits img{width:34px;height:34px;border-radius:8px;object-fit:contain;background:var(--c-page);vertical-align:middle;margin-inline-end:8px}
+.crm .lits td:last-child{text-align:end;font-weight:700;white-space:nowrap;padding-inline-start:10px}.crm .lits .g td{padding-top:12px;border:0;color:var(--c-mute);font-size:12px;font-weight:700}
+/* the limits: one setting for the whole team, the manager changes it */
+.crm .llim{max-width:560px}.crm .llim h2{margin:0;font-size:20px}.crm .llim>p{margin:2px 0 10px;color:var(--c-mute);font-size:13px}
+.crm .lrow{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0;border-top:1px solid var(--c-line)}.crm .lrow:first-of-type{border-top:0}
+.crm .lnum{display:inline-flex;align-items:center;flex:none;border-radius:10px;box-shadow:inset 0 0 0 1px var(--c-line-strong)}
+.crm .lnum button{width:44px;min-height:44px;padding:0;border:0;background:none;box-shadow:none;color:var(--c-ink);font-size:18px;cursor:pointer}.crm .lnum b{min-width:60px;text-align:center}
 @media screen and (min-width:1100px){
- #leads .now{margin:20px 0 0;padding:0}
- #leads .lbar #lq{flex:0 1 360px}
- #leads .lbar label{flex:none}#leads .lbar input[type=date]{flex:none;width:160px}
- #leads .lrow{grid-template-columns:28px minmax(0,1fr) 132px 130px 150px 120px 100px;grid-template-areas:none;min-height:56px;padding:6px 12px}
- #leads .lrow>*{grid-area:auto!important}
- #leads .lrow .lsel,#leads .lrow .cb{display:block}
- #leads .lrow .lsel input{width:18px;height:18px;min-height:0;margin:0;accent-color:var(--c-ink);box-shadow:none}
- #leads .lrow:hover{background:var(--c-page)}
- #leads .lrow .hd,#leads .lrow .cb{width:100%}
- #leads .lrow .idle,#leads .lrow .when{justify-self:start}
- #leads .lrow .idle:not(:empty)::before{content:none}
- #leads .lrow.late{box-shadow:inset -3px 0 0 var(--c-warn)}
- #leads .ccard{grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:start}
- #leads .ccard>.chead,#leads .ccard>.cevent,#leads .ccard>.chandle{grid-column:1}
- #leads .ccard>.clog{grid-column:2;grid-row:1 / span 3}
- #leads .ccard>.cspec,#leads .ccard>.chist{grid-column:1 / -1}
+ .crm .lhead h2{font-size:30px}
+ .crm .lft{margin:0;padding:0}
+ .crm .lbar .lfind{flex:none;width:360px}
+ .crm .ltbl{display:table;font-size:14px}
+ .crm .lbulk{display:flex}
+ .crm .ltbl thead{display:table-header-group}.crm .ltbl tbody{display:table-row-group}
+ .crm .ltbl tr{display:table-row;min-height:0;padding:0;border:0}
+ .crm .ltbl tr.late{box-shadow:none}.crm .ltbl tr.late td:first-child{box-shadow:inset -3px 0 0 var(--c-warn)}
+ .crm .ltbl tr:hover td{background:var(--c-page)}.crm .ltbl tr[aria-current=true] td,.crm .ltbl tr.sel td{background:var(--c-sunk)}
+ .crm .ltbl th{height:40px;padding:0 10px;text-align:start;font-size:12px;font-weight:700;color:var(--c-mute);background:var(--c-sunk);border-bottom:1px solid var(--c-line);white-space:nowrap}
+ .crm .ltbl th button{min-height:40px;padding:0;border:0;background:none;box-shadow:none;color:inherit;font:inherit;cursor:pointer}
+ .crm .ltbl th[aria-sort] button::after{content:" ↕";color:var(--c-line-strong)}.crm .ltbl th[aria-sort=descending] button::after{content:" ↓";color:var(--c-ink)}.crm .ltbl th[aria-sort=ascending] button::after{content:" ↑";color:var(--c-ink)}
+ .crm .ltbl td,.crm .ltbl .lc-ck,.crm .ltbl .lc-in,.crm .ltbl .lc-age,.crm .ltbl .lc-hd,.crm .ltbl .lc-cb{display:table-cell;height:52px;padding:0 10px;border-bottom:1px solid var(--c-line);white-space:nowrap;vertical-align:middle}
+ .crm .ltbl tr:last-child td{border-bottom:0}
+ .crm .ltbl .lc-meta{display:none}
+ .crm .ltbl .lc-ck{width:40px}.crm .ltbl .lc-ck input{width:18px;height:18px;margin:0;accent-color:var(--c-ink)}
+ .crm .ltbl .lc-in{color:var(--c-mute);font-size:13px}
+ .crm .lc-name b{font-size:14px}.crm .lc-name small{font-size:12px}
+ /* the open card beside the list */
+ .crm .lsplit{display:grid;grid-template-columns:minmax(0,1fr) 520px;gap:16px;align-items:start}
+ .crm .lsplit .ltbl .lc-hd,.crm .lsplit .ltbl .lc-cb,.crm .lsplit .ltbl .lc-in,.crm .lsplit .ltbl thead .lc-hd,.crm .lsplit .ltbl thead .lc-cb,.crm .lsplit .ltbl thead .lc-in{display:none}
+ .crm .lsplit .ltbl{table-layout:fixed}
+ .crm .lsplit .ltbl td{height:48px;overflow:hidden;text-overflow:ellipsis}
+ .crm .lsplit .ltbl th.lc-ck{width:40px}.crm .lsplit .ltbl th.lc-st{width:132px}.crm .lsplit .ltbl th.lc-age{width:150px}
+ .crm .lsplit .ltbl .lc-age{white-space:normal;line-height:1.35;padding-block:6px}
+ /* the card scrolls with the page: one scroll, not two */
+ .crm .lsplit .lcard{position:static}
+ .crm .lsplit .lback{display:none}
+}
+/* the leads markup design owns since 29.12 (admin/leads.js): the call-back and date menus, the limits, the log, print */
+.crm .who{display:grid;gap:8px;margin:16px 0;padding:14px;border-radius:12px;background:var(--c-paper);box-shadow:0 0 0 1px var(--c-line-strong)}
+.crm .who label{display:grid;gap:4px;font-weight:600}.crm .who input{width:100%}.crm .who button{justify-self:start;min-height:44px;padding:0 18px;border-radius:10px;background:var(--c-ink);color:var(--c-paper);box-shadow:none;font-weight:600}
+.crm .lhead h2{line-height:1.15}
+.crm details.lcbm,.crm details.ldates{position:relative;display:inline-block}
+.crm details>summary{list-style:none;cursor:pointer}.crm details>summary::-webkit-details-marker{display:none}
+.crm .lcbm>summary{display:inline-flex;align-items:center;gap:6px;min-height:32px;padding:0 10px;border-radius:8px;box-shadow:inset 0 0 0 1px var(--c-line);background:var(--c-paper);font-size:13px;font-weight:600;white-space:nowrap}
+.crm .lcbm>summary::after{content:"";width:6px;height:6px;border-inline-start:1.5px solid var(--c-mute);border-bottom:1.5px solid var(--c-mute);transform:rotate(-45deg) translateY(-1px)}
+.crm .ldates>summary{min-height:44px}
+.crm .lmenu{position:absolute;z-index:20;inset-inline-end:0;top:calc(100% + 4px);display:grid;gap:4px;min-width:180px;padding:8px;border-radius:12px;background:var(--c-paper);box-shadow:0 0 0 1px var(--c-line-strong),0 8px 24px rgba(0,0,0,.12)}
+.crm .lmenu button{min-height:40px;padding:0 10px;border:0;border-radius:8px;background:none;box-shadow:none;color:var(--c-ink);font:inherit;font-size:14px;font-weight:600;text-align:start;cursor:pointer}
+.crm .lmenu button:hover{background:var(--c-sunk)}
+.crm .lmenu label{display:grid;gap:4px;padding:4px 10px;font-size:12px;font-weight:600;color:var(--c-mute)}
+.crm .lmenu input[type=date]{min-height:40px;width:100%;padding:0 8px;font-size:14px}
+.crm .lnext .lcbm>summary{min-height:36px;background:var(--c-paper)}
+.crm .lhd{width:auto;max-width:150px}.crm input.lhd{min-height:32px;height:32px;padding:0 10px;font-size:13px}
+.crm .lnum input{width:56px;min-height:44px;padding:0;border:0;background:none;box-shadow:none;text-align:center;font-weight:700;font-size:16px;-moz-appearance:textfield}
+.crm .lnum input::-webkit-inner-spin-button{-webkit-appearance:none}
+.crm .llim{margin:0 0 10px}.crm .llim h3{margin:0;font-size:17px}.crm .llim>p{margin:2px 0 8px;color:var(--c-mute);font-size:13px}.crm .llim>button{margin-top:8px}
+/* the log as spec's lines write it: time, what, who */
+.crm .llog li{display:block;position:relative;padding:0 0 12px;padding-inline-start:22px;font-size:14px}
+.crm .llog li::before{position:absolute;inset-inline-start:0;top:6px;margin:0}
+.crm .llog li:not(:last-child)::after{top:17px}
+.crm .llog time{display:block;color:var(--c-mute);font-size:12px}.crm .llog li small{color:var(--c-mute);font-size:12px}
+.crm .llog li.hint::before,.crm .llog li.hint::after{display:none}
+.crm a.lpic{display:flex;gap:10px;align-items:center;margin-bottom:8px;color:inherit;text-decoration:none}
+.crm .lpic img{cursor:zoom-in}
+.crm .lspec .dv{margin:10px 0 0;font-size:13px;color:var(--c-mute)}.crm .lspec .dv:empty{display:none}
+.crm .lmore{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:12px 0 0}
+.crm .lsec>span{display:inline-flex;gap:6px}
+.crm .lacts .b[aria-disabled]{color:var(--c-mute);box-shadow:inset 0 0 0 1px var(--c-line)}
+#deskback{margin:12px 0}
+@media screen and (max-width:1099.98px){.crm .lmenu{inset-inline-end:auto;inset-inline-start:0}}
+/* print: the open lead alone, one clean A4 page, right to left, no buttons */
+@media print{
+ body.one #app>*:not(#leads),body.one .crm>*:not(.lsplit),body.one .crm .lsplit>*:not(.lcard),body.one .lcard>*:not(.lc-top):not(.lpane){display:none!important}
+ body.one .lcard{display:block}body.one .lpane{box-shadow:none;border:0;padding:6px 0;break-inside:avoid}
+ body.one .lcard button,body.one .lcard .lacts,body.one .lcard .lctl,body.one .lcard .lqk,body.one .lcard .ladd,body.one .lcard .lcbm,body.one .lcard .lmore,body.one .lcard .dv{display:none!important}
+ body.one .lits img{width:28px;height:28px}
+ @page{size:A4;margin:14mm}
 }
