@@ -5,11 +5,6 @@
 // events row named "viz_cost" with props.usd, written by visualize from Google's own token counts), that price is used and the
 // day is marked exact; everything else is an estimate and the page says so. Shekels from dollars at USD_ILS, also an estimate.
 export const USD_ILS = 3.6;
-// "all": every admin code sees the costs; "owner": only with the owner code too; "off": no owner code set, so nobody does
-export function costsModeOf(costsFor: string | undefined, ownerCode: string | undefined): "all" | "owner" | "off" {
-  if ((costsFor || "").trim().toLowerCase() === "all") return "all";
-  return (ownerCode || "").length >= 8 ? "owner" : "off";
-}
 // dollars per call, by visualizations.provider; a call that failed before the model drew anything (ok false) costs nothing
 export const PRICE_USD: Record<string, number> = {
   // viz 29.12, from visualize v33 (gemini-nano-banana-3) and the measured runs of 25.12 and 28.12; all are ESTIMATES

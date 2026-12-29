@@ -380,6 +380,7 @@ body:has(#onew:not(.top)) #msg{bottom:calc(76px + env(safe-area-inset-bottom,0px
  #ctw .cat td:last-child .q{min-height:44px;padding-block:4px}
  /* a11y 13.12: the grid above beats the hidden attribute, so without this the specs and catalog showed on every tab */
  #stats[hidden],#orders[hidden],#catalog[hidden],#costs[hidden]{display:none}
+ [data-role=staff] [data-mgr]{display:none!important} /* manager-only buttons; the server refuses them to the staff code too */
 }
 /* design 13.12 (states): the first load of a tab, a tab that couldn't load, the offline strip and the delivery check,
    in the customer app's look (notice and strip copied from ui/ui.css). Nothing moves with reduced motion. */
@@ -632,9 +633,8 @@ let sayT=0;const say=(t,k)=>{const m=$('msg');m.textContent=t||'';if(t){const nb
 // design 27.12 (rep first-day walk 1): a tap anywhere but on the message itself puts the new-specs line at the top and clears a plain
 // message (a problem, or one with its own button, stays until it times out), so nothing at the bottom covers the card's buttons or the call-back date.
 document.addEventListener('pointerdown',e=>{if(e.target&&e.target.closest&&e.target.closest('#onew,#msg'))return;const nb=$('onew');if(nb)nb.classList.add('top');const m=$('msg');if(m&&m.textContent&&!m.classList.contains('bad')&&!m.querySelector('.mback'))say('')},true); // a message with its own button (ביטול, למפרט הבא/הקודם) stays its 8 s, so the rep can still use it (code review)
-let OWNER=''; // the owner code for the costs, typed in the costs tab; kept only in memory, like CODE
 async function call(action,body){
-  const r=await fetch(API,{method:'POST',headers:{'Content-Type':'application/json','x-admin-code':CODE,...(OWNER?{'x-owner-code':OWNER}:{})},body:JSON.stringify({action,...body})});
+  const r=await fetch(API,{method:'POST',headers:{'Content-Type':'application/json','x-admin-code':CODE},body:JSON.stringify({action,...body})});
   const d=await r.json().catch(()=>({}));if(!r.ok)throw Object.assign(new Error(d.error||'server'),{status:r.status});return d;
 }
 // An empty list says so plainly, with what will appear there; inside a card (in) it drops its own frame
@@ -649,15 +649,15 @@ if(HASH&&$('gtxt'))$('gtxt').textContent=`נכנסים עם קוד הניהול,
 // UX 13.12: a rep's day is the specs, so after the code the page opens on מפרטים (מבט על is one tap away)
 if(TEST_COPY){document.title+=' · גרסת בדיקה';const h=document.querySelector('h1 span');if(h)h.textContent+=' · גרסת בדיקה'}
 async function enter(ev){ev.preventDefault();CODE=$('code').value;$('gmsg').textContent='בודקים…';
-  try{const d=await call('stats',{days:30});$('code').value='';try{window.NAMES=Object.fromEntries((await call('products')).products.map(p=>[p.id,p.name]))}catch(e){}$('gate').hidden=true;$('app').hidden=false;costsTab(d.costs_mode);drawStats(d.stats);show('orders',document.querySelector("[onclick^=\"show('orders'\"]"))}
+  try{const d=await call('stats',{days:30});$('code').value='';try{window.NAMES=Object.fromEntries((await call('products')).products.map(p=>[p.id,p.name]))}catch(e){}$('gate').hidden=true;$('app').hidden=false;roleIs(d.role);drawStats(d.stats);show('orders',document.querySelector("[onclick^=\"show('orders'\"]"))}
   catch(e){CODE='';$('gmsg').textContent=why(e);$('gmsg').className='msg bad'}}
 // 22.12 (Noam: no shekel amounts in front of Caesar's staff for now): the costs tab is hidden and won't open. The cost tracking
 // itself (the admin 'costs' action, the data, the monitor) is untouched; set SHOW_COSTS to true and unhide [data-costs] to bring it back.
 const SHOW_COSTS=true; // 29.12 Noam asked to see the daily cost of the pictures here
-// who sees it (COSTS_FOR on the server): 'all' shows the tab to every admin code; 'owner' shows it as locked until the owner code
-// is typed in it; 'off' (no owner code set) leaves the tab out
-let COSTS_MODE='off';function costsTab(m){COSTS_MODE=m||'off';const b=document.querySelector('[data-costs]');if(b)b.hidden=COSTS_MODE==='off'}
-function show(id,btn){if(id==='costs'&&!SHOW_COSTS)return;for(const s of['stats','orders','catalog','costs'])$(s).hidden=s!==id;
+// who is in (the server says, by the code typed): the manager sees everything; Caesar's staff never see the costs tab or the
+// manager-only buttons ([data-mgr]), and the server refuses those actions to their code anyway (admin/roles.ts)
+let ROLE='staff';function roleIs(r){ROLE=r==='manager'?'manager':'staff';document.body.dataset.role=ROLE;const b=document.querySelector('[data-costs]');if(b)b.hidden=ROLE!=='manager'}
+function show(id,btn){if(id==='costs'&&(!SHOW_COSTS||ROLE!=='manager'))return;for(const s of['stats','orders','catalog','costs'])$(s).hidden=s!==id;
   for(const b of document.querySelectorAll('.tabs button')){const on=b===btn;b.setAttribute('aria-pressed',on);b.className=on?'':'q'}
   // design 13.12: a tab's first load shows grey cards in its place; if that load fails, the tab says so and offers to try again
   // (a red toast that went away left an empty page). Refreshing a tab that already shows content keeps the short toast.
@@ -927,13 +927,13 @@ async function loadOrders(){const res=await call('orders'),{orders}=res;sameUrls
    <p class="dv" id="dv-${o.id}"><small class="dv-wait">בודק אם המפרט הגיע לנציג…</small></p>
    ${TR?trackForm(o):''}
    <footer><span><bdi>${esc(o.email)}</bdi>${o.email&&o.verified===false?' <i class="uv">המייל עוד לא אומת, כדאי להתקשר קודם</i>':''}<i class="sep"> · </i><bdi>${esc(o.phone)}</bdi></span><span class="ct">${o.phone?`<a href="tel:${esc(o.phone)}">להתקשר</a>${wa(o.phone)?`<a href="${esc(waTo(o))}" target="_blank" rel="noopener">וואטסאפ</a>`:''}`:''}${o.email?`<a href="mailto:${esc(o.email)}?subject=${encodeURIComponent('קיסר אירועים · בקשה '+o.no)}">מייל</a>`:''}<button type="button" class="pr" onclick="printOne(this)" aria-label="להדפיס את המפרט ${esc(o.no)}">להדפיס</button>${later(o)}<button type="button" class="pr nx" onclick="goNext(this.closest('.ord'))">למפרט הבא</button></span></footer>
-   <details class="fg"><summary>הלקוח ביקש למחוק את הפרטים שלו</summary><form onsubmit="forget(event,'${o.id}')"><p><small>זה מוחק את כל המפרטים של הלקוח הזה, ההדמיות, הטלפון, המייל והחשבון שלו באפליקציה. אי אפשר לבטל את זה. המיילים שכבר נשלחו לנציג וללקוח וה-CRM לא נמחקים מכאן.</small></p><label>כדי לאשר, הקלידו את המייל של הלקוח<input name="email" type="email" autocomplete="off" dir="ltr" required maxlength="200"></label><button class="danger sm">למחוק את הלקוח</button></form></details></div></article>`).join(''):empty('עוד לא נשלחו מפרטים','מפרט חדש יופיע כאן כשלקוח ישלח אותו מהאפליקציה.','doc'));
+   <details class="fg" data-mgr><summary>הלקוח ביקש למחוק את הפרטים שלו</summary><form onsubmit="forget(event,'${o.id}')"><p><small>זה מוחק את כל המפרטים של הלקוח הזה, ההדמיות, הטלפון, המייל והחשבון שלו באפליקציה. אי אפשר לבטל את זה. המיילים שכבר נשלחו לנציג וללקוח וה-CRM לא נמחקים מכאן.</small></p><label>כדי לאשר, הקלידו את המייל של הלקוח<input name="email" type="email" autocomplete="off" dir="ltr" required maxlength="200"></label><button class="danger sm">למחוק את הלקוח</button></form></details></div></article>`).join(''):empty('עוד לא נשלחו מפרטים','מפרט חדש יופיע כאן כשלקוח ישלח אותו מהאפליקציה.','doc'));
   deskList(orders,TR,TODAY,day);
   if($('ofs'))$('ofs').value=DK.sort;if($('ofl')&&[...$('ofl').options].some(x=>x.value===(DK.f==='all'?'':DK.f)))$('ofl').value=DK.f==='all'?'':DK.f;if(DK.q)repSearch(DK.q);else filt();if(DK.sort==='event')phoneSort('event');
   if(orders[0]&&String(orders[0].created_at||'')>seenGet())seenSet(String(orders[0].created_at));
   if(orders.length)loadDeliveries(orders.map(o=>o.id));
-  $('orders').insertAdjacentHTML('beforeend',`<details class="card fg"><summary>מחיקת לקוח שהמפרט שלו כבר לא ברשימה</summary><form onsubmit="forget(event,'')"><p><small>למשל אם מחיקה נעצרה באמצע. זה מוחק את החשבון, הטלפון, המייל וההדמיות של הלקוח עם המייל הזה. אי אפשר לבטל את זה.</small></p><label>המייל של הלקוח<input name="email" type="email" autocomplete="off" dir="ltr" required maxlength="200"></label><button class="danger sm">למחוק את הלקוח</button></form></details>`);
-  $('orders').insertAdjacentHTML('beforeend',`<details class="card sw"><summary>תמונות ישנות באחסון</summary><p><small>תמונות של לקוחות שניסו ולא שלחו נשמרות 30 יום. תמונות של מפרט שנשלח נשמרות שנה. כאן אפשר לבדוק כמה עברו את הזמן ולמחוק אותן.</small></p><p id="sw-n"></p><button class="sm" onclick="sweep(false,this)">לבדוק כמה</button></details>`);
+  $('orders').insertAdjacentHTML('beforeend',`<details class="card fg" data-mgr><summary>מחיקת לקוח שהמפרט שלו כבר לא ברשימה</summary><form onsubmit="forget(event,'')"><p><small>למשל אם מחיקה נעצרה באמצע. זה מוחק את החשבון, הטלפון, המייל וההדמיות של הלקוח עם המייל הזה. אי אפשר לבטל את זה.</small></p><label>המייל של הלקוח<input name="email" type="email" autocomplete="off" dir="ltr" required maxlength="200"></label><button class="danger sm">למחוק את הלקוח</button></form></details>`);
+  $('orders').insertAdjacentHTML('beforeend',`<details class="card sw" data-mgr><summary>תמונות ישנות באחסון</summary><p><small>תמונות של לקוחות שניסו ולא שלחו נשמרות 30 יום. תמונות של מפרט שנשלח נשמרות שנה. כאן אפשר לבדוק כמה עברו את הזמן ולמחוק אותן.</small></p><p id="sw-n"></p><button class="sm" onclick="sweep(false,this)">לבדוק כמה</button></details>`);
   const hit=HASH&&$('o-'+HASH);if(hit){const ch=HASH_CHAT&&$('chat-'+HASH);(ch||hit).scrollIntoView({block:'start'});(ch?ch.querySelector('summary'):hit.querySelector('select')).focus({preventScroll:true})}}
 // Where each spec got to: the rep's inbox, the customer's inbox, the CRM. Kept by the app's own server (api).
 const APP_API=API.replace(/\/admin(-next)?$/,'/'+(/^api(-next)?$/.test(new URLSearchParams(location.search).get('api')||'')?new URLSearchParams(location.search).get('api'):TEST_COPY?'api-next':'api')); // the test copy asks the test server unless ?api= names one
@@ -999,7 +999,7 @@ async function loadCatalog(){const{products}=await call('products');window.NAMES
     <label>גובה (מ׳)<br><input type="number" name="height_m" min="0.05" max="20" step="0.01"></label>
     <div>תמונה<br><label class="fbtn"><span>בחירת תמונה</span><input type="file" name="image" accept="image/*" hidden onchange="this.previousElementSibling.textContent=this.files[0]?this.files[0].name:'בחירת תמונה'"></label></div>
     <div style="align-self:end"><button>להוסיף לקטלוג</button></div></form></div>
-  <div class="card" id="imp"><h2 style="margin-top:0">עדכון תמונות ושמות מקובץ</h2>
+  <div class="card" id="imp" data-mgr><h2 style="margin-top:0">עדכון תמונות ושמות מקובץ</h2>
    <p><small>1. מורידים את הקובץ עם כל המוצרים. 2. ממלאים כתובת תמונה מהאתר של קיסר או שם חדש, באקסל או ב-Google Sheets, ושומרים כ-CSV. 3. מעלים אותו כאן ולוחצים "בדיקה". שום דבר לא משתנה עד שלוחצים "לעדכן".</small></p>
    <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center"><button class="q" onclick="getTemplate(this)">הורדת הקובץ עם כל המוצרים</button>
     <label class="fbtn"><span>בחירת קובץ</span><input type="file" id="impf" accept=".csv,text/csv" hidden onchange="this.previousElementSibling.textContent=this.files[0]?this.files[0].name:'בחירת קובץ';$('impr').innerHTML=''"></label>
@@ -1047,9 +1047,7 @@ async function importApply(btn){if(!IMP)return;btn.disabled=true;say('מעדכן
 async function delRow(btn){const tr=btn.closest('tr');if(btn.dataset.sure!=='1'){btn.dataset.sure='1';btn.textContent='בטוח? לחצו שוב';setTimeout(()=>{btn.dataset.sure='';btn.textContent='מחיקה'},4000);return}
   btn.disabled=true;try{await call('product_delete',{id:tr.dataset.id});tr.remove();say('המוצר נמחק.','ok')}catch(e){say(oops(e),'bad');btn.disabled=false}}
 // ---- what the AI services cost
-async function loadCosts(){if(COSTS_MODE==='owner'&&!OWNER)return ownerGate('');const tried=OWNER;
-  try{drawCosts((await call('costs_days')).costs)}catch(e){if(e.message!=='owner')throw e;OWNER='';ownerGate(tried?'הקוד לא נכון.':'')}}
-function ownerGate(m){$('costs').innerHTML=`<div class="card"><h2 style="margin-top:0">עלויות</h2><p><small>העלויות מוצגות רק עם קוד הבעלים.</small></p><form onsubmit="event.preventDefault();OWNER=this.oc.value;this.oc.value='';show('costs',document.querySelector('[data-costs]'))" style="display:flex;gap:10px;flex-wrap:wrap;align-items:end"><label>קוד הבעלים<br><input name="oc" type="password" autocomplete="off" required minlength="8" dir="ltr"></label><button>להציג</button></form>${m?`<p class="msg bad" role="alert">${esc(m)}</p>`:''}</div>`}
+async function loadCosts(){if(ROLE!=='manager')return;drawCosts((await call('costs_days')).costs)}
 const ils=n=>'₪'+(+n||0).toLocaleString('he-IL',{minimumFractionDigits:2,maximumFractionDigits:2}),usd=n=>'$'+(+n||0).toFixed(2);
 // the daily cost (Noam 29.12): today, yesterday, this month, then a row per day; shekels first, dollars small, chat apart and small
 function drawCosts(c){const est=c.days.some(x=>x.estimate),top=Math.max(.01,...c.days.map(x=>+x.ils)),k=(t,x)=>`<div class="kpi"><b>${ils(x.ils)}</b><span>${t} · ${x.pictures} הדמיות</span><small dir="ltr">${usd(x.usd)}</small></div>`;

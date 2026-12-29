@@ -19,8 +19,8 @@ import { callerNet, cleanErr, fnError, health, isHealth, readBody } from "./heal
 import { isPicture } from "./picture.ts";
 import { bounceCheck, neverTried, sentId, undelivered } from "./deliveries.ts";
 import { withCors } from "./cors.ts";
-import { CHAT_EVENTS, costsModeOf, dailyCosts } from "./costs.ts";
-const costsMode = () => costsModeOf(Deno.env.get("COSTS_FOR"), Deno.env.get("OWNER_CODE"));
+import { CHAT_EVENTS, dailyCosts } from "./costs.ts";
+import { MANAGER_ONLY, roleOf } from "./roles.ts";
 
 
 // The caller's address for per-caller caps. cf-connecting-ip and x-real-ip are set by the platform's proxy (Cloudflare),
@@ -31,7 +31,7 @@ const clientIp = (req: Request) =>
 
 const cors = {
   "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-admin-code, x-owner-code",
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-admin-code",
   "Access-Control-Allow-Methods": "POST, GET, OPTIONS",
 };
 const json = (body: unknown, status = 200) =>
@@ -361,7 +361,10 @@ Deno.serve(withCors(async (req: Request) => {
     await db.from("events").delete().eq("id", attempt.data.id);
     return json({ error: "locked" }, 429);
   }
-  if ((await digest("code:" + (req.headers.get("x-admin-code") || ""))) !== (await digest("code:" + code))) return json({ error: "code" }, 401);
+  // two codes (Noam 29.12): ADMIN_CODE is the manager's (everything, the costs included); STAFF_CODE, when set, is Caesar's staff's
+  // (orders and the catalog, never a cost figure). The server decides by the code, not the page (roles.ts).
+  const role = await roleOf(req.headers.get("x-admin-code") || "", code, Deno.env.get("STAFF_CODE") || "", digest);
+  if (!role) return json({ error: "code" }, 401);
   await db.from("events").delete().eq("id", attempt.data.id);
 
   let b: Record<string, unknown>;
@@ -370,6 +373,7 @@ Deno.serve(withCors(async (req: Request) => {
     if (raw === null || raw.length > 3_000_000) return json({ error: "too large" }, 413);
     b = JSON.parse(raw);
   } catch { return json({ error: "bad json" }, 400); }
+  if (role !== "manager" && MANAGER_ONLY.has(String(b.action))) return json({ error: "manager" }, 403);
   // the test copy (admin-next): only test specs, and nothing that changes what the real back office or the old site shows
   const test = isTestCopy(req.url);
   if (test) {
@@ -398,23 +402,10 @@ Deno.serve(withCors(async (req: Request) => {
           return c.error ? null : c.count ?? 0;
         } catch { return null; }
       }, test).catch(() => null);
-      return json({ ok: true, costs_mode: costsMode(), stats: { ...r.data, from: fr.error ? null : fromCounts(fr.data), by_from: funnel } });
+      return json({ ok: true, role, stats: { ...r.data, from: fr.error ? null : fromCounts(fr.data), by_from: funnel } });
     }
     // the daily cost by Israel day (costs.ts): reads only, no database change; 62 days so this month and the last both fit
     if (b.action === "costs_days") {
-      // who sees the costs (coordinator 29.12, until Noam says whether Caesar's staff may): COSTS_FOR=all opens them to every admin
-      // code; otherwise only a caller who also sends the owner code (OWNER_CODE, a secret only Noam types). A wrong owner code
-      // counts toward the same hourly lock as a wrong admin code.
-      const mode = costsMode();
-      if (mode === "off") return json({ error: "owner_off" }, 403);
-      if (mode === "owner") {
-        const sent = req.headers.get("x-owner-code") || "";
-        if (!sent) return json({ error: "owner" }, 401);
-        if ((await digest("owner:" + sent)) !== (await digest("owner:" + (Deno.env.get("OWNER_CODE") || "")))) {
-          await db.from("events").insert({ session: "-", name: "admin_fail", source, props: { owner: true } });
-          return json({ error: "owner" }, 401);
-        }
-      }
       const since = new Date(Date.now() - 62 * 864e5).toISOString();
       const [v, e] = await Promise.all([
         db.from("visualizations").select("at,provider,ok,ms").gt("at", since).order("at").limit(20000),
