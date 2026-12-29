@@ -386,3 +386,4 @@
 }
 /* a delivery line shows only what didn't arrive: the ones that did, and the dots between, stay out */
 .crm .lcard .dv{font-size:0}.crm .lcard .dv>*{font-size:14px;margin-inline-end:8px}.crm .lcard .dv .dv-ok{display:none}
+.crm .lspec .lpic{display:block}.crm .lspec .lpic img{display:block;width:100%;height:auto;max-height:280px;object-fit:cover;border-radius:10px}
