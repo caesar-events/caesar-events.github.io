@@ -24,24 +24,35 @@ export type Viz = { at: string; provider: string | null; ok: boolean | null; ms?
 const isPicture = (p: string, v: Viz) => (p === "gemini:styled" || p === "gemini:update") && v.ok === true && (v.ms ?? 1) > 0;
 export type Ev = { at: string; name: string; props?: unknown };
 type Day = { d: string; pictures: number; calls: number; usd: number; chats: number; chat_usd: number; exact: number };
-// pictures: what the customer saw (isPicture); calls: every priced call, the emptying step and a second try included
-export function dailyCosts(viz: Viz[], ev: Ev[], now = Date.now()) {
+// viz's exact rows (29.12): one "viz_cost" event per call Google bills, props { step, usd, req, ... }; a day that has them is
+// priced from them alone (the check calls included) and its pictures are the distinct req of styled and update steps;
+// a day with none stays on the estimate from visualizations. A row whose usd is null (a model not in viz's price table) is
+// priced as the estimate of its step.
+const STEP_PROVIDER: Record<string, string> = { clear: "gemini:clear", styled: "gemini:styled", second: "gemini:styled", guide: "gemini:styled", update: "gemini:update", floor: "gemini:floor" };
+export function dailyCosts(viz: Viz[], ev: Ev[], now = Date.now(), exactName = "viz_cost") {
   const days = new Map<string, Day>(), get = (d: string) => days.get(d) ?? (days.set(d, { d, pictures: 0, calls: 0, usd: 0, chats: 0, chat_usd: 0, exact: 0 }), days.get(d)!);
-  const exact = new Map<string, number[]>(); // exact prices per day, used in place of the estimate for that many calls
+  const exactDays = new Map<string, { usd: number; calls: number; reqs: Set<string> }>();
   for (const e of ev) {
-    if (e.name === "viz_cost") { const u = Number((e.props as { usd?: unknown } | null)?.usd); if (u >= 0 && u < 5) { const d = ilDay(e.at); (exact.get(d) ?? exact.set(d, []).get(d)!).push(u); } }
-    else if (CHAT_EVENTS.includes(e.name)) { const x = get(ilDay(e.at)); x.chats++; x.chat_usd += CHAT_USD; }
+    if (e.name === exactName) {
+      const p = (e.props ?? {}) as { usd?: unknown; step?: unknown; req?: unknown }, d = ilDay(e.at), step = String(p.step ?? "");
+      const x = exactDays.get(d) ?? (exactDays.set(d, { usd: 0, calls: 0, reqs: new Set() }), exactDays.get(d)!);
+      const u = p.usd === null || p.usd === undefined ? NaN : Number(p.usd);
+      x.usd += u >= 0 && u < 5 ? u : step === "check" ? 0.002 : PRICE_USD[STEP_PROVIDER[step] ?? "gemini:styled"] ?? 0;
+      x.calls++;
+      if ((step === "styled" || step === "update") && typeof p.req === "string") x.reqs.add(p.req.slice(0, 16));
+    } else if (CHAT_EVENTS.includes(e.name)) { const x = get(ilDay(e.at)); x.chats++; x.chat_usd += CHAT_USD; }
   }
   for (const v of viz) {
     const p = String(v.provider || ""), price = PRICE_USD[p] ?? PRICE_USD["gemini:styled"];
     if (!v.ok && p !== "gemini:floor") continue; // a call refused before the model drew anything is not billed
     const x = get(ilDay(v.at));
+    if (exactDays.has(x.d)) continue; // that day is priced from viz's own rows
     x.calls++;
     if (isPicture(p, v)) x.pictures++;
-    const ex = exact.get(x.d);
-    if (ex && ex.length) { x.usd += ex.shift()!; x.exact++; } else x.usd += price;
+    x.usd += price;
   }
-  const list = [...days.values()].sort((a, b) => (a.d < b.d ? 1 : -1)).map((x) => ({ ...x, usd: r3(x.usd), chat_usd: r3(x.chat_usd), ils: r2(x.usd * USD_ILS), chat_ils: r2(x.chat_usd * USD_ILS), estimate: x.exact < x.calls }));
+  for (const [d, e] of exactDays) { const x = get(d); x.usd = e.usd; x.calls = e.calls; x.exact = e.calls; x.pictures = e.reqs.size; }
+  const list = [...days.values()].sort((a, b) => (a.d < b.d ? 1 : -1)).map((x) => ({ ...x, usd: r3(x.usd), chat_usd: r3(x.chat_usd), ils: r2(x.usd * USD_ILS), chat_ils: r2(x.chat_usd * USD_ILS), estimate: !x.exact }));
   const today = ilDay(now), yday = ilDay(now - 864e5), month = today.slice(0, 7);
   const sum = (f: (x: (typeof list)[number]) => boolean) => { const s = list.filter(f); const pictures = s.reduce((a, x) => a + x.pictures, 0), usd = s.reduce((a, x) => a + x.usd, 0), chat = s.reduce((a, x) => a + x.chat_usd, 0);
     return { pictures, usd: r3(usd), ils: r2(usd * USD_ILS), chat_ils: r2(chat * USD_ILS) }; };

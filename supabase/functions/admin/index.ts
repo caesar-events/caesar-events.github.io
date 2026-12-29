@@ -604,9 +604,9 @@ Deno.serve(withCors(async (req: Request) => {
       const since = new Date(Date.now() - 62 * 864e5).toISOString();
       const [v, e] = await Promise.all([
         db.from("visualizations").select("at,provider,ok,ms").gt("at", since).order("at").limit(20000),
-        db.from("events").select("at,name,props").in("name", [...CHAT_EVENTS, "viz_cost"]).gt("at", since).order("at").limit(20000),
+        db.from("events").select("at,name,props").in("name", [...CHAT_EVENTS, test ? "viz_cost_next" : "viz_cost"]).gt("at", since).order("at").limit(20000),
       ]);
-      return v.error || e.error ? json({ error: "server" }, 500) : json({ ok: true, costs: dailyCosts(v.data ?? [], e.data ?? []) });
+      return v.error || e.error ? json({ error: "server" }, 500) : json({ ok: true, costs: dailyCosts(v.data ?? [], e.data ?? [], Date.now(), test ? "viz_cost_next" : "viz_cost") });
     }
     if (b.action === "costs") {
       const num = (v: unknown, d: number) => (Number(v) > 0 && Number(v) < 100 ? Number(v) : d);

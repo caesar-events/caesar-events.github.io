@@ -25,15 +25,20 @@ t("today, yesterday and this month count pictures and price them", () => {
   assert.deepEqual(c.days.map((x) => x.d), ["2026-12-29", "2026-12-28", "2026-11-30"]);
   assert.ok(c.days.every((x) => x.estimate));
 });
-t("an exact price kept by visualize replaces the estimate for that day", () => {
-  const c = dailyCosts(viz, [{ at: "2026-12-29T08:00:05Z", name: "viz_cost", props: { usd: 0.05 } }, { at: "2026-12-29T08:00:06Z", name: "viz_cost", props: { usd: 0.06 } }], now);
-  const d = c.days[0];
-  assert.equal(d.exact, 2); assert.equal(d.estimate, true); // 2 of its 4 calls exact
-  assert.equal(d.usd, Math.round((0.11 + PRICE_USD["gemini:styled"] + PRICE_USD["gemini:floor"]) * 1000) / 1000);
-});
-t("a nonsense exact price is ignored", () => {
-  const c = dailyCosts(viz, [{ at: "2026-12-29T08:00:05Z", name: "viz_cost", props: { usd: 99 } }, { at: "2026-12-29T08:00:05Z", name: "viz_cost", props: null }], now);
-  assert.equal(c.days[0].exact, 0);
+t("a day with viz's exact rows is priced from them alone, checks included; pictures are distinct requests", () => {
+  const ev = [
+    { at: "2026-12-29T08:00:01Z", name: "viz_cost", props: { step: "clear", usd: 0.045, req: "r1" } },
+    { at: "2026-12-29T08:00:02Z", name: "viz_cost", props: { step: "check", usd: 0.002, req: "r1" } },
+    { at: "2026-12-29T08:00:03Z", name: "viz_cost", props: { step: "styled", usd: 0.071, req: "r1" } },
+    { at: "2026-12-29T08:00:04Z", name: "viz_cost", props: { step: "second", usd: null, req: "r1" } }, // a model not in the table
+    { at: "2026-12-29T09:00:00Z", name: "viz_cost", props: { step: "update", usd: 0.07, req: "r2" } },
+    { at: "2026-12-29T09:00:01Z", name: "viz_cost", props: { step: "check", usd: 99, req: "r2" } }, // nonsense: the check's estimate
+    { at: "2026-12-29T09:00:02Z", name: "viz_cost_next", props: { step: "styled", usd: 1, req: "t" } }, // the test copy's, not counted
+  ];
+  const c = dailyCosts(viz, ev, now), d = c.days[0];
+  assert.equal(d.d, "2026-12-29"); assert.equal(d.exact, 6); assert.equal(d.calls, 6); assert.equal(d.pictures, 2); assert.equal(d.estimate, false);
+  assert.equal(d.usd, Math.round((0.045 + 0.002 + 0.071 + PRICE_USD["gemini:styled"] + 0.07 + 0.002) * 1000) / 1000);
+  assert.equal(c.days[1].estimate, true); // yesterday has no exact rows
 });
 t("chat calls are counted apart and stay out of the picture's cost", () => {
   const c = dailyCosts(viz, [{ at: "2026-12-29T09:00:00Z", name: "advise" }], now);
