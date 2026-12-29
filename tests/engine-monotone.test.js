@@ -4,7 +4,10 @@
 'use strict';
 const path = require('path'), assert = require('assert');
 const E = require(path.join(__dirname, '..', 'engine', 'engine.js'));
-const R = require('../engine/rules.json'), C = require('../engine/catalog.json');
+const R1 = require('../engine/rules.json'), C = require('../engine/catalog.json');
+// (29.12) these checks pin the CEO's seat share, which now only sizes the bar tables and lounge corners on top of a seat for
+// every guest (rules seat_all, Noam). They run with seat_all off; tests/seat-all.test.js checks the rule that is on.
+const R = Object.assign({}, R1, { seat_all: false });
 E.use(R, C);
 const grp = (o, g) => o.lines.filter(l => l.group === g).reduce((s, l) => s + l.qty, 0);
 let n = 0; const t = (name, f) => { f(); n++; };

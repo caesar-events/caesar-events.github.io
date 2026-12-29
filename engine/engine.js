@@ -128,7 +128,12 @@
       const s = smallAll(n) ? n : up(n * basePct / 100);
       return n - s > 0 && n - s < (R.alt_min || 0) ? n : s;
     };
-    if (smallAll(guests) && pct < 100) {
+    // (29.12, Noam: "כמות המשתתפים זה כמות היושבים בשולחן ללא יוצא מן הכלל השולחנות בר והספות זה תמיד בנוסף") up to max_guests
+    // every guest has a seat at a dining table, at every kind of event, standing, mixed and bar layouts too. The old share (seat_pct,
+    // small_full_seating_max, alt_min, seat_never_drops) still sizes the bar tables and lounge corners, which now come on top of the seats.
+    // Over max_guests the old rule stays until Noam answers.
+    const seatAll = !!R.seat_all && !(R.max_guests && guests > R.max_guests);
+    if (!seatAll && smallAll(guests) && pct < 100) {
       pct = 100; assumptions.push(`באירוע עד ${R.small_full_seating_max} אורחים כולם יושבים ליד שולחנות, כמו בחבילות של קיסר.`);
     }
     // (13.12, coordinator's call after the sanity sweep) one more guest never takes chairs away: at least as many sit as at any
@@ -140,11 +145,15 @@
       for (let n = 1; n < guests; n++) most = Math.max(most, rawSeated(n));
       if (most > seated) {
         seated = Math.min(guests, most);
-        assumptions.push(`ליד שולחנות יושבים ${seated} אורחים, לא פחות ממה שהיה יושב באירוע קטן יותר.`);
+        if (!seatAll) assumptions.push(`ליד שולחנות יושבים ${seated} אורחים, לא פחות ממה שהיה יושב באירוע קטן יותר.`);
       }
     }
+    // extra: how many the old share would have had standing; it sizes the bar tables and lounge corners on top of the seats
+    const extra = guests - seated;
+    if (seatAll) { seated = guests; pct = 100; }
+    else if (R.seat_all) seated = Math.max(seated, Math.min(guests, R.max_guests));   // over max_guests: at least the list's max_guests sit (Noam 20:53, "להשאיר עד 100")
     const alt = guests - seated;
-    if (ev.seating === 'mixed' && layout !== 'bar') assumptions.push(alt > 0
+    if (!seatAll && ev.seating === 'mixed' && layout !== 'bar') assumptions.push(alt > 0
       ? `הנחנו שכ-${seated} מתוך ${guests} האורחים יושבים ליד שולחנות, כי חלק יושבים וחלק עומדים.`
       // so few would stand that a chair for everyone is simpler: the note shouldn't say "10 of 10, because some stand"
       : `חלק מהאורחים עומדים, אבל הם מעטים, אז יש כיסא ליד שולחן לכל ${guests} האורחים.`);
@@ -179,9 +188,10 @@
     if (layout === 'bar') {
       const n = up(guests / bt.per);
       add(bt.table, n, `אירוע עמידה: שולחן בר לכל ${bt.per} אורחים`, 'bar_table');
-      const extra = up(guests / bt.stools_per) - n * bt.stools_included;
-      if (extra > 0) add(bt.stool, extra, `כיסא בר לכל ${bt.stools_per} אורחים, מעבר ל-${bt.stools_included} שמגיעים עם כל שולחן`, 'bar_table.stools');
-    } else if (alt > 0) {
+      const more = up(guests / bt.stools_per) - n * bt.stools_included;
+      if (more > 0) add(bt.stool, more, `כיסא בר לכל ${bt.stools_per} אורחים, מעבר ל-${bt.stools_included} שמגיעים עם כל שולחן`, 'bar_table.stools');
+    } else if (extra > 0) {
+      const alt = extra, onAll = `, בנוסף לכיסא ליד שולחן לכל אחד מ-${guests} האורחים`;
       // fewer than alt_min standing (only after seat_never_drops): bar tables only. With next_at, a new corner only when at
       // least next_at are left over past the last full corner (25 away: 1 corner, 30: 2), so one guest doesn't add a sofa
       const sw0 = lc.swap || {}, cornerPiece = id => id in lc.items || Object.values(sw0).some(a => a.includes(id));
@@ -192,11 +202,11 @@
       const items = {};   // a wanted model of the same piece replaces the corner's default (e.g. sofa instead of sofam)
       for (const [id, q] of Object.entries(lc.items)) items[(sw[id] || []).find(a => want.includes(a)) || id] = q;
       const wishCorner = [...asked].some(isCorner);   // the customer's own words asked for a lounge: the count still follows the rule, the reason says they asked (UX finding E)
-      for (const [id, q] of Object.entries(low ? R.lounge_low.items : items)) add(id, corners * q, low ? `ישיבה נמוכה לכל ${lc.per} אורחים שלא ליד שולחן (${alt}), כמו שמציעים באירוע כזה` : `${wishCorner ? 'לפי מה שביקשתם: ' : ''}פינת ישיבה לכל ${lc.per} אורחים שלא ליד שולחן (${alt})`, low ? 'lounge_low' : 'lounge_corner');
+      for (const [id, q] of Object.entries(low ? R.lounge_low.items : items)) add(id, corners * q, low ? `${seatAll ? `ישיבה נמוכה${onAll}` : `ישיבה נמוכה לכל ${lc.per} אורחים שלא ליד שולחן (${alt})`}, כמו שמציעים באירוע כזה` : `${wishCorner ? 'לפי מה שביקשתם: ' : ''}${seatAll ? `פינת ישיבה${onAll}` : `פינת ישיבה לכל ${lc.per} אורחים שלא ליד שולחן (${alt})`}`, low ? 'lounge_low' : 'lounge_corner');
       const n = up(alt / bt.per);
-      add(bt.table, n, `שולחן בר לכל ${bt.per} אורחים שלא ליד שולחן (${alt})`, 'bar_table');
-      const extra = up(n * bt.per / bt.stools_per) - n * bt.stools_included;
-      if (extra > 0) add(bt.stool, extra, `${bt.per / bt.stools_per} כיסאות בר לכל שולחן בר, ${bt.stools_included} כבר מגיעים איתו`, 'bar_table.stools');
+      add(bt.table, n, seatAll ? `שולחן בר${onAll}` : `שולחן בר לכל ${bt.per} אורחים שלא ליד שולחן (${alt})`, 'bar_table');
+      const more = up(n * bt.per / bt.stools_per) - n * bt.stools_included;
+      if (more > 0) add(bt.stool, more, `${bt.per / bt.stools_per} כיסאות בר לכל שולחן בר, ${bt.stools_included} כבר מגיעים איתו`, 'bar_table.stools');
     }
 
     // 4. ratio items
@@ -267,7 +277,7 @@
     const hasBar = lines.some(l => isDrinksBar(l.id));
     // a high bar table is for guests who stand: when everyone sits at a dining table, one that nobody picked or asked for stays out (UX night pass, 12.12)
     const barTableId = bt && bt.table;
-    const standFor = id => !(id === barTableId && alt === 0 && layout !== 'bar') || ownPick(id) || asked.has(id);
+    const standFor = id => !(id === barTableId && extra === 0 && layout !== 'bar') || ownPick(id) || asked.has(id);
     for (const id of want) {
       if (lines.some(l => l.id === id) || !fitsEvent(id) || !standFor(id)) continue;
       // (next release, coordinator) a bar they picked or asked for at an event whose rule adds none (a family meal, no food) comes by the
@@ -339,10 +349,10 @@
     if (pU || pH) assumptions.push(`לא נשאל אם האירוע בפנים או בחוץ, לכן לא נוספו ${pU && pH ? 'שמשיות או פטריות חימום' : pU ? 'שמשיות' : 'פטריות חימום'}.`);
     for (const o of offers) delete o.place;
     return {
-      v: 1, rules_version: R.version, profile, seat_pct: layout === 'bar' ? 0 : pct, large_note,
+      v: 1, rules_version: R.version, profile, seat_pct: layout === 'bar' && !seatAll ? 0 : pct, large_note,
       event_type: ev.kind || '', season: ev.season || '', season_from, guests, over_max, seated, seated_guests: seated, alt, reserve_pct: R.spare_pct || 0,
       per_table: per, tables, chairs, diners: up(guests * spare), tableware_set: tablewareSet,
-      lines, removed, offers: offered, assumptions: assumptions.concat((R.pending || []).filter(p => !(over_max && p.includes(R.max_guests + ' אורחים')))) // over the limit, the line above already says it
+      lines, removed, offers: offered, assumptions: assumptions.concat((R.pending || []).filter(p => !(over_max && p.includes(R.max_guests + ' אורחים')) && !(seatAll && /אחוז ישיבה/.test(p)))) // over the limit, the line above already says it
     };
   }
 
