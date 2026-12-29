@@ -2,7 +2,7 @@
 <html lang="he" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>עמוד הניהול: מראה הפניות</title>
 <style>body{font-family:Arial,sans-serif;background:#ddd;margin:0;padding:12px}iframe{border:0;background:#fff;box-shadow:0 2px 10px #0003;display:block;width:100%;height:900px}p{font-size:13px;margin:0 0 6px}</style></head>
 <body>
-<p>מראה הפניות בעמוד הניהול, עם לקוחות מומצאים בלבד. שום דבר לא נשלח לשרת. ?v= list | card | limits | empty | bare, ?w= רוחב, ?h= גובה, ?y= גלילה.</p>
+<p>מראה הפניות בעמוד הניהול, עם לקוחות מומצאים בלבד. שום דבר לא נשלח לשרת. ?v= list | card | limits | empty | bare, ?w= רוחב, ?h= גובה, ?y= גלילה, ?n= כמה שורות (למשל 500).</p>
 <iframe id="f" title="עמוד הניהול"></iframe>
 <script>
 // Preview only (design, 29.12): admin.html in a frame with ui/admin.css, the leads tab open, and sample markup in the class names
@@ -31,7 +31,7 @@ const head = () => `<div class="lhead"><h2>פניות</h2><span class="lcount">3
  <div class="lbar"><input class="lfind" type="search" placeholder="שם, טלפון או מספר בקשה" aria-label="חיפוש פנייה"><button class="b"><svg viewBox="0 0 24 24"><path d="M4 7h16M7 12h10M10 17h4"/></svg>מטפל, תאריך</button></div>
  <p class="lrule">בראש: מה שמחכה הכי הרבה זמן. באדום: חדש יותר מיום, או בטיפול 3 ימים בלי עדכון. <button class="link" data-mgr>לשנות</button></p>`;
 const rows = (open, ticks) => `<table class="ltbl"><thead><tr><th class="lc-ck"><input type="checkbox" aria-label="לסמן הכל"></th><th class="lc-name" aria-sort="none"><button>לקוח</button></th><th class="lc-st" aria-sort="none"><button>מצב</button></th><th class="lc-age" aria-sort="descending"><button>ותק</button></th><th class="lc-hd" aria-sort="none"><button>מטפל</button></th><th class="lc-cb" aria-sort="none"><button>לחזור</button></th><th class="lc-in" aria-sort="none"><button>הגיעה</button></th></tr></thead><tbody>
- ${L.map(([n, ev, s, a, k, h, c, inn, fl], i) => `<tr data-s="${s}" class="${k === 'late' ? 'late' : ''}${ticks && ticks.includes(i) ? ' sel' : ''}"${open === i ? ' aria-current="true"' : ''}>
+ ${Array.from({ length: +q.get('n') || L.length }, (_, i) => L[i % L.length]).map(([n, ev, s, a, k, h, c, inn, fl], i) => `<tr data-s="${s}" class="${k === 'late' ? 'late' : ''}${ticks && ticks.includes(i) ? ' sel' : ''}"${open === i ? ' aria-current="true"' : ''}>
   <td class="lc-ck"><input type="checkbox"${ticks && ticks.includes(i) ? ' checked' : ''} aria-label="לסמן את ${n}"></td>
   <td class="lc-name"><b>${n}</b><small>${ev}</small></td><td class="lc-st">${sel(s)}</td>
   <td class="lc-age"><span class="age ${k}">${a}</span>${fl ? ' <span class="lfail">המייל לנציג לא נשלח</span>' : ''}</td><td class="lc-hd">${hsel(h)}</td><td class="lc-cb">${cb(c)}</td><td class="lc-in">${inn}</td>
