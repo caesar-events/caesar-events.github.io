@@ -1078,7 +1078,7 @@ async function delRow(btn){const tr=btn.closest('tr');if(btn.dataset.sure!=='1')
 async function loadCosts(){if(ROLE!=='manager')return;drawCosts((await call('costs_days')).costs)}
 const ils=n=>'₪'+(+n||0).toLocaleString('he-IL',{minimumFractionDigits:2,maximumFractionDigits:2}),usd=n=>'$'+(+n||0).toFixed(2);
 // the daily cost (Noam 29.12): today, yesterday, this month, then a row per day; shekels first, dollars small, chat apart and small
-function drawCosts(c,el){el=el||$('costs');const est=c.days.some(x=>x.estimate),tot=x=>+(x.total_ils??(+x.ils+(+x.chat_ils||0))),top=Math.max(.01,...c.days.map(tot)),parts=x=>`הדמיות ${ils(x.ils)}${+x.chat_ils?` · שיחה ${ils(x.chat_ils)}`:''}`;
+function drawCosts(c,el){el=el||$('costs');const est=c.days.some(x=>x.estimate),tot=x=>+(x.total_ils??(+x.ils+(+x.chat_ils||0))),top=Math.max(.01,...c.days.map(tot)),parts=x=>`<i>הדמיות ${ils(x.ils)}</i>${+x.chat_ils?`<i>שיחה ${ils(x.chat_ils)}</i>`:''}`;
   // one total a day, pictures and chat together, in shekels, with what it is made of under it (coordinator 29.12, from UX's count)
   const k=(t,x)=>`<div class="kpi"><b>${ils(tot(x))}</b><span>${t}</span><small>${parts(x)}</small></div>`;
   const row=x=>`<div class="bar"><span>${dShort(x.d)}</span><i style="width:${100*tot(x)/top}%"></i><em>${ils(tot(x))}</em></div>`,wk=c.days.slice(0,7),rest=c.days.slice(7);

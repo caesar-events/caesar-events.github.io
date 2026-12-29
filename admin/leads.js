@@ -194,7 +194,6 @@ function cardHtml(){const C=LS.card,r=LS.rows.find(x=>x.id===C.id);if(!r)return'
    <p class="lfoot">${s.no?'בקשה '+esc(s.no)+' · ':''}הגיעה ${esc(dmy(ilDay(r.at)))}</p>
    ${mgr&&s.id?`<details class="fg" data-mgr><summary>הלקוח ביקש למחוק את הפרטים שלו</summary><form onsubmit="const f=this;forget(event,'${esc(id)}').then(()=>{if(f.querySelector('button').disabled){LS.open='';LS.card=null;loadLeads()}})"><p><small>זה מוחק את כל המפרטים של הלקוח הזה, ההדמיות, הטלפון, המייל והחשבון שלו באפליקציה. אי אפשר לבטל את זה. המיילים שכבר נשלחו לנציג וללקוח וה-CRM לא נמחקים מכאן.</small></p><label>כדי לאשר, הקלידו את המייל של הלקוח<input name="email" type="email" autocomplete="off" dir="ltr" required maxlength="200"></label><button class="danger sm">למחוק את הלקוח</button></form></details>`:''}
   </article>`}
-// "לקחת לטיפול": one press, the status and the handler together (coordinator 29.12)
 function copyPhone(b,p){try{navigator.clipboard.writeText(p);b.textContent='הועתק';setTimeout(()=>{b.textContent='להעתיק'},1500)}catch(e){}}
 // the whole spec as the reps' desk shows it (the chat, the brief, every send, the customer's deletion): one tap from the card
 function openDesk(no){const b=document.querySelector("[onclick^=\"show('orders'\"]");show('orders',b);let n=0;const t=setInterval(()=>{const a=$('o-'+no);if(a||++n>40){clearInterval(t)}if(!a)return;
