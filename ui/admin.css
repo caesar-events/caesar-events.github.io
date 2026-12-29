@@ -39,3 +39,16 @@
  .ord,.chl{scroll-margin-top:calc(var(--ob,0px) + 16px)}
 }
 @media print{.tabs{display:none!important}#app{display:block!important;padding:0!important}}
+
+/* costs (the owner's tab): today leads in ink, the rest in a calm grid; dollars stay small (Noam 29.12) */
+#costs .kpis{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+#costs .kpi{padding:16px 18px;border-radius:var(--r-lg)}
+#costs .kpi b{font-size:clamp(26px,5vw,38px);letter-spacing:-.02em}
+#costs .kpi span{display:block;margin-top:4px;font-size:14px;color:var(--c-mute)}
+#costs .kpi small{color:var(--c-mute);font-size:12px}
+#costs .kpi:first-child{grid-column:1/-1;background:var(--c-ink);box-shadow:none}
+#costs .kpi:first-child b{color:var(--c-paper)}
+#costs .kpi:first-child span,#costs .kpi:first-child small{color:color-mix(in srgb,var(--c-paper) 78%,transparent)}
+#costs .kpis>.kpi:last-child:nth-child(odd){grid-column:auto}
+#costs .bar i{background:var(--c-gold)}
+@media(min-width:1100px){#costs .kpis{grid-template-columns:1.3fr 1fr 1fr 1fr}#costs .kpi:first-child{grid-column:auto}#costs>.card{max-width:880px}}
