@@ -48,7 +48,7 @@ h1{font-size:28px;line-height:1.15;margin:0 0 4px;letter-spacing:-.01em}.lede{co
 .prev{display:none}
 .ed{display:grid;gap:18px}body.edit .tabs{display:none}body.edit main{padding-bottom:120px}
 /* costs */
-.big{display:grid;gap:12px}
+.big{display:grid;gap:12px;grid-template-columns:1fr 1fr}.big .hero{grid-column:1/-1}.big .card:not(.hero) .n{font-size:30px}
 .card{background:var(--surface);border-radius:var(--r);box-shadow:inset 0 0 0 1px var(--line);padding:18px}
 .card small{display:block;color:var(--ink3);font-size:14px;font-weight:600}.card .n{font-size:40px;font-weight:700;letter-spacing:-.02em;line-height:1.1;margin-top:4px}.card .n span{font-size:20px;color:var(--ink3);font-weight:600}
 .card .s{color:var(--ink2);font-size:14px;margin-top:4px}
@@ -81,7 +81,7 @@ h1{font-size:28px;line-height:1.15;margin:0 0 4px;letter-spacing:-.01em}.lede{co
  .dock{position:static;padding:0;background:none;margin-top:24px;display:flex;gap:12px}.dock .btn{width:auto;padding:0 32px}
  .prev{display:block;position:sticky;top:24px}.prev h3{font-size:15px;color:var(--ink3);margin:0 0 10px}
  .prev .pc{background:var(--surface);border-radius:var(--r);box-shadow:inset 0 0 0 1px var(--line);padding:12px}.prev .pc img{width:100%;aspect-ratio:1;object-fit:contain;background:var(--paper);border-radius:12px}.prev .pc b{display:block;margin-top:10px}.prev .pc small{color:var(--ink3);font-size:13px}
- .big{grid-template-columns:1.3fr 1fr 1fr}
+ .big{grid-template-columns:1.3fr 1fr 1fr}.big .hero{grid-column:auto}.big .card:not(.hero) .n{font-size:40px}
  .cw{display:grid;grid-template-columns:1.6fr 1fr;gap:16px;margin-top:16px}.chart{margin-top:0}.bars{height:240px;gap:10px}
 }
 </style></head><body>
