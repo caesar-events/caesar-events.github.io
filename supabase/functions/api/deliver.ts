@@ -299,7 +299,7 @@ export function settingAsk(lines: Line[] | undefined): string {
   if (!yes.length) return "לא נשאל איפה האירוע, בפנים או בחוץ, ולכן לא נוספו שמשיות או פטריות חימום. לברר עם הלקוח.";
   return `לא נשאל איפה האירוע, בפנים או בחוץ. הלקוח הוסיף בעצמו ${yes.join(" ו")}${no.length ? `, ו${no.join(" ו")} לא נוספו` : ""}. לברר איתו.`;
 }
-export const TOOK_RE = /^הוספתם בעצמכם: /, TOOK_REP = "הלקוח הוסיף בעצמו: ";
+export const TOOK_RE = /^הוספתם בעצמכם[.:] /, TOOK_REP = "הלקוח הוסיף בעצמו. "; // the engine's colon, or its full stop (#1104)
 const handForRep = (r: string) => r.replace(HAND_RE, (_, n, m) => `הלקוח קבע ${n}${m ? ` (לפי החישוב שלנו: ${m})` : ""}`).replace(TOOK_RE, TOOK_REP);
 const whyFor = (r: string, forRep: boolean, w: (t: string) => string) => whiteName(forRep ? handForRep(r) : custWord(r) ? w(custWord(r)) : r.replace(/, לבקשת הלקוח$/, ""));
 

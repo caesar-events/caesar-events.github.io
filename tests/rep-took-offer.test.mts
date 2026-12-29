@@ -18,7 +18,7 @@ const spec = (lines: any[]): any => ({ orderId: '[REDACTED-PAN]', no: 'K-111111'
   address: 'x 5', area: 'center', areaName: 'גוש דן', style: 'לבן', layout: '', note: '', viz: '', details: { lang: 'he' },
   customer: { email: 'a@example.com', phone: '0500000000', verified: true }, userId: 'u1', lines });
 t('the engine marks a taken offer in the customer\'s voice', () => {
-  assert.ok(h && /^הוספתם בעצמכם: /.test(h.reason) && h.origin === 'picked', JSON.stringify(h));
+  assert.ok(h && /^הוספתם בעצמכם[.:] /.test(h.reason) && h.origin === 'picked', JSON.stringify(h));
 });
 const s = spec([{ id: 'heater', name: 'פטריית חימום', q: h.qty, reason: h.reason, origin: 'picked' }]);
 t('the rep\'s mail says the customer added it, in text and HTML', () => {
@@ -26,12 +26,18 @@ t('the rep\'s mail says the customer added it, in text and HTML', () => {
   assert.ok(txt.includes(TOOK_REP) && !txt.includes('הוספתם בעצמכם'), txt);
   assert.ok(html.includes(TOOK_REP) && !html.includes('הוספתם בעצמכם'));
 });
+t('the engine\'s full-stop form (#1104) reads the same for the rep', () => {
+  const r = 'הוספתם בעצמכם. ' + h.reason.replace(/^הוספתם בעצמכם[.:] /, ''), sp = spec([{ id: 'heater', name: 'פטריית חימום', q: h.qty, reason: r, origin: 'picked' }]);
+  assert.ok(repText(sp).includes(TOOK_REP) && !repText(sp).includes('הוספתם בעצמכם'));
+});
 t('the customer\'s own mail keeps their voice', () => {
   assert.ok(customerText(s).includes('הוספתם בעצמכם'));
 });
 t('the rep\'s page turns it the same way (admin.html)', () => {
   const page = fs.readFileSync(new URL('../admin.html', import.meta.url), 'utf8');
-  assert.ok(page.includes(`String(l.reason).replace(/^הוספתם בעצמכם: /,'${TOOK_REP}')`));
+  assert.ok(page.includes(`String(l.reason).replace(/^הוספתם בעצמכם[.:] /,'${TOOK_REP}')`));
+  const turn = new Function('l', 'return ' + /String\(l\.reason\)\.replace\([^)]*\)/.exec(page)![0]);
+  for (const r of [h.reason, 'הוספתם בעצמכם. ' + h.reason.replace(/^הוספתם בעצמכם[.:] /, ''), 'הוספתם בעצמכם: x']) assert.ok(turn({ reason: r }).startsWith(TOOK_REP), r);
 });
 const H = { id: 'heater', name: 'פטריית חימום', q: 12, reason: 'הוספתם בעצמכם: x', origin: 'picked' }, U = { id: 'umb', name: 'שמשיה', q: 6, reason: 'הוספתם בעצמכם: y', origin: 'picked' };
 const NONE = 'לא נשאל איפה האירוע, בפנים או בחוץ, ולכן לא נוספו שמשיות או פטריות חימום. לברר עם הלקוח.';
