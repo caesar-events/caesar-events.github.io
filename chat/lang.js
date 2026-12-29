@@ -631,7 +631,6 @@ function uiLine(s,L){const i=TRI[L];let m;
  if((m=s.match(/^(\d{1,2}) ב(.+)$/))&&MON_HE_ALL.includes(m[2])){const k=MON_HE_ALL.indexOf(m[2]);return [`${MON_TR[0][k]} ${m[1]}`,`${m[1]} ${MON_TR[1][k]}`,`${m[1]} ${MON_TR[2][k]}`][i]}
  if(KIND_TR[s])return cap1(KIND_TR[s][i].replace(/^(a|an) /,''));
  if(WT(s))return cap1(WT(s)[i]);
- if((m=s.match(/^רשימה ל-(\d+) אורחים\. נציג של קיסר ישלים את השאר\.$/))){const n=+m[1];return [`A list for ${n} guests. A Caesar representative will complete the rest.`,`Список на ${ruD(n)}. Представитель Caesar дополнит остальное.`,`قائمة لـ${arG(n)}. سيُكمل مندوب قيصر الباقي.`][i]}
  if((m=s.match(/^רשימה ל-(\d+) אורחים מתוך כ-(\d+)\. נציג של קיסר ישלים את השאר\.$/))){const n=+m[1];return [`A list for ${n} guests out of about ${m[2]}. A Caesar representative will complete the rest.`,`Список на ${ruD(n)} из примерно ${m[2]}. Представитель Caesar дополнит остальное.`,`قائمة لـ${arG(n)} من نحو ${m[2]}. سيُكمل مندوب قيصر الباقي.`][i]}
  if((m=uiReason(s,i)))return m;
  return ''}
