@@ -66,6 +66,6 @@ await t('the stats tab shows a drop-off line per step, split by route, and the o
   assert.ok(h.includes('20 התחילו את השאלות, 15 סיימו אותן'));
   const one = fh({ ...c, open: { ...z, ad: 100 }, photo: { ...z, ad: 60 } });
   assert.ok(!one.includes('מודעה 60'), 'with one route there is nothing to split');
-  assert.ok(admin.includes('${funnelHtml(s.by_from)||`<h2>איפה נושרים בדרך</h2>'));
+  assert.ok(admin.includes('${funnelHtml(s.by_from)||(top?`<h3 class="sh3">איפה נושרים בדרך</h3>'));
 });
 console.log(`${n} tests passed`);

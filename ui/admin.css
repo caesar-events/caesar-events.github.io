@@ -366,3 +366,13 @@
 .crm .lcard .fg>summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-size:14px;color:var(--c-mute)}
 .crm .lcard .fg form{display:grid;gap:10px}
 .crm .lcard>.fg{margin:0 2px 16px;border-top:1px solid var(--c-line)}
+/* נתונים: costs first, one period for the customer figures, the rare tools folded */
+#stats .scost{margin-bottom:20px}#stats .scost h2,#stats .shead h2{margin:16px 0 10px;font-size:20px}
+#stats .shead{display:flex;align-items:center;gap:12px;flex-wrap:wrap}#stats .shead h2{margin-inline-end:auto}#stats .sper{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--c-mute)}
+#stats .kpis.k3{grid-template-columns:repeat(3,minmax(0,1fr))}
+#stats .sh3{margin:20px 0 8px;font-size:16px}#stats .snone{margin:4px 0 0;color:var(--c-mute);font-size:14px}
+#stats .smore>summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-weight:600;font-size:14px}
+#stats .stools{margin-top:28px;border-top:1px solid var(--c-line)}#stats .stools>summary{min-height:52px;display:flex;align-items:center;cursor:pointer;font-weight:600}
+#stats .stoolsb{display:grid;gap:22px;padding-bottom:20px}#stats .stoolsb h3{margin:0 0 4px;font-size:15px}#stats .stoolsb form{display:grid;gap:10px;max-width:420px}
+#stats .stoolsb .lrow{display:flex;align-items:center;justify-content:space-between;gap:12px;max-width:420px;min-height:52px}
+#stats .stoolsb .lnum{display:inline-flex;align-items:center;gap:6px}#stats .stoolsb .lnum button{width:40px;height:40px}#stats .stoolsb .lnum input{width:56px;text-align:center}
