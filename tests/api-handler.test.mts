@@ -396,6 +396,23 @@ await t('when everyone\'s wrong codes fill the shared cap, only a long code stil
   ENV.ADMIN_CODE = 'a-long-random-admin-code-of-30-chars';
   { const r = await call({ action: "admin_deliveries" }, { admin: "a-long-random-admin-code-of-30-chars" }); assert.equal(r.status, 200, JSON.stringify(r.body)); }
 });
+await t('two codes (release 17): the staff code reads the delivery log and sends again, never runs the sweep; a short or equal one never opens', async () => {
+  const STAFF = 'a-staff-code-for-caesar-team-29';
+  db.tables.events = []; ENV.STAFF_CODE = STAFF;
+  assert.equal((await call({ action: 'admin_deliveries' }, { admin: STAFF, ip: '10.9.0.1' })).status, 200);
+  const sw = await call({ action: 'admin_sweep' }, { admin: STAFF, ip: '10.9.0.1' });
+  assert.equal(sw.status, 403); assert.equal(sw.body.error, 'role');
+  assert.equal((await call({ action: 'admin_sweep' }, { admin: 'right-admin-code', ip: '10.9.0.1' })).status, 200, 'the manager still runs it');
+  assert.equal(db.tables.events.filter((e) => e.name === 'admin_fail').length, 0, 'a right staff code is never a wrong try');
+  ENV.STAFF_CODE = 'short-staff-code';
+  assert.equal((await call({ action: 'admin_deliveries' }, { admin: 'short-staff-code', ip: '10.9.0.2' })).status, 401, 'under 24 characters: never opens');
+  ENV.STAFF_CODE = ENV.ADMIN_CODE = 'the-same-code-for-both-of-them-30';
+  assert.equal((await call({ action: 'admin_sweep' }, { admin: 'the-same-code-for-both-of-them-30', ip: '10.9.0.3' })).status, 200, 'equal codes: it is the manager code, the staff code does not exist');
+  ENV.ADMIN_CODE = 'right-admin-code'; ENV.STAFF_CODE = STAFF;
+  for (let i = 0; i < 8; i++) await call({ action: 'admin_deliveries' }, { admin: 'wrong', ip: '10.9.0.4' });
+  assert.equal((await call({ action: 'admin_deliveries' }, { admin: STAFF, ip: '10.9.0.4' })).status, 429, 'the same lock: after 8 wrong tries the staff code waits too');
+  delete ENV.STAFF_CODE;
+});
 await t('sending a spec again from the back office reaches the rep and logs it', async () => {
   const tk = await signUp('a@b.co');
   await call({ action: 'order', ticket: tk, order: legacyOrder() });
