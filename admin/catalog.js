@@ -16,6 +16,7 @@ const CAT_ERR = { stale: 'מישהו אחר שמר שינוי בינתיים. ה
   guard: 'את הפריט הזה המחשבון צריך, ולכן אי אפשר להוריד אותו. צריך קודם לבחור לו מחליף.', name: 'חסר שם (לפחות 2 אותיות).', group: 'צריך לבחור קבוצה.', image: 'צריך תמונה, מהמצלמה או מהגלריה.',
   seats: 'כמה יושבים ליד השולחן: מספר שלם בין 2 ל-20.', price: 'אין מחירים בקטלוג.', photos_cap: 'הגעתם ל-100 תמונות היום. אפשר שוב מחר.', by: 'צריך להקליד את השם שלך קודם (בלשונית הלידים).',
   demo: 'זו תצוגה עם פריטים לדוגמה, ושום דבר לא נשמר.', small: 'התמונה קטנה מדי. צלמו מקרוב יותר.', shape: 'התמונה צרה וארוכה מדי. צלמו את הפריט כולו, לא פנורמה.', manager: 'רק מנהל יכול לעשות את זה.', nothing: 'אין מה לבטל.' };
+CAT_ERR.app_field = 'בפריט של האפליקציה אפשר לשנות רק שם ותמונה.';
 const catErr = e => CAT_ERR[e.message] || why(e);
 
 async function loadItems() {
@@ -24,17 +25,23 @@ async function loadItems() {
   CG.base = Array.isArray(site.items) ? site.items : Object.values(site.items || {});
   CG.app = Object.entries(cat.items || {}).map(([id, i]) => ({ id, name: i.name, group: i.group, img: i.img || '', app: true }));
   CG.guard = CaesarCatalog.guard(rules, cat);
-  Object.assign(CG, { overlay: list.overlay, broken: !!list.broken, log: list.log || [] });
+  // a change to an app piece is logged under the app id; the row that shows it may be the site piece linked to it
+  const rowOf = {}; for (const i of CG.base) { const l = Array.isArray(i.app_ids) && i.app_ids[0]; if (l && !rowOf[l]) rowOf[l] = i.id }
+  Object.assign(CG, { overlay: list.overlay, broken: !!list.broken, log: (list.log || []).map(r => rowOf[r.id] ? { ...r, id: rowOf[r.id], target: r.id } : r) });
   drawItems();
 }
-// the list as the customer sees it, plus the hidden pieces (marked), plus the app's own pieces (locked)
+// the list as the customer sees it, plus the hidden pieces (marked). Each row says where its change is written:
+//  target: the id a save goes to (an app piece's own id for a row the customer sees as the app's piece)
+//  appOnly: only the name and the photo can change (the app's own pieces; group, size and seats stay the app's)
+//  keep: why it can't be hidden (one of the 35 a rule counts, engine's guard), or absent
 function itemsAll() {
-  const o = CG.overlay || { v: 0, hide: [], edit: {}, add: [] }, m = CaesarCatalog.merge(CG.base, { ...o, hide: [] }).items, hid = new Set(o.hide || []);
-  // a site piece linked to an app piece (71 of them) is the same piece the customer sees as the app's: one row, locked, and the app
-  // piece it stands for is not listed again (coordinator 29.12: staff must not see the same chair twice)
-  const appIds = new Set(CG.app.map(i => i.id)), covered = new Set(), linkOf = i => (Array.isArray(i.app_ids) ? i.app_ids : []).filter(a => appIds.has(a));
-  const site = m.map(i => { const l = linkOf(i); l.forEach(a => covered.add(a)); return { ...i, off: hid.has(i.id), mine: /^c-/.test(i.id), ...(l.length ? { lock: CG.guard[l[0]] || 'מוצג באפליקציה כפריט שהמחשבון סופר' } : {}) }; });
-  return [...site, ...CG.app.filter(i => !covered.has(i.id)).map(i => ({ ...i, lock: CG.guard[i.id] || 'פריט של האפליקציה, שהמחשבון סופר' }))];
+  const o = CG.overlay || { v: 0, hide: [], edit: {}, add: [], app: {} }, m = CaesarCatalog.merge(CG.base, { ...o, hide: [] }).items, hid = new Set(o.hide || []), ap = o.app || {};
+  // a site piece linked to an app piece (71 of them) is the piece the customer sees as the app's: one row, and the app piece it
+  // stands for is not listed again (coordinator 29.12: staff must not see the same chair twice)
+  const appBy = Object.fromEntries(CG.app.map(i => [i.id, i])), covered = new Set(), linkOf = i => (Array.isArray(i.app_ids) ? i.app_ids : []).find(a => appBy[a]);
+  const asApp = (row, a) => { const e = ap[a] || {}; return { ...row, name: e.name || appBy[a].name || row.name, ...(e.img ? { img: e.img, thumb: '' } : {}), off: !!e.hide, target: a, appOnly: true, ...(CG.guard[a] ? { keep: CG.guard[a] } : {}) } };
+  const site = m.map(i => { const l = linkOf(i); if (l) { covered.add(l); return asApp({ ...i }, l) } return { ...i, off: hid.has(i.id), mine: /^c-/.test(i.id), target: i.id } });
+  return [...site, ...CG.app.filter(i => !covered.has(i.id)).map(i => asApp({ ...i }, i.id))];
 }
 function itemsShown(all) {
   const q = CG.q.trim().toLowerCase();
@@ -62,17 +69,17 @@ function drawItemRows() {
 // one piece: its fields, its picture, shown or hidden, its last change with "לבטל"; a new piece when id is ''
 function itemOpen(id) {
   const all = itemsAll(), i = id ? all.find(x => x.id === id) : { id: '', name: '', group: CG.g || 'decor' }; if (!i) return; CG.open = id;
-  const edit = CATALOG_EDIT && !CG.broken && !i.app && !i.lock, last = (CG.log || []).find(r => r.id === id), model = i.group === 'tables' && i.model;
+  const edit = CATALOG_EDIT && !CG.broken && !i.lock, only = edit && i.appOnly, last = (CG.log || []).find(r => r.id === id), model = i.group === 'tables' && i.model;
   $('catalog').innerHTML = `<p><button type="button" class="link" onclick="CG.open='';drawItems()">← לכל הפריטים</button></p>
   <form class="iform" onsubmit="event.preventDefault();itemSave(this,'${esc(id)}')"><h2>${id ? esc(i.name) : 'פריט חדש'}</h2>
    <div class="idrop">${itemThumb(i) ? `<img src="${esc(itemImg(i))}" alt="" id="iimg">` : '<span class="img0" id="iimg"></span>'}
     ${edit ? `<div class="two"><label class="fbtn">לצלם<input type="file" accept="image/*" capture="environment" hidden onchange="itemPhoto(this)"></label><label class="fbtn">מהגלריה<input type="file" accept="image/*" hidden onchange="itemPhoto(this)"></label></div><span class="hint" id="iph">${esc(window.CaesarPhoto ? CaesarPhoto.LINE : 'תמונה על רקע לבן ונקי נותנת את התוצאה הטובה ביותר.')}</span>` : ''}</div>
    <div class="fld"><label for="in">שם</label><input id="in" name="name" required minlength="2" maxlength="80" value="${esc(i.name || '')}" ${edit ? '' : 'disabled'}></div>
-   <div class="fld"><label for="ig">קבוצה</label><select id="ig" name="group" ${edit ? '' : 'disabled'}>${Object.entries(GHE).map(([k, v]) => `<option value="${k}" ${i.group === k ? 'selected' : ''}>${v}</option>`).join('')}</select></div>
-   <div class="fld"><label for="isc">תת-קבוצה</label><input id="isc" name="site_category" maxlength="80" value="${esc(i.site_category || '')}" ${edit ? '' : 'disabled'}><span class="hint">למשל "כיסאות · כיסא גובה רגיל"</span></div>
-   <div class="fld"><label for="isz">מידה</label><input id="isz" name="size" maxlength="80" value="${esc(i.size || '')}" ${edit ? '' : 'disabled'}><span class="hint">למשל "240/120 ס״מ, גובה 75"</span></div>
-   ${model ? `<div class="fld"><label for="ipt">כמה יושבים ליד השולחן</label><input id="ipt" name="per_table" type="number" min="2" max="20" value="${esc(i.per_table || '')}" ${edit ? '' : 'disabled'}></div>` : ''}
-   ${i.lock ? `<p class="lock">${esc(i.lock)}. אי אפשר להוריד אותו מכאן.</p>` : id ? `<label class="sw"><input type="checkbox" name="shown" ${i.off ? '' : 'checked'} ${edit ? '' : 'disabled'}><span>מוצג ללקוחות</span></label>` : ''}
+   <div class="fld"><label for="ig">קבוצה</label><select id="ig" name="group" ${edit && !only ? '' : 'disabled'}>${Object.entries(GHE).map(([k, v]) => `<option value="${k}" ${i.group === k ? 'selected' : ''}>${v}</option>`).join('')}</select></div>
+   <div class="fld"><label for="isc">תת-קבוצה</label><input id="isc" name="site_category" maxlength="80" value="${esc(i.site_category || '')}" ${edit && !only ? '' : 'disabled'}><span class="hint">למשל "כיסאות · כיסא גובה רגיל"</span></div>
+   <div class="fld"><label for="isz">מידה</label><input id="isz" name="size" maxlength="80" value="${esc(i.size || '')}" ${edit && !only ? '' : 'disabled'}><span class="hint">למשל "240/120 ס״מ, גובה 75"</span></div>
+   ${model ? `<div class="fld"><label for="ipt">כמה יושבים ליד השולחן</label><input id="ipt" name="per_table" type="number" min="2" max="20" value="${esc(i.per_table || '')}" ${edit && !only ? '' : 'disabled'}></div>` : ''}
+   ${i.lock || i.keep ? `<p class="lock">${esc(i.lock || i.keep)}. אי אפשר להוריד אותו מכאן${i.keep ? ', אבל אפשר לשנות לו שם ותמונה' : ''}.</p>` : id ? `<label class="sw"><input type="checkbox" name="shown" ${i.off ? '' : 'checked'} ${edit ? '' : 'disabled'}><span>מוצג ללקוחות</span></label>` : ''}
    ${last ? `<p class="hist">שונה על ידי ${esc(last.by || '')}${last.role === 'manager' ? ' (מנהל)' : ''}, ${dmyAt(last.at)}${edit ? ` <button type="button" class="link" onclick="itemUndo('${esc(id)}',this)">לבטל את השינוי</button>` : ''}</p>` : ''}
    ${edit ? `<div class="idock"><button>${id ? 'לשמור' : 'להוסיף לקטלוג'}</button></div>` : ''}
    <input type="hidden" name="img" value=""><input type="hidden" name="thumb" value=""></form>`;
@@ -103,15 +110,15 @@ async function shrinkTo(file, px) {
 async function itemSave(f, id) {
   if (!whoOk()) { say(CAT_ERR.by, 'bad'); return }
   const all = itemsAll(), i = id ? all.find(x => x.id === id) : null, changes = [];
-  const fields = { name: f.name.value, group: f.group.value, site_category: f.site_category.value, size: f.size.value };
-  if (f.per_table) fields.per_table = f.per_table.value;
+  const fields = i && i.appOnly ? { name: f.name.value } : { name: f.name.value, group: f.group.value, site_category: f.site_category.value, size: f.size.value };
+  if (f.per_table && !(i && i.appOnly)) fields.per_table = f.per_table.value;
   if (f.img.value) fields.img = f.img.value;
   if (f.thumb.value) fields.thumb = f.thumb.value;
   if (!id) changes.push({ id: '', op: 'add', fields });
   else {
     const ch = {}; for (const [k, v] of Object.entries(fields)) if (String(v ?? '') !== String(i[k] ?? '')) ch[k] = v;
-    if (Object.keys(ch).length) changes.push({ id, op: 'edit', fields: ch });
-    if (f.shown && f.shown.checked === !!i.off) changes.push({ id, op: f.shown.checked ? 'show' : 'hide' });
+    if (Object.keys(ch).length) changes.push({ id: i.target || id, op: 'edit', fields: ch });
+    if (f.shown && f.shown.checked === !!i.off) changes.push({ id: i.target || id, op: f.shown.checked ? 'show' : 'hide' });
   }
   if (!changes.length) { say('אין שינוי לשמור.'); return }
   await itemsWrite('catalog_save', { changes }, f.querySelector('.idock button'), id);
@@ -125,6 +132,6 @@ async function itemsWrite(action, body, btn, reopen) {
   } catch (e) { say(catErr(e), 'bad'); if (e.message === 'stale') { await loadItems(); if (reopen) itemOpen(reopen); } }
   finally { if (btn) btn.disabled = false }
 }
-const itemUndo = (id, btn) => itemsWrite('catalog_undo', { kind: 'item', id }, btn, id);
+const itemUndo = (id, btn) => itemsWrite('catalog_undo', { kind: 'item', id: (itemsAll().find(x => x.id === id) || {}).target || id }, btn, id);
 const itemsUndoSave = btn => itemsWrite('catalog_undo', { kind: 'save' }, btn, CG.open);
 function itemsReset(btn) { if (!confirm('לבטל את כל השינויים של הצוות ולחזור לקטלוג המקורי?')) return; itemsWrite('catalog_reset', {}, btn, '') }

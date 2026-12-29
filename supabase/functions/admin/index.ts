@@ -90,6 +90,7 @@ async function saveLead(idIn: string, fields: unknown, seen: string | null, crm:
 // the live file, and the test copy's own (the api-next copy reads catalog/next.json, engine's catalog-live.ts), so tries there
 // never touch what customers see
 import SITE_BASE from "./engine/site.json" with { type: "json" };
+import APP_IDS from "./engine/app-ids.json" with { type: "json" };
 const BASE = new Map(LOADER.unslim(SITE_BASE).map((i) => [String(i.id), i as Item]));
 const fileOf = (test: boolean) => (test ? "catalog/next.json" : "catalog/live.json"), versionsOf = (test: boolean) => (test ? "catalog/v-next" : "catalog/v");
 async function readOverlay(test: boolean): Promise<{ o: Overlay | null; missing: boolean }> {
@@ -106,11 +107,10 @@ async function catalogLog(n = 400): Promise<LogRow[]> {
 import PROTECT from "./engine/protect.json" with { type: "json" };
 // a site piece linked to an app piece (app_ids) is shown to customers as that app piece, so the app's piece is what to change, and
 // it is locked here too (71 of the 972: hiding or renaming it would change nothing the customer sees)
-const LINKED = "מוצג באפליקציה כפריט שהמחשבון סופר";
-const catalogGuard = (id: string) => {
-  if (!LOADER.isId(id)) return (PROTECT as Record<string, string>)[id] || LINKED;
-  const a = BASE.get(id)?.app_ids; return Array.isArray(a) && a.length ? ((PROTECT as Record<string, string>)[a[0]] || LINKED) : null;
-};
+// the app's own pieces (engine/catalog.json's ids; tests keep the copy equal): a name and a photo for all of them, and hiding for
+// those no rule counts (engine's contract 29.12). A site piece linked to one is written under the app id (catalog.ts appTarget).
+const APP = new Set<string>(APP_IDS as string[]);
+const catalogGuard = (id: string) => (PROTECT as Record<string, string>)[id] || null;
 async function writeOverlay(next: Overlay, log: LogRow[], role: string, test: boolean): Promise<"ok" | "stale" | "error"> {
   const body = JSON.stringify(next), blob = new Blob([body], { type: "application/json" });
   const v = await db.storage.from("products").upload(`${versionsOf(test)}/${next.v}.json`, blob, { contentType: "application/json", upsert: false });
@@ -578,10 +578,10 @@ Deno.serve(withCors(async (req: Request) => {
         if (Number(b.v) !== cur.v) return json({ error: "stale", overlay: cur }, 409);
       }
       const log = await catalogLog(1000);
-      const ctx: Ctx = { base: (id) => BASE.get(id) ?? null, guard: (id) => catalogGuard(id), newId: () => "c-" + crypto.randomUUID().replace(/-/g, "").slice(0, 8),
+      const ctx: Ctx = { base: (id) => BASE.get(id) ?? null, guard: (id) => catalogGuard(id), app: (id) => APP.has(id), newId: () => "c-" + crypto.randomUUID().replace(/-/g, "").slice(0, 8),
         used: new Set([...log.map((r) => r.id), ...(cur?.add ?? []).map((x) => String(x.id))]) };
       const r = b.action === "catalog_save" ? applyChanges(cur!, b.changes as never, ctx, by, role, now)
-        : b.action === "catalog_reset" ? resetAll(cur ?? { v: Math.max(0, ...log.map((x) => x.v)), at: "", hide: [], edit: {}, add: [] }, by, role, now)
+        : b.action === "catalog_reset" ? resetAll(cur ?? { v: Math.max(0, ...log.map((x) => x.v)), at: "", hide: [], edit: {}, add: [], app: {} }, by, role, now)
         : b.kind === "save" ? undoSave(cur!, log, ctx, by, role, now) : undoItem(cur!, String(b.id ?? ""), log, ctx, by, role, now);
       if ("error" in r) return json({ error: r.error, id: (r as { id?: string }).id }, 400);
       const w = await writeOverlay(r.next, r.log, role, test);
