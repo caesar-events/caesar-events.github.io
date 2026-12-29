@@ -53,10 +53,10 @@ assert.ok(html.includes("ckAdd('crew')\">${tu('להוסיף צוות הקמה')}
   const c = vm.createContext({ S, setAdd: (k) => { log.push('add:' + k); S.add[k] = !S.add[k]; }, toast: (m) => log.push('toast:' + m), $: (id) => ({ focus: () => log.push('focus:' + id) }), document: { querySelector: () => null } });
   vm.runInContext(grab(/function ckAdd\(k\)\{[^\n]*/), c);
   c.ckAdd('crew'); c.ckAdd('cloth');
-  assert.deepEqual(log, ['add:crew', 'toast:הוספנו צוות הקמה למפרט.', 'focus:inc-no', 'toast:הוספנו מפה לכל שולחן. את הצבע אפשר לשנות ברשימה.', 'focus:inc-no'], 'adds once, never takes off what is on, says so, stays');
+  assert.deepEqual(log, ['add:crew', 'toast:הוספנו צוות הקמה לרשימה.', 'focus:inc-no', 'toast:הוספנו מפה לכל שולחן. את הצבע אפשר לשנות ברשימה.', 'focus:inc-no'], 'adds once, never takes off what is on, says so, stays');
   assert.equal(S.add.crew, true); assert.equal(S.add.cloth, true);
 }
-for (const s of ['הוספנו צוות הקמה למפרט.', 'הוספנו מפה לכל שולחן. את הצבע אפשר לשנות ברשימה.', 'חלק מאותה פינת ישיבה']) for (const L of ['en', 'ru', 'ar']) assert.ok(TR[s] && !/[\u0590-\u05FF]/.test(TR[s][{ en: 0, ru: 1, ar: 2 }[L]]), s + ' ' + L);
+for (const s of ['הוספנו צוות הקמה לרשימה.', 'הוספנו מפה לכל שולחן. את הצבע אפשר לשנות ברשימה.', 'חלק מאותה פינת ישיבה']) for (const L of ['en', 'ru', 'ar']) assert.ok(TR[s] && !/[\u0590-\u05FF]/.test(TR[s][{ en: 0, ru: 1, ar: 2 }[L]]), s + ' ' + L);
 // 8: one lounge corner, one reason; the bar stools
 {
   const c = run({ guests: 60 }, null);

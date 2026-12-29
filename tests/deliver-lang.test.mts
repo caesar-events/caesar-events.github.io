@@ -237,7 +237,7 @@ t('site pieces past the 60 a request takes: the rep reads how many, the customer
   assert.ok(repText(m, 'cid:viz').includes('הלקוח בחר עוד 12 פריטים מהאתר שלא נכנסו למפרט') && repEmail(m, 'cid:viz').html.includes('עוד 12 פריטים מהאתר'), 'rep');
   assert.ok(JSON.stringify(crmPayload(m as any).app_notes).includes('עוד 12 פריטים'), 'CRM app notes');
   assert.ok(customerEmail(m, 'cid:viz').html.includes(SITE_MORE_NOTE) && customerText(m, 'cid:viz').includes(SITE_MORE_NOTE), 'customer he');
-  for (const [L, w] of [['en', 'one request takes up to 60 pieces from the site'], ['ru', 'до 60 предметов с сайта'], ['ar', 'حتى 60 قطعة من الموقع']]) {
+  for (const [L, w] of [['en', 'one list takes up to 60 pieces from the site'], ['ru', 'до 60 предметов с сайта'], ['ar', 'حتى 60 قطعة من الموقع']]) {
     const mm = { ...m, details: { lang: L } };
     assert.ok(customerEmail(mm, 'cid:viz').html.includes(w) && customerText(mm, 'cid:viz').includes(w), L);
   }

@@ -9,6 +9,7 @@
 // rep's spec view can be checked on a phone width without the admin code. Never loads real data.
 const q = new URLSearchParams(location.search), w = +q.get('w'), S = q.get('s') || 'loading'; const f = document.getElementById('f');
 if (w) f.style.width = w + 'px';
+if (+q.get('h')) f.style.height = +q.get('h') + 'px'; // design 29.12: a phone-high frame, so the bottom tab bar shows
 const today = new Date().toISOString().slice(0, 10), inDays = (n) => new Date(Date.now() + n * 864e5).toISOString().slice(0, 10);
 const ORDERS = [
   { id: 'o1', no: 'K-1A2B3C', name: 'דנה לוי', created_at: new Date(Date.now() - 2 * 36e5).toISOString(), status: 'new', picture: 'assets/venue.jpg',
@@ -50,6 +51,7 @@ f.onload = () => { try {
   doc.getElementById('code').value = 'preview';
   doc.querySelector('#gate form').requestSubmit();
   } catch (e) { document.querySelector('p').textContent = 'שגיאה בתצוגה: ' + e; } };
-f.src = '../../admin.html' + (location.hash || '#K-1A2B3C');
+f.src = '../../admin.html' + (q.get('tab') ? '' : (location.hash || '#K-1A2B3C'));
+if (q.get('tab')) f.addEventListener('load', () => setTimeout(() => { const b = [...f.contentDocument.querySelectorAll('.tabs button')].find(x => x.getAttribute('onclick').includes(`'${q.get('tab')}'`)); if (b) b.click(); }, 900));
 </script>
 </body></html>

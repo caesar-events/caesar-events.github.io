@@ -73,6 +73,7 @@ await t('erasing works without an email, and skips only the sign-up codes', asyn
     ordersOf: async () => [], folder: async () => [],
     removeFiles: async () => { log.push('files'); return null; },
     deleteEvents: async () => { log.push('events'); return null; },
+    deleteLeadLog: async (ids: string[]) => { log.push('lead log:' + ids.length); return null; },
     deleteOrders: async () => { log.push('specs'); return null; },
     deleteCodes: async () => { log.push('codes'); return null; },
     deleteUser: async () => { log.push('account'); return null; },

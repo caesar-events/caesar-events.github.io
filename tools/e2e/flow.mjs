@@ -389,12 +389,15 @@ async function admin(browser) {
 
   // the costs tab is hidden for now (22.12: no shekel amounts in front of Caesar's staff), so it isn't walked
   if (await page.locator(".tabs").getByRole("button", { name: "עלויות" }).isVisible()) await fail(page, `${how}: the costs tab shows (it should be hidden)`);
-  for (const [tab, what, sel, text] of [["קטלוג", "catalog tab", "#catalog", "מוצר חדש"], ["מבט על", "overview tab", "#stats", /\d/]]) {
-    await page.locator(".tabs").getByRole("button", { name: tab }).click();
+  // tabs 29.12 (design, the coordinator's decision): פניות, פריטים, and for the manager only נתונים and עלויות
+  for (const [tab, what, sel, text] of [["פריטים", "catalog tab", "#catalog", "פריט חדש"], ["נתונים", "overview tab", "#stats", /\d/]]) {
+    const btn = page.locator(".tabs").getByRole("button", { name: tab });
+    if (tab === "נתונים" && !(await btn.isVisible())) continue; // the staff code has no overview
+    await btn.click();
     await see(what, page.locator(sel).getByText(text));
     await fits(page, how, what);
   }
-  await did("catalog read", (b) => b.action === "products");
+  await did("catalog read", (b) => b.action === "catalog_list");
   await did("delivery state read", (b) => b.action === "admin_deliveries");
   await ctx.close();
 }
@@ -609,6 +612,23 @@ async function liveSend(browser) {
   await ctx.close();
 }
 
+// the preview with made-up customers (admin.html?demo, admin/demo.js) in a browser with nothing stored, on a phone and a
+// computer: each tab shows its first row (coordinator 29.12: at 54333ef1 it stayed on "טוענים…" for good, from a script that
+// failed to load). Nothing reaches a server: demo.js answers every call itself.
+async function demoWalk(browser, how, opts) {
+  const { ctx, page } = await open(browser, how, opts);
+  const see = seer(page, how);
+  await page.goto(BASE + "/admin.html?demo");
+  await see("the leads tab's first row", page.locator("#leads tr[data-s]"), 20000);
+  await page.locator(`.tabs [onclick^="show('catalog'"]`).click();
+  await see("the items tab's first row", page.locator("#catalog .irow"), 20000);
+  const costs = page.locator(`.tabs [onclick^="show('costs'"]`);
+  if (await costs.isVisible()) { await costs.click(); await see("the costs tab", page.locator("#costs .kpi").first(), 20000); }
+  if (await page.locator(".ld").and(page.locator("*:visible")).count()) await fail(page, `${how}: a tab still shows its loading cards`);
+  if (errors.some((e) => e.startsWith(how))) await fail(page, `${how}: script errors`);
+  await ctx.close();
+}
+
 const chatWait = 2500; // the studio "types" before a new question
 const browser = await chromium.launch();
 try {
@@ -621,6 +641,8 @@ try {
   await resume(browser);
   await liveSend(browser);
   await admin(browser);
+  await demoWalk(browser, "admin demo 390", phone(390));
+  await demoWalk(browser, "admin demo 1280", { viewport: { width: 1280, height: 800 }, locale: "he-IL", timezoneId: "Asia/Jerusalem" });
 } finally { await browser.close(); }
 for (const n of notes) console.log("note " + n);
 if (serverCalls.length) { console.error("FAIL a request went to the server that this test does not answer itself:\n" + serverCalls.join("\n")); process.exit(1); }
