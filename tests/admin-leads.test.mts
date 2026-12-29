@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { execFileSync } from "node:child_process";
 import { createRequire } from "node:module"; const require = createRequire(import.meta.url);
-import { cleanLimits, counts, repFailed, crmOf, LIMITS, stuck, crmTo, idleDays, fileRows, leadRow, leadState, range, specRows, staffMayExport, FILE_HEAD } from "../supabase/functions/admin/leads.ts";
+import { LOST_REASONS, reasonOf, cleanLimits, counts, repFailed, crmOf, LIMITS, stuck, crmTo, idleDays, fileRows, leadRow, leadState, range, specRows, staffMayExport, FILE_HEAD } from "../supabase/functions/admin/leads.ts";
 import { crc32, risky, sheetXml, workbook } from "../supabase/functions/admin/xlsx.ts";
 let n = 0; const t = (name: string, f: () => void) => { try { f(); n++; } catch (e) { console.log("FAIL " + name); throw e; } };
 const today = "2026-12-29";
@@ -91,5 +91,17 @@ t("a spec the rep never got by mail is flagged; a later good try or a no-fault f
   assert.equal(repFailed("o1", at, [{ order_id: "o1", channel: "rep_mail", ok: false, detail: "no customer email" }], now), false);
   assert.equal(repFailed("o1", at, [], now), true); assert.equal(repFailed("o1", at, [], Date.parse(at) + 5 * 60e3), false);
   assert.equal(repFailed("o1", at, [{ order_id: "o2", channel: "rep_mail", ok: true }], now), true);
+});
+t("a lost lead's reason is the start of its note, the same five words on the page and in the file", () => {
+  assert.equal(reasonOf("סיבה: תאריך תפוס. ביקשו בשבוע אחר"), "תאריך תפוס"); assert.equal(reasonOf("סיבה: אחר"), "אחר");
+  assert.equal(reasonOf("סיבה: משהו אחר. x"), ""); assert.equal(reasonOf("ביקשו סיבה: אחר"), "");
+  const page = readFileSync("admin/leads.js", "utf8");
+  assert.ok(page.includes(`const LOST_REASONS=${JSON.stringify(LOST_REASONS).replace(/"/g, "'")}`), "same list in admin/leads.js");
+  const head = FILE_HEAD.indexOf("סיבה (אם לא נסגר)"); assert.ok(head > 0);
+  const base = leadRow({ id: "00000000-1", created_at: "2026-12-20T10:00:00Z", status: "cancelled", track: { rep_note: "סיבה: הזמינו במקום אחר. " } } as never, "2026-12-29");
+  assert.equal(fileRows([base])[0][head], "הזמינו במקום אחר");
+  const won = leadRow({ id: "00000000-2", created_at: "2026-12-20T10:00:00Z", status: "paid", track: { rep_note: "סיבה: אחר" } } as never, "2026-12-29");
+  assert.equal(fileRows([won])[0][head], "", "only a lost lead shows a reason");
+  assert.equal(fileRows([base])[0].length, FILE_HEAD.length);
 });
 console.log(`admin leads: ${n} checks passed`);

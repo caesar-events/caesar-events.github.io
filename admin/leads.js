@@ -6,6 +6,9 @@
 'use strict';
 const LS={rows:[],f:'',q:'',from:'',to:'',sel:new Set(),today:'',limits:{new_days:1,open_days:3},exp:false,tr:false,open:''};
 const CRM_HE={new:'חדש',in_talk:'בטיפול',no_answer:'לא ענו',won:'נסגר',lost:'לא נסגר'};
+// why a lead was lost (UX 29.12): one of five, kept at the start of the note as "סיבה: X. " (admin/leads.ts LOST_REASONS, same words)
+const LOST_REASONS=['תאריך תפוס','הזמינו במקום אחר','לא רלוונטי יותר','לא ענו','אחר'],REASON_RE=new RegExp(`^סיבה: (${LOST_REASONS.join('|')})(?:\\. |\\.?$)`);
+const reasonOf=n=>(REASON_RE.exec(String(n||''))||[])[1]||'',withReason=(n,r)=>{const rest=String(n||'').replace(REASON_RE,'');return ((LOST_REASONS.includes(r)?`סיבה: ${r}. `:'')+rest).slice(0,300)};
 // the name the staff member types once (it goes with every change into the log); kept on this device only, not a secret
 let WHO=(()=>{try{return localStorage.getItem('caesar_who')||''}catch(e){return''}})();
 const whoOk=()=>WHO.trim().length>=2;
@@ -167,6 +170,8 @@ window.Leads = {
   load: () => loadLeads(false), // fetches the list (180 days), the counts, the stuck limits; then read the fields below
   get rows() { return LS.rows }, get today() { return LS.today }, get limits() { return LS.limits }, get canExport() { return LS.exp }, get tracking() { return LS.tr },
   get who() { return WHO }, setWho, whoOk, CRM_HE,
+  // a lost lead's reason: LOST_REASONS (five), reasonOf(note) → the reason or '', withReason(note, reason) → the note to save
+  LOST_REASONS, reasonOf, withReason,
   // a list by filter: f '' | a status (new, in_talk, no_answer, won, lost) | stuck | due (the screen's own filters, so the counts
   // and the list agree); q text or phone; from/to Israel days; sort 'wait' (longest without handling first, closed last), 'new'
   // (newest first) or 'event' (nearest event date first)
