@@ -317,9 +317,9 @@
   },
   "served_full_seating": true,
   "memorial": {
-    "text": "אזכר|אזכרה|שבעה|שבעת ימי|לוויה|הלוויה|גילוי מצבה|הקמת מצבה|יום השנה לפטירת|יום פטירה|memorial|shiva|unveiling|поминк|годовщин[аы] смерти|عزاء|تأبين|ذكرى وفاة",
+    "text": "אזכר|ניחום אבלים|ימי השבעה|שבעת ימי האבל|^\\s*(?:ה)?שבעה\\s*[.!]*$|בית האבל|לוויה|הלוויה|גילוי מצבה|הקמת מצבה|יום השנה לפטירת|יום פטירה|memorial(?!\\s+day)|shiva|(?:tombstone|headstone|grave|stone)\\s+unveiling|unveiling of the (?:tomb|head)stone|поминк|годовщин[аы] смерти|عزاء|تأبين|ذكرى وفاة",
     "note": "זה אירוע זיכרון, אז לא הוספנו בר משקאות ופינת ישיבה. אם תרצו, אפשר להוסיף אותם ברשימה.",
-    "_note": "(29.12, coordinator's decision after chat's walk of a memorial for 60) For a memorial the list adds no drinks bar and no lounge corner by itself. Seating, tables, the buffet for the food, shade or heaters and bins stay by the usual rules. A bar or corner the customer asks for or adds stays. Found by the customer's own words for the event (kind_text), as extra_fit.bed's skip_text."
+    "_note": "(29.12, coordinator's decision after chat's walk of a memorial for 60) For a memorial the list adds no drinks bar and no lounge corner by itself. Seating, tables, the buffet for the food, shade or heaters and bins stay by the usual rules. A bar or corner the customer asks for or adds stays. Found by the customer's own words for the event (kind_text), as extra_fit.bed's skip_text, and only when the chat found no known kind (kind other or none), so a wedding or birthday 'בשבעה' never loses its bar."
   },
   "extra_fit": {
     "_note": "Which optional extras the list screen offers for the event (index.html eventFits). Our assumption, not the CEO's: ceo-questions item 20. A piece the customer or the engine chose always shows.",

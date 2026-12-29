@@ -12,7 +12,7 @@ const ids = r => new Set(r.lines.map(l => l.id));
 const isBar = id => /^bar(-|$)/.test(id) && !/^barstool/.test(id);
 const m = { kind: 'other', kind_text: 'אזכרה לאבא', food: 'light', setting: 'indoor', season: 'winter', time: 'day' };
 t('a memorial gets no drinks bar and no lounge corner, and says so', () => {
-  for (const kind_text of ['אזכרה לאבא', 'גילוי מצבה', 'ערב שבעה', 'יום השנה לפטירת סבתא', 'memorial for dad', 'shiva', 'поминки', 'تأبين']) {
+  for (const kind_text of ['אזכרה לאבא', 'גילוי מצבה', 'שבעה', 'ניחום אבלים אצל המשפחה', 'ימי השבעה של סבא', 'יום השנה לפטירת סבתא', 'memorial for dad', 'shiva', 'tombstone unveiling', 'поминки', 'تأبين']) {
     const r = run({ ...m, kind_text });
     assert.ok(![...ids(r)].some(isBar), kind_text + ': no bar');
     for (const id of ['sofam', 'arm', 'coffee']) assert.ok(!ids(r).has(id), kind_text + ': no ' + id);
@@ -30,8 +30,15 @@ t('a bar or a corner the customer picked stays', () => {
   assert.ok(ids(run(m, { want: ['sofam'], mine: ['sofam'] })).has('sofam'), 'a picked sofa brings its corner');
 });
 t('words that only look alike are no memorial', () => {
-  for (const kind_text of ['חגיגת שלושים לחברה', 'יום הולדת 30', 'מסיבת שבע ברכות', 'Haddad family dinner']) {
+  for (const kind_text of ['חגיגת שלושים לחברה', 'יום הולדת 30', 'מסיבת שבע ברכות', 'Haddad family dinner', 'מסיבה בשבעה בדצמבר',
+    'יומולדת לשבעה ילדים', 'product unveiling for our new car', 'company unveiling event', 'Memorial Day BBQ']) {
     assert.ok(!run({ ...m, kind_text }).assumptions.includes(rules.memorial.note), kind_text);
   }
+  // code's finds: a known kind never loses its bar, even with a memorial-like word in the customer's first answer
+  for (const [kind, kind_text] of [['wedding', 'חתונה בשבעה ביולי, 100 איש'], ['birthday', 'יום הולדת 40 בשבעה בערב'], ['birthday', 'אזכרה? לא, יום הולדת']]) {
+    const r = run({ ...m, kind, kind_text });
+    assert.ok(!r.assumptions.includes(rules.memorial.note), kind_text);
+  }
+  assert.ok([...ids(run({ ...m, kind: 'wedding', kind_text: 'חתונה בשבעה ביולי' }))].some(isBar), 'the wedding keeps its bar');
 });
 console.log(n + ' memorial tests passed');

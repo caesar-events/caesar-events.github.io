@@ -174,8 +174,8 @@
     // 3. the guests who are not at a dining table: lounge corners and high bar tables
     const bt = R.bar_table, lc = R.lounge_corner;
     // (29.12) a memorial (אזכרה, שבעה, גילוי מצבה), found by the customer's own words for the event: no drinks bar and no lounge
-    // corner by itself (rules.memorial). One the customer asked for or picked stays; everything else follows the usual rules.
-    const memorial = !!(R.memorial && R.memorial.text) && new RegExp(R.memorial.text, 'i').test(String(ev.kind_text || ev.kind_name || ''));
+    // corner by itself (rules.memorial). Only when the chat found no known kind. One the customer asked for or picked stays.
+    const memorial = !!(R.memorial && R.memorial.text) && (!ev.kind || ev.kind === 'other') && new RegExp(R.memorial.text, 'i').test(String(ev.kind_text || ev.kind_name || ''));
     if (layout === 'bar') {
       const n = up(guests / bt.per);
       add(bt.table, n, `אירוע עמידה: שולחן בר לכל ${bt.per} אורחים`, 'bar_table');
