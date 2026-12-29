@@ -81,9 +81,9 @@ t('the costs tab (the app\'s own AI spend, Noam 29.12) opens, and carries no pro
   assert.match(a, /function roleIs\(r\)\{ROLE=r==='manager'\?'manager':'staff';/);
   const vm = require('vm'), calls: string[] = [];
   const el = () => ({ hidden: true, innerHTML: '', setAttribute() {}, removeAttribute() {}, querySelector: () => null });
-  const els: any = { stats: el(), orders: el(), catalog: el(), costs: el() };
+  const els: any = { leads: el(), stats: el(), orders: el(), catalog: el(), costs: el() };
   const ctx: any = { $: (k: string) => els[k], document: { querySelectorAll: () => [] }, say() {}, LD: '', failBox: () => '',
-    loadStats: async () => calls.push('stats'), loadOrders: async () => calls.push('orders'), loadCatalog: async () => calls.push('catalog'), loadCosts: async () => calls.push('costs') };
+    loadLeads: async () => calls.push('leads'), loadStats: async () => calls.push('stats'), loadOrders: async () => calls.push('orders'), loadCatalog: async () => calls.push('catalog'), loadCosts: async () => calls.push('costs') };
   vm.createContext(ctx);
   const src = a.match(/const SHOW_COSTS=true;[^\n]*\n(?:\/\/[^\n]*\n)*let ROLE[^\n]*\nfunction show\(id,btn\)\{[\s\S]*?\n(?=const LD=)/);
   assert.ok(src, 'show() found'); vm.runInContext(src![0].replace('const SHOW_COSTS', 'var SHOW_COSTS').replace('function show', 'globalThis.show=function'), ctx);

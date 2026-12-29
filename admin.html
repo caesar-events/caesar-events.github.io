@@ -379,7 +379,7 @@ body:has(#onew:not(.top)) #msg{bottom:calc(76px + env(safe-area-inset-bottom,0px
  #ctw .cat td{padding-block:8px;vertical-align:middle}#ctw .cat td img{width:48px!important;height:48px!important}
  #ctw .cat td:last-child .q{min-height:44px;padding-block:4px}
  /* a11y 13.12: the grid above beats the hidden attribute, so without this the specs and catalog showed on every tab */
- #stats[hidden],#orders[hidden],#catalog[hidden],#costs[hidden]{display:none}
+ #leads[hidden],#stats[hidden],#orders[hidden],#catalog[hidden],#costs[hidden]{display:none}
  [data-role=staff] [data-mgr]{display:none!important} /* manager-only buttons; the server refuses them to the staff code too */
 }
 /* design 13.12 (states): the first load of a tab, a tab that couldn't load, the offline strip and the delivery check,
@@ -604,13 +604,15 @@ input:focus,select:focus{border-color:var(--c-ink);box-shadow:0 0 0 1px var(--c-
 </div>
 <div id="app" hidden>
   <div class="tabs">
-    <button aria-pressed="true" onclick="show('stats',this)">מבט על</button>
+    <button aria-pressed="true" onclick="show('leads',this)">לידים</button>
+    <button class="q" aria-pressed="false" onclick="show('stats',this)">מבט על</button>
     <button class="q" aria-pressed="false" onclick="show('orders',this)">מפרטים</button>
     <button class="q" aria-pressed="false" onclick="show('catalog',this)">קטלוג</button>
     <button class="q" aria-pressed="false" onclick="show('costs',this)" data-costs hidden>עלויות</button>
   </div>
   <p id="msg" class="msg" role="status"></p>
-  <section id="stats"></section>
+  <section id="leads"></section>
+  <section id="stats" hidden></section>
   <section id="orders" hidden></section>
   <section id="catalog" hidden></section>
   <section id="costs" hidden></section>
@@ -649,7 +651,7 @@ if(HASH&&$('gtxt'))$('gtxt').textContent=`נכנסים עם קוד הניהול,
 // UX 13.12: a rep's day is the specs, so after the code the page opens on מפרטים (מבט על is one tap away)
 if(TEST_COPY){document.title+=' · גרסת בדיקה';const h=document.querySelector('h1 span');if(h)h.textContent+=' · גרסת בדיקה'}
 async function enter(ev){ev.preventDefault();CODE=$('code').value;$('gmsg').textContent='בודקים…';
-  try{const d=await call('stats',{days:30});$('code').value='';try{window.NAMES=Object.fromEntries((await call('products')).products.map(p=>[p.id,p.name]))}catch(e){}$('gate').hidden=true;$('app').hidden=false;roleIs(d.role);drawStats(d.stats);show('orders',document.querySelector("[onclick^=\"show('orders'\"]"))}
+  try{const d=await call('stats',{days:30});$('code').value='';try{window.NAMES=Object.fromEntries((await call('products')).products.map(p=>[p.id,p.name]))}catch(e){}$('gate').hidden=true;$('app').hidden=false;roleIs(d.role);drawStats(d.stats);show(HASH?'orders':'leads',document.querySelector(HASH?"[onclick^=\"show('orders'\"]":"[onclick^=\"show('leads'\"]"))}
   catch(e){CODE='';$('gmsg').textContent=why(e);$('gmsg').className='msg bad'}}
 // 22.12 (Noam: no shekel amounts in front of Caesar's staff for now): the costs tab is hidden and won't open. The cost tracking
 // itself (the admin 'costs' action, the data, the monitor) is untouched; set SHOW_COSTS to true and unhide [data-costs] to bring it back.
@@ -657,13 +659,13 @@ const SHOW_COSTS=true; // 29.12 Noam asked to see the daily cost of the pictures
 // who is in (the server says, by the code typed): the manager sees everything; Caesar's staff never see the costs tab or the
 // manager-only buttons ([data-mgr]), and the server refuses those actions to their code anyway (admin/roles.ts)
 let ROLE='staff';function roleIs(r){ROLE=r==='manager'?'manager':'staff';document.body.dataset.role=ROLE;const b=document.querySelector('[data-costs]');if(b)b.hidden=ROLE!=='manager'}
-function show(id,btn){if(id==='costs'&&(!SHOW_COSTS||ROLE!=='manager'))return;for(const s of['stats','orders','catalog','costs'])$(s).hidden=s!==id;
+function show(id,btn){if(id==='costs'&&(!SHOW_COSTS||ROLE!=='manager'))return;for(const s of['leads','stats','orders','catalog','costs'])$(s).hidden=s!==id;
   for(const b of document.querySelectorAll('.tabs button')){const on=b===btn;b.setAttribute('aria-pressed',on);b.className=on?'':'q'}
   // design 13.12: a tab's first load shows grey cards in its place; if that load fails, the tab says so and offers to try again
   // (a red toast that went away left an empty page). Refreshing a tab that already shows content keeps the short toast.
   const el=$(id),first=!el.innerHTML.trim()||!!el.querySelector('.ld,.notice.lf');
   if(first){el.innerHTML=LD;el.setAttribute('aria-busy','true');say('')}else say('טוענים…');
-  ({stats:loadStats,orders:loadOrders,catalog:loadCatalog,costs:loadCosts})[id]().then(()=>{el.removeAttribute('aria-busy');say('')})
+  ({leads:loadLeads,stats:loadStats,orders:loadOrders,catalog:loadCatalog,costs:loadCosts})[id]().then(()=>{el.removeAttribute('aria-busy');say('')})
     .catch(e=>{el.removeAttribute('aria-busy');if(first){el.innerHTML=failBox(id,e);say('')}else say(why(e),'bad')})}
 const LD='<div class="ld"><span class="vh" role="status">טוענים…</span><i aria-hidden="true"></i><i aria-hidden="true"></i><i aria-hidden="true"></i></div>';
 const failBox=(id,e)=>`<div class="notice prob lf" role="alert"><span class="ni" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 7.5v5.5M12 16.5v.01"/><circle cx="12" cy="12" r="9"/></svg></span><div class="nt"><b>${esc(failText(e))}</b>${failRetry(e)?`<div class="na"><button onclick="show('${id}',document.querySelector('.tabs [aria-pressed=true]'))">לנסות שוב</button></div>`:''}</div></div>`;
@@ -1055,5 +1057,8 @@ function drawCosts(c){const est=c.days.some(x=>x.estimate),top=Math.max(.01,...c
   <p><small>${est?'העלות היא הערכה: מספר ההדמיות שנעשו בפועל, כפול עלות משוערת להדמיה. ':''}השקלים לפי ${c.usd_ils} ₪ לדולר. ימים לפי שעון ישראל. החיוב המדויק מופיע בחשבון Google.</small></p>
   <h2>לפי יום</h2><div class="card">${c.days.length?c.days.map(x=>`<div class="bar"><span>${dShort(x.d)}</span><i style="width:${100*x.ils/top}%"></i><em>${ils(x.ils)}</em></div><small class="bsub">${x.pictures} הדמיות · <span dir="ltr">${usd(x.usd)}</span>${x.chats?` · שיחות ${ils(x.chat_ils)}`:''}${x.estimate?' · הערכה':''}</small>`).join(''):empty('אין עדיין הדמיות בחודשיים האחרונים.')}</div>`}
 </script>
+<script src="admin/leads.js"></script>
+<script>/* pictures with made-up customers (admin/demo.js): only on a preview address with ?demo, never on the live site */
+if(/^(raw\.githack\.com|localhost|127\.0\.0\.1)$/.test(location.hostname)&&/[?&]demo\b/.test(location.search)){const s=document.createElement('script');s.src='admin/demo.js';s.async=false;document.head.appendChild(s)}</script>
 </body>
 </html>
