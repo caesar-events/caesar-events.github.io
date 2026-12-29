@@ -128,6 +128,10 @@
    .chandle/.clog/.cspec/.chist, .xl). The look of the CRM sketch Noam approved 29.12 (tools/sketch/leads/crm.html):
    dense rows, the status changed in the row, small even buttons with thin lines, one main action, 44px to touch on a phone. */
 #leads{--l-amb:#8A5A00;--l-ambw:#FFF4DE;--l-blue:#3C5A78;--l-warnw:#FBEFEA}
+/* the page title, the same size and air as פריטים (the script draws none) */
+#leads::before{content:"פניות";display:block;margin:20px 0 0;font-size:24px;font-weight:800;line-height:1.15}
+@media screen and (min-width:1100px){#leads::before{font-size:30px}}
+#leads .lbar input[type=date]{flex:1 1 0;min-width:0}#leads .lbar label{flex:1 1 0;min-width:0}
 #leads button,#leads .acts a{min-height:44px;padding:0 14px;border-radius:10px;background:var(--c-paper);color:var(--c-ink);box-shadow:inset 0 0 0 1px var(--c-line-strong);font-weight:600;font-size:14px}
 #leads button.link{min-height:44px;padding:0 2px;background:none;box-shadow:none;color:var(--c-gold-deep);text-decoration:underline;text-underline-offset:3px}
 #leads .chandle button.save,#leads .who button{background:var(--c-ink);color:var(--c-paper);box-shadow:none}
@@ -169,6 +173,7 @@
 #leads .lrow .hd{grid-area:hd;width:110px}
 /* the status: a small select with a coloured dot, the handler and the call-back the same quiet way */
 #leads .lrow .st,#leads .lrow .hd,#leads .lrow .cb{min-height:34px;height:34px;padding-block:0;padding-inline:10px 26px;font-size:13px;font-weight:600}
+#leads .lrow select.st{padding-inline:24px 26px}
 #leads .lrow .hd,#leads .lrow .cb{padding-inline:10px;box-shadow:inset 0 0 0 1px var(--c-line);font-weight:500}
 #leads select.st{padding-inline-start:22px;background-image:radial-gradient(circle,var(--l-dot,#9A948C) 3.5px,transparent 4px),url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%236E6962' stroke-width='1.8' stroke-linecap='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 6px center,left 9px center;background-size:12px 12px,10px 7px}
 #leads select:has(option[value=new]:checked){--l-dot:var(--c-gold)}#leads select:has(option[value=in_talk]:checked){--l-dot:var(--l-blue)}
