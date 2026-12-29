@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="he" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>סקיצה: פניות וכרטיס לקוח</title>
+<!-- Design sketch only (29.12, Noam's ask on leads), not the back office itself. Made-up customers, no prices.
+     ?v=list|card|excel  &w=390 draws a phone frame -->
+<style>
+:root{--paper:#FBF9F5;--surface:#fff;--sunk:#F2EEE7;--ink:#161513;--ink2:#55514B;--ink3:#6E6962;--line:rgba(22,21,19,.09);--line2:rgba(22,21,19,.16);--gold:#B18E66;--goldink:#7A5B35;--wash:#F3ECE1;--ok:#2C7A54;--okw:#E8F2EC;--warn:#A8432B;--warnw:#F8E9E4;--amb:#8A5A00;--ambw:#FFF1D6;--wa:#1F8F5A;--r:18px;--font:"Heebo","Rubik",Arial,sans-serif}
+*{box-sizing:border-box}html,body{margin:0;height:100%}body{font:16px/1.5 var(--font);color:var(--ink);background:var(--paper);-webkit-font-smoothing:antialiased}
+.app{min-height:100%;display:flex;flex-direction:column}
+.top{display:flex;align-items:center;gap:10px;padding:14px 20px;border-bottom:1px solid var(--line)}
+.logo{font:700 20px/1 Georgia,serif;letter-spacing:.06em}.top .sep{width:1px;height:18px;background:var(--line2)}.top .sub{color:var(--goldink);font-weight:700;font-size:15px}.top .who{margin-inline-start:auto;font-size:14px;color:var(--ink3)}
+.side{display:none}
+main{flex:1;padding:20px 20px 110px;width:100%;max-width:1440px;margin:0 auto}
+h1{font-size:28px;line-height:1.15;margin:0 0 4px}h2{font-size:17px;margin:0 0 10px}.lede{color:var(--ink2);margin:0 0 16px}
+svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.tabs{position:fixed;inset-inline:0;bottom:0;display:grid;grid-template-columns:repeat(3,1fr);background:var(--surface);border-top:1px solid var(--line);padding:6px 8px 6px}
+.tabs a{display:flex;flex-direction:column;align-items:center;gap:3px;padding:8px 0;min-height:56px;border-radius:14px;color:var(--ink3);text-decoration:none;font-size:13px;font-weight:600}
+.tabs a[aria-current]{color:var(--ink);background:var(--wash)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:52px;padding:0 20px;border:0;border-radius:16px;background:var(--surface);box-shadow:inset 0 0 0 1.5px var(--line2);color:var(--ink);font:700 16px var(--font);text-decoration:none;white-space:nowrap}
+.btn.gold{background:var(--gold);color:#1C150D;box-shadow:none}.btn.wa{background:var(--wa);color:#fff;box-shadow:none}.btn.sm{height:44px;padding:0 14px;font-size:15px;border-radius:999px}
+.ex{display:inline-block;padding:4px 12px;border-radius:999px;background:#FFF4D6;color:#7A5B00;font-size:13px;font-weight:700}
+.head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+/* the four counts */
+.kn{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0}
+.kn a{display:flex;flex-direction:column;gap:2px;padding:14px 16px;border-radius:var(--r);background:var(--surface);box-shadow:inset 0 0 0 1px var(--line);color:inherit;text-decoration:none}
+.kn b{font-size:30px;line-height:1.1;letter-spacing:-.02em}.kn span{font-weight:600;color:var(--ink2);font-size:15px}.kn small{color:var(--ink3);font-size:13px}
+.kn a.on{background:var(--ink);color:var(--paper);box-shadow:none}.kn a.on span,.kn a.on small{color:#d9d2c6}
+.kn a.late small{color:var(--warn);font-weight:700}
+.tools{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.find{flex:1 1 100%;display:flex;align-items:center;gap:10px;height:52px;padding:0 16px;border-radius:999px;background:var(--surface);box-shadow:inset 0 0 0 1.5px var(--line2);color:var(--ink3)}
+.tools .btn.sm{flex:1}
+.list{margin-top:14px;background:var(--surface);border-radius:var(--r);box-shadow:inset 0 0 0 1px var(--line);overflow:hidden}
+.ld{display:flex;flex-direction:column;gap:3px;padding:14px 16px;border-top:1px solid var(--line);color:inherit;text-decoration:none}.ld:first-child{border-top:0}
+.ld .l1{display:flex;justify-content:space-between;align-items:center;gap:10px}.ld b{font-size:17px;font-weight:700}.ld .ev{color:var(--ink2);font-size:15px}.ld small{color:var(--ink3);font-size:13px}
+.ld.on{background:var(--wash)}
+.tag{flex:none;font-size:13px;font-weight:700;padding:3px 10px;border-radius:999px;background:var(--sunk);color:var(--ink2);white-space:nowrap}
+.tag.new{background:var(--wash);color:var(--goldink)}.tag.today{background:var(--ambw);color:var(--amb)}.tag.late{background:var(--warnw);color:var(--warn)}.tag.ok{background:var(--okw);color:var(--ok)}
+/* the customer card */
+.back{display:inline-flex;align-items:center;gap:6px;height:44px;color:var(--ink2);font-weight:600;text-decoration:none}
+.card{background:var(--surface);border-radius:var(--r);box-shadow:inset 0 0 0 1px var(--line);padding:18px}
+.who1{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}.who1 h1{font-size:26px}.who1 small{color:var(--ink3);font-size:14px}
+.call{display:grid;grid-template-columns:1.4fr 1fr 1fr;gap:8px;margin:16px 0 4px}.call .btn{height:56px;padding:0 10px}
+.contact{display:flex;flex-wrap:wrap;gap:4px 16px;color:var(--ink2);font-size:14px;margin-top:8px}.contact bdi{direction:ltr}
+.evt{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:14px 0 0}
+.evt div{background:var(--paper);border-radius:14px;padding:10px 12px}.evt small{display:block;color:var(--ink3);font-size:12px}.evt b{font-size:16px}
+.pic{margin:14px 0 4px;border-radius:14px;overflow:hidden;aspect-ratio:16/10;background:var(--sunk)}.pic img{width:100%;height:100%;object-fit:cover;display:block}
+.cap{color:var(--ink3);font-size:12px;margin:0 0 4px}
+.wish{margin:12px 0 0;padding:10px 14px;border-inline-start:2px solid var(--gold);color:var(--ink2);font-size:15px}.wish small{display:block;color:var(--goldink);font-weight:700;font-size:12px}
+.sec{margin-top:16px}
+.its{list-style:none;margin:0;padding:0}.its li{display:flex;align-items:center;gap:12px;padding:8px 0;border-top:1px solid var(--line)}.its li:first-child{border-top:0}
+.its img{width:44px;height:44px;border-radius:10px;object-fit:contain;background:var(--paper);flex:none}.its span{flex:1;font-size:15px}.its bdi{font-weight:700;color:var(--ink2);font-variant-numeric:tabular-nums}
+.its .g{display:block;padding:12px 0 2px;border:0;color:var(--ink3);font-size:12px;font-weight:700}
+.past{display:flex;justify-content:space-between;padding:10px 0;border-top:1px solid var(--line);font-size:15px;color:var(--ink2)}.past:first-of-type{border-top:0}
+/* handling */
+.hand .fld{margin-top:14px}.fld label{display:block;font-weight:600;font-size:14px;margin-bottom:6px}
+.in{min-height:52px;display:flex;align-items:center;justify-content:space-between;padding:0 16px;border-radius:14px;background:var(--surface);box-shadow:inset 0 0 0 1.5px var(--line2)}.in.ph{color:var(--ink3)}
+.in.sel::after{content:"";width:9px;height:9px;border-inline-start:2px solid var(--ink3);border-bottom:2px solid var(--ink3);transform:rotate(-45deg) translateY(-2px)}
+.seg{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.seg span{display:flex;align-items:center;justify-content:center;min-height:48px;border-radius:12px;box-shadow:inset 0 0 0 1px var(--line2);font-weight:600;font-size:15px}.seg span.on{background:var(--ink);color:var(--paper);box-shadow:none}
+.chips{display:flex;gap:6px;flex-wrap:wrap}.chips span{display:inline-flex;align-items:center;height:44px;padding:0 14px;border-radius:999px;box-shadow:inset 0 0 0 1px var(--line2);font-weight:600;font-size:15px}.chips span.on{background:var(--ink);color:var(--paper);box-shadow:none}
+.note{min-height:84px;align-items:flex-start;padding-top:14px}
+.saved{color:var(--ok);font-size:13px;font-weight:600;margin-top:8px}
+.stack{display:grid;gap:12px}
+/* excel picture */
+.xl{background:#fff;border:1px solid #c9c9c9;font:13px/1.35 Arial,"Heebo",sans-serif;color:#222;overflow:auto}
+.xl .bar1{display:flex;align-items:center;gap:10px;background:#1f6e43;color:#fff;padding:8px 12px;font-weight:700}.xl .bar1 small{font-weight:400;opacity:.85}
+.xl .fx{display:flex;gap:8px;padding:5px 10px;border-bottom:1px solid #d4d4d4;color:#555;font-size:12px}.xl .fx b{color:#222}
+.xl table{border-collapse:collapse;min-width:100%;direction:rtl}
+.xl th,.xl td{border:1px solid #dadada;padding:6px 8px;white-space:nowrap;text-align:right}
+.xl .cl th{background:#f1f1f1;color:#666;font-weight:400;font-size:11px;text-align:center;padding:2px}
+.xl td.rn{background:#f1f1f1;color:#666;text-align:center;font-size:11px;width:28px}
+.xl tr.h td{background:#E9E2D6;font-weight:700;color:#161513;border-bottom:2px solid #B18E66}
+.xl tr:nth-child(odd):not(.h) td:not(.rn){background:#FBF9F5}
+.xl td.n{text-align:left;direction:ltr}
+.xl .sheets{display:flex;gap:2px;padding:0 10px;background:#f1f1f1;border-top:1px solid #d4d4d4}.xl .sheets span{padding:6px 14px;font-size:12px;color:#555}.xl .sheets span.on{background:#fff;color:#1f6e43;font-weight:700;border-bottom:2px solid #1f6e43}
+.xnote{margin-top:12px;color:var(--ink2);font-size:14px}.xnote li{margin:4px 0}
+@media (min-width:1024px){
+ .app{display:grid;grid-template-columns:216px 1fr;grid-template-rows:auto 1fr}
+ .top{grid-column:1/-1;padding:16px 32px}.tabs{display:none}
+ .side{display:flex;flex-direction:column;gap:4px;padding:24px 16px;border-inline-end:1px solid var(--line)}
+ .side a{display:flex;align-items:center;gap:12px;height:48px;padding:0 14px;border-radius:14px;color:var(--ink2);text-decoration:none;font-weight:600}.side a[aria-current]{background:var(--wash);color:var(--ink)}
+ main{padding:28px 32px 40px}h1{font-size:32px}
+ .kn{grid-template-columns:repeat(4,1fr);margin:18px 0}
+ .find{flex:1 1 auto;max-width:520px}.tools .btn.sm{flex:none}
+ .desk{display:grid;grid-template-columns:400px minmax(0,1fr);gap:20px;align-items:start}
+ .desk .list{margin-top:14px;position:sticky;top:16px}
+ .cardw{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:16px;align-items:start}
+ .xl{font-size:13px}
+}
+</style></head><body>
+<div class="app">
+ <header class="top"><span class="logo">CAESAR</span><span class="sep"></span><span class="sub">ניהול</span><span class="who">דנה · צוות קיסר</span></header>
+ <nav class="side"></nav><main id="m"></main><nav class="tabs"></nav>
+</div>
+<script>
+const A='../../../assets/products/site/t/',Q=new URLSearchParams(location.search),v=Q.get('v')||'list',M=document.getElementById('m'),wide=()=>(Q.get('w')?+Q.get('w'):innerWidth)>=1024;
+if(Q.get('w')){const ap=document.querySelector('.app');ap.style.cssText=`width:${+Q.get('w')}px;height:100vh;overflow:auto;scrollbar-width:none;transform:translateZ(0);box-shadow:0 0 0 1px var(--line2)`}
+const I={leads:'<path d="M4 6h16M4 12h16M4 18h10"/>',items:'<rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/><rect x="13" y="13" width="7" height="7" rx="2"/>',cost:'<path d="M5 19V11M12 19V5M19 19v-6"/>',find:'<circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/>',cal:'<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/>',xl:'<path d="M12 4v11M7 10l5 5 5-5M5 20h14"/>',wa:'<path d="M5 19l1.2-3.6A7.5 7.5 0 1 1 9 18z"/>',ph:'<path d="M6 4h3l2 5-2 1a11 11 0 0 0 5 5l1-2 5 2v3a2 2 0 0 1-2 2A16 16 0 0 1 4 6a2 2 0 0 1 2-2z"/>',ml:'<rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 8l9 6 9-6"/>'};
+const ic=k=>`<svg class="i" viewBox="0 0 24 24">${I[k]}</svg>`;
+const NAV=[['leads','פניות'],['items','פריטים'],['cost','עלויות']],nv=n=>`<a href="#"${n[0]==='leads'?' aria-current="page"':''}>${ic(n[0])}${n[1]}</a>`;
+document.querySelector('.side').innerHTML=NAV.map(nv).join('');document.querySelector('.tabs').innerHTML=NAV.map(nv).join('');
+const L=[['משפחת לוי','חתונה','שבת 9.1','180','לפני שעתיים','עוד אין מטפל','new','חדש'],
+ ['רונית כהן','בר מצווה','חמישי 14.1','90','אתמול 18:10','דנה','today','לחזור היום'],
+ ['אבי ושירן','אירוסין','ראשון 10.1','60','27.12','יוסי','late','באיחור של יום'],
+ ['חברת אורנים','אירוע חברה','שני 18.1','250','26.12','דנה','','בטיפול'],
+ ['משפחת מזרחי','ברית','שלישי 5.1','40','24.12','יוסי','','בטיפול'],
+ ['נועה ברק','יום הולדת','שישי 2.1','35','22.12','דנה','ok','נסגר']];
+const row=(l,i)=>`<a class="ld${i===0&&wide()?' on':''}" href="?v=card"><span class="l1"><b>${l[0]}</b><span class="tag ${l[6]}">${l[7]}</span></span><span class="ev">${l[1]} · ${l[2]} · ${l[3]} אורחים</span><small>הגיעה ${l[4]} · ${l[5]}</small></a>`;
+const listPart=()=>`<div class="head"><div><h1>פניות</h1><p class="lede" style="margin:0">כל מי שהשאיר פרטים באפליקציה.</p></div><span class="ex">דוגמה</span></div>
+ <div class="kn"><a class="on" href="#"><b>4</b><span>חדשות</span><small>עוד לא דיברו איתם</small></a><a class="late" href="#"><b>3</b><span>לחזור היום</span><small>אחת באיחור</small></a><a href="#"><b>9</b><span>בטיפול</span><small>מחכים להם</small></a><a href="#"><b>12</b><span>נסגרו</span><small>בחודש הזה</small></a></div>
+ <div class="tools"><div class="find">${ic('find')}<span>שם, טלפון או מספר בקשה</span></div><span class="btn sm">${ic('cal')}30 הימים האחרונים</span><span class="btn sm">${ic('xl')}אקסל</span></div>`;
+const its=[['שולחנות',[['שולחן עגול לבן',655,'18'],['שולחן מלבני עץ אלון',340,'2']]],['ישיבה',[['כיסא שבלי לבן',10113,'180']]],['בר ומזנונים',[['מזנון וואש לבן',1565,'3'],['כיסא בר נפוליאון שחור',10101,'8']]],['נוחות',[['פטריית חימום',2940,'6'],['שמשיה שמנת עם פרנזים',8642,'4']]],['טקסטיל',[['מפות ומפיות כותנה',3029,'18']]]];
+const cust=()=>`<div class="card"><div class="who1"><div><h1>משפחת לוי</h1><small>השאירו פנייה היום ב-11:25 · בקשה K-2041</small></div><span class="tag new">חדש</span></div>
+ <div class="call"><span class="btn wa">${ic('wa')}וואטסאפ</span><span class="btn gold">${ic('ph')}להתקשר</span><span class="btn">${ic('ml')}מייל</span></div>
+ <div class="contact"><bdi>050-000-0000</bdi><bdi>levi.family@example.com</bdi></div>
+ <div class="evt"><div><small>אירוע</small><b>חתונה</b></div><div><small>מתי</small><b>שבת 9.1, ערב</b></div><div><small>אורחים</small><b>180</b></div><div><small>איפה</small><b>גן, השרון</b></div></div>
+ <p class="wish"><small>מה הלקוח ביקש, במילים שלו</small>אפשר מפות בצבע חול? וגם עמדת בר ליד הבריכה.</p></div>`;
+const hand=()=>`<div class="card hand"><h2>טיפול</h2>
+ <div class="fld" style="margin-top:0"><label>מי מטפל</label><div class="in sel">דנה</div></div>
+ <div class="fld"><label>מצב</label><div class="seg"><span class="on">חדש</span><span>בטיפול</span><span>נסגר</span><span>בוטל</span></div></div>
+ <div class="fld"><label>לחזור ללקוח</label><div class="chips"><span>היום</span><span class="on">מחר</span><span>בעוד שבוע</span><span>תאריך…</span></div></div>
+ <div class="fld"><label>הערה לצוות</label><div class="in note ph">למשל: ביקשו לבדוק גם בלי הבר</div><p class="saved">✓ נשמר לבד</p></div></div>`;
+const spec=()=>`<div class="card"><h2>המפרט ששלחו</h2><div class="pic"><img src="../../preview/wide-viz.jpg" alt=""></div><p class="cap">ההדמיה שהלקוח ראה. להמחשה בלבד.</p>
+ <ul class="its">${its.map(([g,xs])=>`<li class="g">${g}</li>`+xs.map(([n,id,q])=>`<li><img src="${A+id}.webp" alt=""><span>${n}</span><bdi>× ${q}</bdi></li>`).join('')).join('')}</ul>
+ <div class="sec"><span class="btn sm">להדפיס את המפרט</span></div></div>`;
+const past=()=>`<div class="card"><h2>פניות קודמות</h2><div class="past"><span>בר מצווה · 80 אורחים</span><span>מרץ 2025 · נסגר</span></div><div class="past"><span>יום הולדת · 30 אורחים</span><span>אוגוסט 2024 · נסגר</span></div></div>`;
+const cardFull=()=>wide()?`<div class="cardw"><div class="stack">${cust()}${hand()}${past()}</div><div class="stack">${spec()}</div></div>`:`<div class="stack">${cust()}${hand()}${spec()}${past()}</div>`;
+const V={};
+V.list=()=>wide()?`${listPart()}<div class="desk"><div class="list">${L.map(row).join('')}</div><div style="margin-top:14px">${cardFull()}</div></div>`:`${listPart()}<div class="list">${L.map(row).join('')}</div>`;
+V.card=()=>wide()?V.list():`<a class="back" href="?v=list">→ כל הפניות</a><span class="ex" style="margin-inline-start:8px">דוגמה</span>${cardFull()}`;
+const XH=['מס׳ בקשה','הגיעה','שם','טלפון','מייל','אירוע','תאריך האירוע','אורחים','איפה','מטפל','מצב','לחזור בתאריך','הערה','מה הזמינו (בקצרה)'];
+const XR=[['K-2041','29.12.2026 11:25','משפחת לוי','050-000-0000','levi.family@example.com','חתונה','09.01.2027','180','גן, השרון','','חדש','30.12.2026','','שולחן עגול לבן ×18 · כיסא שבלי לבן ×180 · מזנון ×3 · פטריית חימום ×6'],
+ ['K-2038','28.12.2026 18:10','רונית כהן','052-000-0000','ronit@example.com','בר מצווה','14.01.2027','90','אולם, תל אביב','דנה','בטיפול','29.12.2026','רוצים גם בר','שולחן מלבני ×9 · כיסא שבלי לבן ×90 · בר ×1'],
+ ['K-2035','27.12.2026 09:42','אבי ושירן','054-000-0000','avi@example.com','אירוסין','10.01.2027','60','חצר, מודיעין','יוסי','בטיפול','28.12.2026','','שולחן עגול לבן ×6 · כיסא נפוליאון ×60 · שמשיה ×4'],
+ ['K-2031','26.12.2026 14:05','חברת אורנים','03-000-0000','events@example.com','אירוע חברה','18.01.2027','250','חוף, הרצליה','דנה','בטיפול','02.01.2027','לשלוח הצעה עד שני','שולחן בר גבוה ×25 · מזנון ×6 · פטריית חימום ×12'],
+ ['K-2029','24.12.2026 20:30','משפחת מזרחי','050-000-0001','mizrahi@example.com','ברית','05.01.2027','40','בית, חיפה','יוסי','בטיפול','30.12.2026','','שולחן מלבני ×4 · כיסא ×40'],
+ ['K-2022','22.12.2026 12:15','נועה ברק','053-000-0000','noa@example.com','יום הולדת','02.01.2027','35','גג, רמת גן','דנה','נסגר','','הזמינו','שולחן בר ×4 · כיסא בר ×12']];
+V.excel=()=>`<div class="head"><div><h1>קובץ האקסל</h1><p class="lede" style="margin:0">מה שיורד בלחיצה על "אקסל". פותחים ב-Excel או ב-Google Sheets.</p></div><span class="ex">דוגמה</span></div>
+ <div class="xl" style="margin-top:16px"><div class="bar1">פניות קיסר · 29.12.2026 <small>· 30 הימים האחרונים · 6 פניות</small></div>
+ <div class="fx"><b>A1</b><span>מס׳ בקשה</span></div>
+ <table><tr class="cl"><th></th>${XH.map((_,i)=>`<th>${String.fromCharCode(65+i)}</th>`).join('')}</tr>
+ <tr class="h"><td class="rn">1</td>${XH.map(h=>`<td>${h}</td>`).join('')}</tr>
+ ${XR.map((r,j)=>`<tr><td class="rn">${j+2}</td>${r.map((c,i)=>`<td${[3,4].includes(i)?' class="n"':''}>${c}</td>`).join('')}</tr>`).join('')}</table>
+ <div class="sheets"><span class="on">פניות</span><span>פריטים לפי פנייה</span><span>לפי מטפל</span></div></div>
+ <ul class="xnote"><li>שורה אחת לכל פנייה. העמודות מימין לשמאל, והכותרת נשארת למעלה כשגוללים.</li><li>בגיליון "פריטים לפי פנייה": שורה לכל פריט, עם מספר הבקשה, השם והכמות, כדי לסכם במחסן.</li><li>בגיליון "לפי מטפל": כמה פניות יש לכל אחד, וכמה מהן לחזור היום.</li><li>מותאם להדפסה: לרוחב, בדף אחד. בלי מחירים.</li></ul>`;
+M.innerHTML=(V[v]||V.list)();if(Q.get('y'))setTimeout(()=>{document.querySelector('.app').scrollTop=+Q.get('y')},300);
+</script></body></html>
