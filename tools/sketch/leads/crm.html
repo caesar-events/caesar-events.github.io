@@ -50,7 +50,7 @@ svg.i{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stro
 .cb{width:18px;height:18px;border-radius:5px;box-shadow:inset 0 0 0 1.5px var(--line2);display:inline-block;vertical-align:middle;background:var(--surface)}.cb.on{background:var(--ink);box-shadow:none;position:relative}.cb.on::after{content:"";position:absolute;inset:4px 6px 6px;border:solid #fff;border-width:0 2px 2px 0;transform:rotate(45deg)}
 .dd{display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 8px;border-radius:8px;box-shadow:inset 0 0 0 1px var(--line);font-size:13px;color:var(--ink2)}.dd::after{content:"";width:6px;height:6px;border-inline-start:1.5px solid var(--ink3);border-bottom:1.5px solid var(--ink3);transform:rotate(-45deg) translateY(-1px)}
 .dd.ph{color:var(--ink3)}
-.bulk{display:flex;align-items:center;gap:8px;padding:8px 12px;margin-bottom:8px;border-radius:10px;background:var(--ink);color:#fff;font-size:14px;font-weight:600}.bulk .b{height:34px;background:transparent;color:#fff;box-shadow:inset 0 0 0 1px rgba(255,255,255,.35)}
+.bulk{display:flex;align-items:center;gap:8px;padding:6px 12px;margin-bottom:8px;border-radius:10px;background:var(--wash);color:var(--ink);font-size:14px;font-weight:600;box-shadow:inset 0 0 0 1px var(--line)}.bulk .b{height:34px}
 /* card */
 .back{display:inline-flex;align-items:center;gap:4px;height:40px;color:var(--ink2);font-weight:600;text-decoration:none;font-size:14px}
 .pane{background:var(--surface);border-radius:12px;box-shadow:inset 0 0 0 1px var(--line);padding:14px}
@@ -127,7 +127,7 @@ const head=`<div class="h1"><h1>פניות</h1><span class="n">34</span><span cl
  <div class="bar"><div class="find">${ic('find')}שם, טלפון או מספר בקשה</div><span class="b">${ic('flt')}${wide?'מטפל, תאריך':'סינון'}</span></div>
  <p class="rule">בראש: מה שמחכה הכי הרבה זמן. באדום: חדש יותר מיום, או בטיפול 3 ימים בלי עדכון. <a href="?v=limits">לשנות</a></p>`;
 const prow=l=>`<a class="r${l[8]==='late'?' late':''}" href="?v=card"><b>${l[0]}</b>${st(l[6])}<span class="ev">${l[1]} · ${l[2]} · ${l[3]} אורחים</span><span class="meta"><span class="age ${l[8]}">${l[7]}</span><span>${l[5]==='—'?'אין מטפל':l[5]}</span></span></a>`;
-const trow=(l,i,narrow)=>`<tr class="${l[8]==='late'?'late':''}${i===1||i===2?' sel':''}"><td><span class="cb${i===1||i===2?' on':''}"></span></td><td><b>${l[0]}</b>${narrow?'':`<div class="m">${l[1]} · ${l[2]} · ${l[3]}</div>`}</td>${narrow?`<td>${st(l[6])}</td><td><span class="age ${l[8]}">${l[7]}</span></td>`:`<td>${st(l[6])}</td><td><span class="age ${l[8]}">${l[7]}</span></td><td><span class="dd${l[5]==='—'?' ph':''}">${l[5]==='—'?'לבחור':l[5]}</span></td><td><span class="dd${l[9]&&l[9]!=='—'?'':' ph'}">${l[9]&&l[9]!=='—'?l[9]:'—'}</span></td><td class="m">${l[4]}</td>`}</tr>`;
+const trow=(l,i,narrow)=>`<tr class="${l[8]==='late'?'late':''}${(narrow?i===0:i===1||i===2)?' sel':''}"><td><span class="cb${!narrow&&(i===1||i===2)?' on':''}"></span></td><td><b>${l[0]}</b>${narrow?'':`<div class="m">${l[1]} · ${l[2]} · ${l[3]}</div>`}</td>${narrow?`<td>${st(l[6])}</td><td><span class="age ${l[8]}">${l[7]}</span></td>`:`<td>${st(l[6])}</td><td><span class="age ${l[8]}">${l[7]}</span></td><td><span class="dd${l[5]==='—'?' ph':''}">${l[5]==='—'?'לבחור':l[5]}</span></td><td><span class="dd${l[9]&&l[9]!=='—'?'':' ph'}">${l[9]&&l[9]!=='—'?l[9]:'—'}</span></td><td class="m">${l[4]}</td>`}</tr>`;
 const table=(narrow)=>`${narrow?'':`<div class="bulk">2 נבחרו<span style="flex:1"></span><span class="b sm">להעביר למטפל</span><span class="b sm">לשנות מצב</span><span class="b sm">לבטל בחירה</span></div>`}<table class="tbl"><tr><th><span class="cb"></span></th><th class="s">לקוח</th>${narrow?'<th>מצב</th><th class="sd">ותק</th>':'<th class="s">מצב</th><th class="sd">ותק</th><th class="s">מטפל</th><th class="s">לחזור</th><th class="s">הגיעה</th>'}</tr>${L.map((l,i)=>trow(l,i,narrow)).join('')}</table>`;
 const its=[['שולחנות',[['שולחן עגול לבן',655,'18'],['שולחן מלבני עץ אלון',340,'2']]],['ישיבה',[['כיסא שבלי לבן',10113,'180']]],['בר ומזנונים',[['מזנון וואש לבן',1565,'3'],['כיסא בר נפוליאון שחור',10101,'8']]],['נוחות',[['פטריית חימום',2940,'6'],['שמשיה שמנת עם פרנזים',8642,'4']]],['טקסטיל',[['מפות ומפיות כותנה',3029,'18']]]];
 const card=()=>`<div class="stack">
@@ -140,10 +140,10 @@ const card=()=>`<div class="stack">
  <div class="pane"><div class="sec" style="margin-top:0">מה נעשה</div>
   <div class="qk"><span class="b sm">התקשרתי, דיברנו</span><span class="b sm">לא ענו</span><span class="b sm">שלחתי וואטסאפ</span></div>
   <div class="add"><div class="in">להוסיף הערה…</div><span class="b pri">לשמור</span></div>
-  <ul class="log"><li class="k"><span></span><div><b>יוסי שינה מצב: חדש ← בטיפול</b><small>24.12 · 10:15</small></div></li>
-  <li><span></span><div><b>יוסי: שיחה, דיברנו</b><small>24.12 · 10:12</small><q>רוצים לראות גם בלי שמשיות. יחזרו אחרי שיבדקו עם ההורים.</q></div></li>
-  <li><span></span><div><b>דנה העבירה ליוסי</b><small>23.12 · 18:40</small></div></li>
-  <li><span></span><div><b>הפנייה התקבלה מהאפליקציה</b><small>23.12 · 17:02 · עם הדמיה</small></div></li></ul></div>
+  <ul class="log"><li class="k"><div><b>יוסי שינה מצב: חדש ← בטיפול</b><small>24.12 · 10:15</small></div></li>
+  <li><div><b>יוסי: שיחה, דיברנו</b><small>24.12 · 10:12</small><q>רוצים לראות גם בלי שמשיות. יחזרו אחרי שיבדקו עם ההורים.</q></div></li>
+  <li><div><b>דנה העבירה ליוסי</b><small>23.12 · 18:40</small></div></li>
+  <li><div><b>הפנייה התקבלה מהאפליקציה</b><small>23.12 · 17:02 · עם הדמיה</small></div></li></ul></div>
  <div class="pane"><div class="sec" style="margin-top:0">המפרט <span class="b sm">${ic('pr')}להדפיס</span></div>
   <div class="pic"><img src="../../preview/wide-viz.jpg" alt=""><span>ההדמיה שהלקוח ראה. להמחשה בלבד.</span></div>
   <table class="its">${its.map(([g,xs])=>`<tr class="g"><td colspan="2">${g}</td></tr>`+xs.map(([n,id,q])=>`<tr><td><img src="${A+id}.webp" alt="">${n}</td><td>× ${q}</td></tr>`).join('')).join('')}</table></div></div>`;
