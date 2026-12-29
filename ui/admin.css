@@ -397,3 +397,6 @@
 #catalog .idock:has(.iask)>.isave{display:none}
 /* a cost card: the figure, its label, then what it is made of on a small line of its own; a part per line when it doesn't fit */
 #stats .scost .kpi span{display:block}#stats .scost .kpi small{display:flex;flex-wrap:wrap;gap:0 10px;margin-top:6px;font-size:12px;line-height:1.5;color:var(--c-mute)}#stats .scost .kpi small i{font-style:normal;white-space:nowrap}
+/* the drop-off by source, folded: a step per block, its share that didn't go on, then the sources */
+#stats .fby{margin-top:8px;border-top:1px solid var(--c-line)}#stats .fby .fsrc{margin:10px 0;font-size:14px}#stats .fby .fsrc b{display:block}#stats .fby .fsrc small{display:block;color:var(--c-mute);font-size:13px}
+#stats .fby .frs{display:flex;flex-wrap:wrap;gap:2px 12px;font-size:13px;color:var(--c-mute)}#stats .fby .fr{white-space:nowrap}#stats .fby .bsub{display:block;margin-top:6px}
