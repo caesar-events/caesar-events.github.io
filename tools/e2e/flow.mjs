@@ -612,6 +612,23 @@ async function liveSend(browser) {
   await ctx.close();
 }
 
+// the preview with made-up customers (admin.html?demo, admin/demo.js) in a browser with nothing stored, on a phone and a
+// computer: each tab shows its first row (coordinator 29.12: at 54333ef1 it stayed on "טוענים…" for good, from a script that
+// failed to load). Nothing reaches a server: demo.js answers every call itself.
+async function demoWalk(browser, how, opts) {
+  const { ctx, page } = await open(browser, how, opts);
+  const see = seer(page, how);
+  await page.goto(BASE + "/admin.html?demo");
+  await see("the leads tab's first row", page.locator("#leads .lrow"), 20000);
+  await page.locator(`.tabs [onclick^="show('catalog'"]`).click();
+  await see("the items tab's first row", page.locator("#catalog .irow"), 20000);
+  const costs = page.locator(`.tabs [onclick^="show('costs'"]`);
+  if (await costs.isVisible()) { await costs.click(); await see("the costs tab", page.locator("#costs .kpi").first(), 20000); }
+  if (await page.locator(".ld").and(page.locator("*:visible")).count()) await fail(page, `${how}: a tab still shows its loading cards`);
+  if (errors.some((e) => e.startsWith(how))) await fail(page, `${how}: script errors`);
+  await ctx.close();
+}
+
 const chatWait = 2500; // the studio "types" before a new question
 const browser = await chromium.launch();
 try {
@@ -624,6 +641,8 @@ try {
   await resume(browser);
   await liveSend(browser);
   await admin(browser);
+  await demoWalk(browser, "admin demo 390", phone(390));
+  await demoWalk(browser, "admin demo 1280", { viewport: { width: 1280, height: 800 }, locale: "he-IL", timezoneId: "Asia/Jerusalem" });
 } finally { await browser.close(); }
 for (const n of notes) console.log("note " + n);
 if (serverCalls.length) { console.error("FAIL a request went to the server that this test does not answer itself:\n" + serverCalls.join("\n")); process.exit(1); }

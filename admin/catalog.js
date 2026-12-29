@@ -40,7 +40,7 @@ function itemsShown(all) {
   const q = CG.q.trim().toLowerCase();
   return all.filter(i => (!CG.g || i.group === CG.g) && (!CG.hid || i.off) && (!q || [i.name, i.site_category, i.size].some(x => String(x || '').toLowerCase().includes(q))));
 }
-const thumbOf = i => CaesarCatalog.src(i.thumb || i.img || ''), imgOf = i => CaesarCatalog.src(i.img || i.thumb || '');
+const itemThumb = i => CaesarCatalog.src(i.thumb || i.img || ''), itemImg = i => CaesarCatalog.src(i.img || i.thumb || '');
 function drawItems() {
   const all = itemsAll(), shown = itemsShown(all), groups = [...new Set(all.map(i => i.group))].filter(g => GHE[g]), nOff = all.filter(i => i.off).length;
   const edit = CATALOG_EDIT && !CG.broken;
@@ -54,7 +54,7 @@ function drawItems() {
 }
 function drawItemRows() {
   const all = itemsAll(), shown = itemsShown(all), el = $('irows'); if (!el) return;
-  el.innerHTML = shown.length ? shown.slice(0, CG.n).map(i => `<a class="irow${i.off ? ' off' : ''}" href="#" data-id="${esc(i.id)}" onclick="event.preventDefault();itemOpen('${esc(i.id)}')">${thumbOf(i) ? `<img src="${esc(thumbOf(i))}" alt="" loading="lazy" onerror="this.style.visibility='hidden'">` : '<span class="img0"></span>'}<span class="t"><b>${esc(i.name || '')}</b><small>${esc([GHE[i.group], i.size].filter(Boolean).join(' · '))}</small></span>${i.off ? '<span class="tag">מוסתר</span>' : ''}${i.lock ? '<span class="tag lockt">בחישוב</span>' : ''}</a>`).join('')
+  el.innerHTML = shown.length ? shown.slice(0, CG.n).map(i => `<a class="irow${i.off ? ' off' : ''}" href="#" data-id="${esc(i.id)}" onclick="event.preventDefault();itemOpen('${esc(i.id)}')">${itemThumb(i) ? `<img src="${esc(itemThumb(i))}" alt="" loading="lazy" onerror="this.style.visibility='hidden'">` : '<span class="img0"></span>'}<span class="t"><b>${esc(i.name || '')}</b><small>${esc([GHE[i.group], i.size].filter(Boolean).join(' · '))}</small></span>${i.off ? '<span class="tag">מוסתר</span>' : ''}${i.lock ? '<span class="tag lockt">בחישוב</span>' : ''}</a>`).join('')
     + (shown.length > CG.n ? `<button type="button" class="q" onclick="CG.n+=120;drawItemRows()">להציג עוד ${Math.min(120, shown.length - CG.n)}</button>` : '')
     : `<div class="empty in"><b>לא נמצא פריט</b><p>אפשר לנקות את החיפוש או לבחור קבוצה אחרת.</p></div>`;
   $('icount').textContent = shown.length === all.length ? `${all.length} פריטים` : `מציג ${shown.length} מתוך ${all.length}`;
@@ -65,7 +65,7 @@ function itemOpen(id) {
   const edit = CATALOG_EDIT && !CG.broken && !i.app && !i.lock, last = (CG.log || []).find(r => r.id === id), model = i.group === 'tables' && i.model;
   $('catalog').innerHTML = `<p><button type="button" class="link" onclick="CG.open='';drawItems()">← לכל הפריטים</button></p>
   <form class="iform" onsubmit="event.preventDefault();itemSave(this,'${esc(id)}')"><h2>${id ? esc(i.name) : 'פריט חדש'}</h2>
-   <div class="idrop">${thumbOf(i) ? `<img src="${esc(imgOf(i))}" alt="" id="iimg">` : '<span class="img0" id="iimg"></span>'}
+   <div class="idrop">${itemThumb(i) ? `<img src="${esc(itemImg(i))}" alt="" id="iimg">` : '<span class="img0" id="iimg"></span>'}
     ${edit ? `<div class="two"><label class="fbtn">לצלם<input type="file" accept="image/*" capture="environment" hidden onchange="itemPhoto(this)"></label><label class="fbtn">מהגלריה<input type="file" accept="image/*" hidden onchange="itemPhoto(this)"></label></div><span class="hint" id="iph">${esc(window.CaesarPhoto ? CaesarPhoto.LINE : 'תמונה על רקע לבן ונקי נותנת את התוצאה הטובה ביותר.')}</span>` : ''}</div>
    <div class="fld"><label for="in">שם</label><input id="in" name="name" required minlength="2" maxlength="80" value="${esc(i.name || '')}" ${edit ? '' : 'disabled'}></div>
    <div class="fld"><label for="ig">קבוצה</label><select id="ig" name="group" ${edit ? '' : 'disabled'}>${Object.entries(GHE).map(([k, v]) => `<option value="${k}" ${i.group === k ? 'selected' : ''}>${v}</option>`).join('')}</select></div>
