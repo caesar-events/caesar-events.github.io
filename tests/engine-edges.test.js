@@ -54,7 +54,9 @@ t('every day of the year gives the season of its month', () => {
     const iso = d.toISOString().slice(0, 10);
     const o = E.compute({ guests: 60, date: iso, event: { kind: 'company', setting: 'outdoor', season: 'mid', time: 'day', food: 'buffet' } });
     assert.equal(o.season, monthOf[d.getUTCMonth() + 1], iso); assert.equal(o.season_from, 'date', iso);
-    assert.equal(qty(o, 'heater') > 0, o.season === 'winter', iso + ' heaters'); assert.equal(qty(o, 'fan') > 0, o.season === 'summer', iso + ' fans');
+    // (29.12) a noon event in April or November gets heaters offered, not added (rules heater.edge, tests/engine-edge-heaters.test.js)
+    const edge = R.ratios.heater.edge.months.includes(d.getUTCMonth() + 1);
+    assert.equal(qty(o, 'heater') > 0, o.season === 'winter' && !edge, iso + ' heaters'); assert.equal(o.offers.some(x => x.id === 'heater'), o.season === 'winter' && edge, iso + ' heaters offered'); assert.equal(qty(o, 'fan') > 0, o.season === 'summer', iso + ' fans');
   }
 });
 

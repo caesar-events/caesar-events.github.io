@@ -273,6 +273,7 @@ Object.assign(TR,{
 'לכל הציוד של קיסר':['All of Caesar\'s equipment','Всё оборудование Caesar','كل معدات قيصر'],
 'כל הציוד של קיסר':['All of Caesar\'s equipment','Всё оборудование Caesar','كل معدات قيصر'],
 'סיימתי':['Done','Готово','تم'],
+'עכשיו ברשימה:':['On your list now:','Сейчас в списке:','في القائمة الآن:'],
 'חזרה לכל הציוד':['Back to all equipment','Назад ко всему оборудованию','العودة إلى كل المعدات'],
 'דגם מהאתר של קיסר':['A model from Caesar\'s site','Модель с сайта Caesar','طراز من موقع قيصر'],
 'בציור מופיע שולחן דומה.':['The drawing shows a similar table.','На рисунке похожий стол.','الرسم يظهر طاولة مشابهة.'],
@@ -1208,5 +1209,9 @@ Object.assign(TR,{'אין לזה מקום בתמונה, אבל הנציג יכו
 Object.assign(TR,{'בחרתם {x}.':['You picked {x}.','Вы выбрали: {x}.','اخترتم {x}.'],'חזרנו ל{x}.':['Back to {x}.','Вернули: {x}.','عدنا إلى {x}.'],'פריטים שהוצאתם':['Pieces you took off','Убранные вами предметы','قطع أزلتموها'],'ברשימה יופיע הדגם שבחרתם.':['Your list has the model you picked.','В списке — выбранная вами модель.','في القائمة الطراز الذي اخترتموه.'],'לחזור ל{x}':['Back to {x}','Вернуть: {x}','العودة إلى {x}'],'החזרנו לרשימה:':['Back on the list:','Снова в списке:','عاد إلى القائمة:'],'הכמויות ששיניתם בעצמכם נשארו כמו שהן.':['The counts you changed yourself stay as they are.','Количества, которые вы изменили сами, остались прежними.','الكميات التي غيّرتموها بأنفسكم بقيت كما هي.']});
 // the summary's brit for a son or a daughter, said in English, Russian or Arabic, and its "בבוקר", which showed in Hebrew (walk 29.12)
 Object.assign(TR,{'בבוקר':['Morning','Утром','صباحًا'],'ברית מילה':['Brit milah','Брит-мила','بريت ميلا'],'שמחת בת':['Baby naming','Наречение имени','تسمية مولودة']});
+// the heaters after a month changed at the summary (#1095 walk 29.12)
+Object.assign(TR,{'בחודש הזה בבוקר ובצהריים לא הוספנו פטריות חימום. אפשר להוסיף אותן ב"להוסיף עוד".':['For mornings and middays this month, we didn\'t add patio heaters. You can add them under "Add more".','Для утра и дня в этом месяце мы не добавили уличные обогреватели. Их можно добавить в «Добавить ещё».','في هذا الشهر لم نضف مدافئ خارجية للصباح والظهيرة. يمكن إضافتها في "إضافة المزيد".']});
 // (UX list walk 29.12) the guests sheet names what the new count added or took off
 Object.assign(TR,{'נוספו בגלל מספר האורחים:':['Added for the new guest count:','Добавлено под новое число гостей:','أُضيف بسبب عدد الضيوف الجديد:'],'ירדו בגלל מספר האורחים:':['Taken off for the new guest count:','Убрано под новое число гостей:','أُزيل بسبب عدد الضيوف الجديد:'],'ועוד {n}':['and {n} more','и ещё {n}','و{n} أخرى'],'הכמויות ששיניתם בעצמכם נשארו כמו שהן:':['The counts you changed yourself stay as they are:','Количества, которые вы изменили сами, остаются как есть:','الكميات التي غيّرتموها بأنفسكم تبقى كما هي:']});
+// (release 15) what the engine offers and didn't add, at the top of "להוסיף עוד", and the toast after one tap
+Object.assign(TR,{'אם האירוע בחוץ:':["If it's outdoors:",'Если мероприятие на улице:','إذا كانت المناسبة في الخارج:'],'אם יהיה קר:':["If it's chilly:",'Если будет прохладно:','إذا كان الجو باردًا:'],'נוסף לרשימה:':['Added to the list:','Добавлено в список:','أُضيف إلى القائمة:']});
