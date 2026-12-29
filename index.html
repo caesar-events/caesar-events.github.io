@@ -1199,7 +1199,7 @@ function fitSlots(nT,front,id){
     let R=0,sum=0;while(R<rows.length&&sum<nT)sum+=rows[R++].n;
     const k=rows.slice(0,R).map(r=>Math.min(r.n,Math.floor(nT*r.n/sum)));let left=nT-k.reduce((a,b)=>a+b,0);
     for(let pass=0;left>0&&pass<20;pass++)for(let r=0;r<R&&left>0;r++)if(k[r]<rows[r].n){k[r]++;left--}
-    const out=[];rows.slice(0,R).forEach((r,ri)=>{const n=k[ri],sh=ri%2&&(n*st-gap+st/2<=r.wm)?st/2:0;for(let i=0;i<n;i++)out.push([r.cx+((i-(n-1)/2)*st+sh)*r.p,r.y,2*r.p*f,1])});
+    const out=[];rows.slice(0,R).forEach((r,ri)=>{const n=k[ri],sh=ri%2&&n*st+gw<=r.wm?st/2:0;for(let i=0;i<n;i++)out.push([r.cx+((i-(n-1)/2)*st+sh)*r.p,r.y,2*r.p*f,1])});
     const bx=out.map(([x,y,w])=>{const tw=w*tk,th=tw/ar;return{x0:x-tw/2,x1:x+tw/2,y,top:y-th,th}}); // the tables themselves, as drawn
     if(bx.every((a,i)=>bx.every((b,j)=>{if(i===j||Math.min(a.x1,b.x1)-Math.max(a.x0,b.x0)<=-.6)return true; // apart side by side, with a gap
       if(Math.abs(a.y-b.y)<.01)return false;const[n,fa]=a.y>b.y?[a,b]:[b,a];return n.top>=fa.top+.35*fa.th})))return out} // the nearer one leaves the farther one's top in view

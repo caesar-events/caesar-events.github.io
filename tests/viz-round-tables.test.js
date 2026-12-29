@@ -26,7 +26,9 @@ const check = (pl, id, nT, what) => {
   assert.ok(out, `${what}: ${nT} ${id} tables get a layout`);
   assert.equal(out.length, nT, `${what}: every table on the list is drawn`);
   const b = drawn(pl, id, out);
-  b.forEach(a => { assert.ok(a.x0 >= -1 && a.x1 <= 101, `${what}: a table stays in the photo`); assert.ok(out.every(o => o[2] > 0) && !out.flat().some(Number.isNaN)); });
+  const FOOT_T = new Function(line(/const FOOT_T=\{.*\};/) + 'return FOOT_T;')();
+  out.forEach(([x, , w]) => { const half = FOOT_T[id][0] / 2 * w / 2; assert.ok(x - half >= -.5 && x + half <= 100.5, `${what}: a table with its chairs stays in the photo`); });
+  assert.ok(out.every(o => o[2] > 0) && !out.flat().some(Number.isNaN));
   for (const a of b) for (const c of b) { if (a === c) continue;
     const ov = Math.min(a.x1, c.x1) - Math.max(a.x0, c.x0);
     if (ov <= -.6) continue;
