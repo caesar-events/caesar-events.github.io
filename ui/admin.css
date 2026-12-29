@@ -317,3 +317,4 @@
 #catalog .imgr{margin-top:20px}
 #catalog .iprev .img0{display:block;width:100%;aspect-ratio:1;border-radius:12px;background:var(--c-page)}
 #catalog .empty .link{margin-top:6px}
+@media screen and (min-width:1100px){#catalog .iform{row-gap:24px}#catalog .iform>.ititle{margin-top:-14px}#catalog .ifindw{max-width:560px}}

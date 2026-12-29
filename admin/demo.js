@@ -37,6 +37,8 @@ const answer = (b) => {
     return new Response(JSON.stringify(body), { status: 200, headers: { 'content-type': 'application/json' } });
   };
   try { if (!localStorage.getItem('caesar_who')) localStorage.setItem('caesar_who', 'נועם'); } catch (e) { /* none */ }
+  // leads.js read the name before this file ran: give it the made-up one too, so a clean browser opens straight on the list
+  if (typeof setWho === 'function' && typeof whoOk === 'function' && !whoOk()) setWho('נועם');
   // in straight away, as the manager, with any code (nothing is checked: there is no server here)
   const go = () => { const c = document.getElementById('code'); if (c && c.form) { c.value = 'demo-preview'; c.form.requestSubmit(); } };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go); else setTimeout(go, 0);
