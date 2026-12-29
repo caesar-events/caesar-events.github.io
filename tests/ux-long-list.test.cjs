@@ -21,7 +21,7 @@ const folds = html.match(/<details class="spec-g" data-g="[^"]+">/g) || [];
 assert.deepStrictEqual(folds.map((d) => d.match(/data-g="([^"]+)"/)[1]), ['בר', 'מזנונים', 'נוחות במקום', 'שירות ואירוח', 'כלי אוכל', 'עיצוב ואווירה', 'ציוד נוסף'], 'added lines folded by group, in group order');
 assert.ok(html.indexOf('data-g="ציוד נוסף"') > 0 && (html.match(/data-g="ציוד נוסף"/g) || []).length === 1, 'two groups the contract does not name share one "ציוד נוסף" fold');
 const buf = html.slice(html.indexOf('data-g="מזנונים"'), html.indexOf('</details>', html.indexOf('data-g="מזנונים"')));
-assert.ok(/<span class="spec-gc">3<\/span>/.test(buf) && buf.includes('buf · buf2 …'), 'a fold shows its count and the first two names');
+assert.ok(!buf.includes('spec-gc') && buf.includes('buf · buf2 · +1'), 'a fold shows the first two names and how many more, and no bare count that reads like a quantity (UX walk 29.12)');
 const tw = html.slice(html.indexOf('data-g="כלי אוכל"'), html.indexOf('</details>', html.indexOf('data-g="כלי אוכל"')));
 assert.ok(tw.includes('לאישורכם'), 'a fold with a line waiting for approval says so without opening');
 assert.ok(!/<details[^>]* open/.test(html), 'folds start closed, so the address and date stay a short scroll away');
@@ -42,7 +42,7 @@ assert.ok(/function ckSee\(id\)\{[^}]*closest\('details'\);if\(g\)g\.open=true/.
   const mixed = S.listHTML({ lines: longSpec.lines.concat([L('bar2', 'bar', 'auto')]), removed: [] }, row);
   assert.strictEqual((mixed.match(/data-g="בר"/g) || []).length, 1, 'one "בר" fold');
   const f = mixed.slice(mixed.indexOf('data-g="בר"'), mixed.indexOf('</details>', mixed.indexOf('data-g="בר"')));
-  assert.ok(/<span class="spec-gc">2<\/span>/.test(f) && f.includes('data-id="bar2"'), 'both bar lines in it');
+  assert.ok(!f.includes('spec-gc') && !f.includes(' · +') && f.includes('data-id="bar2"'), 'both bar lines in it, both names shown, no count');
 }
 console.log('ok ux long list (grouped, folded, short list unchanged)');
 // the guests screen's table lines in the other three languages (UX 22.12: "עד 10 שולחנות, לפי כמה מהאורחים יושבים" stayed Hebrew in English)

@@ -295,6 +295,12 @@ h3.cat:has(+.rail:not(.v2-open)) small,h3.cat:has(+.rail:not(.v2-open)) .rnav{di
 .shm .sha,.shm .shq{position:absolute;inset-inline-end:var(--v2-2);top:calc(136px - 52px);width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font:500 24px/1 var(--v2-font)}
 .shm .sha{border:0;background:var(--v2-ink);color:#fff;box-shadow:0 4px 10px -4px rgba(22,21,19,.5);cursor:pointer}
 .shm .shq{background:var(--v2-gold);color:var(--v2-on-gold);font-size:var(--v2-t-sm);font-weight:700}
+/* a piece with no room in the photo (release 14): the + stays, outlined, and asks the rep to check; the line under the name says so */
+.shm.no .shp img{opacity:.6}
+.shm.no .sha{background:var(--v2-surface);color:var(--v2-ink);box-shadow:inset 0 0 0 1.5px var(--v2-ink),0 4px 10px -4px rgba(22,21,19,.3)}
+.shm.no .sha.asked{background:var(--v2-gold);color:var(--v2-on-gold);box-shadow:none;font-size:20px}
+.shm .shno{display:block;margin-top:var(--v2-1);font-size:12px;line-height:1.35;color:var(--v2-ink-2)}
+.shnop{color:var(--v2-ink-2);margin:var(--v2-3) 0}
 .shall{margin-top:var(--v2-6)}
 .shstart{text-align:center;margin:var(--v2-5) 0 0}
 .cartbar.shbar{position:sticky;bottom:calc(12px + env(safe-area-inset-bottom,0px));z-index:3;display:flex;align-items:center;justify-content:space-between;width:100%;min-height:58px;margin-top:var(--v2-5);padding:0 var(--v2-2) 0 var(--v2-5);padding-inline:var(--v2-5) var(--v2-2);border-radius:999px;font-weight:700;font-size:var(--v2-t-body)}
