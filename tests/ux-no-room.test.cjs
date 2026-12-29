@@ -7,7 +7,7 @@ const code = [
   pick(/const NOTE_TAG=[^\n]*/, 'noteSplit and noteJoin'),
   pick(/const noRoom=[^\n]*/, 'noRoom'), pick(/const roomShort=[^\n]*/, 'roomShort'),
   pick(/const roomLine=[^\n]*/, 'roomLine'), pick(/const roomAsked=[^\n]*/, 'roomAsked'),
-  pick(/function askRoom\(id\)\{[\s\S]*?\n  S\.note=noteJoin\(next\)[^\n]*/, 'askRoom'),
+  pick(/function askRoom\(id,stay\)\{[\s\S]*?\n  S\.note=noteJoin\(next\)[^\n]*/, 'askRoom'),
 ].join('\n');
 const said = [];
 const c = { S: { note: '', photo: null, sample: true }, EXTRAS: ['sofa', 'fan'], ENG_X: ['fan'], fits: () => false, engQ: () => 0,
