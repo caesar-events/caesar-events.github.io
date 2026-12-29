@@ -892,7 +892,7 @@ const noFloorG=()=>!VZ.on&&!['','small'].includes(photoStop());
 const NOFLOOR_G='בתמונה הזאת לא רואים מספיק רצפה פנויה. אפשר לבחור תמונה אחרת, או להמשיך כך והנציג יבדוק איתכם.'; // UX 14.12: the guests screen's own line (NOFLOOR_T is a title)
 const FEW_LINE='בהדמיה רואים רק את מה שנכנס במקום שצילמתם. הרשימה כוללת את כל הציוד, והנציג יבדוק איתכם.'; // viz 25.12: the picture holds only part of the order (few_seats)
 const groomText=()=>{const t=noFloorG()?NOFLOOR_G:overRoomG()?ROOM_LINE():'';return t&&typeof tu==='function'?tu(t):t}; // one quiet line; the screen's own "תמונה אחרת" link is the way out // tu: the chat's language, once that lands
-const FIT_LINE='הרשימה גדולה יחסית למקום שצילמתם. הנציג יעזור לכם להתאים אותה למקום.',SITE_LINE='ההדמיה מציגה את הציוד העיקרי. מה שהוספתם נמצא ברשימה.',AREA_LINE=(k,t)=>`בהדמיה רואים אזור אחד מהאירוע: ${k} מתוך ${t} השולחנות. כולם ברשימה.`; // a list big for the photo's floor (UX, #869)
+const FIT_LINE='הרשימה גדולה יחסית למקום שצילמתם. הנציג יעזור לכם להתאים אותה למקום.',SITE_LINE='חלק ממה שהוספתם לא מופיע בהדמיה, אבל הוא ברשימה.',AREA_LINE=(k,t)=>`בהדמיה רואים אזור אחד מהאירוע: ${k} מתוך ${t} השולחנות. כולם ברשימה.`; // a list big for the photo's floor (UX, #869)
 const ROOM_LINE=()=>!S.photo&&S.sample?'לא בטוח שנכנס במקום לדוגמה. הנציג יבדוק איתכם.':'לא בטוח שנכנס במקום שצילמתם. הנציג יבדוק איתכם.'; // the spec's ROOM_NOTE and ROOM_NOTE_SAMPLE (spec/spec.js)
 const clampG=n=>Math.min(cap(),Math.max(MING,Math.round(n)));
 const fits=k=>VZ.on||!plan()||!!plan()[k]; // is there floor for this extra in the customer's photo

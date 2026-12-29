@@ -4,7 +4,7 @@
 // only furniture and visible pieces, the biggest first, at most SITE_MAX, each shown at most SITE_QTY times, only in photo slots
 // the plan left free, never tables, chairs, cloths, tableware or kitchen pieces, and never one without its photo. Today's refs and
 // order text stay exactly as they were; the pieces go in refs marked extra and in a second order text (itemsSite).
-// The page shows "ההדמיה מציגה את הציוד העיקרי. מה שהוספתם נמצא ברשימה." under a current picture while a site piece isn't drawn.
+// The page shows "חלק ממה שהוספתם לא מופיע בהדמיה, אבל הוא ברשימה." under a current picture while a site piece isn't drawn.
 const fs = require('fs'), path = require('path'), assert = require('assert/strict');
 const R = path.join(__dirname, '..') + '/';
 const V = require(R + 'viz/viz.js');
@@ -78,18 +78,18 @@ t('the page sends the site pieces marked extra, after its own photos, and the se
 });
 t('under a current picture, the line shows while the customer has a site piece the picture does not draw', () => {
   const line = html.match(/SITE_LINE='([^']+)'/)[1];
-  assert.equal(line, 'ההדמיה מציגה את הציוד העיקרי. מה שהוספתם נמצא ברשימה.');
+  assert.equal(line, 'חלק ממה שהוספתם לא מופיע בהדמיה, אבל הוא ברשימה.');
     const needle = "${cur&&(typeof siteIn==='function'?siteIn().length:0)>(VZ.siteDrawn||0)?'<p class=\"vnote\">'+tu(SITE_LINE)+'</p>':''}";
   const m = html.includes(needle) ? [needle] : null;
   assert.ok(m, 'the line is placed under the picture');
   const show = (cur, picks, drawn) => new Function('cur', 'siteIn', 'VZ', 'tu', 'SITE_LINE', 'return `' + m[0] + '`;')(cur, () => new Array(picks), { siteDrawn: drawn }, (x) => x, line);
   assert.equal(show(true, 0, 0), '', 'nothing added: no line');
-  assert.match(show(true, 2, 0), /ההדמיה מציגה את הציוד העיקרי/, 'switch off: two added, none drawn');
-  assert.match(show(true, 3, 2), /ההדמיה מציגה/, 'three added, two drawn');
+  assert.match(show(true, 2, 0), /חלק ממה שהוספתם לא מופיע בהדמיה/, 'switch off: two added, none drawn');
+  assert.match(show(true, 3, 2), /חלק ממה שהוספתם/, 'three added, two drawn');
   assert.equal(show(true, 2, 2), '', 'all drawn: no line');
   assert.equal(show(false, 2, 0), '', 'an old picture has its own line');
   const lang = fs.readFileSync(R + 'chat/lang.js', 'utf8');
-  assert.ok(lang.includes("'" + line + "':['The picture shows the main equipment. What you added is in the list.',"), 'English, Russian and Arabic');
+  assert.ok(lang.includes("'" + line + "':['Some of what you added isn\\'t in the picture, but it\\'s on the list.',"), 'English, Russian and Arabic');
 });
 
 console.log('viz-site-draw: ' + n + ' passed');
