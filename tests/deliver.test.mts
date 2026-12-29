@@ -251,7 +251,8 @@ await t('rep summary: questions from the chat go on top for the rep to answer, t
   assert.deepEqual(noteParts(''),{wish:'',asks:[],few:0,over:false});
   const s={...spec,guests:10,style:'בוהו',layout:'long',note,details:{season:'summer',time:'evening',setting:'outdoor',food:'buffet',seating:'mixed'}};
   const sum=repSummary(s);
-  assert.equal(sum.how,'קיץ, בערב · בחוץ · מזנון · חלק יושבים וחלק עומדים · שולחן אחד ארוך');
+  assert.equal(sum.how,'בערב · בחוץ · מזנון · חלק יושבים וחלק עומדים · שולחן אחד ארוך'); // the spec has a date: no season word (29.12)
+  assert.equal(repSummary({...s,date:''}).how,'קיץ, בערב · בחוץ · מזנון · חלק יושבים וחלק עומדים · שולחן אחד ארוך');
   assert.deepEqual(sum.asks,['"כמה עולה המשלוח?"','"אפשר להביא ביום שישי?"','בשיחה נכתב שיגיעו 8 אורחים. המפרט בנוי ל-10.']);
   assert.equal(repSummary({...s,layout:'bar'}).how.endsWith('שולחנות בר גבוהים'),true);
   // the note is free text: a typed count is a system line only when it is below what the spec is built for (chat.js sets it that way)
