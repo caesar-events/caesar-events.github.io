@@ -84,7 +84,7 @@ assert.ok(fs.readFileSync('tools/preview/states.html', 'utf8').includes("sc:i.si
 const load = pick(/function siteFill\(\)\{(?:[^\n]*\n){8}[^\n]*/); // ui/catalog.js (29.12: one line more, the overlay read)
 assert.ok(/i\.group==='seating'&&/.test(load) && /\(i\.group==='tables'&&pt>0/.test(load) && /a\.some\(x=>P\[x\]\)\)return/.test(load), 'model tables and chairs go to "דגם אחר", not the add list; a piece the app has stays out');
 assert.ok(/fetch\('engine\/site-catalog\.json'\)/.test(load) && !/https?:/.test(load), 'read from this site only');
-assert.ok(/site:siteIn\(\)/.test(pick(/function engineIn\(\)[^\n]*\n[^\n]*/)), 'the engine input carries the picked site pieces');
+assert.ok(/site:siteIn\(\)/.test(pick(/function engineIn0\(\)[^\n]*\n[^\n]*/)), 'the engine input carries the picked site pieces');
 const s2 = {};
 new Function('g', `const S={add:{'site-1':true,'site-2':false,sofa:true,'site-9':true}},P={'site-1':{n:'כוס יין',g:'tableware',d:'250 מ"ל'},'site-2':{n:'x',g:'decor'}};
   let siteIn,siteOver,siteOut;const modelLines=()=>[],modelOff=()=>[];${pick(/^siteIn=[^\n]*/m)};${pick(/^siteOver=[^\n]*/m)};${pick(/^siteOut=[^\n]*\n[^\n]*/m)};g.siteIn=siteIn;g.siteOut=siteOut`)(s2);
