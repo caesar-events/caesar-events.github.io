@@ -55,3 +55,17 @@ export function liveCatalog(base: unknown, read: () => Promise<string | null>, o
     drop() { cur = { ...cur, at: 0 }; },
   };
 }
+
+// The staff file's read: null only when there is no file (the normal case before the first save, or after "back to the repo");
+// any other storage error throws, so catalog-live treats it as trouble and keeps the last good list (code 29.12: a storage outage
+// must not bring the taken-down pieces back).
+export type Download = { data: { text(): Promise<string> } | null; error: unknown };
+export async function catalogRead(download: (path: string) => Promise<Download>, path: string): Promise<string | null> {
+  const r = await download(path);
+  if (r.error) {
+    const e = r.error as { message?: string; statusCode?: string | number; status?: number }, em = String(e.message || r.error);
+    if (/not.?found|404/i.test(em) || String(e.statusCode ?? e.status ?? "") === "404") return null;
+    throw new Error("storage: " + em.slice(0, 200));
+  }
+  return r.data ? await r.data.text() : null;
+}

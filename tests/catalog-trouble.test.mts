@@ -7,7 +7,7 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
-import { liveCatalog, CATALOG_SRC as C } from '../supabase/functions/api/catalog-live.ts';
+import { liveCatalog, catalogRead, CATALOG_SRC as C } from '../supabase/functions/api/catalog-live.ts';
 const SITE = JSON.parse(fs.readFileSync('supabase/functions/api/engine/site.json', 'utf8'));
 const FULL = JSON.parse(fs.readFileSync('engine/site-catalog.json', 'utf8')).items;
 const ids = Object.keys(SITE), hid = ids[3];
@@ -56,6 +56,20 @@ await t('pieces in the file that fail their check are left out one by one; the r
   const c = await liveCatalog(SITE, async () => JSON.stringify({ v: 3, hide: [hid, 'nope', 5], edit: { nope: {}, [ids[5]]: { name: '' } }, add: 'x' }), { now }).get();
   assert.equal(c.v, 3); assert.ok(!(hid in c.site)); assert.equal((c.site as any)[ids[5]].n, SITE[ids[5]].n, 'an empty name is refused, the old one stays');
   assert.equal(Object.keys(c.site).length, ids.length - 1);
+});
+await t('storage itself: no file is "no file"; a 500, a timeout or any other storage error is trouble, and keeps the last good list', async () => {
+  const file = (txt: string) => async () => ({ data: { text: async () => txt }, error: null });
+  const err = (e: unknown) => async () => ({ data: null, error: e });
+  assert.equal(await catalogRead(file(GOOD), 'catalog/live.json'), GOOD);
+  for (const nf of [{ message: 'Object not found', statusCode: '404' }, { message: 'not_found' }, { status: 404, message: '' }]) assert.equal(await catalogRead(err(nf), 'x'), null);
+  for (const bad of [{ message: 'Internal Server Error', statusCode: '500' }, { message: 'fetch failed' }, { message: 'timeout', status: 504 }]) await assert.rejects(catalogRead(err(bad), 'x'), /storage:/);
+  let dl: () => Promise<any> = file(GOOD);
+  const L = liveCatalog(SITE, () => catalogRead(() => dl(), 'catalog/live.json'), { ms: 50, ttl: 60_000, now });
+  assert.equal((await L.get()).v, 7);
+  dl = err({ message: 'Internal Server Error', statusCode: '500' }); clock += 61_000;
+  const b = await L.get(); assert.equal(b.v, 7, 'a 500 after a good read keeps it'); assert.ok(!(hid in b.site), 'the taken-down piece stays down');
+  dl = err({ message: 'Object not found', statusCode: '404' }); clock += 61_000;
+  assert.ok(hid in (await L.get()).site, 'the file is gone: the repo list');
 });
 console.warn = warn0;
 
