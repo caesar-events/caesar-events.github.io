@@ -55,7 +55,7 @@ assert.ok(((await (L.resend as (id: string) => Promise<{ ok: boolean }>)(L.rows[
 // the card's history (UX's walk 29.12): the arrival line stays under the log, the old status is read from both stored fields, one word
 {
   const src = R("admin/leads.js");
-  assert.ok(src.includes("C.log.map(logLine).join('')+'<li class=\"k\"><b>הפנייה התקבלה מהאפליקציה"), "the arrival line is always there");
+  assert.ok(src.includes("log.slice(0,nLog).join('')+'<li class=\"k\"><b>הפנייה התקבלה מהאפליקציה"), "the arrival line is always there");
   const li = (ctx.window as { Leads: { logText: (x: unknown) => string } }).Leads.logText({ at: new Date().toISOString(), by: "יוסי", before: { status: "new", follow_up: "in_talk" }, after: { status: "new", follow_up: "no_answer" } });
   assert.ok(li.includes("מצב: בטיפול ← לא ענו"), li);
 }
