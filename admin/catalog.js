@@ -82,12 +82,12 @@ function itemOpen(id) {
   const LINE = window.CaesarPhoto ? CaesarPhoto.LINE : 'צלמו את הפריט לבד, מקרוב, באור יום ועל רקע חלק.';
   $('catalog').innerHTML = `<form class="iform" onsubmit="event.preventDefault();itemSave(this,'${esc(id)}')" oninput="itemPrev(this)">
    <button type="button" class="iback" onclick="CG.open='';drawItems()">→ כל הפריטים</button>
-   <div class="ititle"><h2>${id ? esc(i.name) : 'פריט חדש'}</h2><p class="hint">${!edit ? (i.lock ? 'פריט שהמחשבון סופר. מוצג כאן לקריאה.' : 'מוצג כאן לקריאה.') : id ? 'מה שתשנו כאן מופיע אצל הלקוחות בפעם הבאה שהם נכנסים.' : 'הפריט יופיע אצל הלקוחות בפעם הבאה שהם נכנסים.'}</p></div>
+   <div class="ititle"><h2>${id ? esc(i.name) : 'פריט חדש'}</h2><p class="hint">${!edit ? (i.lock ? 'פריט שהמחשבון סופר. מוצג כאן לקריאה.' : 'מוצג כאן לקריאה.') : id ? 'מה שתשנו כאן מופיע אצל הלקוחות תוך דקה.' : 'הפריט יופיע אצל הלקוחות תוך דקה.'}</p></div>
    <div class="idrop">${pic ? `<img src="${esc(imgOf(i))}" alt="" id="iimg">` : `<span class="img0" id="iimg">${ICO.cam}</span>`}
     ${edit ? `<b>${pic ? 'להחליף תמונה' : 'תמונה של הפריט'}</b><div class="two"><label class="btn">${ICO.cam}לצלם<input type="file" accept="image/*" capture="environment" onchange="itemPhoto(this)"></label><label class="btn">${ICO.img}מהגלריה<input type="file" accept="image/*" onchange="itemPhoto(this)"></label></div><small id="iph" role="status">${esc(LINE)}</small>` : ''}</div>
    <div class="ifields">
     ${i.lock || i.keep ? `<div class="sw locked"><span><b>בחישוב: אי אפשר להסתיר אותו</b><small>${esc(i.lock || i.keep)}.${i.keep ? ' אפשר לשנות לו שם ותמונה.' : ' כדי להסתיר אותו, צריך קודם לבחור פריט אחר במקומו.'}</small></span><input type="checkbox" checked disabled aria-label="מוצג ללקוחות"></div>`
-      : id ? `<label class="sw"><span><b>מוצג ללקוחות</b><small>הסתרה לא מוחקת. אפשר להחזיר מתי שרוצים.</small></span><input type="checkbox" name="shown" ${i.off ? '' : 'checked'} ${dis}></label>` : ''}
+      : id ? `<label class="sw"><span><b>${i.off ? 'מוסתר מהלקוחות' : 'מוצג ללקוחות'}</b><small>הסתרה לא מוחקת. אפשר להחזיר מתי שרוצים.</small></span><input type="checkbox" name="shown" ${i.off ? '' : 'checked'} ${dis} onchange="this.closest('.sw').querySelector('b').textContent=this.checked?'מוצג ללקוחות':'מוסתר מהלקוחות'"></label>` : ''}
     <div class="fld"><label for="in">שם הפריט</label><input id="in" name="name" required minlength="2" maxlength="80" placeholder="למשל: כיסא נפוליאון לבן" value="${esc(i.name || '')}" ${dis}></div>
     <div class="fld"><label for="ig">קבוצה</label><select id="ig" name="group" ${dis2} onchange="itemPrev(this.form)">${Object.entries(GHE).map(([k, v]) => `<option value="${k}" ${i.group === k ? 'selected' : ''}>${v}</option>`).join('')}</select></div>
     <div class="fld"><label for="isc">תת-קבוצה <i>(לא חובה)</i></label><input id="isc" name="site_category" maxlength="80" placeholder="למשל: כיסא גובה רגיל" value="${esc(i.site_category || '')}" ${dis2}></div>
@@ -139,14 +139,28 @@ async function itemSave(f, id) {
     if (f.shown && f.shown.checked === !!i.off) changes.push({ id: i.target || id, op: f.shown.checked ? 'show' : 'hide' });
   }
   if (!changes.length) { say('אין שינוי לשמור.'); return }
-  await itemsWrite('catalog_save', { changes }, f.querySelector('.isave'), id);
+  // UX's walk 29.12: a new piece without a photo was "saved" and then never shown, because the loader skips it. The same check
+  // the loader and the server make runs here first, and says what is missing instead.
+  if (!(i && i.appOnly)) {
+    const add = !id, base = add ? { id: 'c-00000000' } : CG.base.find(x => x.id === id) || (CG.overlay && (CG.overlay.add || []).find(x => x.id === id)) || {};
+    const w = CaesarCatalog.check({ ...base, ...(add ? {} : (CG.overlay && CG.overlay.edit && CG.overlay.edit[id]) || {}), ...fields, id: add ? 'c-00000000' : id }, { fresh: add || /^c-/.test(id) });
+    if (w) { say(CAT_ERR[w === 'picture' ? 'image' : w] || CAT_ERR.image, 'bad'); return }
+  }
+  const op = !id ? 'add' : changes.some(c => c.op === 'hide') ? 'hide' : changes.some(c => c.op === 'show') ? 'show' : 'edit';
+  await itemsWrite('catalog_save', { changes }, f.querySelector('.isave'), id, op);
 }
-async function itemsWrite(action, body, btn, reopen) {
+// what the staff read after a save, by what it did (UX's walk 29.12: a takedown said "יופיע ללקוחות")
+const SAVED = { add: 'נוסף לקטלוג. הלקוחות יראו אותו תוך דקה.', edit: 'נשמר. הלקוחות יראו את השינוי תוך דקה.', hide: 'הוסתר. הלקוחות לא יראו אותו.', show: 'מוצג שוב ללקוחות, תוך דקה.', undo: 'השינוי בוטל.', reset: 'הקטלוג חזר למקור.' };
+async function itemsWrite(action, body, btn, reopen, op) {
   if (btn) btn.disabled = true;
   try {
     const d = await call(action, { by: WHO, v: (CG.overlay || {}).v || 0, ...body });
-    say('נשמר. יופיע ללקוחות תוך דקה.', 'ok'); await loadItems();
-    const next = reopen === '' ? (d.added || [])[0] : reopen; if (next) itemOpen(next);
+    await loadItems();
+    const next = reopen === '' ? (d.added || [])[0] : reopen;
+    // the saved piece must be in the list the customer sees, or the staff hear it: a save never vanishes quietly
+    if (next && !itemsAll().some(x => x.id === next)) { say('השינוי נשמר, אבל הפריט לא מופיע ברשימה. כדאי לפתוח אותו שוב ולבדוק את התמונה והשם.', 'bad'); return }
+    say(SAVED[op] || SAVED[action === 'catalog_undo' ? 'undo' : action === 'catalog_reset' ? 'reset' : 'edit'], 'ok');
+    if (next) itemOpen(next);
   } catch (e) { say(catErr(e), 'bad'); if (e.message === 'stale') { await loadItems(); if (reopen) itemOpen(reopen); } }
   finally { if (btn) btn.disabled = false }
 }

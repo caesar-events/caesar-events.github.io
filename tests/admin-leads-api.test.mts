@@ -14,7 +14,7 @@ const L = win.Leads as Record<string, (...a: unknown[]) => unknown> & { rows: { 
 await (L.load as () => Promise<void>)();
 assert.equal(L.rows.length, 8);
 const wait = (L.list as (o: object) => { idle: number; state: string }[])({ sort: "wait" });
-assert.ok(wait.slice(0, -2).every((r, i, a) => i === 0 || a[i - 1].idle >= r.idle) && wait.slice(-2).every((r) => r.state === "done"), "longest waiting first, closed last");
+assert.ok(wait.slice(-2).every((r) => r.state === "done") && (wait[0] as unknown as { crm: string }).crm === "new", "new ones nobody took first, closed last (the full order is checked below)");
 assert.equal((L.list as (o: object) => unknown[])({ f: "stuck" }).length, 2); assert.equal((L.list as (o: object) => unknown[])({ f: "in_talk" }).length, 3);
 const c = (L.counts as () => { new: number; crm: Record<string, number>; all: number })();
 assert.equal(c.new, 2); assert.equal(c.all, 8); assert.equal(c.crm.in_talk, 3); assert.equal(c.crm.won, 1); assert.equal(c.crm.lost, 1);
@@ -27,4 +27,36 @@ const saved = await (L.save as (i: unknown[]) => Promise<{ ok: string[] }>)([{ i
 assert.deepEqual(saved.ok, [L.rows.find((r) => r.crm === "won" && r.state === "done" && r.idle === 0)!.id]);
 ctx.appCall = (a: string, b: object) => (ctx.call as (a: string, b: object) => Promise<unknown>)(a, b);
 assert.ok(((await (L.resend as (id: string) => Promise<{ ok: boolean }>)(L.rows[0].id)) as { ok: boolean }).ok);
-console.log("admin leads api: 8 checks passed");
+// the order of "מי מחכה" (coordinator 29.12): new and nobody's first (oldest first), then a late call-back, then stuck in
+// handling, then a call-back today, then the rest by waiting, closed last
+{
+  const now = Date.now(), ago = (h: number) => new Date(now - h * 36e5).toISOString(), T = (ctx.window as { Leads: { today: string } }).Leads.today;
+  const yest = new Date(Date.parse(T + "T12:00:00Z") - 864e5).toISOString().slice(0, 10);
+  const R = (id: string, o: Record<string, unknown>) => ({ id, at: ago(48), v: "", crm: "in_talk", handler: "יוסי", callback_on: "", stuck: false, idle: 0, state: "open", phone: "", name: id, ...o });
+  L.rows.splice(0, L.rows.length,
+    R("rest-old", { v: ago(30) }), R("closed", { crm: "won", state: "done" }), R("today", { callback_on: T }), R("new-young", { crm: "new", handler: "", at: ago(2) }),
+    R("stuck", { stuck: true, idle: 4 }), R("late", { callback_on: yest }), R("new-old", { crm: "new", handler: "", at: ago(10) }), R("rest-new", { v: ago(1) }));
+  const order = (L.list as (o: object) => { id: string }[])({ sort: "wait" }).map((r) => r.id);
+  assert.deepEqual(order, ["new-old", "new-young", "late", "stuck", "today", "rest-old", "rest-new", "closed"], order.join(" "));
+  assert.ok(String(L.ORDER_LINE).length < 120 && /חדשות בלי מטפל/.test(String(L.ORDER_LINE)), "the line above the list says it");
+  // a phone found as +972, 972 or 0, with or without dashes
+  L.rows.push(R("phone", { phone: "0561234567" }));
+  for (const q of ["+972 56-123-4567", "972561234567", "056-123-4567", "0561234567", "4567"]) assert.deepEqual((L.list as (o: object) => { id: string }[])({ q }).map((r) => r.id), ["phone"], q);
+}
+// "לא ענו" with the call-back in one press: one save, both fields
+{
+  const sent: unknown[] = []; const call0 = ctx.call;
+  ctx.call = async (action: string, body: Record<string, unknown>) => { if (action === "leads_set") { sent.push(body.items); return { results: [{ id: "x", code: 200 }] }; } return { leads: [], counts: {}, limits: {}, today: "2026-12-29" }; };
+  vm.runInContext("LS.today='2026-12-29'", ctx);
+  await (L.noAnswer as (id: string, w?: string) => Promise<unknown>)("x");
+  assert.deepEqual(JSON.parse(JSON.stringify(sent[0])), [{ id: "x", seen: "", crm: "no_answer", fields: { callback_on: "2026-12-30" } }]);
+  ctx.call = call0;
+}
+// the card's history (UX's walk 29.12): the arrival line stays under the log, the old status is read from both stored fields, one word
+{
+  const src = R("admin/leads.js");
+  assert.ok(src.includes("C.log.map(logLine).join('')+'<li class=\"k\"><b>הפנייה התקבלה מהאפליקציה"), "the arrival line is always there");
+  const li = (ctx.window as { Leads: { logText: (x: unknown) => string } }).Leads.logText({ at: new Date().toISOString(), by: "יוסי", before: { status: "new", follow_up: "in_talk" }, after: { status: "new", follow_up: "no_answer" } });
+  assert.ok(li.includes("מצב: בטיפול ← לא ענו"), li);
+}
+console.log("admin leads api: 13 checks passed");

@@ -10,6 +10,8 @@ const leads = P.map((name, i) => ({ id: `0000000${i}-aaaa-4bbb-8ccc-00000000000$
   event_date: `2027-0${(i % 8) + 2}-1${i}`, guests: [120, 80, 250, 40, 60, 300, 150, 90][i], area: ["מרכז", "צפון", "שרון", "דרום"][i % 4],
   state: ["new", "new", "today", "late", "open", "open", "done", "done"][i], crm: ["new", "new", "in_talk", "no_answer", "in_talk", "in_talk", "won", "lost"][i],
   status: i === 6 ? "confirmed" : i === 7 ? "cancelled" : "new", handler: ["", "", "יוסי", "מירב", "יוסי", "מירב", "יוסי", ""][i], follow_up: "", callback_on: i === 2 ? today : i === 3 ? "2026-12-27" : "", note: i === 4 ? "מחכה לתשובה על תאריך" : "", v: i > 1 ? dAgo(i) : "",
+  // the stored fields agree with the shown status (UX's walk 29.12: the log read "חדש ← לא ענו" for a lead in handling)
+  ...(() => { const c = ["new", "new", "in_talk", "no_answer", "in_talk", "in_talk", "won", "lost"][i]; return { follow_up: c === "in_talk" || c === "no_answer" ? c : "" }; })(),
   idle: [0, 0, 1, 2, 3, 4, 6, 9][i], stuck: [false, false, false, false, true, true, false, false][i], rep_fail: i === 1 }));
 // what the made-up customers' leads count as, worked out again after each change made in the page
 const stateOf = (l) => (l.crm === "won" || l.crm === "lost" ? "done" : l.callback_on && l.callback_on < today ? "late" : l.callback_on === today ? "today" : l.crm === "new" && !l.handler ? "new" : "open");
@@ -43,6 +45,8 @@ function catSave(b) {
   for (const c of Array.isArray(b.changes) ? b.changes : []) {
     let id = String(c.id || ""); const f = c.fields || {};
     if (c.op === "add") { id = "c-" + Math.random().toString(16).slice(2, 10).padEnd(8, "0"); added.push(id); }
+    // the server's own check (catalog.ts, through the loader): a new piece needs a name, a group and a photo
+    if (c.op === "add" && window.CaesarCatalog) { const w = CaesarCatalog.check({ id, ...f }, { fresh: true }); if (w) return { error: w === "picture" ? "image" : w }; }
     const before = stOf(id);
     if (c.op === "add") ov.add.push({ id, ...f });
     else if (APP.test(id)) { const e = { ...(ov.app[id] || {}) }; if (c.op === "edit") { if (f.name) e.name = String(f.name).slice(0, 80); if (f.img) e.img = f.img; } else if (c.op === "hide") e.hide = true; else if (c.op === "show") delete e.hide; putSt(id, { ...before, app: e }); }
