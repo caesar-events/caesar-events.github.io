@@ -146,3 +146,6 @@ function cardSave(f,id){const r=LS.rows.find(x=>x.id===id);if(!r)return;
   leadsSave([{id,seen:r.v,crm:f.crm.value,fields:{handler:f.handler.value,callback_on:f.cb.value||null,rep_note:f.note.value}}],f.querySelector('button')).then(d=>{if(d)openLead(id)})}
 // "התקשרתי", "נשלח וואטסאפ" or a note: written to the lead's log; a tap on the call or WhatsApp link writes it too
 async function leadAct(id,act,redraw,text){if(!whoOk())return;try{await call('lead_act',{by:WHO,id,act,...(text?{text}:{})});if(redraw){await loadLeads(false);openLead(id)}else loadLeads(false)}catch(e){if(redraw)say(why(e),'bad')}}
+
+// the reps' full desk of specs, now without a tab of its own (29.12): from a lead's card, and for the manager from נתונים
+function openDeskAll(){show('orders',document.querySelector("[onclick^=\"show('orders'\"]"))}
