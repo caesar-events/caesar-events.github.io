@@ -9,7 +9,9 @@ const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
 const chat = fs.readFileSync(path.join(__dirname, '..', 'chat', 'chat.js'), 'utf8');
 const lang = fs.readFileSync(path.join(__dirname, '..', 'chat', 'lang.js'), 'utf8');
 const E = require(path.join(__dirname, '..', 'engine', 'engine.js'));
-E.use(require('../engine/rules.json'), require('../engine/catalog.json'));
+// (29.12) these checks pin the CEO's seat share, which now only sizes the bar tables and lounge corners on top of a seat for
+// every guest (rules seat_all, Noam). They run with seat_all off; tests/seat-all.test.js checks the rule that is on.
+E.use(Object.assign({}, require('../engine/rules.json'), { seat_all: false }), require('../engine/catalog.json'));
 const same = (a, b, msg) => assert.equal(JSON.stringify(a), JSON.stringify(b), msg); // objects made inside vm are from another realm
 let n = 0; const ok = (name, f) => { f(); n++; console.log('ok', name); };
 

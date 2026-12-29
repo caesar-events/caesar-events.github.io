@@ -121,7 +121,7 @@ for (const kind of KINDS) for (const food of FOODS) for (const seating of ['mixe
 }
 for (const kind of KINDS) {
   walk(`${kind}/bar layout`, (g) => ({ guests: g, event: { kind, food: 'light', setting: 'outdoor', season: 'mid', time: 'evening', layout: 'bar' } }),
-    (g, inp, o) => { assert.equal(o.seated, 0); assert.ok(qty(o, R.bar_table.table) > 0, `${kind} bar g=${g}: no high tables`); checks++; });
+    (g, inp, o) => { assert.ok(o.seated >= Math.min(g, R.max_guests), `${kind} bar g=${g}: a seat for every guest (seat_all, Noam 29.12)`); assert.ok(qty(o, R.bar_table.table) > 0, `${kind} bar g=${g}: no high tables`); checks++; });
 }
 // 4: round tables with a long-table request stay in rows, at every size
 for (const table of R.round_tables) for (const kind of ['wedding', 'holiday', 'family', 'company']) {

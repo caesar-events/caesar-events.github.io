@@ -10,7 +10,9 @@
 const path = require('path');
 const R = path.join(__dirname, '..') + '/';
 const E = require(R + 'engine/engine.js'), V = require(R + 'viz/viz.js');
-E.use(require(R + 'engine/rules.json'), require(R + 'engine/catalog.json'));
+// (29.12) these checks pin the CEO's seat share, which now only sizes the bar tables and lounge corners on top of a seat for
+// every guest (rules seat_all, Noam). They run with seat_all off; tests/seat-all.test.js checks the rule that is on.
+E.use(Object.assign({}, require(R + 'engine/rules.json'), { seat_all: false }), require(R + 'engine/catalog.json'));
 const COL = { white: 'לבן', sand: 'חול', sage: 'ירוק מרווה', blue: 'כחול', pink: 'ורוד עתיק', black: 'שחור' };
 // the model reads the colour in English (round 4, 26.12: "a לבן tablecloth" reached it)
 const EN = { white: 'white', sand: 'sand beige', sage: 'sage green', blue: 'blue', pink: 'dusty pink', black: 'black' };
