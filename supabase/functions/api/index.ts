@@ -76,11 +76,16 @@ const CATALOG_LIVE = siteCatalog(false), CATALOG_NEXT = siteCatalog(true);
 let appNow: unknown = null;
 // an app piece the staff took down is no longer the customer's to ask for: out of what they picked or asked for, and a hidden
 // chair or table model goes back to the default (the engine's own when none is sent). Nothing else changes, so the counts are the rules'.
-export function dropHidden<T extends Record<string, unknown> | null>(input: T, hide?: string[]): T {
+// dropped (for the rep, spec 29.12): each piece taken out, named from the catalog the engine reads, with the default it went back to
+export type Dropped = { id: string; name: string; to?: string };
+export function dropHidden<T extends Record<string, unknown> | null>(input: T, hide?: string[], dropped?: Dropped[]): T {
   if (!hide || !hide.length || !input || typeof input !== "object") return input;
   const h = new Set(hide), out: Record<string, unknown> = { ...input };
+  const nm = (id: string) => String(own(ENGINE.catalog, id)?.name || id).slice(0, 60), note = (id: string, to?: string) => { if (dropped && !dropped.some((d) => d.id === id)) dropped.push({ id, name: nm(id), ...(to ? { to } : {}) }); };
+  for (const k of ["want", "mine", "asked"]) if (Array.isArray(out[k])) for (const x of out[k] as unknown[]) if (h.has(String(x))) note(String(x));
   for (const k of ["want", "mine", "asked", "off"]) if (Array.isArray(out[k])) out[k] = (out[k] as unknown[]).filter((x) => !h.has(String(x)));
-  for (const k of ["table", "chair"]) if (typeof out[k] === "string" && h.has(out[k] as string)) delete out[k];
+  const DEF = (RULES as { defaults?: Record<string, string> }).defaults || {};
+  for (const k of ["table", "chair"]) if (typeof out[k] === "string" && h.has(out[k] as string)) { note(out[k] as string, DEF[k]); delete out[k]; }
   if (out.hand_qty && typeof out.hand_qty === "object") out.hand_qty = Object.fromEntries(Object.entries(out.hand_qty as Record<string, unknown>).filter(([k]) => !h.has(k)));
   if (out.asked_qty && typeof out.asked_qty === "object") out.asked_qty = Object.fromEntries(Object.entries(out.asked_qty as Record<string, unknown>).filter(([k]) => !h.has(k)));
   return out as T;
@@ -509,6 +514,7 @@ async function order(b: Record<string, unknown>, source: string) {
   let lines: Record<string, unknown>[] = [];
   let removed: { id: string; name: string; reason: string }[] = [], assumptions: string[] = [];
   let checked = true, dateSeason = "", catalogV = 0;
+  const dropped: Dropped[] = []; // pieces the staff took down that this customer had picked (rep only)
   if (o.engine === 1) {
     // The quantity engine's list (contract.md v1). The server runs the engine itself on the input the phone sends
     // (lines.ts), so every name, quantity, reason and "added automatically" the rep reads is the system's own, never
@@ -516,7 +522,7 @@ async function order(b: Record<string, unknown>, source: string) {
     // No prices ride on these lines: a rep reads the spec and writes the quote.
     const cat = await catalogNow(); // the same list the page read (the api's catalog action), so the rep reads what the customer saw
     catalogV = cat.v;
-    const c = checkLines(ENGINE, dropHidden(cleanInput(o.engine_input, guests, date), cat.appHide), asked);
+    const c = checkLines(ENGINE, dropHidden(cleanInput(o.engine_input, guests, date), cat.appHide, dropped), asked);
     if ("error" in c) return json({ error: c.error }, 400);
     lines = c.lines; removed = c.removed; assumptions = c.assumptions; checked = c.checked; dateSeason = c.season || "";
   } else {
@@ -601,7 +607,7 @@ async function order(b: Record<string, unknown>, source: string) {
   const past = await historyOf(uid, phone, ins.data.created_at, ins.data.id, evIdOf(b.ev ?? o.ev)).catch((e) => { console.error("history", cleanErr(e)); return {}; });
   const sent = await deliver(deps, {
     orderId: ins.data.id, no, createdAt: ins.data.created_at, guests, date, address, area, areaName: AREA_NAMES[area],
-    style, layout, note, lines: localBack(lines, { ln: localNames(o.lines_l, lines.map((l) => String(l.id))) }) as Spec["lines"], unchecked: !checked || undefined, viz, customer: { email, phone, verified, name: customerName || undefined }, userId: uid, eventType, kindSaid: kindSaid || undefined, removed: removedLocal(removed, { ln: o.lines_l }), assumptions, overMax, details, holiday: holiday || undefined, plan: plan || undefined, test: isNext || undefined, app: appNames(app), chat: chat.length ? chat : undefined, ...past,
+    style, layout, note, lines: localBack(lines, { ln: localNames(o.lines_l, lines.map((l) => String(l.id))) }) as Spec["lines"], unchecked: !checked || undefined, viz, customer: { email, phone, verified, name: customerName || undefined }, userId: uid, eventType, kindSaid: kindSaid || undefined, removed: removedLocal(removed, { ln: o.lines_l }), dropped: dropped.length ? dropped : undefined, assumptions, overMax, details, holiday: holiday || undefined, plan: plan || undefined, test: isNext || undefined, app: appNames(app), chat: chat.length ? chat : undefined, ...past,
   });
   // Older specs that didn't reach the rep go out now, but only when this one did (when the mail service is slow or
   // down, trying three more would only make this customer wait longer), and after the answer, so the phone isn't kept.

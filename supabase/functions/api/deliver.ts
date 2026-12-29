@@ -33,6 +33,9 @@ export type Spec = {
   eventType?: string;                                   // Hebrew name of the event kind, from the chat
   kindSaid?: string;                                    // (26.12) no known kind (a memorial, an engagement...): the customer's own words for it, shown as theirs
   holiday?: string;                                     // which holiday, when the event is a holiday meal (e.g. "פסח"), from the chat
+  // pieces this customer had picked that Caesar's staff took down from the catalog (api dropHidden; to: the default a model went
+  // back to). The rep's eyes only, never the customer's mail. The rep's line itself is spec's (deliver.ts, release 17).
+  dropped?: { id: string; name: string; to?: string }[];
   removed?: { id: string; name: string; reason: string; ln?: string }[]; // what the rules wanted and the customer took out; ln: its
   // name in the customer's language (29.12), for their own mail only
   assumptions?: string[];                               // the engine's notes where Caesar's rules are not set yet

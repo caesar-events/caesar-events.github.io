@@ -62,8 +62,8 @@ t(`an overlay that renames and re-photographs all 78 pieces changes names and ph
 });
 t('a taken-down piece the customer had picked leaves their picks, and every other count is the rules\' (the server\'s dropHidden)', () => {
   const api = fs.readFileSync(path.join(R, 'supabase', 'functions', 'api', 'index.ts'), 'utf8');
-  assert.ok(/checkLines\(ENGINE, dropHidden\(cleanInput\(o\.engine_input, guests, date\), cat\.appHide\), asked\)/.test(api));
-  assert.ok(/for \(const k of \["want", "mine", "asked", "off"\]\)/.test(api) && /for \(const k of \["table", "chair"\]\) if \(typeof out\[k\] === "string" && h\.has\(out\[k\] as string\)\) delete out\[k\];/.test(api));
+  assert.ok(/checkLines\(ENGINE, dropHidden\(cleanInput\(o\.engine_input, guests, date\), cat\.appHide(?:, dropped)?\), asked\)/.test(api));
+  assert.ok(/for \(const k of \["want", "mine", "asked", "off"\]\)/.test(api) && /for \(const k of \["table", "chair"\]\) if \(typeof out\[k\] === "string" && h\.has\(out\[k\] as string\)\) \{ note\(out\[k\] as string, DEF\[k\]\); delete out\[k\]; \}/.test(api));
   const E = fresh(); E.use(RULES, CAT);
   const inp = { guests: 60, event: { kind: 'wedding', season: 'summer', setting: 'out', food: 'buffet' }, want: ['counter', 'bed'], mine: ['counter', 'bed'], chair: 'ch-zigi' };
   const a = E.compute(inp), b = E.compute({ ...inp, want: ['bed'], mine: ['bed'], chair: undefined });
