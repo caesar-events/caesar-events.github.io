@@ -55,7 +55,7 @@ ok('coming back after sending: the home screen says the spec is with the rep and
   const h = home({ no: 'K-9' });
   assert.ok(h.includes('<p class="hi st">המפרט שלכם (בקשה <bdi class="nw">K-9</bdi>) כבר אצל הנציג.</p>'));
   assert.ok(h.includes('>לתכנן אירוע נוסף</button>'), 'the button says it starts another event, not a change to the sent one');
-  assert.ok(h.includes('הנציג יחזור אליכם עם הפרטים. רוצים לשנות משהו? ספרו לו כשיחזור, אין צורך לשלוח שוב.'));
+  assert.ok(h.includes('רוצים לשנות משהו? ספרו לנציג כשיחזור אליכם, אין צורך לשלוח שוב.'));
   assert.ok(h.includes('onclick="openPrivacy()">פרטיות</button>') && h.includes('href="accessibility.html">נגישות</a>'));
   assert.ok(!h.includes('id="rhi"'), 'no route line in its place');
 });
