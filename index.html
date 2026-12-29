@@ -92,6 +92,7 @@ label.lnk{display:block}
 .sp{position:absolute;line-height:0;transform:translateX(-50%) scaleY(var(--sy,1));transform-origin:50% 100%}
 .sp img{width:100%;display:block}
 .sp.fl img{transform:scaleX(-1)}
+.sp.tb>img:last-child{filter:drop-shadow(0 0 .6px rgba(64,46,28,.75)) drop-shadow(0 1px 1px rgba(64,46,28,.35))} /* viz 29.12: a round or oval cloth keeps its edge where it stands in front of another one */
 .sp .sh{position:absolute;left:0;bottom:0;transform-origin:50% 100%;filter:brightness(0) blur(1.1px)}
 .sp.sun .sh{transform:scaleY(var(--shy,-.3)) skewX(var(--shx,-30deg));opacity:.38}
 .sp.sun.fl .sh{transform:scaleY(var(--shy,-.3)) skewX(var(--shx,-30deg)) scaleX(-1)}
@@ -1157,7 +1158,7 @@ function makePlan(v){ // turn Claude's answer into table positions; null when th
         for(const side of[1,-1]){const t=beside(r,wM,side);if(free(t)){c=t;break find}}r.n=keep}
       if(!c)for(const o of placed){for(const side of[1,-1]){const w=wM*ppm(o[1]),[L,R]=span(o[1]),t=[o[0]+side*(o[2]/2+.4*ppm(o[1])+w/2),o[1],w];if(t[0]-w/2>=L&&t[0]+w/2<=R&&free(t)&&offTables(t)){c=t;break}}if(c)break}
       if(c){more[k]=c;placed.push(c)}}
-    return{...more,usable:true,size,rows,h,yf,yn,hibar,shadow:['left','right','toward'].includes(v.shadow)?v.shadow:null,cap:rows.reduce((a,r)=>a+r.n,0)*SEATS,bright:num(v.brightness)?Math.min(1.08,Math.max(.6,.45+.6*v.brightness)):1,bar,sofa,place:typeof v.place==='string'?v.place.slice(0,40):''};
+    return{...more,usable:true,size,rows,h,yf,yn,e:{fl,fr,nl,nr},hibar,shadow:['left','right','toward'].includes(v.shadow)?v.shadow:null,cap:rows.reduce((a,r)=>a+r.n,0)*SEATS,bright:num(v.brightness)?Math.min(1.08,Math.max(.6,.45+.6*v.brightness)):1,bar,sofa,place:typeof v.place==='string'?v.place.slice(0,40):''};
   }catch(e){return null}
 }
 async function askPlan(){
@@ -1183,13 +1184,34 @@ function slots(nT,front=0){ // [cx, y, width, squash] for each table, front to b
   (LAYOUT[nT]||LAYOUT[8]).forEach((k,r)=>{const[y,w,sp,sy]=ROWS[r];for(let i=0;i<k;i++)out.push([50+(i-(k-1)/2)*sp,y,w,sy])});
   return out;
 }
+// viz 29.12 (UX walk): round and oval tables, with their chairs all around, took more floor than the rows above (made for long tables) give,
+// so they ran into each other and could not be counted, and past 80 guests some were not drawn at all. They stand in their own grid instead,
+// sized on the floor to the table with its chairs ([width, depth] in meters), rows staggered, and every table on the list is drawn. When the
+// floor can't take them all at full size, or a nearer table would hide a farther one's top, all of them are drawn smaller together.
+const FOOT_T={'tb-round':[2.5,2.5],'tb-oval':[2.9,2.3]};
+function fitSlots(nT,front,id){
+  const pl=plan(),fp=FOOT_T[id];if(front||!pl||!fp||!pl.e||!pl.rows||!pl.rows[0]||!nT)return null;
+  const r0=pl.rows[0],h=pl.h,K=r0.w/2/(r0.y-h),pp=y=>K*(y-h),yOf=z=>h+77/z/K,{fl,fr,nl,nr}=pl.e,ar=AR[P[id].q],tk=P[id].k||1,
+    ed=(a,b,y)=>a.x+(b.x-a.x)*Math.min(1,Math.max(0,(y-pl.yf)/(pl.yn-pl.yf))),zNear=77/pp(Math.min(99,pl.yn)),zFar=77/pp(pl.yf+1);
+  for(let f=1;f>.38;f-=.05){const gw=fp[0]*f,gd=fp[1]*f,gap=.5*f,st=gw+gap,rows=[];
+    for(let z=zNear+gd/2;z+gd*.3<=zFar;z+=gd+gap*.6){const y=yOf(z),p=pp(y),L=ed(fl,nl,y),R=ed(fr,nr,y),wm=(R-L)/p-.4*f,n=Math.floor((wm+gap)/st);if(n>=1)rows.push({y,p,cx:(L+R)/2,n,wm})}
+    if(rows.reduce((a,r)=>a+r.n,0)<nT)continue;
+    let R=0,sum=0;while(R<rows.length&&sum<nT)sum+=rows[R++].n;
+    const k=rows.slice(0,R).map(r=>Math.min(r.n,Math.floor(nT*r.n/sum)));let left=nT-k.reduce((a,b)=>a+b,0);
+    for(let pass=0;left>0&&pass<20;pass++)for(let r=0;r<R&&left>0;r++)if(k[r]<rows[r].n){k[r]++;left--}
+    const out=[];rows.slice(0,R).forEach((r,ri)=>{const n=k[ri],sh=ri%2&&(n*st-gap+st/2<=r.wm)?st/2:0;for(let i=0;i<n;i++)out.push([r.cx+((i-(n-1)/2)*st+sh)*r.p,r.y,2*r.p*f,1])});
+    const bx=out.map(([x,y,w])=>{const tw=w*tk,th=tw/ar;return{x0:x-tw/2,x1:x+tw/2,y,top:y-th,th}}); // the tables themselves, as drawn
+    if(bx.every((a,i)=>bx.every((b,j)=>{if(i===j||Math.min(a.x1,b.x1)-Math.max(a.x0,b.x0)<=-.6)return true; // apart side by side, with a gap
+      if(Math.abs(a.y-b.y)<.01)return false;const[n,fa]=a.y>b.y?[a,b]:[b,a];return n.top>=fa.top+.35*fa.th})))return out} // the nearer one leaves the farther one's top in view
+  return null;
+}
 const SHADOW={left:[35,-.28],right:[-35,-.28],toward:[0,-.38]};
 function sprites(){
   const p=S.pick,T=P[p.table],C=P[p.chair],nT=nTables(),c=pictured(),pl=plan(),lite=S.guests>96,eo=S.layout!=='bar'&&engOut(),
     at=eo&&eo.seated&&window.CaesarViz?CaesarViz.seatsAt(eo.seated,nT,eo.per_table):Array.from({length:nT},(_,t)=>Math.floor(S.guests/nT)+(t<S.guests%nT?1:0)); // the guests who sit at tables (engine), spread over the tables
   const cast=!lite&&pl&&SHADOW[pl.shadow]; // a real cast shadow only when we know where the sun is
   const tKey=T.q+(S.add.cloth?'-c':'');const far0=w=>w<11;
-  const sp=(id,key,cx,y,w,far,o={})=>{const u=src(key,far?'far':'sun');return `<div class="sp ${cast?'sun':'soft'}${o.fl?' fl':''}" data-id="${id}" style="left:${cx.toFixed(2)}%;bottom:${(100-y).toFixed(2)}%;width:${w.toFixed(2)}%;z-index:${10+(o.z||0)};--sy:${o.sy||1}">${cast?`<img class="sh" src="${u}" alt="">`:''}<img src="${u}" alt="" draggable="false"></div>`};
+  const sp=(id,key,cx,y,w,far,o={})=>{const u=src(key,far?'far':'sun');return `<div class="sp ${cast?'sun':'soft'}${o.fl?' fl':''}${o.tb?' tb':''}" data-id="${id}" style="left:${cx.toFixed(2)}%;bottom:${(100-y).toFixed(2)}%;width:${w.toFixed(2)}%;z-index:${10+(o.z||0)};--sy:${o.sy||1}">${cast?`<img class="sh" src="${u}" alt="">`:''}<img src="${u}" alt="" draggable="false"></div>`};
   // one group per table (with its chairs), one for the bar, one for the sofa: a group is what the customer drags
   const grp=(key,cx,y,inner)=>{const m=S.mv[key],x2=m?m[0]:cx,y2=m?m[1]:y,k=pl&&m?Math.max(.25,(y2-pl.h)/(y-pl.h)):1;
     return `<div class="grp" data-g="${key}" data-cx="${cx.toFixed(2)}" data-cy="${y.toFixed(2)}" style="z-index:${Math.round(y2*10)};transform-origin:${cx.toFixed(2)}% ${y.toFixed(2)}%;transform:translate(${(x2-cx).toFixed(2)}%,${(y2-y).toFixed(2)}%) scale(${k.toFixed(3)})">${inner}</div>`};
@@ -1201,10 +1223,11 @@ function sprites(){
     for(let i=0;i<k;i++){const x=r.cx+(i-(k-1)/2)*span/k,key=i?'hibar'+i:'hibar';out.push(grp(key,x,r.y,sp('hibar','hibar',x,r.y,w,w<10.5)))}}
   else if(c.hibar){const[x,y,w]=pl?pl.hibar:[50,46.5,12];out.push(grp('hibar',x,y,sp('hibar','hibar',x,y,w,w<10.5)))}
   for(const k in MORE)if(c[k]){const[x,y,w]=pl?pl[k]:MORE[k][2],dw=pl?w*MORE[k][1]/MORE[k][0]:w;out.push(grp(k,x,y,sp(k,P[k].q,x,y,dw,w<8)))}
-  slots(nT,front).forEach(([cx,y,w0,sy],t)=>{
+  const own=FOOT_T[p.table]&&fitSlots(nT,front,p.table); // round and oval tables: their own grid, each one apart
+  (own||slots(nT,front)).forEach(([cx,y,w0,sy],t)=>{
     const w=w0*(T.k||1),th=w/AR[T.q]*sy,hc=w0*.34,n=at[t]||0,far=far0(w0),pos=seatsFor(p.table,n);let inner='';
     for(let i=0;i<pos.length;i++){const[dx,dy,v,fl,sc,dz]=pos[i];inner+=sp(p.chair,C[v],cx+dx*w,y+dy*th,hc*sc*AR[C[v]],far,{fl,z:dz})}
-    out.push(grp('t'+t,cx,y,inner+sp(p.table,tKey+(tKey.endsWith('-c')?tint('cloth'):''),cx,y,w,far,{sy})));
+    out.push(grp('t'+t,cx,y,inner+sp(p.table,tKey+(tKey.endsWith('-c')?tint('cloth'):''),cx,y,w,far,{sy,tb:!!own})));
   });
   return out.join('');
 }
