@@ -13,11 +13,17 @@ export const PRICES_DATE = "2026-12-29";
 
 export type Price = { in: number; out: number; img?: number; from?: string };
 
+// These are list prices: usd is what the tokens cost at them, an estimate of Google's bill and not the bill itself.
 export const PRICES: Record<string, Price[]> = {
+  // NOT on ai.google.dev/gemini-api/docs/pricing on 29.12.2026; reported from it by beri.net (12.12.2026), and it fits our own pictures
   "gemini-nano-banana-3": [{ in: 1.5, out: 7.5, img: 30 }],
+  // ai.google.dev/gemini-api/docs/pricing, read 29.12.2026 ($0.134 a 1K/2K picture)
   "gemini-3-pro-image": [{ in: 2, out: 12, img: 120 }],
+  // ai.google.dev/gemini-api/docs/pricing, read 29.12.2026 ($0.067 a 1K picture)
   "gemini-3.1-flash-image": [{ in: 0.5, out: 3, img: 60 }],
+  // ai.google.dev/gemini-api/docs/pricing, read 29.12.2026: $0.75/$3.75 through 31.12.2026, $1.50/$7.50 from 1.1.2027
   "gemini-3.8-flash": [{ in: 0.75, out: 3.75 }, { from: "2027-01-01", in: 1.5, out: 7.5 }],
+  // ai.google.dev/gemini-api/docs/pricing, read 29.12.2026
   "gemini-3.5-flash-lite": [{ in: 0.3, out: 2.5 }],
 };
 // a name that points at another model (what gemini-flash-latest answered as on 28.12)
