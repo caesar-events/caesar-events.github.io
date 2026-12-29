@@ -180,10 +180,17 @@ function openDesk(no){const b=document.querySelector("[onclick^=\"show('orders'\
   if(typeof setOpen==='function')setOpen(a,true);if(!$('deskback'))$('orders').insertAdjacentHTML('afterbegin','<p id="deskback"><button type="button" class="link" onclick="show(\'leads\',document.querySelector(\'[onclick^=&quot;show(\\\'leads\\\'&quot;]\'))">→ לכרטיס הלקוח</button></p>');a.scrollIntoView({block:'start'})},150)}
 // printing a lead: the card alone, as one clean page (ui/admin.css @media print)
 function printLead(b){const a=b.closest('.lcard');a.classList.add('pick');document.body.classList.add('one');addEventListener('afterprint',()=>{a.classList.remove('pick');document.body.classList.remove('one')},{once:true});print()}
-function cardSave(f,id){const r=LS.rows.find(x=>x.id===id);if(!r)return;
-  leadsSave([{id,seen:r.v,crm:f.crm.value,fields:{handler:f.handler.value,callback_on:f.cb.value||null,rep_note:f.note.value}}],f.querySelector('button')).then(d=>{if(d)openLead(id)})}
+// coordinator 29.12: nothing typed is lost quietly. If someone else saved the same lead first, the card shows their version and
+// puts back what this person typed, to check and save again; if the connection dropped, the card stays as it is, text and all.
+function cardSave(f,id){const r=LS.rows.find(x=>x.id===id);if(!r)return;const mine={crm:f.crm.value,handler:f.handler.value,cb:f.cb.value,note:f.note.value};
+  leadsSave([{id,seen:r.v,crm:mine.crm,fields:{handler:mine.handler,callback_on:mine.cb||null,rep_note:mine.note}}],f.querySelector('button')).then(async d=>{if(!d)return;
+    const st=d.results.find(x=>x.id===id&&x.error==='stale');await openLead(id);if(!st)return;
+    const g=[...document.querySelectorAll('form')].find(x=>x.note&&x.cb&&x.crm);if(g){g.crm.value=mine.crm;g.handler.value=mine.handler;g.cb.value=mine.cb;g.note.value=mine.note}
+    say(st.track&&st.track.handler?`${st.track.handler} עדכן את הליד הזה בינתיים. מה שכתבת נשאר בטופס: בדקו ושמרו שוב.`:'מישהו אחר עדכן את הליד הזה בינתיים. מה שכתבת נשאר בטופס: בדקו ושמרו שוב.','bad')})}
 // "התקשרתי", "נשלח וואטסאפ" or a note: written to the lead's log; a tap on the call or WhatsApp link writes it too
-async function leadAct(id,act,redraw,text){if(!whoOk())return;try{await call('lead_act',{by:WHO,id,act,...(text?{text}:{})});if(redraw){await loadLeads(false);openLead(id)}else loadLeads(false)}catch(e){if(redraw)say(why(e),'bad')}}
+// a press that didn't reach the server says so, also the one under the call link, and a note stays in its field
+async function leadAct(id,act,redraw,text){if(!whoOk())return;try{await call('lead_act',{by:WHO,id,act,...(text?{text}:{})});if(redraw){await loadLeads(false);openLead(id)}else loadLeads(false)}
+  catch(e){say(act==='note'?'ההערה לא נשמרה. היא נשארה בשדה, ואפשר לשמור שוב.':act==='call'?'"התקשרתי" לא נרשם ביומן. אפשר ללחוץ שוב.':'"שלחתי וואטסאפ" לא נרשם ביומן. אפשר ללחוץ שוב.','bad')}}
 
 // ---- the data and actions, for design's markup (coordinator 29.12: design owns the leads screens' markup, spec the data). Every
 // function returns data or a promise; none draws. The drawing above is a stand-in until design's markup replaces it.

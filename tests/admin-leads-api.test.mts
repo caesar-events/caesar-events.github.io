@@ -59,4 +59,25 @@ assert.ok(((await (L.resend as (id: string) => Promise<{ ok: boolean }>)(L.rows[
   const li = (ctx.window as { Leads: { logText: (x: unknown) => string } }).Leads.logText({ at: new Date().toISOString(), by: "יוסי", before: { status: "new", follow_up: "in_talk" }, after: { status: "new", follow_up: "no_answer" } });
   assert.ok(li.includes("מצב: בטיפול ← לא ענו"), li);
 }
-console.log("admin leads api: 13 checks passed");
+// two people on one lead, and a dropped connection mid-note (coordinator 29.12): nothing typed is lost quietly
+{
+  const said: [string, string][] = []; ctx.say = (t: string, k: string) => said.push([t, k]);
+  const form = { crm: { value: "in_talk" }, handler: { value: "דנה" }, cb: { value: "2026-12-31" }, note: { value: "ביקשו הצעה עם פטריות" }, querySelector: () => null };
+  const fresh = { crm: { value: "" }, handler: { value: "" }, cb: { value: "" }, note: { value: "של יוסי" } };
+  (ctx.document as Record<string, unknown>).querySelectorAll = () => [fresh];
+  vm.runInContext("openLead=async()=>{};loadLeads=async()=>{}", ctx);
+  L.rows.splice(0, L.rows.length, { id: "lead-1", v: "v1", crm: "new", handler: "", callback_on: "", note: "", at: new Date().toISOString(), idle: 0, state: "new", stuck: false } as never);
+  ctx.call = async (a: string) => { if (a === "leads_set") return { ok: true, results: [{ id: "lead-1", code: 409, error: "stale", track: { handler: "יוסי", rep_note: "של יוסי" } }] }; return {}; };
+  (ctx.cardSave as (f: unknown, id: string) => void)(form, "lead-1"); await new Promise((r) => setTimeout(r, 20));
+  assert.deepEqual([fresh.crm.value, fresh.handler.value, fresh.cb.value, fresh.note.value], ["in_talk", "דנה", "2026-12-31", "ביקשו הצעה עם פטריות"], "what she typed is back in the form");
+  assert.ok(/יוסי עדכן/.test(said.at(-1)![0]) && said.at(-1)![1] === "bad");
+  // the connection drops: the note stays in its field (no redraw) and the page says so
+  ctx.call = async () => { throw new TypeError("Failed to fetch"); };
+  await (ctx.leadAct as (id: string, a: string, r: boolean, t: string) => Promise<void>)("lead-1", "note", true, "x");
+  assert.deepEqual(said.at(-1), ["ההערה לא נשמרה. היא נשארה בשדה, ואפשר לשמור שוב.", "bad"]);
+  await (ctx.leadAct as (id: string, a: string, r: boolean) => Promise<void>)("lead-1", "call", false);
+  assert.ok(/התקשרתי" לא נרשם/.test(said.at(-1)![0]), "a call that wasn't logged says so too");
+  said.length = 0; (ctx.cardSave as (f: unknown, id: string) => void)(form, "lead-1"); await new Promise((r) => setTimeout(r, 20));
+  assert.equal(said.at(-1)![1], "bad", "a save that didn't go out says so"); assert.equal(form.note.value, "ביקשו הצעה עם פטריות", "and the form keeps the text");
+}
+console.log("admin leads api: 18 checks passed");

@@ -65,10 +65,13 @@ function catUndo(b) {
   for (const [id, s] of first) { const before = stOf(id); putSt(id, s); clog.unshift({ id, before, after: stOf(id), by: who(b), role: "manager", v, kind: b.kind === "item" ? "undo_item" : "undo_save", at: now() }); }
   ov.v = v; ov.at = now(); return { ok: true, v };
 }
+// ?demo&staff walks the page as the staff code: the server's refusals as the real one gives them (admin/roles.ts)
+const STAFF = typeof location !== "undefined" && /[?&]staff\b/.test(location.search);
+const MANAGER_ONLY = new Set(["catalog_reset", "costs", "costs_days", "customer_forget", "customers_expire", "health_report", "lead_limits_set", "pictures_sweep", "product_delete", "products_import"]);
 const answer = (b) => {
   switch (b.action) {
     // the overview's made-up numbers agree with each other (coordinator 29.12): 8 specs sent, the funnel ends at 8, the days add up to 8
-    case "stats": return { ok: true, role: "manager", stats: { days: +b.days || 30, sessions: 40, joins: 12, orders: 8, realistic: 6,
+    case "stats": return { ok: true, role: STAFF ? "staff" : "manager", stats: { days: +b.days || 30, sessions: 40, joins: 12, orders: 8, realistic: 6,
       funnel: { screen_photo: 34, screen_guests: 28, screen_join: 18, screen_result: 14, screen_checkout: 11, screen_done: 8 },
       from: { ad: 3, site: 3, rep: 1, none: 1 }, by_from: {},
       top: [{ id: "ch-napgold", n: 5 }, { id: "tb-round", n: 4 }, { id: "heater", n: 3 }, { id: "bar-white", n: 2 }],
@@ -103,6 +106,7 @@ const answer = (b) => {
   window.fetch = async (url, opt) => {
     if (!/supabase\.co\/functions\/v1\//.test(String(url))) return real(url, opt);
     const b = opt && opt.body ? JSON.parse(opt.body) : {};
+    if (STAFF && MANAGER_ONLY.has(b.action)) return new Response(JSON.stringify({ error: 'manager' }), { status: 403, headers: { 'content-type': 'application/json' } });
     if (opt && opt.method !== 'GET' && refused.has(b.action)) return new Response(JSON.stringify({ error: 'demo' }), { status: 400, headers: { 'content-type': 'application/json' } });
     const body = (!opt || opt.method === 'GET') ? { enabled: true } : (more[b.action] || answer(b));
     const bad = body && body.error && !body.ok;
