@@ -24,7 +24,7 @@ await t("a short staff code, or one equal to the manager's, never opens as staff
 await t("staff: an allow-list; the money, erasing, the sweep, the import, a real delete and restoring a save are the manager's", () => {
   for (const a of ["costs", "costs_days", "customer_forget", "customers_expire", "pictures_sweep", "products_import", "health_report", "product_delete", "catalog_reset", "something_new"]) assert.ok(!allowed("staff", a) && allowed("manager", a), a);
   for (const a of ["orders", "orders_new", "order_status", "order_track", "stats", "products", "products_template", "product_create", "product_update", "catalog_list", "catalog_save", "catalog_undo", "catalog_photo"]) assert.ok(allowed("staff", a), a);
-  assert.equal(STAFF_ACTIONS.size, 16); for (const a of ["leads", "leads_xlsx", "lead_xlsx"]) assert.ok(allowed("staff", a), a);
+  assert.equal(STAFF_ACTIONS.size, 19); for (const a of ["leads", "leads_set", "lead_act", "lead_log", "leads_xlsx", "lead_xlsx"]) assert.ok(allowed("staff", a), a);
 });
 await t("a staff stats answer has no order total in it", () => {
   const st = staffStats({ days: 7, orders: 3, revenue: 4200, realistic: 2, by_day: [{ d: "2026-12-29", n: 2, t: 3000 }], top: [{ id: "x", n: 1 }], funnel: { open: 9 } });

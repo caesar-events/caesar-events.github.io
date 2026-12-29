@@ -21,7 +21,7 @@ import { bounceCheck, neverTried, sentId, undelivered } from "./deliveries.ts";
 import { withCors } from "./cors.ts";
 import { CHAT_EVENTS, dailyCosts } from "./costs.ts";
 import { allowed, CODE_MIN, roleOf, staffStats } from "./roles.ts";
-import { ALL_DAYS, ALL_ROWS, bounds, counts, FILE_DAYS, FILE_HEAD, FILE_ROWS, fileRows, FILES_PER_DAY, type LeadIn, leadRow, range, SPEC_HEAD, specRows, staffMayExport, type Track } from "./leads.ts";
+import { ACTS, ALL_DAYS, ALL_ROWS, bounds, CRM, type Crm, crmTo, counts, FILE_DAYS, FILE_HEAD, FILE_ROWS, fileRows, FILES_PER_DAY, type LeadIn, leadRow, range, SPEC_HEAD, specRows, staffMayExport, type Track } from "./leads.ts";
 import { workbook } from "./xlsx.ts";
 import { applyChanges, type Ctx, ID_RE, type LogRow, type Overlay, parseOverlay, photoType, PHOTOS_PER_DAY, resetAll, stripJpeg, undoItem, undoSave } from "./catalog.ts";
 
@@ -51,6 +51,29 @@ async function leadRows(r: { from: string; to: string }, max: number, test: bool
     const li: LeadIn = { ...x, name: e.name || "", phone: String(w?.phone ?? ""), email: String(w?.email ?? ""), kind: e.kind || e.kind_said || "", track: tr.get(x.id) ?? null };
     return { ...leadRow(li, today), user: x.user_id };
   });
+}
+
+// a lead's follow-up save, for one lead or many: the version check (two people on one lead), the status as the two stored
+// fields (crmTo), and a log line with before and after, the code's role and the typed name
+async function saveLead(idIn: string, fields: unknown, seen: string | null, crm: Crm | null, by: string, role: string): Promise<{ code: number; body: Record<string, unknown> }> {
+  const id = idIn.slice(0, 36);
+  if (!/^[0-9a-f-]{36}$/.test(id)) return { code: 400, body: { error: "input" } };
+  if (!(await tracking())) return { code: 409, body: { error: "not_ready" } };
+  const set = cleanTrack((fields && typeof fields === "object" ? fields : {}) as Record<string, unknown>, todayIL());
+  if (typeof set === "string") return { code: 400, body: { error: set } };
+  const [now0, ord] = await Promise.all([db.from("order_followups").select("order_id,updated_at," + TRACK_COLS.join(",")).eq("order_id", id).limit(1), db.from("orders").select("status").eq("id", id).limit(1)]);
+  if (ord.error || !ord.data?.length) return { code: 404, body: { error: "not found" } };
+  const cur = (now0.data?.[0] ?? null) as (Track & { updated_at?: string }) | null, status0 = String((ord.data[0] as { status?: string }).status ?? "new");
+  if (seen !== null && seen !== String(cur?.updated_at ?? "")) return { code: 409, body: { error: "stale", track: cur ?? {}, status: status0 } };
+  let status = status0;
+  if (crm) { const c = crmTo(crm, status0); status = c.status; set.follow_up = c.follow_up; }
+  if (status !== status0) { const u = await db.from("orders").update({ status }).eq("id", id); if (u.error) return { code: 500, body: { error: "server" } }; }
+  const r = await db.from("order_followups").upsert({ order_id: id, ...set, updated_at: new Date().toISOString() }, { onConflict: "order_id" }).select("order_id,updated_at," + TRACK_COLS.join(","));
+  if (r.error && missingTable(r.error)) { trackOn = false; trackAt = Date.now(); return { code: 409, body: { error: "not_ready" } }; }
+  if (r.error) return { code: r.error.code === "23503" ? 404 : 500, body: { error: r.error.code === "23503" ? "not found" : "server" } };
+  await db.from("events").insert({ session: "-", name: "lead_change", source: "admin:" + role, props: { order: id,
+    before: { ...(cur ? Object.fromEntries(TRACK_COLS.map((k) => [k, cur[k as keyof Track] ?? null])) : {}), status: status0 }, after: { ...set, status }, by: by.replace(/[<>]/g, ""), role } });
+  return { code: 200, body: { ok: true, track: r.data?.[0] || {}, status } };
 }
 
 // ---- Caesar's catalog on top of the repo's (catalog.ts). The public file is the only thing the app reads; who changed what lives
@@ -442,6 +465,11 @@ Deno.serve(withCors(async (req: Request) => {
       const o = await db.from("orders").select("note").eq("id", text(b.id, 36)).limit(1);
       if (o.error || !isTestNote(o.data?.[0]?.note)) return json({ error: "test_copy", detail: "only test specs" }, 403);
     }
+    if (b.action === "leads_set" || b.action === "lead_act" || b.action === "lead_log") {
+      const ids = b.action === "leads_set" ? (Array.isArray(b.items) ? b.items.slice(0, 50) : []).map((x: { id?: unknown }) => text(x?.id, 36)) : [text(b.id, 36)];
+      const o = ids.length ? await db.from("orders").select("note").in("id", ids) : { data: [], error: null };
+      if (o.error || (o.data ?? []).length !== new Set(ids).size || !(o.data ?? []).every((x: { note?: unknown }) => isTestNote(x.note))) return json({ error: "test_copy", detail: "only test specs" }, 403);
+    }
   }
   try {
     if (b.action === "health_report") return json(await healthReport(test, Number(b.hours)));
@@ -471,7 +499,7 @@ Deno.serve(withCors(async (req: Request) => {
       const today = todayIL(), r = range(new Date(Date.parse(today + "T12:00:00Z") - 179 * 864e5).toISOString().slice(0, 10), today, today, 180)!;
       const rows = await leadRows(r, 1000, test, today);
       if (!rows) return json({ error: "server" }, 500);
-      return json({ ok: true, today, leads: rows, counts: counts(rows.map((x) => x.state)), tracking: await tracking(), export: role === "manager" || staffMayExport(Deno.env.get("LEADS_EXPORT_STAFF")) });
+      return json({ ok: true, today, leads: rows, counts: counts(rows.map((x) => x.state), rows.map((x) => x.idle)), tracking: await tracking(), export: role === "manager" || staffMayExport(Deno.env.get("LEADS_EXPORT_STAFF")) });
     }
     if (b.action === "leads_xlsx" || b.action === "lead_xlsx") {
       // a ready Excel file (code's conditions 16-20): both codes, unless LEADS_EXPORT_STAFF=off for the staff; 10 files a day per
@@ -627,22 +655,42 @@ Deno.serve(withCors(async (req: Request) => {
       return r.error || !r.data?.length ? json({ error: "not found" }, 404) : json({ ok: true });
     }
     if (b.action === "order_track") {
+      const r = await saveLead(String(b.id ?? ""), b.fields, "seen" in b ? String(b.seen ?? "") : null, null, text(b.by, 40), role);
+      return json(r.body, r.code);
+    }
+    if (b.action === "leads_set") {
+      // the list row, and several leads at once (29.12): status, handler, call-back date and note; each lead keeps its own
+      // version check, so one lead someone else just changed is refused without stopping the others
+      const items = Array.isArray(b.items) ? b.items.slice(0, 50) : [];
+      if (!items.length) return json({ error: "input" }, 400);
+      const out = [];
+      for (const it of items as Record<string, unknown>[]) {
+        const crm = CRM.includes(it?.crm as Crm) ? (it.crm as Crm) : null;
+        const r = await saveLead(String(it?.id ?? ""), it?.fields, typeof it?.seen === "string" ? it.seen : null, crm, text(b.by, 40), role);
+        out.push({ id: String(it?.id ?? "").slice(0, 36), code: r.code, ...r.body });
+      }
+      return json({ ok: true, results: out });
+    }
+    if (b.action === "lead_act") {
+      // "התקשרתי", "נשלח וואטסאפ" or a note on the lead's log; it counts as touching the lead (its version moves on)
+      const id = text(b.id, 36), act = String(b.act ?? "");
+      if (!/^[0-9a-f-]{36}$/.test(id) || !(act in ACTS)) return json({ error: "input" }, 400);
+      const note = String(b.text ?? "").replace(/[\u0000-\u001f\u007f<>]/g, " ").replace(/\s+/g, " ").trim().slice(0, 300);
+      if (act === "note" && note.length < 2) return json({ error: "input" }, 400);
+      if (!(await tracking())) return json({ error: "not_ready" }, 409);
+      const o = await db.from("orders").select("id").eq("id", id).limit(1);
+      if (o.error || !o.data?.length) return json({ error: "not found" }, 404);
+      const at = new Date().toISOString();
+      const up = await db.from("order_followups").upsert({ order_id: id, updated_at: at }, { onConflict: "order_id" }).select("updated_at");
+      if (up.error) return json({ error: "server" }, 500);
+      await db.from("events").insert({ session: "-", name: "lead_change", source: "admin:" + role, props: { order: id, act, text: note || null, by: text(b.by, 40).replace(/[<>]/g, ""), role } });
+      return json({ ok: true, v: up.data?.[0]?.updated_at ?? at });
+    }
+    if (b.action === "lead_log") {
       const id = text(b.id, 36);
       if (!/^[0-9a-f-]{36}$/.test(id)) return json({ error: "input" }, 400);
-      if (!(await tracking())) return json({ error: "not_ready" }, 409);
-      const set = cleanTrack((b.fields && typeof b.fields === "object" ? b.fields : {}) as Record<string, unknown>, todayIL());
-      if (typeof set === "string") return json({ error: set }, 400);
-      // two people on one lead (29.12): the page sends the version it saw (updated_at, "" for none); a save on an older one is
-      // refused with what is there now, never written over. Every change goes into the log with the code's role and the name.
-      const now0 = await db.from("order_followups").select("order_id,updated_at," + TRACK_COLS.join(",")).eq("order_id", id).limit(1);
-      const cur = (now0.data?.[0] ?? null) as (Track & { updated_at?: string }) | null;
-      if ("seen" in b && String(b.seen ?? "") !== String(cur?.updated_at ?? "")) return json({ error: "stale", track: cur ?? {} }, 409);
-      const r = await db.from("order_followups").upsert({ order_id: id, ...set, updated_at: new Date().toISOString() }, { onConflict: "order_id" }).select("order_id,updated_at," + TRACK_COLS.join(","));
-      if (!r.error) await db.from("events").insert({ session: "-", name: "lead_change", source: "admin:" + role,
-        props: { order: id, before: cur ? Object.fromEntries(TRACK_COLS.map((k) => [k, cur[k as keyof Track] ?? null])) : null, after: set, by: text(b.by, 40).replace(/[<>]/g, ""), role } });
-      if (r.error && missingTable(r.error)) { trackOn = false; trackAt = Date.now(); return json({ error: "not_ready" }, 409); }
-      if (r.error) return json({ error: r.error.code === "23503" ? "not found" : "server" }, r.error.code === "23503" ? 404 : 500);
-      return json({ ok: true, track: r.data?.[0] || {} });
+      const r = await db.from("events").select("at,props").eq("name", "lead_change").eq("props->>order", id).order("id", { ascending: false }).limit(100);
+      return r.error ? json({ error: "server" }, 500) : json({ ok: true, log: (r.data ?? []).map((x: { at: string; props: Record<string, unknown> }) => ({ at: x.at, ...x.props })) });
     }
     if (b.action === "customer_forget") {
       // At most FORGET_PER_HOUR tries an hour from the whole back office, so a leaked code can't empty the list.

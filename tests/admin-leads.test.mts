@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { execFileSync } from "node:child_process";
 import { createRequire } from "node:module"; const require = createRequire(import.meta.url);
-import { counts, fileRows, leadRow, leadState, range, specRows, staffMayExport, FILE_HEAD } from "../supabase/functions/admin/leads.ts";
+import { counts, crmOf, crmTo, idleDays, fileRows, leadRow, leadState, range, specRows, staffMayExport, FILE_HEAD } from "../supabase/functions/admin/leads.ts";
 import { crc32, risky, sheetXml, workbook } from "../supabase/functions/admin/xlsx.ts";
 let n = 0; const t = (name: string, f: () => void) => { try { f(); n++; } catch (e) { console.log("FAIL " + name); throw e; } };
 const today = "2026-12-29";
@@ -12,7 +12,19 @@ t("a lead's state comes from what is stored: closed, late, today, in handling, n
   assert.equal(leadState("new", { callback_on: "2026-12-28" }, today), "late"); assert.equal(leadState("new", { callback_on: today }, today), "today");
   assert.equal(leadState("new", { handler: "דנה" }, today), "open"); assert.equal(leadState("new", { follow_up: "no_answer" }, today), "open");
   assert.equal(leadState(null, null, today), "new"); assert.equal(leadState("new", { callback_on: "2027-01-05" }, today), "new");
-  assert.deepEqual(counts(["new", "new", "late", "done"]), { new: 2, today: 0, late: 1, open: 0, done: 1 });
+  assert.deepEqual(counts(["new", "new", "late", "done"], [0, 3, 2, 9]), { new: 2, today: 0, late: 1, open: 0, done: 1, idle: 2 });
+});
+t("five statuses on what is stored, so old rows read right; setting one writes the two fields", () => {
+  assert.equal(crmOf("new", null), "new"); assert.equal(crmOf("new", "in_talk"), "in_talk"); assert.equal(crmOf(null, "no_answer"), "no_answer");
+  assert.equal(crmOf("confirmed", "in_talk"), "won"); assert.equal(crmOf("paid", null), "won"); assert.equal(crmOf("cancelled", null), "lost");
+  assert.deepEqual(crmTo("won", "paid"), { status: "paid", follow_up: null }); assert.deepEqual(crmTo("won", "new"), { status: "confirmed", follow_up: null });
+  assert.deepEqual(crmTo("lost", "new"), { status: "cancelled", follow_up: null }); assert.deepEqual(crmTo("no_answer", "confirmed"), { status: "new", follow_up: "no_answer" });
+  assert.deepEqual(crmTo("new", "new"), { status: "new", follow_up: null });
+});
+t("days without handling: from when it came in, or from its last follow-up change, by Israel days", () => {
+  assert.equal(idleDays("2026-12-26T10:00:00Z", null, today), 3);
+  assert.equal(idleDays("2026-12-20T10:00:00Z", "2026-12-28T22:30:00Z", today), 0); // 00:30 on the 29th in Israel
+  assert.equal(idleDays("2026-12-29T08:00:00Z", null, today), 0);
 });
 t("a date range: Israel days, never after today, at most N days, the last 30 by default", () => {
   assert.deepEqual(range(undefined, undefined, today, 90), { from: "2026-11-30", to: today });
@@ -60,7 +72,8 @@ t("the server: switch, 10 files a day, 90 days and 500 rows, everything for the 
   assert.ok(body.includes("staffMayExport(") && body.includes("FILES_PER_DAY") && body.includes("FILE_DAYS") && body.includes('if (all && role !== "manager")'));
   const log = body.slice(body.indexOf('name: "leads_export"'), body.indexOf('name: "leads_export"') + 200);
   assert.ok(!/phone|email|name:\s*r|address/.test(log.replace('name: "leads_export"', "")));
-  assert.ok(srv.includes('if ("seen" in b && String(b.seen ?? "") !== String(cur?.updated_at ?? "")) return json({ error: "stale", track: cur ?? {} }, 409);'));
+  assert.ok(srv.includes('if (seen !== null && seen !== String(cur?.updated_at ?? "")) return { code: 409, body: { error: "stale", track: cur ?? {}, status: status0 } };'));
+  assert.ok(srv.includes('saveLead(String(b.id ?? ""), b.fields, "seen" in b ? String(b.seen ?? "") : null'));
   assert.ok(srv.includes('name: "lead_change"'));
 });
 console.log(`admin leads: ${n} checks passed`);

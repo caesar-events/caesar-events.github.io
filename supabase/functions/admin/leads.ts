@@ -20,9 +20,9 @@ export function leadState(status: string | null | undefined, t: Track | null | u
   if (t?.handler || t?.follow_up) return "open";
   return "new";
 }
-export function counts(states: LeadState[]) {
-  const c: Record<LeadState, number> = { new: 0, today: 0, late: 0, open: 0, done: 0 };
-  for (const s of states) c[s]++;
+export function counts(states: LeadState[], idle: number[] = []) {
+  const c: Record<LeadState | "idle", number> = { new: 0, today: 0, late: 0, open: 0, done: 0, idle: 0 };
+  states.forEach((s, i) => { c[s]++; if (s !== "done" && (idle[i] ?? 0) >= LEAD_IDLE_DAYS) c.idle++; });
   return c;
 }
 
@@ -51,15 +51,42 @@ export type LeadIn = {
 export function leadRow(o: LeadIn, today: string) {
   return { id: o.id, at: o.created_at, name: o.name, phone: o.phone, email: o.email, kind: o.kind, event_date: o.event_date, guests: o.guests,
     area: o.area, state: leadState(o.status, o.track, today), status: o.status || "new", handler: o.track?.handler || "",
-    follow_up: o.track?.follow_up || "", callback_on: o.track?.callback_on || "", note: o.track?.rep_note || "", v: o.track?.updated_at || "" };
+    follow_up: o.track?.follow_up || "", callback_on: o.track?.callback_on || "", note: o.track?.rep_note || "", v: o.track?.updated_at || "",
+    crm: crmOf(o.status, o.track?.follow_up), idle: idleDays(o.created_at, o.track?.updated_at, today) };
 }
 export type LeadRow = ReturnType<typeof leadRow>;
 
-export const FILE_HEAD = ["מספר פנייה", "נכנס", "שם", "טלפון", "מייל", "סוג האירוע", "תאריך האירוע", "אורחים", "אזור", "מצב", "מטפל", "לחזור בתאריך", "הערה"];
+// The five statuses a salesperson sets (Noam 29.12: "יותר לכיוון ה-CRM"), on what is stored today, so old rows read right:
+// follow_up holds only in_talk or no_answer (its table's check), orders.status new, confirmed, paid or cancelled.
+export const CRM = ["new", "in_talk", "no_answer", "won", "lost"] as const;
+export type Crm = (typeof CRM)[number];
+export const CRM_HE: Record<Crm, string> = { new: "חדש", in_talk: "בטיפול", no_answer: "לא ענה", won: "נסגר", lost: "לא רלוונטי" };
+export function crmOf(status: string | null | undefined, followUp: string | null | undefined): Crm {
+  if (status === "confirmed" || status === "paid") return "won";
+  if (status === "cancelled") return "lost";
+  return followUp === "in_talk" ? "in_talk" : followUp === "no_answer" ? "no_answer" : "new";
+}
+// what a status means for the two stored fields; paid stays paid when "won" is set again
+export function crmTo(c: Crm, status: string | null | undefined): { status: string; follow_up: string | null } {
+  if (c === "won") return { status: status === "paid" ? "paid" : "confirmed", follow_up: null };
+  if (c === "lost") return { status: "cancelled", follow_up: null };
+  return { status: "new", follow_up: c === "new" ? null : c };
+}
+// days since anyone touched it: from when it came in for a new one, else from its follow-up row's last change (Israel days)
+export const LEAD_IDLE_DAYS = 2;
+export function idleDays(createdAt: string, updatedAt: string | null | undefined, today: string): number {
+  const d = (iso: string) => Date.parse(new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Jerusalem" }).format(new Date(iso)) + "T12:00:00Z") / 864e5;
+  const last = updatedAt && !isNaN(Date.parse(updatedAt)) ? updatedAt : createdAt;
+  return Math.max(0, Math.round(Date.parse(today + "T12:00:00Z") / 864e5 - d(last)));
+}
+// one entry of a lead's log (events "lead_change"): a change of the follow-up, or "התקשרתי", "נשלח וואטסאפ", a note
+export const ACTS = { call: "התקשרתי", wa: "נשלח וואטסאפ", note: "הערה" } as const;
+
+export const FILE_HEAD = ["מספר פנייה", "נכנס", "שם", "טלפון", "מייל", "סוג האירוע", "תאריך האירוע", "אורחים", "אזור", "סטטוס", "מטפל", "לחזור בתאריך", "הערה", "ימים בלי טיפול"];
 const asDate = (v: string | null | undefined): Date | null => (v && !isNaN(Date.parse(v)) ? new Date(/^\d{4}-\d{2}-\d{2}$/.test(v) ? v + "T12:00:00Z" : v) : null);
 export function fileRows(rows: LeadRow[]): Cell[][] {
   return rows.map((r) => [r.id.slice(0, 8), asDate(r.at), r.name, r.phone, r.email, r.kind, asDate(r.event_date), r.guests ?? null, r.area,
-    STATE_HE[r.state] + (r.follow_up ? " · " + (FOLLOW_HE[r.follow_up] || "") : ""), r.handler, asDate(r.callback_on), r.note]);
+    CRM_HE[r.crm], r.handler, asDate(r.callback_on), r.note, r.state === "done" ? null : r.idle]);
 }
 // one customer's spec as a file: the event, then a row per line of the list (name, how many, why); never a price
 export const SPEC_HEAD = ["פריט", "כמות", "הערה"];
