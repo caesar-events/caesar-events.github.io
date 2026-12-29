@@ -10,6 +10,7 @@ t("days are cut by Israel time, not the database's clock", () => {
 const viz = [
   { at: "2026-12-28T22:30:00Z", provider: "gemini:styled", ok: true },
   { at: "2026-12-29T08:00:00Z", provider: "gemini:clear", ok: true },
+  { at: "2026-12-29T08:00:30Z", provider: "gemini:styled", ok: true, ms: 0 }, // a second try: paid, not a picture of its own
   { at: "2026-12-29T08:01:00Z", provider: "gemini:styled", ok: false }, // failed before drawing: free
   { at: "2026-12-29T08:02:00Z", provider: "gemini:floor", ok: false },
   { at: "2026-12-28T09:00:00Z", provider: "gemini:styled", ok: true },
@@ -17,8 +18,9 @@ const viz = [
 ];
 t("today, yesterday and this month count pictures and price them", () => {
   const c = dailyCosts(viz, [], now);
-  assert.equal(c.today.pictures, 2); assert.equal(c.yesterday.pictures, 1); assert.equal(c.month.pictures, 3);
-  assert.equal(c.today.usd, Math.round(2 * PRICE_USD["gemini:styled"] * 1000) / 1000);
+  assert.equal(c.today.pictures, 1); assert.equal(c.yesterday.pictures, 1); assert.equal(c.month.pictures, 2);
+  const P = PRICE_USD; assert.equal(c.today.usd, Math.round((2 * P["gemini:styled"] + P["gemini:clear"] + P["gemini:floor"]) * 1000) / 1000);
+  assert.equal(c.days[0].calls, 4); // styled, second try, clear, floor; the refused styled call is free
   assert.equal(c.today.ils, Math.round(c.today.usd * USD_ILS * 100) / 100);
   assert.deepEqual(c.days.map((x) => x.d), ["2026-12-29", "2026-12-28", "2026-11-30"]);
   assert.ok(c.days.every((x) => x.estimate));
@@ -26,7 +28,8 @@ t("today, yesterday and this month count pictures and price them", () => {
 t("an exact price kept by visualize replaces the estimate for that day", () => {
   const c = dailyCosts(viz, [{ at: "2026-12-29T08:00:05Z", name: "viz_cost", props: { usd: 0.05 } }, { at: "2026-12-29T08:00:06Z", name: "viz_cost", props: { usd: 0.06 } }], now);
   const d = c.days[0];
-  assert.equal(d.usd, 0.11); assert.equal(d.exact, 2); assert.equal(d.estimate, false);
+  assert.equal(d.exact, 2); assert.equal(d.estimate, true); // 2 of its 4 calls exact
+  assert.equal(d.usd, Math.round((0.11 + PRICE_USD["gemini:styled"] + PRICE_USD["gemini:floor"]) * 1000) / 1000);
 });
 t("a nonsense exact price is ignored", () => {
   const c = dailyCosts(viz, [{ at: "2026-12-29T08:00:05Z", name: "viz_cost", props: { usd: 99 } }, { at: "2026-12-29T08:00:05Z", name: "viz_cost", props: null }], now);

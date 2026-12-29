@@ -7,10 +7,12 @@
 export const USD_ILS = 3.6;
 // dollars per call, by visualizations.provider; a call that failed before the model drew anything (ok false) costs nothing
 export const PRICE_USD: Record<string, number> = {
-  "gemini:styled": 0.07, // ESTIMATE until viz confirms (gemini-nano-banana-3, $0.06-0.08 per picture, 27.12)
-  "gemini:clear": 0.07,
-  "gemini:pano": 0.07,
-  "gemini:floor": 0,
+  // viz 29.12, from visualize v33 (gemini-nano-banana-3) and the measured runs of 25.12 and 28.12; all are ESTIMATES
+  "gemini:clear": 0.052, // emptying the venue photo, $0.04-0.06, plus the photo check (gemini-3.8-flash, ~$0.002, no row of its own)
+  "gemini:styled": 0.08, // the event picture with the product photos, $0.057-0.099 with its count check; a second try is a row of its own
+  "gemini:update": 0.08, // a change to the picture on screen
+  "gemini:pano": 0.08,
+  "gemini:floor": 0.002, // no picture: the floor check refused the photo (that check alone was paid); saved with ok false
 };
 export const CHAT_USD = 0.008; // one call to the chat model ("advise" in events), ESTIMATE
 export const CHAT_EVENTS = ["advise"];
@@ -18,9 +20,11 @@ const DAY = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Jerusalem", year:
 export const ilDay = (at: string | number | Date) => DAY.format(new Date(at)); // "2026-12-29"
 const r2 = (n: number) => Math.round(n * 100) / 100, r3 = (n: number) => Math.round(n * 1000) / 1000;
 export type Viz = { at: string; provider: string | null; ok: boolean | null; ms?: number | null };
+// a picture the customer saw: an event picture or a change to it that the model drew (a second try is saved with ms 0)
+const isPicture = (p: string, v: Viz) => (p === "gemini:styled" || p === "gemini:update") && v.ok === true && (v.ms ?? 1) > 0;
 export type Ev = { at: string; name: string; props?: unknown };
 type Day = { d: string; pictures: number; calls: number; usd: number; chats: number; chat_usd: number; exact: number };
-// pictures: calls that drew a picture for a customer (ok, not the 360 view); calls: every priced call, a second try included
+// pictures: what the customer saw (isPicture); calls: every priced call, the emptying step and a second try included
 export function dailyCosts(viz: Viz[], ev: Ev[], now = Date.now()) {
   const days = new Map<string, Day>(), get = (d: string) => days.get(d) ?? (days.set(d, { d, pictures: 0, calls: 0, usd: 0, chats: 0, chat_usd: 0, exact: 0 }), days.get(d)!);
   const exact = new Map<string, number[]>(); // exact prices per day, used in place of the estimate for that many calls
@@ -29,11 +33,11 @@ export function dailyCosts(viz: Viz[], ev: Ev[], now = Date.now()) {
     else if (CHAT_EVENTS.includes(e.name)) { const x = get(ilDay(e.at)); x.chats++; x.chat_usd += CHAT_USD; }
   }
   for (const v of viz) {
-    if (!v.ok) continue;
-    const p = String(v.provider || ""), x = get(ilDay(v.at)), price = PRICE_USD[p] ?? PRICE_USD["gemini:styled"];
-    if (!price) continue;
+    const p = String(v.provider || ""), price = PRICE_USD[p] ?? PRICE_USD["gemini:styled"];
+    if (!v.ok && p !== "gemini:floor") continue; // a call refused before the model drew anything is not billed
+    const x = get(ilDay(v.at));
     x.calls++;
-    if (p !== "gemini:pano") x.pictures++;
+    if (isPicture(p, v)) x.pictures++;
     const ex = exact.get(x.d);
     if (ex && ex.length) { x.usd += ex.shift()!; x.exact++; } else x.usd += price;
   }
