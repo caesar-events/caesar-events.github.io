@@ -66,3 +66,5 @@ h2{letter-spacing:-.015em}
   :root .hero.dark.plain .langs{grid-row:9;grid-column:1 / -1;justify-self:center;margin:var(--v2-5) 0 0}
 }
 @media (min-width:1600px){:root .hero.dark.plain .hin{max-width:1440px}}
+/* "Спланировать ещё одно мероприятие" broke over two lines on a 390 phone: outside Hebrew the start button is a size smaller there (design walk 29.12) */
+@media (max-width:480px){html:not(:lang(he)) .hero.dark.plain .cta{font-size:16px;padding-inline:12px}}
