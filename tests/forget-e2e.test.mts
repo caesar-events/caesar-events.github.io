@@ -146,7 +146,7 @@ await t('if the account step fails, a second run finishes from the email alone',
   db.tables.admins.push({ id: uuid(), user_id: c.uid });
   const r1 = await send({ action: 'customer_forget', id: c.o1, email: c.email });
   assert.equal(r1.status, 500);
-  assert.deepEqual(r1.body.done, ['pictures', 'events', 'specs', 'codes']);
+  assert.deepEqual(r1.body.done, ['pictures', 'events', 'lead log', 'specs', 'codes']);
   db.refs.pop(); db.tables.admins = [];
   const r2 = await send({ action: 'customer_forget', email: c.email });
   assert.equal(r2.status, 200, JSON.stringify(r2.body));

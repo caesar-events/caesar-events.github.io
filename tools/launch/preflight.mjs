@@ -27,6 +27,7 @@ const FN_SECRETS = [
   { name: "GEMINI_API_KEY", need: "before", why: "pictures and chat" },
   { name: "RESEND_API_KEY", need: "before", why: "sign-up codes and spec mails" },
   { name: "ADMIN_CODE", need: "before", why: "the back office; step secrets replaces it" },
+  { name: "LEADS_EXPORT_STAFF", need: "later", why: "off stops the staff code's lead files (both codes may download by default, Noam 29.12)" },
   { name: "STAFF_CODE", need: "later", why: "Caesar's staff code for the back office: orders and catalog, no costs (Noam 29.12); without it only ADMIN_CODE opens it; 24 characters or more, never the same as ADMIN_CODE, or it never opens and health says staff_code false (weak)" },
   { name: "MAIL_FROM", need: "step:secrets", why: "Caesar's sender address" },
   { name: "REP_EMAIL", need: "step:secrets", why: "the rep's address" },

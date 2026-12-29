@@ -157,7 +157,9 @@ async function rep(browser) {
     return r.fulfill({ status: 200, headers: CORS, contentType: "application/json", body: JSON.stringify(ANSWERS[b.action] || { ok: true }) }).then(() => true);
   };
   const { ctx, page, rows, step } = await slowPhone(browser, fake);
-  const h = await step("rep desk (first load)", () => page.goto(BASE + "/admin.html"), page.getByLabel("קוד ניהול"));
+  // 29.12: the back office opens on the leads; the specs list (the busy day measured here) opens from a spec's link, as the
+  // rep's mail does, so the walk comes in with a number no spec has: the list, with none opened
+  const h = await step("rep desk (first load)", () => page.goto(BASE + "/admin.html#K-FFFFFF"), page.getByLabel("קוד ניהול"));
   await page.getByLabel("קוד ניהול").fill("perf-sample");
   const l = await step("sign in → busy day's list (60 specs)", () => page.getByRole("button", { name: "כניסה" }).click(), page.locator("#o-K-100000"));
   const o = await step("open the first spec", () => page.locator("#o-K-100000 .ox").click(), page.locator("#o-K-100000.open").getByText("שולחן עגול 180"));
