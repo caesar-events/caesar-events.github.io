@@ -105,9 +105,9 @@ Read these before you touch the screens, the mails or the catalog.
 - **A phone that loses the network** (the owner's phone test, 26.12: 87 s without network after coming back from the mail app): sign-up, the code and sending the spec wait for the network and try once more by themselves (`netWait`, `spec/order-send.js`). A right code whose answer is lost still needs a new code: the server deletes a code once it is used. The safe fix is waiting in #861 and #863, with a database step.
 - **`LEGACY_BEFORE`** in `api/index.ts` and `admin/viz.ts` is the launch hour, 26.12 15:00 Israel: only orders made before it may use the old top-level picture path.
 
-## 6c. Releases 26.12 to 28.12, and how a release goes now
+## 6c. Releases 26.12 to 29.12, and how a release goes now
 
-Live since 26.12, in ten releases. The full list, with every version and its undo, is the release log in the project folder (ask the owner). **Live on 28.12 evening (release 10):** `main` 5aacc780 (a `--no-ff` merge of `5161744c`); `api` v17 pinned to `5161744c`; `visualize` v32 (`65a9902b`); `advise` v11 (`5cfb3a79`); `admin` v9 (`13ffbe44`); `pano` v4 (the 360 view is hidden); `brief` v4.
+Live since 26.12, in twelve releases. The full list, with every version and its undo, is the release log in the project folder (ask the owner). **Live on 29.12 morning (release 12):** `main` 1f9ab923 (a `--no-ff` merge of `4ff497f5`); `api` v19, `admin` v11 and `visualize` v33 pinned to `4ff497f5`; `advise` v12 (`573c4d44`, release 11); `pano` v4 (the 360 view is hidden); `brief` v4. The `SEAT_LABEL` setting is not set, so the picture request is the same as in release 11.
 
 **A release, step by step** (the same each time):
 1. Teams open draft PRs into `integration`; each change gets its review (section 4). The engine team merges.
@@ -123,7 +123,14 @@ Live since 26.12, in ten releases. The full list, with every version and its und
 - **More than one event:** "להתחיל אירוע חדש" on the opening screen parks the current event in a short list on the phone (up to 3, 7 days, no photo, no address). Every new, restarted or resumed event goes through one reset, `clearEvent()` with its key list `EV_FRESH` in `index.html`. Add every new per-event key there, or one event's counts leak into the next (code's finding, 28.12). Each event has its own id (`S.evId`), sent with the order, so the rep's mail says "update" for the same event and "another event" for a new one (#1030, `api/deliver.ts`).
 - **Languages:** Caesar's 972 site pieces are named in English, Russian and Arabic in `chat/site-names.js` (data only). It loads after `chat/lang.js` and redraws the screen when it lands (#1031).
 - **Monitoring as it runs today:** `monitor.yml` is set for every 15 minutes, but GitHub runs scheduled jobs late and often skips them (two runs on 28.12). Its problems report is skipped until `MONITOR_ADMIN_CODE` is set. `backup.yml` skips every night until `SUPABASE_SERVICE_ROLE_KEY` and `BACKUP_KEY` are set as GitHub secrets, so there is no daily backup yet. The nightly cleanup isn't scheduled yet (it waits for Caesar's mail domain, section 6b).
-- **Coming in release 11 (owner's request, 28.12):** sign-up moves to the start, right after the opening screen's main button. A customer who is already signed in skips it.
+**What changed in releases 11 and 12 (28.12 night – 29.12 morning):**
+- **Sign-up comes first** (release 11, the owner's request): right after the opening screen's brown button, before the photo. A customer who is already signed in skips it. The sign-up shows in the language picked on the opening screen, and has the language row again under it (#1056).
+- **A new sample place** (release 11): a wide lawn with a hedge, `assets/venue.jpg`; the link preview `share.jpg` has no photo. The old seaside photo is gone from every published file.
+- **The new short chat** (release 12, #1053): one question at a time, then a summary the customer can change. What the chat chose by itself is sent as `event.guessed` (only `setting` and `seating`).
+- **A guessed place** (release 12, #1054): heaters and umbrellas that hang on the place come back in the engine's `offers` list and are not added; the rep's mail and the back office ask the question for the call (#1052). Said or read from the photo, the CEO's ratios apply as written.
+- **Counts:** − and + work on a line up to 5000 units (#1046), and on pieces from Caesar's site list (#1057, `input.site` q 1 to 5000).
+- **The customer's own mail** in their language (#1064): the page sends the names it showed (`order.lines_l`); the server keeps them only for its own lines, plain, short and with no Hebrew, for the customer's copy alone.
+- **Seats per table in the picture** (#973): behind `SEAT_LABEL` (`SEAT_LABEL_NEXT` on the test copy), off. `tests/viz-request-same.test.mts` proves that off is word for word the release 11 request.
 
 ## 7. First-day checklist
 
