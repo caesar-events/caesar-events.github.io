@@ -62,7 +62,7 @@ jobs:
     # The customer flow on 360, 390 and 414 px phones, the resume flow and the rep page, in headless Chromium (tools/e2e/flow.mjs). The 360 view on an iPhone engine (WebKit) and an Android one (tools/e2e/pano.mjs). Every outside request is blocked or answered by fake replies in the script:
     # it never reaches the server functions, so it costs nothing and needs no secrets.
     runs-on: ubuntu-latest
-    timeout-minutes: 20 # waits.mjs adds about three minutes of real waiting (UX 25.12)
+    timeout-minutes: 25 # waits.mjs adds about three minutes of real waiting (UX 25.12), webkit-walk.mjs about four (UX 29.12)
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
@@ -87,11 +87,22 @@ jobs:
           node tools/e2e/waits.mjs http://localhost:8080
           # the customer's saved file (spec/spec.js documentHTML) in four languages and the biggest list: one or two A4 pages, fits a 360 px phone, the right direction
           node tools/e2e/spec-doc.mjs http://localhost:8080
+          # the customer flow on the iPhone engine (WebKit) at 375 and 390 px, beside Chromium, and once on a slow connection:
+          # fields that make Safari zoom in, fixed bars, scroll jumps, the date field; a picture of every screen (UX 29.12)
+          node tools/e2e/webkit-walk.mjs http://localhost:8080
       - if: failure()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: e2e-failure
           path: e2e-failure.png
+          if-no-files-found: ignore
+      - name: Pictures of every screen on the iPhone engine and in Chromium
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: webkit-walk
+          path: e2e-webkit/
+          retention-days: 7
           if-no-files-found: ignore
   lang-sweep:
     # Leftover Hebrew (14.12): ten demo customers each in English, Russian and Arabic go from the chat to the sent screen,
