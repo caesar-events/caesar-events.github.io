@@ -586,6 +586,9 @@ input:focus,select:focus{border-color:var(--c-ink);box-shadow:0 0 0 1px var(--c-
  input::-webkit-calendar-picker-indicator{filter:invert(.85)}
 }
 </style>
+<style>/* manager-only buttons, at every width (29.12: inside the computer-width block, a phone showed them to the staff code;
+ the server refuses them to the staff code too) */
+[data-role=staff] [data-mgr]{display:none!important}</style>
 <link rel="stylesheet" href="ui/admin.css"><!-- design 29.12: the shell and the catalog look; loaded last -->
 </head>
 <body>
@@ -669,11 +672,15 @@ function show(id,btn){if((id==='costs'||id==='stats')&&ROLE!=='manager')return;i
   if(first){el.innerHTML=LD;el.setAttribute('aria-busy','true');say('')}else say('טוענים…');
   // coordinator 29.12: a tab never stays on "טוענים…" with no word. A part of the page that didn't load (a script that failed)
   // or an answer that hasn't come in 20 seconds shows the problem box with "לנסות שוב", like a failed load
-  const go=()=>{const f=typeof window[LOADERS[id]]==='function'&&window[LOADERS[id]];if(!f)throw Object.assign(new Error('page'),{page:true});return f()};
+  const go=()=>need(id).then(()=>{const f=typeof window[LOADERS[id]]==='function'&&window[LOADERS[id]];if(!f)throw Object.assign(new Error('page'),{page:true});return f()});
   let tm;Promise.race([Promise.resolve().then(go),new Promise((_,no)=>{tm=setTimeout(()=>no(Object.assign(new Error('slow'),{slow:true})),LOAD_MS)})])
     .finally(()=>clearTimeout(tm)).then(()=>{el.removeAttribute('aria-busy');say('')})
     .catch(e=>{el.removeAttribute('aria-busy');if(first){el.innerHTML=failBox(id,e);say('')}else say(why(e),'bad')})}
 const LOADERS={leads:'loadLeads',stats:'loadStats',orders:'loadOrders',catalog:'loadItems',costs:'loadCosts'},LOAD_MS=20000;
+// the scripts a tab needs, loaded once, in order, the first time it opens; one that fails to load shows the tab's problem box
+const NEED={leads:['admin/leads.js'],stats:['admin/leads.js'],catalog:['admin/leads.js','engine/catalog-source.js','ui/photo-prep.js','admin/catalog.js']},LOADED={};
+const need=id=>(NEED[id]||[]).reduce((p,src)=>p.then(()=>LOADED[src]||(LOADED[src]=new Promise((ok,no)=>{const x=document.createElement('script');x.src=src;x.onload=ok;
+  x.onerror=()=>{delete LOADED[src];no(Object.assign(new Error('page'),{page:true}))};document.head.appendChild(x)}))),Promise.resolve());
 const LD='<div class="ld"><span class="vh" role="status">טוענים…</span><i aria-hidden="true"></i><i aria-hidden="true"></i><i aria-hidden="true"></i></div>';
 const failBox=(id,e)=>`<div class="notice prob lf" role="alert"><span class="ni" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 7.5v5.5M12 16.5v.01"/><circle cx="12" cy="12" r="9"/></svg></span><div class="nt"><b>${esc(failText(e))}</b>${failRetry(e)?`<div class="na"><button onclick="${e.page?'location.reload()':`show('${id}',document.querySelector('.tabs [aria-pressed=true]'))`}">לנסות שוב</button></div>`:''}</div></div>`;
 // A tab that didn't load says what happened in its own words (UX 13.12), not why(), which already ends in "נסו שוב" beside the button.
@@ -689,7 +696,7 @@ addEventListener('offline',net);addEventListener('online',()=>{net();say('החי
 const SCREENS=[['screen_photo','הגיעו לתמונה של המקום'],['screen_guests','בחרו מספר אורחים'],['screen_join','הגיעו להרשמה'],['screen_result','ראו את המקום מרוהט'],['screen_checkout','פתחו את המפרט'],['screen_done','שלחו לנציג']];
 // a day in a bar reads like the rest of the page ("יום א' 13.12"), not as 2026-12-13
 const dShort=d=>{const m=/^(\d{4})-(\d\d)-(\d\d)/.exec(String(d||''));return m?`${DAYS[new Date(Date.UTC(+m[1],+m[2]-1,+m[3],12)).getUTCDay()]} ${+m[3]}.${+m[2]}.${m[1]}`:esc(d)};
-async function loadStats(){drawStats((await call('stats',{days:+($('days')?.value||30)})).stats)}
+async function loadStats(){drawStats((await call('stats',{days:+($('days')?.value||30)})).stats)} // the costs on top are design's #scost (loadCostsIn), the manager's only
 // where the sent specs came from (UX 14.12), from the ?from= on the app link; old specs and plain links count as "בלי קישור מסומן"
 function fromLine(c){if(!c)return'';const t=c.ad+c.site+c.rep+c.none;if(!t)return'';return `<p class="fromln"><small>מאיפה הגיעו המפרטים: ${[['ad','מודעה'],['site','האתר של קיסר'],['rep','קישור מנציג'],['none','בלי קישור מסומן']].filter(([k])=>c[k]).map(([k,n])=>n+' '+c[k]).join(' · ')}</small></p>`}
 // UX 14.12: the customer funnel by where they came from (from=), from one event per visit per step. Counts start at the deploy, so until then the bars above (all customers together) still show.
@@ -1067,19 +1074,16 @@ async function delRow(btn){const tr=btn.closest('tr');if(btn.dataset.sure!=='1')
 async function loadCosts(){if(ROLE!=='manager')return;drawCosts((await call('costs_days')).costs)}
 const ils=n=>'₪'+(+n||0).toLocaleString('he-IL',{minimumFractionDigits:2,maximumFractionDigits:2}),usd=n=>'$'+(+n||0).toFixed(2);
 // the daily cost (Noam 29.12): today, yesterday, this month, then a row per day; shekels first, dollars small, chat apart and small
-function drawCosts(c,el){el=el||$('costs');const est=c.days.some(x=>x.estimate),top=Math.max(.01,...c.days.map(x=>+x.ils)),k=(t,x)=>`<div class="kpi"><b>${ils(x.ils)}</b><span>${t}</span></div>`;
-  const row=x=>`<div class="bar"><span>${dShort(x.d)}</span><i style="width:${100*x.ils/top}%"></i><em>${ils(x.ils)}</em></div>`,wk=c.days.slice(0,7),rest=c.days.slice(7);
+function drawCosts(c,el){el=el||$('costs');const est=c.days.some(x=>x.estimate),tot=x=>+(x.total_ils??(+x.ils+(+x.chat_ils||0))),top=Math.max(.01,...c.days.map(tot)),parts=x=>`הדמיות ${ils(x.ils)}${+x.chat_ils?` · שיחה ${ils(x.chat_ils)}`:''}`;
+  // one total a day, pictures and chat together, in shekels, with what it is made of under it (coordinator 29.12, from UX's count)
+  const k=(t,x)=>`<div class="kpi"><b>${ils(tot(x))}</b><span>${t}</span><small>${parts(x)}</small></div>`;
+  const row=x=>`<div class="bar"><span>${dShort(x.d)}</span><i style="width:${100*tot(x)/top}%"></i><em>${ils(tot(x))}</em></div>`,wk=c.days.slice(0,7),rest=c.days.slice(7);
   el.innerHTML=`<h2>עלויות</h2><div class="kpis k3">${k('היום',c.today)}${k('החודש',c.month)}<div class="kpi"><b>${c.avg_ils==null?'—':ils(c.avg_ils)}</b><span>להדמיה בממוצע</span></div></div>
   <h3 class="sh3">7 ימים אחרונים</h3>${c.days.length?`<div class="card">${wk.map(row).join('')}${rest.length?`<details class="smore"><summary>עוד ימים</summary>${rest.map(row).join('')}</details>`:''}</div>`:'<p class="snone">אין עדיין הדמיות בחודשיים האחרונים.</p>'}
   <p class="hint">${est?'הערכה לפי מספר ההדמיות והשיחות. ':''}החיוב המדויק מופיע בחשבון Google.</p>`}
 </script>
-<script src="admin/leads.js"></script>
-<!-- the items tab's scripts load when the tab is first opened (design 29.12, speed budget): a type the browser doesn't run is
-     never fetched; the stub below swaps them in, in this order, and catalog.js's own loadItems then replaces the stub -->
-<script type="text/x-later" data-later src="engine/catalog-source.js"></script>
-<script type="text/x-later" data-later src="ui/photo-prep.js"></script>
-<script type="text/x-later" data-later src="admin/catalog.js"></script>
-<script>window.loadItems=async function(){const stub=window.loadItems;for(const t of document.querySelectorAll('script[data-later]')){const s=document.createElement('script');s.src=t.getAttribute('src');s.async=false;await new Promise((ok,no)=>{s.onload=ok;s.onerror=()=>no(Object.assign(new Error('page'),{page:true}));document.head.appendChild(s)});t.remove()}if(window.loadItems===stub)throw Object.assign(new Error('page'),{page:true});if(window.CAESAR_AFTER_ITEMS)window.CAESAR_AFTER_ITEMS();return window.loadItems()}</script>
+<!-- admin/leads.js, engine/catalog-source.js, ui/photo-prep.js and admin/catalog.js load when their tab first opens (NEED in show()),
+     so the sign-in screen stays light (tools/perf/walks.mjs repHome 110 KB) -->
 <script>/* pictures with made-up customers (admin/demo.js): only on a preview address with ?demo, never on the live site */
 if(/^((raw|rawcdn)\.githack\.com|localhost|127\.0\.0\.1)$/.test(location.hostname)&&/[?&]demo\b/.test(location.search)){const s=document.createElement('script');s.src='admin/demo.js';s.async=false;document.head.appendChild(s)}</script>
 </body>

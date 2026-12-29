@@ -6,7 +6,7 @@
 const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Jerusalem" }).format(new Date());
 const dAgo = (n) => new Date(Date.now() - n * 864e5).toISOString();
 const P = ["דנה כהן", "יואב לוי", "מיכל אברהם", "רון שמעוני", "נועה פרץ", "איתי ברק", "שירה גולן", "עמית רוזן"], K = ["חתונה", "בר מצווה", "אירוע חברה", "יום הולדת", "ברית"];
-const leads = P.map((name, i) => ({ id: `0000000${i}-aaaa-4bbb-8ccc-00000000000${i}`, user: `1111111${i}-aaaa-4bbb-8ccc-00000000000${i}`, at: dAgo([0.1, 0.4, 1.2, 2.5, 3.1, 4, 6, 9][i]), name, phone: "05" + (i + 1) + "1234567", email: `test${i}@example.com`, kind: K[i % 5],
+const leads = P.map((name, i) => ({ id: `0000000${i}-aaaa-4bbb-8ccc-00000000000${i}`, user: `1111111${i}-aaaa-4bbb-8ccc-00000000000${i}`, at: dAgo([0.1, 0.4, 1.2, 2.5, 3.1, 4, 6, 9][i]), name, phone: "050000000" + (i + 1), email: `test${i}@example.com`, kind: K[i % 5],
   event_date: `2027-0${(i % 8) + 2}-1${i}`, guests: [120, 80, 250, 40, 60, 300, 150, 90][i], area: ["מרכז", "צפון", "שרון", "דרום"][i % 4],
   state: ["new", "new", "today", "late", "open", "open", "done", "done"][i], crm: ["new", "new", "in_talk", "no_answer", "in_talk", "in_talk", "won", "lost"][i],
   status: i === 6 ? "confirmed" : i === 7 ? "cancelled" : "new", handler: ["", "", "יוסי", "מירב", "יוסי", "מירב", "יוסי", ""][i], follow_up: "", callback_on: i === 2 ? today : i === 3 ? "2026-12-27" : "", note: i === 4 ? "מחכה לתשובה על תאריך" : "", v: i > 1 ? dAgo(i) : "",
@@ -83,7 +83,7 @@ const answer = (b) => {
     case "leads_set": return { ok: true, results: (b.items || []).map((x) => { const r = setLead(x.id, x.crm, x.fields, who(b)); return { id: x.id, ...r }; }) };
     case "order_track": { const r = setLead(b.id, null, b.fields, who(b)); return r; }
     case "order_status": { const l = leads.find((x) => x.id === b.id); if (l) { l.status = b.status; l.crm = b.status === "confirmed" || b.status === "paid" ? "won" : b.status === "cancelled" ? "lost" : l.crm; l.state = stateOf(l); } return { ok: true }; }
-    case "lead_act": { const l = leads.find((x) => x.id === b.id); if (!l) return { error: "not found" }; l.v = now(); l.idle = 0; l.stuck = false; logs[b.id].unshift({ at: l.v, act: b.act, text: b.text || null, by: who(b), role: "manager" }); return { ok: true, v: l.v }; }
+    case "lead_act": { const l = leads.find((x) => x.id === b.id); if (!l) return { error: "not found" }; l.v = now(); l.idle = 0; l.stuck = false; logs[b.id].unshift({ at: l.v, act: b.act, text: b.act === "undo" ? null : b.text || null, ...(b.ref ? { ref: b.ref } : {}), by: who(b), role: "manager" }); return { ok: true, v: l.v }; }
     case "lead_limits_set": limits = { new_days: +b.limits.new_days || 1, open_days: +b.limits.open_days || 3 }; return { ok: true, limits };
     case "admin_deliveries": return { ok: true, setup: { mail: true, rep: true }, deliveries: Object.fromEntries((b.ids || []).map((id) => [id, { rep_mail: { ok: !id.endsWith("1") } /* the same lead as rep_fail above: the row and the card agree */, customer_mail: { ok: true } }])) };
     case "admin_redeliver": return { ok: true, results: [{ channel: "rep_mail", ok: true }] };
@@ -98,8 +98,12 @@ const answer = (b) => {
   window.CAESAR_DEMO = true; // the call, WhatsApp and mail buttons show, and say here that a preview calls and sends nothing
   // the days, as the costs tab shows them (made up: a few pictures a day, more at the weekend, a day with an estimate)
   const days = Array.from({ length: 14 }, (_, k) => { const d = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Jerusalem" }).format(new Date(Date.now() - k * 864e5)), p = [3, 5, 2, 7, 4, 0, 6, 9, 3, 1, 4, 5, 8, 2][k], usd = +(p * 0.13).toFixed(2), chats = p * 3;
-    return { d, pictures: p, calls: p + (k % 3), usd, chats, chat_usd: +(chats * 0.008).toFixed(3), exact: k === 4 ? p - 1 : p + (k % 3), ils: +(usd * 3.6).toFixed(2), chat_ils: +(chats * 0.008 * 3.6).toFixed(2), estimate: k === 4 }; });
-  const more = { costs_days: { ok: true, costs: { usd_ils: 3.6, today: { pictures: 3, usd: 0.39, ils: 1.4, chat_ils: 0.1 }, yesterday: { pictures: 5, usd: 0.65, ils: 2.34, chat_ils: 0.2 }, month: { pictures: 61, usd: 7.9, ils: 28.44, chat_ils: 2.1 }, avg_ils: 0.47, avg_usd: 0.13, days } } };
+    return { d, pictures: p, calls: p + (k % 3), usd, chats, chat_usd: +(chats * 0.008).toFixed(3), exact: k === 4 ? p - 1 : p + (k % 3), ils: +(usd * 3.6).toFixed(2), chat_ils: +(chats * 0.008 * 3.6).toFixed(2), total_ils: +((usd + chats * 0.008) * 3.6).toFixed(2), estimate: k === 4 }; });
+  // today, yesterday and the month from those same days, so every figure on the tab agrees
+  const sumOf = (ds) => { const pictures = ds.reduce((a, x) => a + x.pictures, 0), usd = ds.reduce((a, x) => a + x.usd, 0), chat = ds.reduce((a, x) => a + x.chat_usd, 0);
+    return { pictures, usd: +usd.toFixed(3), ils: +(usd * 3.6).toFixed(2), chat_ils: +(chat * 3.6).toFixed(2), total_ils: +((usd + chat) * 3.6).toFixed(2) }; };
+  const month0 = days[0].d.slice(0, 7), allP = sumOf(days);
+  const more = { costs_days: { ok: true, costs: { usd_ils: 3.6, today: sumOf(days.slice(0, 1)), yesterday: sumOf(days.slice(1, 2)), month: sumOf(days.filter((x) => x.d.startsWith(month0))), avg_ils: +(allP.ils / allP.pictures).toFixed(2), avg_usd: +(allP.usd / allP.pictures).toFixed(3), days } } };
   // what a preview can't do: make a real Excel file, delete a customer's data, or clean the storage. Each says so in one calm line.
   const refused = new Set(['leads_xlsx', 'lead_xlsx', 'customer_forget', 'pictures_sweep', 'products_import', 'product_create', 'product_update', 'product_delete']);
   const real = window.fetch.bind(window);
@@ -114,7 +118,9 @@ const answer = (b) => {
   };
   // a photo taken in the preview is kept in the page and shown from there
   const wrapSrc = () => { const C = window.CaesarCatalog; if (!C || C.demoSrc) return; const src = C.src; C.src = (p) => photos[p] || src(p); C.demoSrc = true; };
-  wrapSrc(); document.addEventListener('DOMContentLoaded', wrapSrc); window.CAESAR_AFTER_ITEMS = wrapSrc; // the items scripts load later (admin.html)
+  // the loader comes in when the items tab first opens (admin.html NEED), so look for it until it is there
+  wrapSrc(); const ws = typeof setInterval === 'function' && setInterval(() => { wrapSrc(); if (window.CaesarCatalog && window.CaesarCatalog.demoSrc) clearInterval(ws); }, 300);
+  window.CAESAR_AFTER_ITEMS = wrapSrc;
   // the call, WhatsApp and mail links are real-looking (so the buttons show) but a tap in the preview opens nothing
   const tell = () => { try { say('זו תצוגה עם לקוחות לדוגמה: לא מתקשרים ולא שולחים מכאן.'); } catch (e) { /* the page's say() (admin.html) */ } };
   const isOut = (h) => /^(tel:|mailto:|https:\/\/wa\.me\/)/.test(String(h || ''));
