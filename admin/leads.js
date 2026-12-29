@@ -6,6 +6,19 @@
 'use strict';
 const LS={rows:[],f:'',q:'',from:'',to:'',sel:new Set(),today:'',limits:{new_days:1,open_days:3},exp:false,tr:false,open:''};
 const CRM_HE={new:'חדש',in_talk:'בטיפול',no_answer:'לא ענו',won:'נסגר',lost:'לא נסגר'};
+// the name the staff member types once (it goes with every change into the log); kept on this device only, not a secret
+let WHO=(()=>{try{return localStorage.getItem('caesar_who')||''}catch(e){return''}})();
+const whoOk=()=>WHO.trim().length>=2;
+function setWho(v){WHO=String(v||'').replace(/[<>]/g,'').trim().slice(0,40);try{localStorage.setItem('caesar_who',WHO)}catch(e){}}
+const waOf=p=>{const n=String(p||'').replace(/\D/g,'');return n?'https://wa.me/'+(n.startsWith('0')?'972'+n.slice(1):n):''};
+const telOf=p=>{const n=String(p||'').replace(/[^\d+]/g,'');return n?'tel:'+n:''};
+const dmy=d=>{const m=/^(\d{4})-(\d\d)-(\d\d)/.exec(String(d||''));return m?`${+m[3]}.${+m[2]}.${m[1]}`:''};
+const ago=iso=>{const t=Date.parse(iso);if(!t)return'';const m=Math.round((Date.now()-t)/6e4);return m<60?`לפני ${Math.max(1,m)} דק׳`:m<1440?`לפני ${Math.round(m/60)} שע׳`:dmy(new Date(t).toISOString())};
+const idleText=r=>r.state==='done'?'':r.idle===0?'היום':r.idle===1?'יום אחד':`${r.idle} ימים`;
+const ilDay=iso=>new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Jerusalem'}).format(new Date(iso));
+
+async function loadLeads(draw=true){const d=await call('leads');Object.assign(LS,{rows:d.leads||[],today:d.today||'',limits:d.limits||LS.limits,exp:!!d.export,tr:!!d.tracking,counts:d.counts||{}});
+  LS.sel=new Set([...LS.sel].filter(id=>LS.rows.some(r=>r.id===id)));if(draw)drawLeads()}
 // what to do now (design owns this markup since 29.12, on spec's data and actions): the five statuses, which add up to "all",
 // then two filters across the statuses: waiting past the limit (stuck) and call back today (or already past its date)
 const TABS=[['','הכל'],['new','חדש'],['in_talk','בטיפול'],['no_answer','לא ענו'],['won','נסגר'],['lost','לא נסגר']];
