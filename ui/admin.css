@@ -387,3 +387,7 @@
 /* a delivery line shows only what didn't arrive: the ones that did, and the dots between, stay out */
 .crm .lcard .dv{font-size:0}.crm .lcard .dv>*{font-size:14px;margin-inline-end:8px}.crm .lcard .dv .dv-ok{display:none}
 .crm .lspec .lpic{display:block}.crm .lspec .lpic img{display:block;width:100%;height:auto;max-height:280px;object-fit:cover;border-radius:10px}
+/* an item's fixed details are plain text (coordinator 29.12), not greyed fields */
+#catalog .ifix{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;margin:4px 0;font-size:15px}#catalog .ifix dt{color:var(--c-mute)}#catalog .ifix dd{margin:0;font-weight:600}
+#catalog .icount:empty{display:none}
+#stats .kpis.k3>.kpi{grid-column:auto!important;min-width:0}@media(max-width:720px){#stats .kpis.k3{gap:8px}#stats .kpis.k3>.kpi{padding:12px 10px}#stats .kpis.k3 .kpi b{font-size:22px}}
