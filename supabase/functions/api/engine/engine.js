@@ -238,7 +238,7 @@
     const byPlace = (id, when) => placeGuessed && !!when && !!when.setting && !(mine && mine.has(id)) && !asked.has(id) && !hand.has(id);
     // (29.12, UX for the rep) a piece the list only offers that the customer took with + (it is in mine): its reason says they added it,
     // and it is theirs (origin picked), so the summary, both mails and the file list it under what they chose, not under what we added
-    const TOOK = 'הוספתם בעצמכם: ', took = (id, offered) => offered && !!mine && mine.has(id) && !asked.has(id) && !hand.has(id);
+    const TOOK = 'הוספתם בעצמכם. ', took = (id, offered) => offered && !!mine && mine.has(id) && !asked.has(id) && !hand.has(id);
     const addOrOffer = (id, n, why, src, when) => byPlace(id, when) ? offers.push({ id, qty: n, reason: why })
       : took(id, placeGuessed && !!when && !!when.setting) ? add(id, n, TOOK + why, src, { origin: 'picked' }) : add(id, n, why, src);
     // (29.12) heaters in the two edge months (rules.ratios.heater.edge: April, November) at a morning or noon event: offered, not added,
