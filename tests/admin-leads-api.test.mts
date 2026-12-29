@@ -55,7 +55,7 @@ assert.ok(((await (L.resend as (id: string) => Promise<{ ok: boolean }>)(L.rows[
 // the card's history (UX's walk 29.12): the arrival line stays under the log, the old status is read from both stored fields, one word
 {
   const src = R("admin/leads.js");
-  assert.ok(src.includes("C.log.map(logLine).join('')+'<li class=\"k\"><b>הפנייה התקבלה מהאפליקציה"), "the arrival line is always there");
+  assert.ok(src.includes("visibleLog(C.log).map(logLine).join('')+'<li class=\"k\"><b>הפנייה התקבלה מהאפליקציה"), "the arrival line is always there");
   const li = (ctx.window as { Leads: { logText: (x: unknown) => string } }).Leads.logText({ at: new Date().toISOString(), by: "יוסי", before: { status: "new", follow_up: "in_talk" }, after: { status: "new", follow_up: "no_answer" } });
   assert.ok(li.includes("מצב: בטיפול ← לא ענו"), li);
 }
@@ -80,4 +80,40 @@ assert.ok(((await (L.resend as (id: string) => Promise<{ ok: boolean }>)(L.rows[
   said.length = 0; (ctx.cardSave as (f: unknown, id: string) => void)(form, "lead-1"); await new Promise((r) => setTimeout(r, 20));
   assert.equal(said.at(-1)![1], "bad", "a save that didn't go out says so"); assert.equal(form.note.value, "ביקשו הצעה עם פטריות", "and the form keeps the text");
 }
-console.log("admin leads api: 18 checks passed");
+// the simpler page's data (admin-simpler.md 29.12)
+{
+  vm.runInContext("LS.today='2026-12-29';ROLE='staff'", ctx); ctx.ROLE = "staff";
+  const R2 = (id: string, o: Record<string, unknown>) => ({ id, at: new Date().toISOString(), v: "", crm: "in_talk", handler: "יוסי", callback_on: "", stuck: false, idle: 0, state: "open", phone: "", name: id, ...o });
+  L.rows.splice(0, L.rows.length, R2("a", { crm: "new", handler: "" }), R2("b", { callback_on: "2026-12-28" }), R2("c", {}), R2("d", { crm: "won", state: "done" }), R2("e", { crm: "lost", state: "done" }));
+  assert.equal(JSON.stringify((L.FILTERS as unknown as string[][]).map((x) => x[0])), JSON.stringify(["todo", "new", "due", "closed"]));
+  assert.deepEqual(JSON.parse(JSON.stringify((L.filterCounts as () => unknown)())), { todo: 3, new: 1, due: 1, closed: 2 });
+  for (const [f, ids] of [["todo", "abc"], ["new", "a"], ["due", "b"], ["closed", "de"]] as const) assert.equal((L.list as (o: object) => { id: string }[])({ f }).map((r) => r.id).sort().join(""), ids, f);
+  const ranges = (L.fileRanges as () => { k: string; from?: string; to?: string }[])();
+  assert.equal(ranges.map((r) => r.k).join(), "week,month,90", "staff: no whole-year file");
+  assert.deepEqual([ranges[0].from, ranges[0].to, ranges[1].from], ["2026-12-23", "2026-12-29", "2026-12-01"]);
+  vm.runInContext("ROLE='manager'", ctx); assert.equal((L.fileRanges as () => { k: string }[])().at(-1)!.k, "all");
+  // "להתקשר" asks: answered is one log line; not answered is a log line and "לא ענו" with the call-back, one press
+  const calls: [string, unknown][] = [];
+  ctx.call = async (a: string, b: Record<string, unknown>) => { calls.push([a, JSON.parse(JSON.stringify(b))]); return a === "leads_set" ? { results: [{ id: "c", code: 200, track: {}, status: "new" }] } : a === "leads" ? { leads: L.rows, counts: {}, limits: {}, today: "2026-12-29" } : { ok: true }; };
+  vm.runInContext("loadLeads=async()=>{}", ctx);
+  await (L.called as (id: string, a: boolean) => Promise<unknown>)("c", true);
+  assert.deepEqual(calls.map((x) => x[0]), ["lead_act"]); assert.equal((calls[0][1] as { act: string }).act, "call_yes");
+  calls.length = 0; await (L.called as (id: string, a: boolean, w: string) => Promise<unknown>)("c", false, "week");
+  assert.equal(JSON.stringify(calls.map((x) => [x[0], (x[1] as { act?: string }).act ?? (x[1] as { items: { crm: string; fields: { callback_on: string } }[] }).items[0].fields.callback_on])), JSON.stringify([["lead_act", "call_no"], ["leads_set", "2027-01-05"]]));
+  // a wrong press can be taken back, by the same person within the hour; the log then reads as if it wasn't there
+  const now = new Date().toISOString(), log = [{ at: now, act: "wa", by: "דנה" }, { at: "2026-12-29T08:00:00Z", act: "call_yes", by: "יוסי" }];
+  vm.runInContext("WHO='דנה'", ctx);
+  calls.length = 0; await (L.undoLast as (id: string, l: unknown) => Promise<unknown>)("c", log);
+  assert.deepEqual(calls[0], ["lead_act", { by: "דנה", id: "c", act: "undo", ref: now }]);
+  assert.equal((L.visibleLog as unknown as (l: unknown) => { act: string }[])([{ at: "u", act: "undo", ref: now }, ...log]).map((x) => x.act).join(), "call_yes");
+  // a status change taken back puts the old values back
+  calls.length = 0; await (L.undoLast as (id: string, l: unknown) => Promise<unknown>)("c", [{ at: now, by: "דנה", before: { status: "new", follow_up: "in_talk", handler: "יוסי", callback_on: null }, after: { follow_up: "no_answer" } }]);
+  assert.deepEqual((calls[0][1] as { items: unknown[] }).items[0], { id: "c", seen: "", crm: "in_talk", fields: { handler: "יוסי", callback_on: null } });
+  await assert.rejects((L.undoLast as (id: string, l: unknown) => Promise<unknown>)("c", [{ at: "2026-12-29T01:00:00Z", act: "wa", by: "דנה" }]), /too_late/, "only within the hour");
+  // deleting a customer from the card is the manager's
+  vm.runInContext("ROLE='staff'", ctx);
+  await assert.rejects((L.forget as (id: string, e: string) => Promise<unknown>)("c", "x@example.com"), /manager/);
+  vm.runInContext("ROLE='manager'", ctx); calls.length = 0;
+  await (L.forget as (id: string, e: string) => Promise<unknown>)("c", "x@example.com"); assert.deepEqual(calls[0], ["customer_forget", { id: "c", email: "x@example.com" }]);
+}
+console.log("admin leads api: 30 checks passed");

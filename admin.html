@@ -694,7 +694,9 @@ addEventListener('offline',net);addEventListener('online',()=>{net();say('החי
 const SCREENS=[['screen_photo','הגיעו לתמונה של המקום'],['screen_guests','בחרו מספר אורחים'],['screen_join','הגיעו להרשמה'],['screen_result','ראו את המקום מרוהט'],['screen_checkout','פתחו את המפרט'],['screen_done','שלחו לנציג']];
 // a day in a bar reads like the rest of the page ("יום א' 13.12"), not as 2026-12-13
 const dShort=d=>{const m=/^(\d{4})-(\d\d)-(\d\d)/.exec(String(d||''));return m?`${DAYS[new Date(Date.UTC(+m[1],+m[2]-1,+m[3],12)).getUTCDay()]} ${+m[3]}.${+m[2]}.${m[1]}`:esc(d)};
-async function loadStats(){drawStats((await call('stats',{days:+($('days')?.value||30)})).stats)}
+// (29.12, the simpler page) the costs sit at the top of נתונים, for the manager's code only; the server refuses them to the staff code
+async function loadStats(){const [st,c]=await Promise.all([call('stats',{days:+($('days')?.value||30)}),ROLE==='manager'?call('costs_days').catch(()=>null):null]);drawStats(st.stats);
+  if(c&&c.costs){$('stats').insertAdjacentHTML('afterbegin','<section id="stcosts" aria-label="עלויות"></section>');drawCosts(c.costs,$('stcosts'))}}
 // where the sent specs came from (UX 14.12), from the ?from= on the app link; old specs and plain links count as "בלי קישור מסומן"
 function fromLine(c){if(!c)return'';const t=c.ad+c.site+c.rep+c.none;if(!t)return'';return `<p class="fromln"><small>מאיפה הגיעו המפרטים: ${[['ad','מודעה'],['site','האתר של קיסר'],['rep','קישור מנציג'],['none','בלי קישור מסומן']].filter(([k])=>c[k]).map(([k,n])=>n+' '+c[k]).join(' · ')}</small></p>`}
 // UX 14.12: the customer funnel by where they came from (from=), from one event per visit per step. Counts start at the deploy, so until then the bars above (all customers together) still show.
@@ -1066,10 +1068,12 @@ async function delRow(btn){const tr=btn.closest('tr');if(btn.dataset.sure!=='1')
 async function loadCosts(){if(ROLE!=='manager')return;drawCosts((await call('costs_days')).costs)}
 const ils=n=>'₪'+(+n||0).toLocaleString('he-IL',{minimumFractionDigits:2,maximumFractionDigits:2}),usd=n=>'$'+(+n||0).toFixed(2);
 // the daily cost (Noam 29.12): today, yesterday, this month, then a row per day; shekels first, dollars small, chat apart and small
-function drawCosts(c){const est=c.days.some(x=>x.estimate),top=Math.max(.01,...c.days.map(x=>+x.ils)),k=(t,x)=>`<div class="kpi"><b>${ils(x.ils)}</b><span>${t} · ${x.pictures} הדמיות</span><small dir="ltr">${usd(x.usd)}</small></div>`;
-  $('costs').innerHTML=`<h2 class="ptitle">עלויות</h2><div class="kpis">${k('היום',c.today)}${k('אתמול',c.yesterday)}${k('החודש',c.month)}<div class="kpi"><b>${c.avg_ils==null?'אין נתונים':ils(c.avg_ils)}</b><span>הדמיה בממוצע</span><small dir="ltr">${c.avg_usd==null?'':usd(c.avg_usd)}</small></div></div>
-  <p><small>${est?'העלות היא הערכה: מספר ההדמיות שנעשו בפועל, כפול עלות משוערת להדמיה. ':''}השקלים לפי ${c.usd_ils} ₪ לדולר. ימים לפי שעון ישראל. החיוב המדויק מופיע בחשבון Google.</small></p>
-  <h2>לפי יום</h2><div class="card">${c.days.length?c.days.map(x=>`<div class="bar"><span>${dShort(x.d)}</span><i style="width:${100*x.ils/top}%"></i><em>${ils(x.ils)}</em></div><small class="bsub">${x.pictures} הדמיות · <span dir="ltr">${usd(x.usd)}</span>${x.chats?` · שיחות ${ils(x.chat_ils)}`:''}${x.estimate?' · הערכה':''}</small>`).join(''):empty('אין עדיין הדמיות בחודשיים האחרונים.')}</div>`}
+function drawCosts(c,into){const est=c.days.some(x=>x.estimate),tot=x=>+(x.total_ils??(+x.ils+(+x.chat_ils||0))),top=Math.max(.01,...c.days.map(tot)),parts=x=>`הדמיות ${ils(x.ils)}${+x.chat_ils?` · שיחה ${ils(x.chat_ils)}`:''}`;
+  // one total a day, pictures and chat together, in shekels; under it, what it is made of (coordinator 29.12, from UX's count)
+  const k=(t,x)=>`<div class="kpi"><b>${ils(tot(x))}</b><span>${t} · ${x.pictures===1?'הדמיה אחת':x.pictures+' הדמיות'}</span><small>${parts(x)}</small></div>`;
+  (into||$('costs')).innerHTML=`<h2 class="ptitle">עלויות</h2><div class="kpis">${k('היום',c.today)}${k('אתמול',c.yesterday)}${k('החודש',c.month)}<div class="kpi"><b>${c.avg_ils==null?'אין נתונים':ils(c.avg_ils)}</b><span>הדמיה בממוצע</span></div></div>
+  <p><small>${est?'העלות היא הערכה. ':''}לפי ${c.usd_ils} ₪ לדולר, ימים לפי שעון ישראל. החיוב המדויק מופיע בחשבון Google.</small></p>
+  <h2>לפי יום</h2><div class="card">${c.days.length?c.days.map(x=>`<div class="bar"><span>${dShort(x.d)}</span><i style="width:${100*tot(x)/top}%"></i><em>${ils(tot(x))}</em></div><small class="bsub">${x.pictures} הדמיות · ${parts(x)}${x.estimate?' · הערכה':''}</small>`).join(''):empty('אין עדיין הדמיות בחודשיים האחרונים.')}</div>`}
 </script>
 <!-- admin/leads.js, engine/catalog-source.js, ui/photo-prep.js and admin/catalog.js load when their tab first opens (NEED in show()),
      so the sign-in screen stays light (tools/perf/walks.mjs repHome 110 KB) -->

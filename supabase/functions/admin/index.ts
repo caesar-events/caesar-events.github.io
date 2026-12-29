@@ -21,7 +21,7 @@ import { bounceCheck, neverTried, sentId, undelivered } from "./deliveries.ts";
 import { withCors } from "./cors.ts";
 import { CHAT_EVENTS, dailyCosts } from "./costs.ts";
 import { allowed, CODE_MIN, roleOf, staffStats } from "./roles.ts";
-import { ACTS, ALL_DAYS, ALL_ROWS, bounds, repFailed, cleanLimits, LIMITS, type Limits, withStuck, CRM, type Crm, crmTo, counts, FILE_DAYS, FILE_HEAD, FILE_ROWS, fileRows, FILES_PER_DAY, type LeadIn, leadRow, range, SPEC_HEAD, specRows, staffMayExport, SUM_HEAD, summaryRows, type Track } from "./leads.ts";
+import { ACTS, UNDOABLE, ALL_DAYS, ALL_ROWS, bounds, repFailed, cleanLimits, LIMITS, type Limits, withStuck, CRM, type Crm, crmTo, counts, FILE_DAYS, FILE_HEAD, FILE_ROWS, fileRows, FILES_PER_DAY, type LeadIn, leadRow, range, SPEC_HEAD, specRows, staffMayExport, SUM_HEAD, summaryRows, type Track } from "./leads.ts";
 import { book, workbook } from "./xlsx.ts";
 import { applyChanges, type Ctx, type Item, LOADER, type LogRow, type Overlay, parseOverlay, photoType, PHOTOS_PER_DAY, resetAll, stripJpeg, undoItem, undoSave } from "./catalog.ts";
 
@@ -515,7 +515,11 @@ Deno.serve(withCors(async (req: Request) => {
           return c.error ? null : c.count ?? 0;
         } catch { return null; }
       }, test).catch(() => null);
-      const st = { ...r.data, from: fr.error ? null : fromCounts(fr.data), by_from: funnel };
+      // one source for "specs sent" (coordinator 29.12: 8 at the top over a funnel of zeros): the order events, which also give
+      // the "from where" line. The top figure, the funnel's last step and the routes then always agree.
+      const from = fr.error ? null : fromCounts(fr.data);
+      if (from && funnel) funnel.sent = { ...from };
+      const st = { ...r.data, ...(from ? { orders: from.ad + from.site + from.rep + from.none } : {}), from, by_from: funnel };
       return json({ ok: true, role, stats: role === "manager" ? st : staffStats(st) });
     }
     // the daily cost by Israel day (costs.ts): reads only, no database change; 62 days so this month and the last both fit
@@ -544,7 +548,8 @@ Deno.serve(withCors(async (req: Request) => {
       if (b.action === "leads_xlsx") {
         const all = b.all === true;
         if (all && role !== "manager") return json({ error: "manager" }, 403);
-        const r = range(b.from, b.to, today, all ? ALL_DAYS : FILE_DAYS);
+        // the whole year's file starts a year back unless the manager chose its days (the default range is the last 30)
+        const r = range(all && !b.from ? new Date(Date.parse(today + "T12:00:00Z") - (ALL_DAYS - 1) * 864e5).toISOString().slice(0, 10) : b.from, b.to, today, all ? ALL_DAYS : FILE_DAYS);
         if (!r) return json({ error: "range" }, 400);
         const [rows0, lim] = await Promise.all([leadRows(r, all ? ALL_ROWS : FILE_ROWS, test, today), leadLimits()]);
         if (!rows0) return json({ error: "server" }, 500);
@@ -714,12 +719,21 @@ Deno.serve(withCors(async (req: Request) => {
       const note = String(b.text ?? "").replace(/[\u0000-\u001f\u007f<>]/g, " ").replace(/\s+/g, " ").trim().slice(0, 300);
       if (act === "note" && note.length < 2) return json({ error: "input" }, 400);
       if (!(await tracking())) return json({ error: "not_ready" }, 409);
+      // an undo names the press it takes back by its time: one of the undoable acts on this lead, by the same name, within the hour
+      let ref: string | null = null;
+      if (act === "undo") {
+        ref = text(b.ref, 40); const by0 = text(b.by, 40).replace(/[<>]/g, "");
+        if (!ref || isNaN(Date.parse(ref)) || Date.now() - Date.parse(ref) > 36e5) return json({ error: "too_late" }, 400);
+        const hit = await db.from("events").select("props").eq("name", "lead_change").eq("props->>order", id).eq("at", ref).limit(1);
+        const p0 = hit.data?.[0]?.props as Record<string, unknown> | undefined;
+        if (hit.error || !p0 || !UNDOABLE.includes(String(p0.act)) || String(p0.by ?? "") !== by0) return json({ error: "not found" }, 404);
+      }
       const o = await db.from("orders").select("id").eq("id", id).limit(1);
       if (o.error || !o.data?.length) return json({ error: "not found" }, 404);
       const at = new Date().toISOString();
       const up = await db.from("order_followups").upsert({ order_id: id, updated_at: at }, { onConflict: "order_id" }).select("updated_at");
       if (up.error) return json({ error: "server" }, 500);
-      await db.from("events").insert({ session: "-", name: "lead_change", source: "admin:" + role, props: { order: id, act, text: note || null, by: text(b.by, 40).replace(/[<>]/g, ""), role } });
+      await db.from("events").insert({ session: "-", name: "lead_change", source: "admin:" + role, props: { order: id, act, text: act === "undo" ? null : note || null, ...(ref ? { ref } : {}), by: text(b.by, 40).replace(/[<>]/g, ""), role } });
       return json({ ok: true, v: up.data?.[0]?.updated_at ?? at });
     }
     if (b.action === "lead_limits_set") {
