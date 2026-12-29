@@ -125,6 +125,12 @@ one of them reads under its own heading, not under "ציוד נוסף". Hebrew h
 them as-is, and the order is this list.
 
 ## Rules in use (rules.json, from the CEO's final answers, questionnaire closed 11.12)
+- (29.12, Noam, replaces the seat % below for the seats) **A seat at a table for every guest** (rules.seat_all): "כמות המשתתפים זה כמות
+  היושבים בשולחן ללא יוצא מן הכלל השולחנות בר והספות זה תמיד בנוסף". Up to max_guests (100), `seated` = guests at every kind, seating,
+  layout (bar too) and time; `seat_pct` reads 100 and `alt` 0; tables = ceil(guests / per_table), chairs = guests + 5% spare. The seat %
+  rules below now only size the lounge corners and high bar tables, which come on top (their reason reads "..., בנוסף לכיסא ליד שולחן
+  לכל אחד מ-N האורחים"). A tight photo never takes seats away (the rep reads the note); a count the customer set by hand still wins.
+  Over max_guests the list is for max_guests and seats at least that many. With seat_all false the old share comes back (the old tests run so).
 - Seat %: full meal 100, bar/bat mitzvah 95, company/cocktail 70 (his company kit; the table said 80), reception 70, home 70. Kind → profile map in rules.json.
   `seating:"full"` forces 100, and so does `food:"served"` when seating is not given (his 50-guest meal kit); `"standing"` forces the reception profile (70). (version 1.5) `"mixed"` uses the same standing share for every kind, weddings and holidays included (profile `mixed`, seat_pct.mixed if set, else seat_pct.reception), and adds the assumption "הנחנו שכ-X מתוך N האורחים יושבים ליד שולחנות". Layout `bar` = high bar tables only.
 - (29.12) Edge-month heaters: in April and November (rules.ratios.heater.edge.months), an outdoor event in the morning or at noon (event.time morning or day) gets no heaters in lines; they come back in offers at the usual count, with the assumption heater.edge.note. Evening, no time, and December to March are unchanged; a heater in mine, asked or hand_qty is added as before. The month is the date's, or input.month (a whole number 1 to 12, beside date) when only a month was said.

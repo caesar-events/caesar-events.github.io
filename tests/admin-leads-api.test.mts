@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import vm from "node:vm";
 const R = (p: string) => readFileSync(new URL("../" + p, import.meta.url), "utf8");
 const win: Record<string, unknown> = { fetch: async () => { throw new Error("a real call"); } };
-const ctx: Record<string, unknown> = { window: win, localStorage: { getItem: () => "דנה", setItem() {} }, Intl, Date, Response, JSON, Math, setTimeout, Promise, URL, Blob,
+const ctx: Record<string, unknown> = { window: win, localStorage: { getItem: () => "דנה", setItem() {} }, Intl, Date, Response, JSON, Math, setTimeout, clearTimeout, Promise, URL, Blob,
   document: { readyState: "complete", getElementById: () => null, addEventListener() {} }, crypto, Array, Object, Map, Set, String, say() {}, why: (e: Error) => e.message, ROLE: "staff", $: () => null, esc: (s: unknown) => String(s ?? "") };
 ctx.addEventListener = () => {}; vm.createContext(ctx);
 vm.runInContext(R("admin/demo.js"), ctx); // the made-up answers
@@ -30,6 +30,34 @@ assert.equal(JSON.stringify(L.handlers()), JSON.stringify(["יוסי", "מירב
 const card = await (L.card as (id: string) => Promise<{ links: { tel: string; wa: string }; log: unknown[] }>)(L.rows[2].id);
 // the buttons show in the preview (demo.js stops the tap itself, tests/admin-demo)
 assert.deepEqual([card.links.tel, card.links.wa], ["tel:0500000003", "https://wa.me/972500000003"]); assert.equal(card.log.length, 3);
+{ // "לבטל" in the "נשמר" line takes back the last change (coordinator 29.12); "לא נסגר" asks why in one step, and it can be skipped
+  const fn = (k: string) => vm.runInContext(k, ctx) as (...a: unknown[]) => Promise<unknown>, row = (id: string) => L.rows.find((r) => r.id === id) as unknown as { crm: string; handler: string; note: string };
+  const nw = L.rows.find((r) => r.crm === "new" && !(r as unknown as { handler: string }).handler)!;
+  await fn("takeLead")(nw.id); await (L.load as () => Promise<void>)(); assert.equal(row(nw.id).crm, "in_talk");
+  await fn("undoNow")(nw.id); await (L.load as () => Promise<void>)();
+  assert.equal(row(nw.id).crm, "new", "undone: new again"); assert.equal(row(nw.id).handler, "", "and nobody handles it");
+  const leadsJs = R("admin/leads.js");
+  assert.ok(leadsJs.includes("else if(items.length===1)sayUndo('נשמר.',items[0].id)") && !/class="[^"]*\bundo\b[^"]*"[^>]*>לבטל<\/button>`\}?\s*<\/div>/.test(leadsJs.split("function cardHtml")[1] || ""), "the offer sits in the message line, not on the card");
+  const id = L.rows.find((r) => r.crm === "in_talk")!.id;
+  await fn("crmPick")(id, "lost"); assert.equal(row(id).crm, "in_talk", "choosing לא נסגר saves nothing until a reason or a skip");
+  const asked = (fn("whyHtml") as unknown as (r: object) => string)(row(id));
+  assert.ok(asked.includes("למה לא נסגר?") && asked.includes("לדלג") && asked.includes("תאריך תפוס") && !asked.includes(">אחר<"), "a few taps, own words, skip");
+  await fn("lostSave")(id, "תאריך תפוס"); await (L.load as () => Promise<void>)();
+  assert.equal(row(id).crm, "lost"); assert.equal((L.reasonOf as (n: string) => string)(row(id).note), "תאריך תפוס");
+  await fn("lostSave")(id, "אחר", "  החליטו  לדחות "); await (L.load as () => Promise<void>)();
+  assert.ok(row(id).note.startsWith("סיבה: אחר. החליטו לדחות"), row(id).note); assert.equal((L.reasonOf as (n: string) => string)(row(id).note), "אחר");
+  const kept = row(id).note; await fn("lostSave")(id, ""); await (L.load as () => Promise<void>)(); assert.equal(row(id).note, kept, "skip keeps the note");
+  assert.equal((fn("whyHtml") as unknown as (r: object) => string)(row(id)), "", "the step closes once answered");
+  await fn("lostSave")(id, "תאריך תפוס"); await (L.load as () => Promise<void>)(); await fn("undoNow")(id); await (L.load as () => Promise<void>)();
+  assert.equal((L.reasonOf as (n: string) => string)(row(id).note), "אחר", "undo puts the note back too, not only the status");
+}
+{ // the preview's specs fit their guests: a seat at a table for each guest (Noam 29.12), tables for 10, heaters by the CEO's ratio
+  for (const r of L.rows) {
+    const o = (await (ctx.call as (a: string, b: object) => Promise<{ orders: { guests: number; lines: { name: string; q: number }[] }[] }>)("orders", { id: r.id })).orders[0];
+    const q = (w: string) => o.lines.find((x) => x.name.includes(w))!.q;
+    assert.equal(o.guests, (r as unknown as { guests: number }).guests); assert.ok(o.guests <= 100, "the app is for up to 100 guests (Noam 29.12)"); assert.equal(q("כיסא"), o.guests); assert.ok(q("שולחן") * 10 >= o.guests); assert.equal(q("חימום"), Math.round(o.guests / 5));
+  }
+}
 // a change stays in the page: saved, and the list shows it (coordinator 29.12)
 const saved = await (L.save as (i: unknown[]) => Promise<{ ok: string[] }>)([{ id: L.rows[0].id, crm: "won" }]);
 assert.deepEqual(saved.ok, [L.rows.find((r) => r.crm === "won" && r.state === "done" && r.idle === 0)!.id]);
@@ -124,4 +152,4 @@ assert.ok(((await (L.resend as (id: string) => Promise<{ ok: boolean }>)(L.rows[
   vm.runInContext("ROLE='manager'", ctx); calls.length = 0;
   await (L.forget as (id: string, e: string) => Promise<unknown>)("c", "x@example.com"); assert.deepEqual(calls[0], ["customer_forget", { id: "c", email: "x@example.com" }]);
 }
-console.log("admin leads api: 31 checks passed");
+console.log("admin leads api: 33 checks passed");

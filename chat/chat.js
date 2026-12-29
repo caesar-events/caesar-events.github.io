@@ -422,13 +422,12 @@ const DATE_FIRST=['mitzvah','wedding','brit','henna'],dateFirst=()=>{const k=kin
 const isoDay=d=>new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10);
 function datePick(){const t=new Date(),lo=isoDay(t),hi=(t.getFullYear()+2)+lo.slice(4),L=chatLang(); // Noam 28.12: the date field is open at once, marked approximate, and opens the phone's calendar
   return `<div class="styc dpick"><label class="dlab" for="cdt">${esc(tr(DATE_EST,L))}</label><div class="drow" id="cdrow"><input id="cdt" type="date" min="${lo}" max="${hi}"${/^\d{4}-\d{2}-\d{2}$/.test(CH.prevDate||'')&&CH.prevDate>=lo&&CH.prevDate<=hi?` value="${CH.prevDate}"`:''} aria-label="${esc(tr(DATE_EST,L))}" onchange="dateChg()" onblur="dateLeave()" onkeydown="if(event.key==='Enter'){event.preventDefault();dateGo()}" oninput="dateSay('')"><button type="button" class="chipb go" onclick="dateGo()">${esc(tr(DATE_OK,L))}</button></div><p class="dmsg" id="cdmsg" aria-live="polite"></p></div>`}
-// UX 29.12: typed on a computer, the field changes at every digit, and the first digit of the year is year 0002, so the
-// change answers only a whole date inside the window (from the calendar or typed); Enter and "זה התאריך" still say what is missing
-// A whole date inside the window answers at once (the calendar always gives one); typed, only a four-digit year from 1000 up does,
-// so 0002, 0020 and 0202 along the way wait. Enter, "זה התאריך" or leaving the field with a date that is incomplete or too far
-// says so kindly (dateLeave), and nothing is sent.
+// Noam 29.12 ("התאריך נבחר בלי שלחצתי"): a date is sent only by a press, "זה התאריך" or Enter. On an iPhone the wheel puts today
+// in the field as it opens and fires input/change as it opens and closes, and typed on a computer the field changes at every digit
+// (year 0002 on the way), so a change only clears the line under the field. A date that is incomplete or outside the window says
+// so kindly on the press or when leaving the field (dateLeave), and nothing is sent. "עוד לא יודעים" stays one press.
 const dateOk=(i,v)=>/^[1-9]\d{3}-\d{2}-\d{2}$/.test(v)&&(!i.min||v>=i.min)&&(!i.max||v<=i.max);
-function dateChg(){const i=$('cdt'),v=i&&i.value||'';if(i&&dateOk(i,v))dateGo()}
+function dateChg(){dateSay('')} // Noam 29.12, iPhone: the wheel fills a date (today) as it opens and fires change as it closes, so a change chooses nothing; only "זה התאריך" (or Enter) sends the date
 function dateLeave(){const i=$('cdt');if(!i||!i.isConnected)return;const v=i.value||'',half=!!(i.validity&&i.validity.badInput);if(!v&&!half)return;if(half)return dateSay(DATE_HALF);if(!dateOk(i,v))dateSay(DATE_OUT)}
 function dateOpen(){const i=$('cdt');if(!i)return;if(typeof i.focus==='function')i.focus();if(typeof i.showPicker==='function')try{i.showPicker()}catch(e){}}
 function dateText(iso,time){const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(iso||'');if(!m)return '';const y=+m[1];return `${+m[3]} ב${MON_HE[+m[2]-1]}${y!==new Date().getFullYear()?' '+y:''}${time?', '+(time==='evening'?'בערב':'ביום'):''}`} // "2027-08-15" + evening -> "15 באוגוסט 2027, בערב"
