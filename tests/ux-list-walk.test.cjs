@@ -43,13 +43,13 @@ assert.ok(/t\.dataset\.k='undo';t\.dataset\.id=id;/.test(html), 'the undo toast 
 assert.ok(/if\(was&&!isOn\(id\)\)undoToast\(id,null,nm\);else if\(isOn\(id\)&&typeof undoOff==='function'\)undoOff\(id\)/.test(html) && /else\{delete x\[id\];if\(typeof undoOff==='function'\)undoOff\(id\)\}/.test(html) && /setAdd\(id\);if\(isOn\(id\)&&typeof undoOff==='function'\)undoOff\(id\);openCat\(\)/.test(html), 'a + from the add row, the catalog or the engine piece takes the old undo away');
 // walk 3: 30 to 40 guests brought a lounge corner and a bar table onto the list with no word; the toast names them now
 { let said = ''; const S = { guests: 40, hq: { 'ch-byron': 33 } }, box = { v: [{ id: 'ch-byron', n: 'כיסא' }, { id: 'bin', n: 'פח' }] };
-  const code = pick(html, /let GS0=0,GL0=null;const glIds=[^\n]*\nfunction guestsDone\(\)\{[^\n]*\n[^\n]*/, 'guestsDone');
-  new Function('S', 'box', 'shName', 'tu', 'tuAll', 'closeSheet', 'toast', 'const shopLines=()=>box.v;' + code +
+  const code = pick(html, /let GS0=0,GL0=null;const glIds=[^\n]*\nfunction guestsDone\(\)\{[^\n]*\n[^\n]*\n[^\n]*/, 'guestsDone');
+  new Function('S', 'box', 'shName', 'tu', 'tuAll', 'closeSheet', 'toast', 'const shopLines=()=>box.v,mdlKind=()=>"",shNm=k=>k;' + code +
     "\n;GS0=30;GL0=glIds();box.v=[{id:'ch-byron',n:'כיסא'},{id:'sofa',n:'ספה'},{id:'hibar',n:'שולחן בר'}];guestsDone()")(
     S, box, (l) => l.n, (x) => x, (x) => x, () => {}, (m) => { said = m; });
-  assert.strictEqual(said, 'הרשימה עודכנה ל־40 אורחים. הכמויות ששיניתם בעצמכם נשארו כמו שהן. נוספו בגלל מספר האורחים: ספה, שולחן בר. ירדו בגלל מספר האורחים: פח.', said); }
+  assert.strictEqual(said, 'הרשימה עודכנה ל־40 אורחים. הכמויות ששיניתם בעצמכם נשארו כמו שהן: כיסא (33). נוספו בגלל מספר האורחים: ספה, שולחן בר. ירדו בגלל מספר האורחים: פח.', said); }
 // every new line in four languages
 global.window = global; require('../chat/lang.js');
-for (const k of ['בחרתם {x}.', 'חזרנו ל{x}.', 'לחזור ל{x}', 'החזרנו לרשימה:', 'הכמויות ששיניתם בעצמכם נשארו כמו שהן.', 'פריטים שהוצאתם', 'ברשימה יופיע הדגם שבחרתם.', 'נוספו בגלל מספר האורחים:', 'ירדו בגלל מספר האורחים:', 'ועוד {n}', 'בציור מופיע כיסא דומה.', 'בציור מופיע שולחן דומה.'])
+for (const k of ['בחרתם {x}.', 'חזרנו ל{x}.', 'לחזור ל{x}', 'החזרנו לרשימה:', 'הכמויות ששיניתם בעצמכם נשארו כמו שהן.', 'פריטים שהוצאתם', 'ברשימה יופיע הדגם שבחרתם.', 'נוספו בגלל מספר האורחים:', 'ירדו בגלל מספר האורחים:', 'ועוד {n}', 'הכמויות ששיניתם בעצמכם נשארו כמו שהן:', 'בציור מופיע כיסא דומה.', 'בציור מופיע שולחן דומה.'])
   assert.ok(Array.isArray(global.TR[k]) && global.TR[k].length === 3, 'translated: ' + k);
 console.log('ok ux list walk: site models keep the customer\'s count and a way back, removed pieces come back (release 14)');
