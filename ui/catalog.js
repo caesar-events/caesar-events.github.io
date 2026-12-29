@@ -82,8 +82,9 @@ const siteView=i=>{const n=String(i.name||''),g=String(i.group||''),sc=String(i.
 // a site picture only from our own copy of Caesar's pictures (assets/products/site/), for models and add-ons alike: models showed a box (Noam 26.12, "למה אין תמונות כאן?")
 const sImg=v=>/^assets\/products\/site\/[\w-]+\.(?:jpe?g|png|webp)$/.test(v||'')?v:'',sTh=v=>/^assets\/products\/site\/t\/[\w-]+\.webp$/.test(v||'')?v:'';
 // sk on an add-on: the event kinds where it is not offered (engine/site/event-kinds.tsv, UX 28.12: a canopy's poles at a birthday)
-function siteFill(){return fetch('engine/site-catalog.json').then(r=>r.ok?r.json():null).then(c=>{const it=c&&(Array.isArray(c.items)?c.items:Object.values(c.items||{}));if(!it)return;let n=0;const late=[],moved=[];
-    it.forEach(i=>{const a=Array.isArray(i&&i.app_ids)?i.app_ids.filter(x=>typeof x==='string'):[];if(!i||!/^site-\d{1,6}$/.test(i.id)||P[i.id]||a.some(x=>P[x]))return; // a piece the app shows as its own stays the app's; one linked only to an engine piece (כיסא קיסר, a heater) is a site piece too, so all 972 can be found (coordinator 26.12)
+// (29.12) through the shared catalog loader (engine/catalog-source.js, the server reads the same): base alone until the back office's changes plug in
+function siteFill(){return fetch('engine/site-catalog.json').then(r=>r.ok?r.json():null).then(c=>{const it0=c&&(Array.isArray(c.items)?c.items:Object.values(c.items||{}));if(!it0)return;const CC=typeof window!=='undefined'&&window.CaesarCatalog,it=CC?CC.merge(it0,null).items:it0;let n=0;const late=[],moved=[];
+    it.forEach(i=>{const a=Array.isArray(i&&i.app_ids)?i.app_ids.filter(x=>typeof x==='string'):[];if(!i||!(CC?CC.isId(i.id):/^site-\d{1,6}$/.test(i.id))||P[i.id]||a.some(x=>P[x]))return; // a piece the app shows as its own stays the app's; one linked only to an engine piece (כיסא קיסר, a heater) is a site piece too, so all 972 can be found (coordinator 26.12)
       const pt=Math.round(+i.per_table||0);
       // th: the 160px copy of a site picture, for list and spec rows; img (480px) stays for the piece's own sheet (design 25.12)
       // a model for "דגם אחר": a table with its count of diners and no chairs of its own, or a dining chair (the site's "כיסא גובה

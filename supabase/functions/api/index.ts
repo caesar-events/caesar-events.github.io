@@ -19,13 +19,17 @@ import type { Line } from "./deliver.ts"; // apart from the import above, so #10
 import { sendCodeMail } from "./codemail.ts";
 // The quantity engine, the same files as the phone's (engine/, copied by tools/sync-engine.sh): the server recomputes every list.
 import "./engine/engine.js";
+import "./engine/catalog-source.js"; // the one catalog loader (engine/catalog-source.js): base plus the staff's changes, base alone today
 import RULES from "./engine/rules.json" with { type: "json" };
 import CATALOG from "./engine/catalog.json" with { type: "json" };
 import SITE from "./engine/site.json" with { type: "json" }; // the pieces from Caesar's site, slim copy (tools/sync-engine.sh)
 import { ENGINE_STAMP } from "./engine/stamp.ts"; // which engine this copy runs: tools/engine-drift.mjs compares it with integration
 const ENGINE = (globalThis as unknown as { CaesarEngine: Engine & { use: (r: unknown, c: unknown) => void } }).CaesarEngine;
 ENGINE.use(RULES, CATALOG);
-ENGINE.site = SITE as Engine["site"];
+// (29.12) the site's pieces through the shared loader, as the app reads them: with no overlay (the back office's changes are not
+// plugged in yet) this is site.json as it was. Later: merge(unslim(SITE), overlay) with the overlay read from storage, base on failure.
+const CATALOG_SRC = (globalThis as unknown as { CaesarCatalog: { merge: (b: unknown[], o: unknown) => { items: unknown[] }; slim: (i: unknown[]) => unknown; unslim: (s: unknown) => unknown[] } }).CaesarCatalog;
+ENGINE.site = CATALOG_SRC.slim(CATALOG_SRC.merge(CATALOG_SRC.unslim(SITE), null).items) as Engine["site"];
 // the phone's own notes (cleanAppNotes) as the catalog's names, for the rep email and the CRM
 // (26.12, rep read) the desk names the pieces the phone flagged from the live products table, which holds only the app's first
 // products: a reception desk or a piece from Caesar's site showed as its id ("reception"). The order event keeps their catalog
