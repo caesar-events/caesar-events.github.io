@@ -316,6 +316,11 @@
     ]
   },
   "served_full_seating": true,
+  "memorial": {
+    "text": "אזכר|אזכרה|שבעה|שבעת ימי|לוויה|הלוויה|גילוי מצבה|הקמת מצבה|יום השנה לפטירת|יום פטירה|memorial|shiva|unveiling|поминк|годовщин[аы] смерти|عزاء|تأبين|ذكرى وفاة",
+    "note": "זה אירוע זיכרון, אז לא הוספנו בר משקאות ופינת ישיבה. אם תרצו, אפשר להוסיף אותם ברשימה.",
+    "_note": "(29.12, coordinator's decision after chat's walk of a memorial for 60) For a memorial the list adds no drinks bar and no lounge corner by itself. Seating, tables, the buffet for the food, shade or heaters and bins stay by the usual rules. A bar or corner the customer asks for or adds stays. Found by the customer's own words for the event (kind_text), as extra_fit.bed's skip_text."
+  },
   "extra_fit": {
     "_note": "Which optional extras the list screen offers for the event (index.html eventFits). Our assumption, not the CEO's: ceo-questions item 20. A piece the customer or the engine chose always shows.",
     "bed": { "setting": ["outdoor", "both"], "skip_kinds": ["mitzvah", "brit"], "skip_text": "אזכר|שבעה|שבעת ימי|לוויה|הלוויה|יום השנה לפטירת|memorial|shiva", "needs_word": "בריכ|pool" },

@@ -173,6 +173,9 @@
 
     // 3. the guests who are not at a dining table: lounge corners and high bar tables
     const bt = R.bar_table, lc = R.lounge_corner;
+    // (29.12) a memorial (אזכרה, שבעה, גילוי מצבה), found by the customer's own words for the event: no drinks bar and no lounge
+    // corner by itself (rules.memorial). One the customer asked for or picked stays; everything else follows the usual rules.
+    const memorial = !!(R.memorial && R.memorial.text) && new RegExp(R.memorial.text, 'i').test(String(ev.kind_text || ev.kind_name || ''));
     if (layout === 'bar') {
       const n = up(guests / bt.per);
       add(bt.table, n, `אירוע עמידה: שולחן בר לכל ${bt.per} אורחים`, 'bar_table');
@@ -181,7 +184,9 @@
     } else if (alt > 0) {
       // fewer than alt_min standing (only after seat_never_drops): bar tables only. With next_at, a new corner only when at
       // least next_at are left over past the last full corner (25 away: 1 corner, 30: 2), so one guest doesn't add a sofa
-      const corners = alt < (R.alt_min || 0) ? 0 : lc.next_at ? Math.max(1, Math.floor(alt / lc.per) + (alt % lc.per >= lc.next_at ? 1 : 0)) : up(alt / lc.per);
+      const sw0 = lc.swap || {}, cornerPiece = id => id in lc.items || Object.values(sw0).some(a => a.includes(id));
+      const keepCorner = !memorial || [...asked].some(cornerPiece) || want.some(id => cornerPiece(id) && (!mine || mine.has(id)));
+      const corners = alt < (R.alt_min || 0) || !keepCorner ? 0 : lc.next_at ? Math.max(1, Math.floor(alt / lc.per) + (alt % lc.per >= lc.next_at ? 1 : 0)) : up(alt / lc.per);
       const sw = lc.swap || {}, isCorner = id => id in lc.items || Object.values(sw).some(a => a.includes(id));
       const low = R.lounge_low && R.lounge_low.kinds.includes(ev.kind) && !want.some(isCorner);
       const items = {};   // a wanted model of the same piece replaces the corner's default (e.g. sofa instead of sofam)
@@ -221,7 +226,8 @@
     // the model of the ratio's bars, never a bar on top of them; the screen and the server then drop the site piece as that same line.
     const barPick = typeof input.bar_pick === 'string' && isDrinksBar(input.bar_pick) && inCat(input.bar_pick) ? input.bar_pick : '';
     const barModel = barPick || (ownBar && wantBar !== 'bar' ? wantBar : byStyle(R.bar_by_style, ev.style));
-    if (matches(rt.bar.when, ev) && !(rt.bar.skip_kinds || []).includes(ev.kind)) add(barModel, barNamed || q(rt.bar), barNamed ? `${barNamed === 1 ? 'בר משקאות אחד' : `${barNamed} ברי משקאות`}, כמו שביקשתם` : (kids ? `בר לשתייה קלה בלבד לכל ${rt.bar.per} אורחים` : `בר משקאות לכל ${rt.bar.per} אורחים`) + (barPick ? ', בדגם שבחרתם' : ownBar ? (wantBar === 'bar' ? ', כמו שבחרתם, בדגם שמתאים לסגנון' : ', בדגם שבחרתם') : ''), 'ratios.bar', ownBar || barNamed || barPick ? { origin: 'picked' } : undefined);
+    if (memorial) assumptions.push(R.memorial.note);
+    if (matches(rt.bar.when, ev) && !(rt.bar.skip_kinds || []).includes(ev.kind) && !(memorial && !ownBar && !barNamed && !barPick)) add(barModel, barNamed || q(rt.bar), barNamed ? `${barNamed === 1 ? 'בר משקאות אחד' : `${barNamed} ברי משקאות`}, כמו שביקשתם` : (kids ? `בר לשתייה קלה בלבד לכל ${rt.bar.per} אורחים` : `בר משקאות לכל ${rt.bar.per} אורחים`) + (barPick ? ', בדגם שבחרתם' : ownBar ? (wantBar === 'bar' ? ', כמו שבחרתם, בדגם שמתאים לסגנון' : ', בדגם שבחרתם') : ''), 'ratios.bar', ownBar || barNamed || barPick ? { origin: 'picked' } : undefined);
     add('reception', q(rt.reception), 'שולחן קבלה אחד לכל אירוע', 'ratios.reception');
     const stations = lines.filter(l => (rt.bin.at_least_one_per || []).includes(l.group === 'buffet' ? 'buffet' : inCat(l.id) && /^bar(-|$)/.test(l.id) ? 'bar' : '')).reduce((a, l) => a + l.qty, 0);
     const bins = Math.max(q(rt.bin), stations);
