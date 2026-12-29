@@ -380,8 +380,9 @@ body:has(#onew:not(.top)) #msg{bottom:calc(76px + env(safe-area-inset-bottom,0px
  #ctw .cat td:last-child .q{min-height:44px;padding-block:4px}
  /* a11y 13.12: the grid above beats the hidden attribute, so without this the specs and catalog showed on every tab */
  #leads[hidden],#stats[hidden],#orders[hidden],#catalog[hidden],#costs[hidden]{display:none}
- [data-role=staff] [data-mgr]{display:none!important} /* manager-only buttons; the server refuses them to the staff code too */
 }
+/* manager-only buttons, on every screen size (it sat inside the computer-only block, so a phone showed them); the server refuses them to the staff code too */
+[data-role=staff] [data-mgr]{display:none!important}
 /* design 13.12 (states): the first load of a tab, a tab that couldn't load, the offline strip and the delivery check,
    in the customer app's look (notice and strip copied from ui/ui.css). Nothing moves with reduced motion. */
 .ld{display:grid;gap:12px}.ld i{display:block;height:140px;border-radius:var(--r-md);background:linear-gradient(90deg,#ECEAE6 0,#F6F5F2 40%,#ECEAE6 80%);background-size:300% 100%;animation:ad-shim 1.4s ease-in-out infinite}
@@ -1065,9 +1066,12 @@ function drawCosts(c){const est=c.days.some(x=>x.estimate),top=Math.max(.01,...c
   <h2>לפי יום</h2><div class="card">${c.days.length?c.days.map(x=>`<div class="bar"><span>${dShort(x.d)}</span><i style="width:${100*x.ils/top}%"></i><em>${ils(x.ils)}</em></div><small class="bsub">${x.pictures} הדמיות · <span dir="ltr">${usd(x.usd)}</span>${x.chats?` · שיחות ${ils(x.chat_ils)}`:''}${x.estimate?' · הערכה':''}</small>`).join(''):empty('אין עדיין הדמיות בחודשיים האחרונים.')}</div>`}
 </script>
 <script src="admin/leads.js"></script>
-<script src="engine/catalog-source.js"></script>
-<script src="ui/photo-prep.js"></script>
-<script src="admin/catalog.js"></script>
+<!-- the items tab's scripts load when the tab is first opened (design 29.12, speed budget): a type the browser doesn't run is
+     never fetched; the stub below swaps them in, in this order, and catalog.js's own loadItems then replaces the stub -->
+<script type="text/x-later" data-later src="engine/catalog-source.js"></script>
+<script type="text/x-later" data-later src="ui/photo-prep.js"></script>
+<script type="text/x-later" data-later src="admin/catalog.js"></script>
+<script>window.loadItems=async function(){const stub=window.loadItems;for(const t of document.querySelectorAll('script[data-later]')){const s=document.createElement('script');s.src=t.getAttribute('src');s.async=false;await new Promise((ok,no)=>{s.onload=ok;s.onerror=()=>no(Object.assign(new Error('page'),{page:true}));document.head.appendChild(s)});t.remove()}if(window.loadItems===stub)throw Object.assign(new Error('page'),{page:true});return window.loadItems()}</script>
 <script>/* pictures with made-up customers (admin/demo.js): only on a preview address with ?demo, never on the live site */
 if(/^((raw|rawcdn)\.githack\.com|localhost|127\.0\.0\.1)$/.test(location.hostname)&&/[?&]demo\b/.test(location.search)){const s=document.createElement('script');s.src='admin/demo.js';s.async=false;document.head.appendChild(s)}</script>
 </body>
