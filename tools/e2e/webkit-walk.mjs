@@ -43,7 +43,8 @@ async function look(page, how, name) {
     const small = [...document.querySelectorAll("input:not([type=hidden]):not([type=checkbox]):not([type=radio]):not([type=file]):not([type=range]),textarea,select")]
       .filter(vis).map((e) => ({ id: e.id || e.getAttribute("aria-label") || e.placeholder || e.tagName, px: parseFloat(getComputedStyle(e).fontSize) })).filter((x) => x.px < 16);
     const h = document.querySelector("#scr h2, [role=dialog] h2, h2");
-    return { sw: document.documentElement.scrollWidth, w: innerWidth, y: Math.round(scrollY), small, h2: h ? Math.round(h.getBoundingClientRect().height) : 0, ph: document.documentElement.scrollHeight, fonts: document.fonts.status };
+    const sc = document.getElementById("scr") || document.scrollingElement;
+    return { sw: document.documentElement.scrollWidth, w: innerWidth, y: Math.round(sc.scrollTop), small, h2: h ? Math.round(h.getBoundingClientRect().height) : 0, ph: document.documentElement.scrollHeight, fonts: document.fonts.status };
   });
   (records[name] ||= {})[how] = r;
   if (how.startsWith("webkit")) {
@@ -53,14 +54,14 @@ async function look(page, how, name) {
   step(`${how}: ${name}`);
   return r;
 }
-// a new screen opens at its top
+// a new screen opens at its top (the screens scroll inside #scr, not the window)
 async function atTop(page, how, name) {
-  const y = await page.evaluate(() => Math.round(scrollY));
+  const y = await page.evaluate(() => Math.round(Math.max(scrollY, (document.getElementById("scr") || {}).scrollTop || 0)));
   if (y > 4 && how.startsWith("webkit")) faults.push(`${how} ${name}: the screen opened scrolled down by ${y}px`);
 }
 // a fixed bar at the end of the page: inside the screen and not over the last line
 async function barAtEnd(page, how, name, bar, last) {
-  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+  await page.evaluate(() => { const sc = document.getElementById("scr") || document.scrollingElement; sc.scrollTop = sc.scrollHeight; window.scrollTo(0, document.documentElement.scrollHeight); });
   await page.waitForTimeout(700);
   await page.screenshot({ path: `${OUT}/${how}-${name}-end.png` });
   const r = await page.evaluate(([b, l]) => {
@@ -69,14 +70,14 @@ async function barAtEnd(page, how, name, bar, last) {
     let lb = null;
     if (l) for (const e of [...document.querySelectorAll("#scr *")].reverse()) {
       if (be && (be === e || be.contains(e) || e.contains(be)) || e.children.length || !e.textContent.trim()) continue;
-      const r = e.getBoundingClientRect(); if (r.height && r.width) { lb = r; break; }
+      const r = e.getBoundingClientRect(), cs = getComputedStyle(e); if (r.height && r.width && cs.visibility !== "hidden") { lb = r; lb.what = e.tagName + " " + e.textContent.trim().slice(0, 30); break; }
     }
-    return { bar: bb ? { top: Math.round(bb.top), bottom: Math.round(bb.bottom) } : null, last: lb ? Math.round(lb.bottom) : null, vh: innerHeight };
+    return { bar: bb ? { top: Math.round(bb.top), bottom: Math.round(bb.bottom) } : null, last: lb ? Math.round(lb.bottom) : null, what: lb ? lb.what : "", vh: innerHeight };
   }, [bar, last]);
   if (!how.startsWith("webkit")) return;
   if (!r.bar) return faults.push(`${how} ${name}: no ${bar} at the end of the page`);
   if (r.bar.bottom > r.vh + 1 || r.bar.top < 0) faults.push(`${how} ${name}: the bar ${bar} is outside the screen at the end of the page (${r.bar.top}-${r.bar.bottom} of ${r.vh})`);
-  if (r.last != null && r.last > r.bar.top + 1) faults.push(`${how} ${name}: the bar covers the last line (${r.last} under ${r.bar.top})`);
+  if (r.last != null && r.last > r.bar.top + 1) faults.push(`${how} ${name}: the bar covers the last line "${r.what}" (its bottom at ${r.last}, the bar's top at ${r.bar.top})`);
 }
 
 async function walk(engine, how, w, { slow = false } = {}) {
@@ -92,7 +93,7 @@ async function walk(engine, how, w, { slow = false } = {}) {
   const see = async (what, loc, t = 20000) => { try { await loc.first().waitFor({ state: "visible", timeout: t }); } catch { await stop(page, `${how}: ${what} did not appear`); } };
   const chat = page.getByRole("dialog", { name: "קיסר סטודיו" });
   const chips = chat.getByRole("group", { name: "תשובות מוכנות" }).getByRole("button");
-  const t0 = Date.now();
+  const t0 = Date.now(), chatDate = inDays(40);
   try {
     await page.goto(BASE + "/index.html", { waitUntil: "commit" });
     if (slow) { await page.waitForTimeout(1500); await page.screenshot({ path: `${OUT}/${how}-loading.png` }); }
@@ -123,10 +124,10 @@ async function walk(engine, how, w, { slow = false } = {}) {
       const df = chat.locator("#chctl:not(.wait) #cdt");
       if (w === 390 && !dated && await df.isVisible().catch(() => false)) {
         await look(page, how, "5-chat-date");
-        const d = inDays(40);
-        await df.fill(d);
-        if ((await df.inputValue().catch(() => "")) !== d && how.startsWith("webkit")) faults.push(`${how}: the chat's date field did not take ${d}`);
-        await chat.getByRole("button", { name: "זה התאריך", exact: true }).tap().catch(() => {});
+        await df.fill(chatDate); // a picked date answers at once (onchange), so the field goes away
+        if (await df.isVisible().catch(() => false)) await chat.getByRole("button", { name: "זה התאריך", exact: true }).tap().catch(() => {});
+        const next = await chat.getByText("מתי ביום?").last().waitFor({ state: "visible", timeout: 6000 }).then(() => true, () => false);
+        if (!next && how.startsWith("webkit")) faults.push(`${how}: the chat's date field did not take ${chatDate} (no "מתי ביום?" after it)`);
         dated = true; n++; await page.waitForTimeout(400); continue;
       }
       const sum = chat.getByRole("group", { name: "מה שהבנתי" });
@@ -156,6 +157,8 @@ async function walk(engine, how, w, { slow = false } = {}) {
     await look(page, how, "9-spec");
     await page.locator("#addr").tap();
     await page.locator("#addr").fill("הרצל 1, תל אביב");
+    // the chat's date reaches the spec by itself
+    if (dated) { const got = await page.locator("#date").inputValue(); if (got !== chatDate && how.startsWith("webkit")) faults.push(`${how}: the chat's date (${chatDate}) is not on the spec (it shows "${got}")`); }
     const d = inDays(45);
     await page.locator("#date").fill(d);
     if ((await page.locator("#date").inputValue()) !== d && how.startsWith("webkit")) faults.push(`${how}: the spec's date field did not take ${d}`);
