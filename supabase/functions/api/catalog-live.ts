@@ -26,10 +26,15 @@ export function liveCatalog(base: unknown, read: () => Promise<string | null>, o
   const fetchOnce = async (): Promise<LiveCatalog> => {
     let text: string | null = null;
     try {
-      text = await Promise.race([read(), new Promise<null>((ok) => setTimeout(() => ok(null), ms))]);
-    } catch { text = null; }
+      const SLOW = "\u0000slow";
+      const t = await Promise.race([read(), new Promise<string>((ok) => setTimeout(() => ok(SLOW), ms))]);
+      if (t === SLOW) console.warn("catalog overlay: no answer in", ms, "ms, using the repo list");
+      text = t === SLOW ? null : t;
+    } catch (e) { console.warn("catalog overlay: read failed, using the repo list", String(e).slice(0, 200)); text = null; }
     let o: unknown = null;
     if (typeof text === "string" && text.length && text.length < 2_000_000) { try { o = JSON.parse(text); } catch { o = null; } }
+    // a file that isn't there is the normal case before the first save; anything else that falls back says so in the log (code 29.12)
+    if (text !== null && (!o || typeof o !== "object" || Array.isArray(o))) console.warn("catalog overlay: unreadable or too big, using the repo list");
     if (!o || typeof o !== "object" || Array.isArray(o)) return { ...plain, at: now() };
     const m = CATALOG_SRC.merge(baseItems, o);
     if (m.skipped.length) console.warn("catalog overlay: skipped", m.skipped.length, JSON.stringify(m.skipped.slice(0, 5)));

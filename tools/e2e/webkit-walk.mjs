@@ -193,6 +193,7 @@ async function twoEvents(engine, how) {
         let a = ""; try { a = JSON.parse(r.request().postData() || "{}").action; } catch {}
         if (a === "join") return json(r, { ticket: "e2e-ticket" });
         if (a === "event") return json(r, { ok: true });
+        if (a === "catalog") return json(r, { ok: true, v: 0, overlay: null }); // release 17: no staff file, so the repo list
       }
       if (/\/functions\/v1\/(visualize|pano|advise)$/.test(u)) return json(r, { error: "not found" }, 404);
     }
