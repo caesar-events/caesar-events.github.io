@@ -2,7 +2,7 @@
 <html lang="he" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>עמוד הניהול: מראה הפניות</title>
 <style>body{font-family:Arial,sans-serif;background:#ddd;margin:0;padding:12px}iframe{border:0;background:#fff;box-shadow:0 2px 10px #0003;display:block;width:100%;height:900px}p{font-size:13px;margin:0 0 6px}</style></head>
 <body>
-<p>מראה הפניות בעמוד הניהול, עם לקוחות מומצאים בלבד. שום דבר לא נשלח לשרת. ?v= list | card | limits | empty | bare, ?w= רוחב, ?h= גובה, ?y= גלילה, ?n= כמה שורות (למשל 500).</p>
+<p>מראה הפניות בעמוד הניהול, עם לקוחות מומצאים בלבד. שום דבר לא נשלח לשרת. ?v= list | card | limits | empty | bare | costs, ?w= רוחב, ?h= גובה, ?y= גלילה, ?n= כמה שורות (למשל 500).</p>
 <iframe id="f" title="עמוד הניהול"></iframe>
 <script>
 // Preview only (design, 29.12): admin.html in a frame with ui/admin.css, the leads tab open, and sample markup in the class names
@@ -69,10 +69,12 @@ const VIEW = {
 f.onload = () => { try {
   const win = f.contentWindow, doc = f.contentDocument; doc.documentElement.style.display = '';
   win.fetch = async (url, init) => { const a = JSON.parse((init && init.body) || '{}').action;
-    const A = { products: { products: [] }, orders: { orders: [], tracking: true, today: '2026-12-29' }, stats: { stats: { days: 30, sessions: 0, joins: 0, orders: 0, realistic: 0, funnel: {}, top: [], by_day: [] } }, admin_deliveries: { setup: {}, deliveries: {} } };
+    const A = { products: { products: [] }, orders: { orders: [], tracking: true, today: '2026-12-29' }, stats: { role: 'manager', stats: { days: 30, sessions: 0, joins: 0, orders: 0, realistic: 0, funnel: {}, top: [], by_day: [] } }, admin_deliveries: { setup: {}, deliveries: {} },
+      costs_days: { costs: { today: { ils: 8, pictures: 14, usd: 2.10 }, yesterday: { ils: 12, pictures: 22, usd: 3.30 }, month: { ils: 173, pictures: 311, usd: 46.70 }, avg_ils: 0.56, avg_usd: 0.15, usd_ils: 3.7, days: [{ d: '2026-12-29', pictures: 14, usd: 2.10, ils: 8 },{ d: '2026-12-28', pictures: 22, usd: 3.30, ils: 12 },{ d: '2026-12-27', pictures: 9, usd: 1.35, ils: 5 },{ d: '2026-12-26', pictures: 31, usd: 4.65, ils: 17 },{ d: '2026-12-25', pictures: 6, usd: 0.90, ils: 3 },{ d: '2026-12-24', pictures: 18, usd: 2.70, ils: 10 },{ d: '2026-12-23', pictures: 11, usd: 1.65, ils: 6 }] } } };
     return new Response(JSON.stringify(A[a] || { ok: true, role: 'manager' }), { status: 200, headers: { 'Content-Type': 'application/json' } }); };
   doc.getElementById('code').value = 'preview'; doc.querySelector('#gate form').requestSubmit();
-  setTimeout(() => { const b = [...doc.querySelectorAll('.tabs button')].find(x => x.getAttribute('onclick').includes("'orders'")); if (b) b.click();
+  setTimeout(() => { const b = [...doc.querySelectorAll('.tabs button')].find(x => x.getAttribute('onclick').includes(V === 'costs' ? "'costs'" : "'orders'")); if (b) b.click();
+    if (V === 'costs') return;
     setTimeout(() => { doc.getElementById('orders').innerHTML = (VIEW[V] || VIEW.list)(); if (+q.get('y')) win.scrollTo(0, +q.get('y')); }, 700); }, 900);
   } catch (e) { document.querySelector('p').textContent = 'שגיאה בתצוגה: ' + e; } };
 f.src = '../../admin.html';
