@@ -55,7 +55,7 @@ async function run(width, height, label) {
 
   await pick({ name: "IMG_0001.jpg", mimeType: "image/jpeg", buffer: withTurn(await make(1200, 900), 6) });
   ok((await line()) === SAY.done, `${label}: sideways phone photo: "${SAY.done}"`);
-  await page.waitForFunction(() => { const i = document.getElementById("iimg"); return i && i.tagName === "IMG" && i.complete && i.naturalWidth > 0 && /^data:/.test(i.src); });
+  await page.waitForFunction(() => { const i = document.getElementById("iimg"); return i && i.tagName === "IMG" && i.complete && i.naturalWidth > 0 && /^data:/.test(i.src); }, null, { timeout: 15000 });
   let s = await shown(); ok(s && s.h > s.w, `${label}: sideways phone photo shows upright (${s && s.w}×${s && s.h})`);
   await fits("after the sideways photo");
 
