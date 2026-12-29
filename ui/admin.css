@@ -123,3 +123,112 @@
  #catalog .iprev{display:block;position:sticky;top:calc(var(--ob,0px) + 16px)}#catalog .iprev h3{margin:0 0 10px;font-size:15px;color:var(--c-mute)}
  #catalog .iprev .pc{padding:12px;border-radius:var(--i-r);background:var(--c-paper);box-shadow:0 0 0 1px var(--c-line)}#catalog .iprev img{width:100%;aspect-ratio:1;object-fit:contain;border-radius:12px;background:var(--c-page)}#catalog .iprev b{display:block;margin-top:10px}#catalog .iprev small{color:var(--c-mute);font-size:13px}
 }
+
+/* leads, the reps' workplace (design 29.12; Noam's "כן, לבנות ככה" on tools/sketch/leads/crm.html, round 2).
+   spec draws the markup into .crm with these names and wires the actions; this is the look only.
+   One table for both sizes: on a computer a real table, on a phone each row becomes a dense two-line row.
+   Statuses (UX): data-s=new חדש · work בטיפול · noans לא ענו · won נסגר · lost לא נסגר. */
+.crm{--l-amb:#8A5A00;--l-ambw:#FFF4DE;--l-blue:#3C5A78;--l-warnw:#FBEFEA;--l-r:12px}
+@media (prefers-color-scheme:dark){.crm{--l-amb:#E7B45A;--l-ambw:rgba(231,180,90,.14);--l-blue:#8DB0D4;--l-warnw:rgba(214,110,85,.14)}}
+.crm button.b,.crm a.b{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:0 14px;border:0;border-radius:10px;background:var(--c-paper);color:var(--c-ink);box-shadow:inset 0 0 0 1px var(--c-line-strong);font:inherit;font-weight:600;font-size:14px;white-space:nowrap;text-decoration:none;cursor:pointer}
+.crm .b.pri{background:var(--c-ink);color:var(--c-paper);box-shadow:none}
+.crm .b.ic{width:44px;padding:0}.crm .b.sm{min-height:36px;padding:0 10px;font-size:13px}
+.crm .b svg,.crm .li{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.crm button.link{min-height:44px;padding:0 4px;border:0;background:none;box-shadow:none;color:var(--c-gold-deep);font-weight:600;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.crm .later{display:inline-block;padding:1px 7px;border-radius:6px;background:var(--c-sunk);color:var(--c-mute);font-size:12px;font-weight:600}
+/* heading, filter tabs, search */
+.crm .lhead{display:flex;align-items:center;gap:8px;margin:20px 0 10px}.crm .lhead h2{margin:0;font-size:24px}.crm .lhead .lcount{color:var(--c-mute);font-size:14px}.crm .lhead .sp{flex:1}
+.crm .lft{display:flex;align-items:stretch;gap:2px;overflow-x:auto;scrollbar-width:none;margin:0 -16px;padding:0 16px;border-bottom:1px solid var(--c-line)}
+.crm .lf{flex:none;display:inline-flex;align-items:center;gap:5px;min-height:44px;padding:0 10px;border:0;border-radius:0;background:none;box-shadow:none;color:var(--c-mute);font:inherit;font-weight:600;font-size:14px;white-space:nowrap;cursor:pointer}
+.crm .lf small{padding:0 6px;border-radius:6px;background:var(--c-sunk);color:var(--c-mute);font-size:12px;font-weight:600}
+.crm .lf[aria-pressed=true]{color:var(--c-ink);box-shadow:inset 0 -2px 0 var(--c-ink)}
+.crm .lf.warn small{background:var(--l-warnw);color:var(--c-warn)}
+/* the cross-status filters (over the time, call back today) stand a little apart from the five statuses */
+.crm .lsep{flex:none;width:1px;margin:12px 6px;background:var(--c-line-strong)}
+.crm .lbar{display:flex;gap:8px;align-items:center;margin:10px 0}
+.crm .lfind{flex:1;min-width:0;min-height:44px;padding:0 12px;padding-inline-start:38px;border:0;border-radius:10px;box-shadow:inset 0 0 0 1px var(--c-line-strong);background:var(--c-paper) no-repeat right 12px center/18px url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%236E6962' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='6'/%3E%3Cpath d='M20 20l-4.5-4.5'/%3E%3C/svg%3E");font-size:16px}
+.crm .lrule{margin:0 0 8px;font-size:12px;color:var(--c-mute)}.crm .lrule button.link{min-height:0;padding:0 2px;font-size:12px}
+.crm .lbulk{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:6px 12px;margin-bottom:8px;border-radius:10px;background:var(--c-sunk);box-shadow:inset 0 0 0 1px var(--c-line);font-weight:600;font-size:14px}.crm .lbulk .sp{flex:1}
+.crm .lbulk[hidden]{display:none}
+/* the status as a small select with a coloured dot; handler and call-back the same quiet way */
+.crm .lst,.crm .lhd,.crm .lcb{min-height:32px;height:32px;padding:0 26px 0 8px;border:0;border-radius:8px;background-color:var(--c-paper);box-shadow:inset 0 0 0 1px var(--c-line-strong);color:var(--c-ink);font:inherit;font-size:13px;font-weight:600;max-width:100%}
+.crm .lhd,.crm .lcb{box-shadow:inset 0 0 0 1px var(--c-line);font-weight:500;color:var(--c-ink)}
+.crm .lhd.none{color:var(--c-mute)}
+.crm .lst{padding-inline-start:22px;background-image:radial-gradient(circle,var(--l-dot,#9A948C) 3.5px,transparent 4px);background-repeat:no-repeat;background-position:right 6px center;background-size:12px 12px}
+.crm [data-s=new] .lst,.crm .lst[data-s=new]{--l-dot:var(--c-gold)}.crm [data-s=work] .lst,.crm .lst[data-s=work]{--l-dot:var(--l-blue)}
+.crm [data-s=noans] .lst,.crm .lst[data-s=noans]{--l-dot:var(--l-amb)}.crm [data-s=won] .lst,.crm .lst[data-s=won]{--l-dot:var(--c-ok)}.crm [data-s=lost] .lst,.crm .lst[data-s=lost]{--l-dot:#9A948C}
+.crm .age{font-size:12px;color:var(--c-mute);white-space:nowrap}.crm .age.late{color:var(--c-warn);font-weight:700}.crm .age.soon{color:var(--l-amb);font-weight:700}
+.crm .lfail{display:inline-block;padding:1px 7px;border-radius:6px;background:var(--l-warnw);color:var(--c-warn);font-size:12px;font-weight:700;white-space:nowrap}
+/* the list: phone first, dense two-line rows */
+.crm .ltbl{width:100%;border-collapse:separate;border-spacing:0;background:var(--c-paper);border-radius:var(--l-r);box-shadow:0 0 0 1px var(--c-line);overflow:hidden}
+.crm .ltbl thead,.crm .ltbl .lc-ck,.crm .ltbl .lc-in{display:none}
+.crm .ltbl tbody{display:block}
+.crm .ltbl tr{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"n s" "m s";gap:2px 10px;align-items:center;min-height:64px;padding:10px 12px;border-top:1px solid var(--c-line);cursor:pointer}
+.crm .ltbl tr:first-child{border-top:0}
+.crm .ltbl tr.late{box-shadow:inset -3px 0 0 var(--c-warn)}
+.crm .ltbl tr[aria-current=true]{background:var(--c-sunk)}
+.crm .ltbl td{display:block;padding:0;border:0;min-width:0}
+.crm .lc-name{grid-area:n}.crm .lc-name b{display:block;font-size:15px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.crm .lc-name small{display:block;color:var(--c-mute);font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.crm .lc-st{grid-area:s}
+.crm .ltbl tr>.lc-age,.crm .ltbl tr>.lc-hd,.crm .ltbl tr>.lc-cb{grid-area:m}
+/* on a phone age, handler and call-back share the second line as plain text; the selects come back on a computer */
+.crm .ltbl .lc-meta{grid-area:m;display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center;font-size:12px;color:var(--c-mute)}
+.crm .ltbl .lc-age,.crm .ltbl .lc-hd,.crm .ltbl .lc-cb{display:none}
+.crm .lempty{padding:28px 18px;text-align:center;background:var(--c-paper);border-radius:var(--l-r);box-shadow:0 0 0 1px var(--c-line)}.crm .lempty b{display:block;font-size:16px;margin-bottom:4px}.crm .lempty p{margin:0;color:var(--c-mute)}
+/* the card */
+.crm .lback{display:inline-flex;align-items:center;gap:4px;min-height:44px;padding:0;border:0;background:none;box-shadow:none;color:var(--c-mute);font:inherit;font-weight:600;font-size:14px;cursor:pointer}
+.crm .lcard{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;min-width:0}
+.crm .lpane{background:var(--c-paper);border-radius:var(--l-r);box-shadow:0 0 0 1px var(--c-line);padding:14px;min-width:0}
+.crm .lc-top h2{margin:0;font-size:20px;overflow-wrap:anywhere}.crm .lc-top .sub{margin:2px 0 0;color:var(--c-mute);font-size:13px}
+.crm .lctl{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin-top:12px}
+.crm .lctl label{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--c-mute);font-weight:600}
+.crm .lctl select,.crm .lctl input{min-height:44px;height:44px;width:100%;font-size:14px}
+.crm .lnext{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:10px;padding:8px 8px 8px 12px;padding-inline-start:12px;border-radius:10px;background:var(--l-ambw);color:var(--l-amb);font-size:14px;font-weight:600}
+.crm .lnext.calm{background:var(--c-sunk);color:var(--c-ink)}
+.crm .lacts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px}
+.crm .ldet{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 14px;margin:0;font-size:14px}.crm .ldet dt{color:var(--c-mute);font-size:13px}.crm .ldet dd{margin:0;overflow-wrap:anywhere}.crm .ldet bdi{direction:ltr;unicode-bidi:isolate}
+.crm .lwish{margin:10px 0 0;padding:8px 10px;border-inline-start:2px solid var(--c-gold);background:var(--c-page);color:var(--c-ink);font-size:14px}
+.crm .lsec{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:0 0 10px;font-size:13px;font-weight:700;color:var(--c-mute)}
+.crm .lqk{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.crm .ladd{display:flex;gap:8px;margin-bottom:12px}.crm .ladd input{flex:1;min-width:0;min-height:44px;padding:0 12px;border:0;border-radius:10px;box-shadow:inset 0 0 0 1px var(--c-line-strong);background:var(--c-paper);font-size:16px}
+.crm .llog{list-style:none;margin:0;padding:0}
+.crm .llog li{display:grid;grid-template-columns:14px minmax(0,1fr);gap:10px;padding:0 0 12px;position:relative}
+.crm .llog li::before{content:"";width:9px;height:9px;margin-top:5px;border-radius:50%;background:var(--c-paper);box-shadow:inset 0 0 0 2px var(--c-line-strong)}
+.crm .llog li:not(:last-child)::after{content:"";position:absolute;top:16px;bottom:0;inset-inline-start:4px;width:1px;background:var(--c-line)}
+.crm .llog li.k::before{box-shadow:inset 0 0 0 2px var(--c-ink)}
+.crm .llog b{font-weight:600;font-size:14px}.crm .llog small{display:block;color:var(--c-mute);font-size:12px}.crm .llog q{display:block;margin-top:2px;quotes:none;color:var(--c-ink);font-size:14px;overflow-wrap:anywhere}
+.crm .lpic{display:flex;gap:10px;align-items:center;margin-bottom:8px}.crm .lpic img{width:96px;height:64px;border-radius:8px;object-fit:cover;background:var(--c-sunk)}.crm .lpic span{font-size:13px;color:var(--c-mute)}
+.crm .lits{width:100%;border-collapse:collapse;font-size:14px}.crm .lits td{padding:6px 0;border-top:1px solid var(--c-line);vertical-align:middle}
+.crm .lits tr:first-child td{border-top:0}.crm .lits img{width:34px;height:34px;border-radius:8px;object-fit:contain;background:var(--c-page);vertical-align:middle;margin-inline-end:8px}
+.crm .lits td:last-child{text-align:end;font-weight:700;white-space:nowrap;padding-inline-start:10px}.crm .lits .g td{padding-top:12px;border:0;color:var(--c-mute);font-size:12px;font-weight:700}
+/* the limits: one setting for the whole team, the manager changes it */
+.crm .llim{max-width:560px}.crm .llim h2{margin:0;font-size:20px}.crm .llim>p{margin:2px 0 10px;color:var(--c-mute);font-size:13px}
+.crm .lrow{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0;border-top:1px solid var(--c-line)}.crm .lrow:first-of-type{border-top:0}
+.crm .lnum{display:inline-flex;align-items:center;flex:none;border-radius:10px;box-shadow:inset 0 0 0 1px var(--c-line-strong)}
+.crm .lnum button{width:44px;min-height:44px;padding:0;border:0;background:none;box-shadow:none;color:var(--c-ink);font-size:18px;cursor:pointer}.crm .lnum b{min-width:60px;text-align:center}
+@media screen and (min-width:1100px){
+ .crm .lhead h2{font-size:30px}
+ .crm .lft{margin:0;padding:0}
+ .crm .lbar .lfind{flex:none;width:360px}
+ .crm .ltbl{display:table;font-size:14px}
+ .crm .ltbl thead{display:table-header-group}.crm .ltbl tbody{display:table-row-group}
+ .crm .ltbl tr{display:table-row;min-height:0;padding:0;border:0}
+ .crm .ltbl tr.late{box-shadow:none}.crm .ltbl tr.late td:first-child{box-shadow:inset -3px 0 0 var(--c-warn)}
+ .crm .ltbl tr:hover td{background:var(--c-page)}.crm .ltbl tr[aria-current=true] td,.crm .ltbl tr.sel td{background:var(--c-sunk)}
+ .crm .ltbl th{height:40px;padding:0 10px;text-align:start;font-size:12px;font-weight:700;color:var(--c-mute);background:var(--c-sunk);border-bottom:1px solid var(--c-line);white-space:nowrap}
+ .crm .ltbl th button{min-height:40px;padding:0;border:0;background:none;box-shadow:none;color:inherit;font:inherit;cursor:pointer}
+ .crm .ltbl th[aria-sort] button::after{content:" ↕";color:var(--c-line-strong)}.crm .ltbl th[aria-sort=descending] button::after{content:" ↓";color:var(--c-ink)}.crm .ltbl th[aria-sort=ascending] button::after{content:" ↑";color:var(--c-ink)}
+ .crm .ltbl td,.crm .ltbl .lc-ck,.crm .ltbl .lc-in,.crm .ltbl .lc-age,.crm .ltbl .lc-hd,.crm .ltbl .lc-cb{display:table-cell;height:52px;padding:0 10px;border-bottom:1px solid var(--c-line);white-space:nowrap;vertical-align:middle}
+ .crm .ltbl tr:last-child td{border-bottom:0}
+ .crm .ltbl .lc-meta{display:none}
+ .crm .ltbl .lc-ck{width:40px}.crm .ltbl .lc-ck input{width:18px;height:18px;margin:0;accent-color:var(--c-ink)}
+ .crm .ltbl .lc-in{color:var(--c-mute);font-size:13px}
+ .crm .lc-name b{font-size:14px}.crm .lc-name small{font-size:12px}
+ /* the open card beside the list */
+ .crm .lsplit{display:grid;grid-template-columns:minmax(0,1fr) 520px;gap:16px;align-items:start}
+ .crm .lsplit .ltbl .lc-hd,.crm .lsplit .ltbl .lc-cb,.crm .lsplit .ltbl .lc-in,.crm .lsplit .ltbl thead .lc-hd,.crm .lsplit .ltbl thead .lc-cb,.crm .lsplit .ltbl thead .lc-in{display:none}
+ .crm .lsplit .ltbl td{height:48px}
+ .crm .lsplit .lcard{position:sticky;top:calc(var(--ob,0px) + 16px);max-height:calc(100vh - 32px);overflow-y:auto}
+ .crm .lsplit .lback{display:none}
+}

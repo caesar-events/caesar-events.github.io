@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>עמוד הניהול: מראה הפניות</title>
+<style>body{font-family:Arial,sans-serif;background:#ddd;margin:0;padding:12px}iframe{border:0;background:#fff;box-shadow:0 2px 10px #0003;display:block;width:100%;height:900px}p{font-size:13px;margin:0 0 6px}</style></head>
+<body>
+<p>מראה הפניות בעמוד הניהול, עם לקוחות מומצאים בלבד. שום דבר לא נשלח לשרת. ?v= list | card | limits | empty | bare, ?w= רוחב, ?h= גובה, ?y= גלילה.</p>
+<iframe id="f" title="עמוד הניהול"></iframe>
+<script>
+// Preview only (design, 29.12): admin.html in a frame with ui/admin.css, the leads tab open, and sample markup in the class names
+// of the leads contract (ui/admin.css, "leads"). spec draws the real one. Made-up customers, consistent dates (today 29.12), no prices.
+const q = new URLSearchParams(location.search), f = document.getElementById('f'), V = q.get('v') || 'list';
+if (+q.get('w')) f.style.width = +q.get('w') + 'px'; if (+q.get('h')) f.style.height = +q.get('h') + 'px';
+const T = 'assets/products/site/t/';
+const ST = [['new', 'חדש'], ['work', 'בטיפול'], ['noans', 'לא ענו'], ['won', 'נסגר'], ['lost', 'לא נסגר']], HD = ['דנה', 'יוסי', 'נועם'];
+// name, event line, status, age text, age kind, handler, call back, arrived, flags. Ordered as the list orders them: longest waiting first.
+const L = [
+ ['אבי ושירן', 'אירוסין · א׳ 10.1 · 60 אורחים', 'work', '5 ימים בלי עדכון', 'late', 'יוסי', '', '23.12'],
+ ['גיל ומאיה', 'חתונה · ה׳ 21.1 · 220 אורחים', 'new', 'לא טופל יום וחצי', 'late', '', '', '28.12'],
+ ['רונית כהן', 'בר מצווה · ה׳ 14.1 · 90 אורחים', 'noans', 'לחזור היום', 'soon', 'דנה', 'היום', '27.12'],
+ ['משפחת לוי', 'חתונה · ש׳ 9.1 · 180 אורחים', 'new', 'לא טופל 2 שעות', '', '', '', 'היום 11:25', 'fail'],
+ ['חברת אורנים בע״מ, מחלקת משאבי אנוש', 'אירוע חברה · ב׳ 18.1 · 250 אורחים', 'work', 'עודכן אתמול', '', 'דנה', '2.1', '26.12'],
+ ['תמר אלון', 'יום הולדת · ו׳ 16.1 · 45 אורחים', 'noans', 'לחזור מחר', '', 'דנה', '30.12', '23.12'],
+ ['משפחת מזרחי', 'ברית · ג׳ 5.1 · 40 אורחים', 'work', 'עודכן היום', '', 'יוסי', '30.12', '24.12'],
+ ['נועה ברק', 'יום הולדת · ו׳ 2.1 · 35 אורחים', 'won', 'נסגר 27.12', '', 'דנה', '', '22.12'],
+ ['עידו פרץ', 'חינה · ד׳ 7.1 · 120 אורחים', 'lost', 'תאריך תפוס', '', 'יוסי', '', '20.12']];
+const sel = s => `<select class="lst" data-s="${s}" aria-label="מצב">${ST.map(([k, n]) => `<option value="${k}"${k === s ? ' selected' : ''}>${n}</option>`).join('')}</select>`;
+const hsel = h => `<select class="lhd${h ? '' : ' none'}" aria-label="מטפל"><option value="">לבחור</option>${HD.map(n => `<option${n === h ? ' selected' : ''}>${n}</option>`).join('')}</select>`;
+const cb = c => `<select class="lcb" aria-label="לחזור בתאריך"><option>${c || '—'}</option></select>`;
+const FL = [['הכל', 31], ['חדש', 4], ['בטיפול', 9], ['לא ענו', 3], ['נסגר', 12], ['לא נסגר', 3]];
+const head = () => `<div class="lhead"><h2>פניות</h2><span class="lcount">31</span><span class="sp"></span><button class="b sm"><svg viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>אקסל</button></div>
+ <nav class="lft" aria-label="סינון">${FL.map(([n, c], i) => `<button class="lf" aria-pressed="${i === 0}">${n} <small>${c}</small></button>`).join('')}<span class="lsep" aria-hidden="true"></span><button class="lf warn" aria-pressed="false">מחכים מעבר לזמן <small>2</small></button><button class="lf" aria-pressed="false">לחזור היום <small>1</small></button></nav>
+ <div class="lbar"><input class="lfind" type="search" placeholder="שם, טלפון או מספר בקשה" aria-label="חיפוש פנייה"><button class="b"><svg viewBox="0 0 24 24"><path d="M4 7h16M7 12h10M10 17h4"/></svg>מטפל, תאריך</button></div>
+ <p class="lrule">בראש: מה שמחכה הכי הרבה זמן. באדום: חדש יותר מיום, או בטיפול 3 ימים בלי עדכון. <button class="link">לשנות</button></p>`;
+const rows = (open, ticks) => `<table class="ltbl"><thead><tr><th class="lc-ck"><input type="checkbox" aria-label="לסמן הכל"></th><th aria-sort="none"><button>לקוח</button></th><th aria-sort="none"><button>מצב</button></th><th aria-sort="descending"><button>ותק</button></th><th class="lc-hd" aria-sort="none"><button>מטפל</button></th><th class="lc-cb" aria-sort="none"><button>לחזור</button></th><th class="lc-in" aria-sort="none"><button>הגיעה</button></th></tr></thead><tbody>
+ ${L.map(([n, ev, s, a, k, h, c, inn, fl], i) => `<tr data-s="${s}" class="${k === 'late' ? 'late' : ''}${ticks && ticks.includes(i) ? ' sel' : ''}"${open === i ? ' aria-current="true"' : ''}>
+  <td class="lc-ck"><input type="checkbox"${ticks && ticks.includes(i) ? ' checked' : ''} aria-label="לסמן את ${n}"></td>
+  <td class="lc-name"><b>${n}</b><small>${ev}</small></td><td class="lc-st">${sel(s)}</td>
+  <td class="lc-age"><span class="age ${k}">${a}</span>${fl ? ' <span class="lfail">המייל לנציג לא נשלח</span>' : ''}</td><td class="lc-hd">${hsel(h)}</td><td class="lc-cb">${cb(c)}</td><td class="lc-in">${inn}</td>
+  <td class="lc-meta"><span class="age ${k}">${a}</span><span>${h || 'אין מטפל'}</span>${fl ? '<span class="lfail">המייל לנציג לא נשלח</span>' : ''}</td></tr>`).join('')}</tbody></table>`;
+const ITS = [['שולחנות'], ['שולחן עגול לבן', 1509, 6], ['ישיבה'], ['כיסא שבלי לבן', 10113, 60], ['בר ומזנונים'], ['מזנון עץ שוק כפרי', 430, 2], ['נוחות'], ['פטריית חימום להבה', 6562, 6], ['שמשיה שמנת עם פרנזים', 8642, 4]];
+const card = bare => bare ? `<div class="lcard"><button class="lback">→ פניות</button><div class="lpane lc-top" data-s="new"><h2>פנייה בלי שם</h2><p class="sub">בקשה K-2041 · הגיעה היום 12:58</p>
+  <div class="lctl"><label>מצב${sel('new')}</label><label>מטפל${hsel('')}</label></div><div class="lnext"><span>הצעד הבא: לבחור מטפל · לא טופל 20 דקות</span><button class="b sm">לקחת</button></div>
+  <div class="lacts"><a class="b" aria-disabled="true">להתקשר</a><a class="b" aria-disabled="true">וואטסאפ</a><a class="b">מייל</a></div></div>
+  <div class="lpane"><dl class="ldet"><dt>טלפון</dt><dd>לא נמסר</dd><dt>מייל</dt><dd><bdi>guest@example.com</bdi></dd><dt>תאריך</dt><dd>עוד לא יודעים</dd><dt>איפה</dt><dd>לא נמסר</dd></dl></div>
+  <div class="lpane"><div class="lsec">מה נעשה</div><ol class="llog"><li class="k"><span></span><span><b>הפנייה התקבלה מהאפליקציה</b><small>29.12 · 12:58 · בלי הדמיה</small></span></li></ol></div>
+  <div class="lpane"><div class="lsec">המפרט</div><p class="lpic"><span>אין הדמיה לפנייה הזאת.</span></p></div></div>`
+ : `<div class="lcard"><button class="lback">→ פניות</button>
+  <div class="lpane lc-top" data-s="work"><h2>אבי ושירן</h2><p class="sub">אירוסין · א׳ 10.1.2027 · 60 אורחים · בקשה K-2035 · הגיעה 23.12 17:02</p>
+   <div class="lctl"><label>מצב${sel('work')}</label><label>מטפל${hsel('יוסי')}</label></div>
+   <div class="lnext"><span>הצעד הבא: לחזור היום · 5 ימים בלי עדכון</span><button class="b sm">לשנות</button></div>
+   <div class="lacts"><a class="b"><svg viewBox="0 0 24 24"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/></svg>להתקשר</a><a class="b"><svg viewBox="0 0 24 24"><path d="M4 20l1.3-4A8 8 0 1 1 8 18.7z"/></svg>וואטסאפ</a><a class="b"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg>מייל</a></div></div>
+  <div class="lpane"><dl class="ldet"><dt>טלפון</dt><dd><bdi>054-000-0000</bdi></dd><dt>מייל</dt><dd><bdi>avi@example.com</bdi></dd><dt>איפה</dt><dd>חצר פרטית, מודיעין</dd><dt>פניות קודמות</dt><dd>אין</dd></dl><p class="lwish">"אפשר משהו בגוונים של חול? וגם שמשיות."</p></div>
+  <div class="lpane"><div class="lsec">מה נעשה</div><div class="lqk"><button class="b sm">התקשרתי, דיברנו</button><button class="b sm">לא ענו</button><button class="b sm">שלחתי וואטסאפ</button></div>
+   <div class="ladd"><input placeholder="להוסיף הערה…" aria-label="הערה"><button class="b pri">לשמור</button></div>
+   <ol class="llog"><li class="k"><span></span><span><b>יוסי שינה מצב: חדש ← בטיפול</b><small>24.12 · 10:15</small></span></li>
+    <li><span></span><span><b>יוסי: שיחה, דיברנו</b><small>24.12 · 10:12</small><q>רוצים לראות גם בלי שמשיות. יחזרו אחרי שיבדקו עם ההורים.</q></span></li>
+    <li><span></span><span><b>דנה העבירה ליוסי</b><small>23.12 · 18:40</small></span></li>
+    <li><span></span><span><b>הפנייה התקבלה מהאפליקציה</b><small>23.12 · 17:02 · עם הדמיה</small></span></li></ol></div>
+  <div class="lpane"><div class="lsec">המפרט <button class="b sm"><svg viewBox="0 0 24 24"><path d="M7 9V4h10v5M7 17H5v-6h14v6h-2M7 14h10v6H7z"/></svg>להדפיס</button></div>
+   <p class="lpic"><img src="assets/venue-thumb.webp" alt=""><span>ההדמיה שהלקוח ראה. להמחשה בלבד.</span></p>
+   <table class="lits">${ITS.map(([n, id, c]) => id ? `<tr><td><img src="${T + id}.webp" alt="">${n}</td><td>× ${c}</td></tr>` : `<tr class="g"><td colspan="2">${n}</td></tr>`).join('')}</table></div></div>`;
+const VIEW = {
+ list: () => `<div class="crm">${head()}<div class="lbulk"><span>2 נבחרו</span><span class="sp"></span><button class="b sm">להעביר למטפל</button><button class="b sm">לשנות מצב</button><button class="b sm">לבטל בחירה</button></div>${rows(-1, [1, 3])}</div>`,
+ card: () => innerWidth >= 1100 || +q.get('w') >= 1100 ? `<div class="crm">${head()}<div class="lsplit">${rows(0)}${card()}</div></div>` : `<div class="crm">${card()}</div>`,
+ bare: () => `<div class="crm">${card(1)}</div>`,
+ empty: () => `<div class="crm">${head()}<div class="lempty"><b>אין פניות שמחכות מעבר לזמן</b><p>כל הפניות טופלו בזמן. כל הכבוד.</p></div></div>`,
+ limits: () => `<div class="crm"><button class="lback">→ פניות</button><div class="lpane llim"><h2>מתי פנייה מסומנת באדום</h2><p>הגדרה אחת לכל הצוות. רק מנהל משנה.</p>
+  ${[['פנייה חדשה שאף אחד לא לקח', 'יום'], ['בטיפול, בלי עדכון', '3 ימים'], ['לא ענו, אחרי התאריך לחזרה', 'יום']].map(([n, v]) => `<div class="lrow"><span>${n}</span><span class="lnum"><button aria-label="פחות">−</button><b>${v}</b><button aria-label="יותר">+</button></span></div>`).join('')}
+  <div style="margin-top:12px"><button class="b pri">לשמור</button></div></div></div>` };
+f.onload = () => { try {
+  const win = f.contentWindow, doc = f.contentDocument; doc.documentElement.style.display = '';
+  win.fetch = async (url, init) => { const a = JSON.parse((init && init.body) || '{}').action;
+    const A = { products: { products: [] }, orders: { orders: [], tracking: true, today: '2026-12-29' }, stats: { stats: { days: 30, sessions: 0, joins: 0, orders: 0, realistic: 0, funnel: {}, top: [], by_day: [] } }, admin_deliveries: { setup: {}, deliveries: {} } };
+    return new Response(JSON.stringify(A[a] || { ok: true, role: 'manager' }), { status: 200, headers: { 'Content-Type': 'application/json' } }); };
+  doc.getElementById('code').value = 'preview'; doc.querySelector('#gate form').requestSubmit();
+  setTimeout(() => { const b = [...doc.querySelectorAll('.tabs button')].find(x => x.getAttribute('onclick').includes("'orders'")); if (b) b.click();
+    setTimeout(() => { doc.getElementById('orders').innerHTML = (VIEW[V] || VIEW.list)(); if (+q.get('y')) win.scrollTo(0, +q.get('y')); }, 700); }, 900);
+  } catch (e) { document.querySelector('p').textContent = 'שגיאה בתצוגה: ' + e; } };
+f.src = '../../admin.html';
+</script>
+</body></html>
