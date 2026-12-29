@@ -119,13 +119,18 @@ async function answerChat(page, how, { dateChip = "", stopAfter = 0, idea = fals
   if (idea && !stopAfter && !tappedIdea) await fail(page, `${how}: no summary to write a wish at`);
   return { goOn, bar, answers, tappedIdea };
 }
-// release 11 (Noam 28.12): the brown button opens sign-up first; a customer already signed up on this phone goes straight to the photo
+// release 11 (Noam 28.12): the brown button opens sign-up first. Release 17 (Noam 29.12): every time; a customer already signed up on
+// this phone sees "הפרטים שלכם" with mail and phone filled in, and goes on with "להמשיך" (no code for the same mail and phone)
 const firstJoinOf = (page) => page.getByRole("heading", { name: "נרשמים ומתחילים" });
+const knownJoinOf = (page) => page.getByRole("heading", { name: "הפרטים שלכם" });
 async function toGuests(page, see, upload = false) {
   await page.getByRole("button", { name: "להתחיל מתמונה" }).click();
   const photoH = page.getByRole("heading", { name: /צלמו את המקום|בחרו תמונה של המקום/ });
-  await photoH.or(firstJoinOf(page)).first().waitFor({ state: "visible", timeout: 15000 }).catch(() => {});
-  if (await firstJoinOf(page).isVisible()) {
+  await photoH.or(firstJoinOf(page)).or(knownJoinOf(page)).first().waitFor({ state: "visible", timeout: 15000 }).catch(() => {});
+  if (await knownJoinOf(page).isVisible()) {
+    if ((await page.getByRole("textbox", { name: "מייל" }).inputValue()) !== "test@example.com") await fail(page, "a known customer's mail is not filled in");
+    await page.getByRole("button", { name: "להמשיך" }).click();
+  } else if (await firstJoinOf(page).isVisible()) {
     await page.getByRole("textbox", { name: "מייל" }).fill("test@example.com");
     await page.getByRole("textbox", { name: "טלפון" }).fill("050-0000000");
     await page.getByRole("button", { name: /^(להמשיך|לשלוח לי קוד)$/ }).click();
