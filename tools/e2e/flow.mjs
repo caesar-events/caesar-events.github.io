@@ -119,13 +119,18 @@ async function answerChat(page, how, { dateChip = "", stopAfter = 0, idea = fals
   if (idea && !stopAfter && !tappedIdea) await fail(page, `${how}: no summary to write a wish at`);
   return { goOn, bar, answers, tappedIdea };
 }
-// release 11 (Noam 28.12): the brown button opens sign-up first; a customer already signed up on this phone goes straight to the photo
+// release 11 (Noam 28.12): the brown button opens sign-up first. Release 17 (Noam 29.12): every time; a customer already signed up on
+// this phone sees "הפרטים שלכם" with mail and phone filled in, and goes on with "להמשיך" (no code for the same mail and phone)
 const firstJoinOf = (page) => page.getByRole("heading", { name: "נרשמים ומתחילים" });
+const knownJoinOf = (page) => page.getByRole("heading", { name: "הפרטים שלכם" });
 async function toGuests(page, see, upload = false) {
   await page.getByRole("button", { name: "להתחיל מתמונה" }).click();
   const photoH = page.getByRole("heading", { name: /צלמו את המקום|בחרו תמונה של המקום/ });
-  await photoH.or(firstJoinOf(page)).first().waitFor({ state: "visible", timeout: 15000 }).catch(() => {});
-  if (await firstJoinOf(page).isVisible()) {
+  await photoH.or(firstJoinOf(page)).or(knownJoinOf(page)).first().waitFor({ state: "visible", timeout: 15000 }).catch(() => {});
+  if (await knownJoinOf(page).isVisible()) {
+    if ((await page.getByRole("textbox", { name: "מייל" }).inputValue()) !== "test@example.com") await fail(page, "a known customer's mail is not filled in");
+    await page.getByRole("button", { name: "להמשיך" }).click();
+  } else if (await firstJoinOf(page).isVisible()) {
     await page.getByRole("textbox", { name: "מייל" }).fill("test@example.com");
     await page.getByRole("textbox", { name: "טלפון" }).fill("050-0000000");
     await page.getByRole("button", { name: /^(להמשיך|לשלוח לי קוד)$/ }).click();
@@ -188,7 +193,7 @@ async function customer(browser, how, w, { upload = false, dateChip = false } = 
     for (const until = Date.now() + 5000; Date.now() < until;) { got = await page.locator("#date").inputValue(); if (got === date) break; await page.waitForTimeout(200); }
     if (got !== date) await fail(page, `${how}: the date from the chat (${date}) did not reach the spec (it shows "${got}")`);
     step(`${how}: the chat's date is on the spec`);
-  } else await page.locator("#date").fill(date);
+  } else await page.locator("#date").fill(date); if (await page.locator("#dok").isVisible().catch(() => false)) await page.locator("#dok").click(); /* Noam 29.12: the date counts after "זה התאריך" */
   // a tap arms the send button and a second tap sends (a swipe or the keyboard sends at once)
   await page.locator("#knob").click();
   await page.waitForTimeout(400);
@@ -220,6 +225,7 @@ async function resume(browser) {
       asked.push(a);
       if (a === "join") return json(r, { ticket: "e2e-ticket" });
       if (a === "event") return json(r, { ok: true });
+      if (a === "catalog") return json(r, { ok: true, v: 0, overlay: null }); // release 17: no staff file, so the repo list
     }
     return false;
   };
@@ -388,12 +394,15 @@ async function admin(browser) {
 
   // the costs tab is hidden for now (22.12: no shekel amounts in front of Caesar's staff), so it isn't walked
   if (await page.locator(".tabs").getByRole("button", { name: "עלויות" }).isVisible()) await fail(page, `${how}: the costs tab shows (it should be hidden)`);
-  for (const [tab, what, sel, text] of [["קטלוג", "catalog tab", "#catalog", "מוצר חדש"], ["מבט על", "overview tab", "#stats", /\d/]]) {
-    await page.locator(".tabs").getByRole("button", { name: tab }).click();
+  // tabs 29.12 (design, the coordinator's decision): פניות, פריטים, and for the manager only נתונים and עלויות
+  for (const [tab, what, sel, text] of [["פריטים", "catalog tab", "#catalog", "פריט חדש"], ["נתונים", "overview tab", "#stats", /\d/]]) {
+    const btn = page.locator(".tabs").getByRole("button", { name: tab });
+    if (tab === "נתונים" && !(await btn.isVisible())) continue; // the staff code has no overview
+    await btn.click();
     await see(what, page.locator(sel).getByText(text));
     await fits(page, how, what);
   }
-  await did("catalog read", (b) => b.action === "products");
+  await did("catalog read", (b) => b.action === "catalog_list");
   await did("delivery state read", (b) => b.action === "admin_deliveries");
   await ctx.close();
 }
@@ -571,6 +580,7 @@ async function liveSend(browser) {
       let b = {}; try { b = JSON.parse(req.postData() || "{}"); } catch {}
       if (b.action === "join") return json(r, { ticket: "e2e-ticket" });
       if (b.action === "event") return json(r, { ok: true });
+      if (b.action === "catalog") return json(r, { ok: true, v: 0, overlay: null }); // release 17: no staff file, so the repo list
       if (b.action === "order") {
         const run = spawnSync(process.execPath, ["--experimental-strip-types", "--no-warnings", "tools/e2e/real-server.mts"], { input: JSON.stringify({ order: b, email: "test@example.com", phone: "0500000000" }), encoding: "utf8", timeout: 60000 });
         try { bridge = JSON.parse((run.stdout || "").trim().split("\n").pop()); } catch { bridge = { status: 500, body: { error: "server" }, problems: ["the real api could not run: " + (run.stderr || run.stdout || "").slice(0, 400)] }; }
@@ -594,7 +604,7 @@ async function liveSend(browser) {
   await scr.locator(".cartbar").click();
   await see("spec screen", page.getByRole("heading", { name: "סיום ההזמנה" }));
   await page.locator("#addr").fill("הרצל 1, תל אביב");
-  await page.locator("#date").fill(inDays(40));
+  await page.locator("#date").fill(inDays(40)); if (await page.locator("#dok").isVisible().catch(() => false)) await page.locator("#dok").click(); /* Noam 29.12: the date counts after "זה התאריך" */
   await page.locator("#knob").click();
   await page.waitForTimeout(400);
   await page.locator("#knob").click();
@@ -604,6 +614,23 @@ async function liveSend(browser) {
   step(`${how}: the real api took the page's order (${bridge.body.no}), the rep got it and the desk lists it`);
   await see("sent screen (real number)", scr.getByText(String(bridge.body.no)), 20000);
   await see("sent screen says the rep has it", scr.getByText("המפרט הגיע לנציג של קיסר אירועים."));
+  await ctx.close();
+}
+
+// the preview with made-up customers (admin.html?demo, admin/demo.js) in a browser with nothing stored, on a phone and a
+// computer: each tab shows its first row (coordinator 29.12: at 54333ef1 it stayed on "טוענים…" for good, from a script that
+// failed to load). Nothing reaches a server: demo.js answers every call itself.
+async function demoWalk(browser, how, opts) {
+  const { ctx, page } = await open(browser, how, opts);
+  const see = seer(page, how);
+  await page.goto(BASE + "/admin.html?demo");
+  await see("the leads tab's first row", page.locator("#leads tr[data-s]"), 20000);
+  await page.locator(`.tabs [onclick^="show('catalog'"]`).click();
+  await see("the items tab's first row", page.locator("#catalog .irow"), 20000);
+  const costs = page.locator(`.tabs [onclick^="show('costs'"]`);
+  if (await costs.isVisible()) { await costs.click(); await see("the costs tab", page.locator("#costs .kpi").first(), 20000); }
+  if (await page.locator(".ld").and(page.locator("*:visible")).count()) await fail(page, `${how}: a tab still shows its loading cards`);
+  if (errors.some((e) => e.startsWith(how))) await fail(page, `${how}: script errors`);
   await ctx.close();
 }
 
@@ -619,6 +646,8 @@ try {
   await resume(browser);
   await liveSend(browser);
   await admin(browser);
+  await demoWalk(browser, "admin demo 390", phone(390));
+  await demoWalk(browser, "admin demo 1280", { viewport: { width: 1280, height: 800 }, locale: "he-IL", timezoneId: "Asia/Jerusalem" });
 } finally { await browser.close(); }
 for (const n of notes) console.log("note " + n);
 if (serverCalls.length) { console.error("FAIL a request went to the server that this test does not answer itself:\n" + serverCalls.join("\n")); process.exit(1); }

@@ -23,6 +23,7 @@
 //
 // Run: node tools/site-catalog.mjs          (writes engine/site-catalog.json)
 //      node tools/site-catalog.mjs --check  (fails if the file is out of date)
+import { createRequire } from "node:module";
 import { readFileSync, writeFileSync, readdirSync, existsSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -282,7 +283,8 @@ function main() {
   if (existsSync(kindsFile)) { const skip = readSkipKinds(readFileSync(kindsFile, "utf8")); for (const i of items) if (skip.has(i.site_id)) i.skip_kinds = skip.get(i.site_id); }
   // the api's copy (supabase/functions/api/engine/site.json): id, name, group, size, seats, model, and (26.12) a: the app ids the
   // piece already is in the engine's catalog, so a picked one the engine already lists is not counted twice (api/lines.ts)
-  const slim = JSON.stringify(Object.fromEntries(items.map((i) => [i.id, { n: i.name, g: i.group, ...(i.size ? { s: i.size } : {}), ...(i.per_table ? { p: i.per_table } : {}), ...(i.model ? { m: 1 } : {}), ...(i.app_ids ? { a: i.app_ids } : {}) }]))) + "\n";
+  // (29.12) written by the shared catalog loader (engine/catalog-source.js), so the server reads the pieces the app does
+  const slim = JSON.stringify(createRequire(import.meta.url)("../engine/catalog-source.js").slim(items)) + "\n";
   const SLIM = join(ROOT, "supabase/functions/api/engine/site.json");
   if (process.argv.includes("--slim")) { writeFileSync(SLIM, slim); console.log("site list copied to supabase/functions/api/engine/site.json"); return; }
   if (process.argv.includes("--sql")) {

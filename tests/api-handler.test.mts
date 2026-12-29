@@ -39,7 +39,7 @@ function reset(env: Record<string, string> = {}) {
   Object.assign(ENV, { SUPABASE_URL: 'https://fake.supabase.co', SUPABASE_SERVICE_ROLE_KEY: 'test-service-key-for-hmac', RESEND_API_KEY: 're_test', REP_EMAIL: 'rep@caesar.test', ADMIN_CODE: 'right-admin-code' }, env);
 }
 reset();
-await import('../supabase/functions/api/index.ts');
+const API = await import('../supabase/functions/api/index.ts');
 assert.ok(handler!, 'index.ts registered its handler');
 
 const call = async (body: unknown, o: { ip?: string; next?: boolean; admin?: string; raw?: string } = {}) => {
@@ -257,9 +257,19 @@ await t('the event date decides the season the rep and the CRM read, not the cha
 });
 await t('bad guests, area, address or date are refused and nothing is sent', async () => {
   const tk = await signUp('a@b.co'); sent = [];
-  for (const [bad, err] of [[{ guests: 5 }, 'guests'], [{ guests: 500 }, 'guests'], [{ area: 'mars' }, 'area'], [{ address: 'x' }, 'address'], [{ event_date: '2020-01-01' }, 'date'], [{ lines: [{ id: 'nope' }] }, 'lines']] as const)
+  for (const [bad, err] of [[{ guests: 5 }, 'guests'], [{ guests: 500 }, 'guests_max'], [{ guests: 101 }, 'guests_max'], [{ area: 'mars' }, 'area'], [{ address: 'x' }, 'address'], [{ event_date: '2020-01-01' }, 'date'], [{ lines: [{ id: 'nope' }] }, 'lines']] as const)
     assert.equal((await call({ action: 'order', ticket: tk, order: legacyOrder(bad) })).body.error, err);
   assert.equal((db.tables.orders || []).length, 0); assert.equal(mails().length, 0);
+});
+await t('(29.12, Noam) a new order is only up to 100 guests: 101 or more, engine order too, is refused with guests_max and nothing is kept or sent', async () => {
+  const tk = await signUp('a@b.co'); sent = [];
+  for (const g of [101, 150, 600]) {
+    const r = await call({ action: 'order', ticket: tk, order: legacyOrder({ guests: g, engine: 1, engine_input: { guests: g, event: { kind: 'wedding' } } }) });
+    assert.equal(r.status, 400); assert.equal(r.body.error, 'guests_max'); assert.equal(r.body.max, 100);
+  }
+  assert.equal((db.tables.orders || []).length, 0); assert.equal(mails().length, 0);
+  const ok = await call({ action: 'order', ticket: tk, order: legacyOrder({ guests: 100 }) });
+  assert.ok(ok.body.ok, '100 still goes through');
 });
 await t('the same order key again is the same spec, answered without sending anything', async () => {
   const tk = await signUp('a@b.co'); const key = crypto.randomUUID();
@@ -395,6 +405,31 @@ await t('when everyone\'s wrong codes fill the shared cap, only a long code stil
   assert.equal((await call({ action: 'admin_deliveries' }, { admin: 'right-admin-code' })).status, 429);
   ENV.ADMIN_CODE = 'a-long-random-admin-code-of-30-chars';
   { const r = await call({ action: "admin_deliveries" }, { admin: "a-long-random-admin-code-of-30-chars" }); assert.equal(r.status, 200, JSON.stringify(r.body)); }
+});
+await t('two codes (release 17): the staff code reads the delivery log and sends again, never runs the sweep; a short or equal one never opens', async () => {
+  const STAFF = 'a-staff-code-for-caesar-team-29';
+  db.tables.events = []; ENV.STAFF_CODE = STAFF;
+  assert.equal((await call({ action: 'admin_deliveries' }, { admin: STAFF, ip: '10.9.0.1' })).status, 200);
+  const sw = await call({ action: 'admin_sweep' }, { admin: STAFF, ip: '10.9.0.1' });
+  assert.equal(sw.status, 403); assert.equal(sw.body.error, 'role');
+  assert.equal((await call({ action: 'admin_sweep' }, { admin: 'right-admin-code', ip: '10.9.0.1' })).status, 200, 'the manager still runs it');
+  assert.equal(db.tables.events.filter((e) => e.name === 'admin_fail').length, 0, 'a right staff code is never a wrong try');
+  ENV.STAFF_CODE = 'short-staff-code';
+  assert.equal((await call({ action: 'admin_deliveries' }, { admin: 'short-staff-code', ip: '10.9.0.2' })).status, 401, 'under 24 characters: never opens');
+  ENV.STAFF_CODE = ENV.ADMIN_CODE = 'the-same-code-for-both-of-them-30';
+  assert.equal((await call({ action: 'admin_sweep' }, { admin: 'the-same-code-for-both-of-them-30', ip: '10.9.0.3' })).status, 200, 'equal codes: it is the manager code, the staff code does not exist');
+  ENV.ADMIN_CODE = 'right-admin-code'; ENV.STAFF_CODE = STAFF;
+  for (let i = 0; i < 8; i++) await call({ action: 'admin_deliveries' }, { admin: 'wrong', ip: '10.9.0.4' });
+  assert.equal((await call({ action: 'admin_deliveries' }, { admin: STAFF, ip: '10.9.0.4' })).status, 429, 'the same lock: after 8 wrong tries the staff code waits too');
+  delete ENV.STAFF_CODE;
+});
+await t('release 17: dropHidden takes a taken-down piece out of what the customer picked and tells the rep what went', async () => {
+  const dropped: any[] = [];
+  const out = API.dropHidden({ want: ['counter', 'bed'], mine: ['counter'], asked: ['counter'], chair: 'ch-zigi', table: 'tb-oak', hand_qty: { counter: 2, bed: 1 } }, ['counter', 'ch-zigi'], dropped);
+  assert.deepEqual(out, { want: ['bed'], mine: [], asked: [], table: 'tb-oak', hand_qty: { bed: 1 } });
+  assert.deepEqual(dropped.map((d) => [d.id, d.to]), [['counter', undefined], ['ch-zigi', 'ch-byron']]);
+  assert.ok(dropped.every((d) => typeof d.name === 'string' && d.name.length > 1 && d.name !== d.id), 'named from the catalog');
+  const same = { want: ['bed'] }; assert.equal(API.dropHidden(same, []), same, 'nothing taken down: the input as it was');
 });
 await t('sending a spec again from the back office reaches the rep and logs it', async () => {
   const tk = await signUp('a@b.co');

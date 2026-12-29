@@ -147,7 +147,7 @@ const midWord=t=>{t=String(t||'').toLowerCase();const a=/אביב|spring|מרץ|
 // The customer's own request, split into its parts, each checked against what was chosen. A part we can't match goes to the representative (the request always reaches them in the order note).
 const WISH_LEAD=/^(?:ו?(?:גם|עוד|בנוסף|כמו כן)\s+|ו(?=[א-ת]{2})|and\s+|also\s+)/i, WISH_ASK=/^(?:אנחנו\s+|אני\s+)?(?:צריך|צריכים|צריכה|רוצים|רוצה|נשמח\s+ל?|חשוב\s+(?:לנו\s+)?(?:ש(?:יהיה|יהיו)\s+)?|בבקשה\s+|please\s+|we\s+(?:need|want)\s+|i\s+(?:need|want)\s+)/i;
 const WISH_WHO=/אורח|אנשים|מוזמנ|ילדים|תינוק|מבוגר|קשיש|זקנ|סבא|סבתא|הורים|נכה|נכים|כיסא גלגלים|כסא גלגלים|הליכון|נגישות|נגיש|guests|people|kids|children|elderly|old(?:er)? (?:people|guests)|wheelchair/i; // a part about who is coming, not a thing to bring
-const VAV_WORD=/^ו(?:רוד|ילון|ואז|יטרינ|ינטג|ייב|ידאו)/; // words that start with ו and are not "and"
+const VAV_WORD=/^ו(?:רוד|ילון|ואז|אז(?:ה|ות)(?![א-ת])|יטרינ|ינטג|ייב|ידאו)/; // words that start with ו and are not "and" ("ואזה", as Caesar's catalog spells it, release 17)
 const VAV_COLOR=/^ו(?:ה|ב)?(?:לב[נן]|שחור|זהב|זהוב|כסף|כסוף|כחול|אדום|ירוק|צהוב|תכלת|בז'|חום|אפור|סגול|כתום|שמנת|טורקיז|נחושת|קרם|פסטל|בורדו|אפרסק|מנטה)[א-ת]*(?:\s|$)/; // "ורוד ולבן", "שחור וזהב": the second colour belongs to the same piece
 const VAV_WHO=/^ו(?:ל|ש|ה|לה|שה)?(?:חתן|כלה|כלות|חתנים|אמא|אבא|סבא|סבתא|ילדים|ילדות|נוער|מבוגרים|הורים|אורחים|מוזמנים|משפחה)(?:\s|$)/; // "לחתן והכלה": the second person belongs to the same piece, not a piece of its own (UX round 14)
 // the extras a customer asked for in their own words ("פינת לאונג' לנוער"), so the list can say "לפי מה שביקשתם" and not "לפי הסגנון"

@@ -44,6 +44,7 @@ import { isPicture, pictureSize } from "./picture.ts";
 import { checkFloor, clearSkipOn, floorOn, type FloorPlan, tooSmall } from "./floor.ts";
 import { EMPTIED, keepSmaller, PIC_CACHE, PICTURE } from "./smaller.ts";
 import { withCors } from "./cors.ts";
+import { costRow, type Step } from "./prices.ts";
 import { firstWho, ticketKeys } from "./ticketkeys.ts";
 
 type Pic = { mime: string; data: string };
@@ -79,6 +80,16 @@ const MAX_BODY = 14_000_000, MAX_PIC = 6_000_000, MAX_REF = 900_000, MAX_REFS = 
 const MIN_SIDE = 320, MAX_RATIO = 3;
 const MAX_FETCHED = 4_000_000; // NEXT: bytes of one product photo fetched from Caesar's site
 const PHOTO_HOSTS = new Set(["caesarevents.com", "www.caesarevents.com"]); // NEXT: the only site photos are fetched from
+// viz 29.12: a photo Caesar's staff took for an item in the back office (admin catalog_photo) is in our own public "products"
+// bucket under a name the server made (catalog/img/<uuid>.jpg, its thumb <uuid>-t.jpg). Only that exact path on our own project
+// is fetched, beside Caesar's site: nothing else of our storage, no other project, no query.
+const OUR_PHOTO = /^\/storage\/v1\/object\/public\/products\/catalog\/img\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}(-t)?\.(jpg|png|webp)$/;
+export function photoAllowed(url: URL, ours: string | undefined): boolean {
+  if (url.protocol !== "https:" || url.port) return false;
+  if (PHOTO_HOSTS.has(url.hostname)) return true; // Caesar's site, as before
+  let home: URL; try { home = new URL(ours || ""); } catch { return false; }
+  return home.protocol === "https:" && url.hostname === home.hostname && !url.username && !url.password && !url.search && !url.hash && OUR_PHOTO.test(url.pathname);
+}
 const PER_PERSON_PER_DAY = 15; // as live (Noam, 11.12.2026: "אפילו פחות. תגביל ל15 ביום"; was 120, then 30): every picture made counts: emptying, the event, a second try (one picture is 2-3 slots)
 // The test copy (deployed as "<name>-next", so its address ends in -next) allows TEST_PER_PERSON_PER_DAY for testing;
 // any other address, the live function included, gets PER_PERSON_PER_DAY. Taken from the address, not a secret,
@@ -116,7 +127,7 @@ async function photoAt(u: unknown): Promise<Pic | null> {
   if (typeof u !== "string" || u.length > 600) return null;
   let url: URL;
   try { url = new URL(u); } catch { return null; }
-  if (url.protocol !== "https:" || !PHOTO_HOSTS.has(url.hostname) || url.port) return null;
+  if (!photoAllowed(url, Deno.env.get("SUPABASE_URL"))) return null;
   try {
     const ctl = new AbortController();
     const timer = setTimeout(() => ctl.abort(), 12000);
@@ -228,6 +239,10 @@ const label = (r: Ref, n: number, seat = "") =>
 // SEAT_LABEL (SEAT_LABEL_NEXT on the test copy), off unless "on" (28.12, not paid-tested): the seats per table said again
 // right beside the table's and the chair's own catalog photo, where the model looks while it draws them. Tonight's words
 // in the order text (4+4+1+1=10, plates, table length, a nearer table) left 10 chairs drawn as 8 in 11 of 12 tables.
+// SITE_DRAW (SITE_DRAW_NEXT on the test copy), off unless "on" (viz 29.12, coordinator's decision; not paid-tested): the pieces a
+// customer added from Caesar's site (or the staff added in the back office) come marked extra: true, with the order text that names
+// them (items_site). Off, they are dropped before any photo is fetched and `items` is read, so the request is word for word today's.
+export const siteDrawOn = (get: (k: string) => string | undefined, next: boolean) => (get(next ? "SITE_DRAW_NEXT" : "SITE_DRAW") || "").trim().toLowerCase() === "on";
 export const seatLabelOn = (get: (k: string) => string | undefined, next: boolean) => (get(next ? "SEAT_LABEL_NEXT" : "SEAT_LABEL") || "").trim().toLowerCase() === "on";
 export function seatLabel(refs: Ref[], n: number, items: string): string {
   const t = refs[0]?.qty || 0, ch = refs[1]?.qty || 0;
@@ -299,7 +314,11 @@ KEEP EXACTLY every pasted piece at its spot and its size. There are exactly ${g.
 Change only how the pasted pieces look: make each one a real object standing on this ground, in this camera's perspective and this photo's light, with soft contact shadows. Turn every chair to face its own table, close to it: a chair on the camera's side of a table is seen from behind, its back toward the camera. Every dining table wears a plain white tablecloth shaped to that table (an oval cloth on an oval table), falling to the ground in soft natural folds. Remove every cut-out edge or halo.
 No people, no text, no added decoration.`;
 
-function gemini(key: string): VisualizationProvider {
+// What each billed Google call used and cost goes to `use` (costMeter below); it never throws and never waits.
+type Meter = (step: Step, model: string, answer: unknown, ok: boolean) => void;
+const noMeter: Meter = () => {};
+
+function gemini(key: string, use: Meter = noMeter): VisualizationProvider {
   const call = (model: string, parts: unknown[], imageConfig?: Record<string, string>) =>
     fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
       method: "POST",
@@ -310,7 +329,7 @@ function gemini(key: string): VisualizationProvider {
       }),
     });
   // best model in the photo's own aspect ratio; then with fewer settings; then the fast model
-  async function make(parts: unknown[], aspect: string, what: string): Promise<Output> {
+  async function make(parts: unknown[], aspect: string, what: string, step: Step): Promise<Output> {
     const best = Deno.env.get("GEMINI_IMAGE_MODEL") || IMAGE_MODEL;
     const size = ["1K", "2K", "4K"].includes(Deno.env.get("GEMINI_IMAGE_SIZE") || "") ? Deno.env.get("GEMINI_IMAGE_SIZE")! : "1K";
     const ar: Record<string, string> = aspect ? { aspectRatio: aspect } : {};
@@ -329,9 +348,10 @@ function gemini(key: string): VisualizationProvider {
       if (r.status === 402) { console.error("provider out of credit", model, cleanErr((await r.text()).slice(0, 300))); throw Object.assign(new Error("provider 402"), { unpaid: true, credit: true }); }
       if (!r.ok) { console.error("provider error", model, r.status, cleanErr((await r.text()).slice(0, 300))); break; }
       const d = await r.json();
-      if (d?.promptFeedback?.blockReason) { console.error("blocked", model, d.promptFeedback.blockReason); throw new Error("blocked"); }
       const found = (d?.candidates?.[0]?.content?.parts || []).find((x: Record<string, unknown>) => x.inlineData || x.inline_data);
       const img = found?.inlineData || found?.inline_data;
+      use(step, model, d, !!img?.data); // every answer Google sent is billed, one with no picture or a blocked one too
+      if (d?.promptFeedback?.blockReason) { console.error("blocked", model, d.promptFeedback.blockReason); throw new Error("blocked"); }
       if (!img?.data) { console.error("no image", model, cleanErr(d?.candidates?.[0]?.finishReason || "none")); last = 0; if (++empty >= 2) break; continue; }
       console.log("visualize ok", model, JSON.stringify(cfg), what, "model ms", Date.now() - t0);
       return { image: img.data, mime: img.mimeType || img.mime_type || "image/png", model: model + " " + JSON.stringify(cfg || {}) };
@@ -351,11 +371,11 @@ function gemini(key: string): VisualizationProvider {
           ...i.refs.flatMap((r, n) => [{ text: labelOf(i)(r, n) }, pic(r)]),
           { text: editOutro(i) },
         ];
-        return make(parts, i.aspect, `UPDATE-of-previous refs ${list}`);
+        return make(parts, i.aspect, `UPDATE-of-previous refs ${list}`, "update");
       }
       if (i.guide) {
         const g = i.guide;
-        return make([pic(g.pic), { text: guideText(g) }], i.aspect, `GUIDE tables ${g.tables} chairs ${g.chairs}`);
+        return make([pic(g.pic), { text: guideText(g) }], i.aspect, `GUIDE tables ${g.tables} chairs ${g.chairs}`, "guide");
       }
       const big = isBig(i);
       const parts: unknown[] = [
@@ -363,10 +383,10 @@ function gemini(key: string): VisualizationProvider {
         ...i.refs.flatMap((r, n) => [{ text: labelOf(i)(r, n) }, pic(r)]),
         { text: outro(i, big) },
       ];
-      return make(parts, i.aspect, `${big ? "big(raised view)" : "normal"}${i.reception ? " RECEPTION" : ""} ${i.cleared ? "on-emptied-photo" : "on-original-photo"}${i.fix ? " SECOND-TRY" : ""} refs ${list} note ${!!i.note}`);
+      return make(parts, i.aspect, `${big ? "big(raised view)" : "normal"}${i.reception ? " RECEPTION" : ""} ${i.cleared ? "on-emptied-photo" : "on-original-photo"}${i.fix ? " SECOND-TRY" : ""} refs ${list} note ${!!i.note}`, i.fix ? "second" : "styled");
     },
     clear(place, aspect) {
-      return make([{ text: clearPrompt() }, pic(place)], aspect, "CLEAR step");
+      return make([{ text: clearPrompt() }, pic(place)], aspect, "CLEAR step", "clear");
     },
     // The dining tables in the picture and the chairs at each, listed one by one by a fast vision model
     // (with a little thinking: without it the count was wildly off). null when it cannot tell.
@@ -393,6 +413,7 @@ function gemini(key: string): VisualizationProvider {
         clearTimeout(timer);
         if (!r.ok) { console.error("seat check http", r.status); return null; }
         const d = await r.json();
+        use("check", SEAT_MODEL, d, true);
         const txt = (d?.candidates?.[0]?.content?.parts || []).map((x: Record<string, unknown>) => x.text || "").join("");
         const arr = JSON.parse(txt)?.chairs_at_each_table;
         if (!Array.isArray(arr) || arr.length > 60) { console.error("seat check odd answer", cleanErr(txt.slice(0, 120))); return null; }
@@ -414,9 +435,24 @@ function gemini(key: string): VisualizationProvider {
   };
 }
 
-function pick(): VisualizationProvider {
+function pick(use: Meter = noMeter): VisualizationProvider {
   const gkey = Deno.env.get("GEMINI_API_KEY");
-  return gkey && (Deno.env.get("VISUALIZE_PROVIDER") || "gemini").toLowerCase() === "gemini" ? gemini(gkey) : mock;
+  return gkey && (Deno.env.get("VISUALIZE_PROVIDER") || "gemini").toLowerCase() === "gemini" ? gemini(gkey, use) : mock;
+}
+
+// One events row per billed call (prices.ts): "viz_cost" live, "viz_cost_next" on the test copy, with no user and no picture id.
+// Written after the answer: a row that can't be written is only logged, never a slower or failed picture.
+// deno-lint-ignore no-explicit-any
+function costMeter(db: any, next: boolean): Meter {
+  const req = crypto.randomUUID().replace(/-/g, "").slice(0, 8);
+  return (step, model, answer, ok) => {
+    try {
+      const props = costRow(step, model, answer, ok, req);
+      if (!props) return;
+      later(Promise.resolve(db.from("events").insert({ session: "-", name: next ? "viz_cost_next" : "viz_cost", source: "visualize", props }))
+        .then((r: { error?: unknown } | null) => { if (r?.error) console.error("cost note not kept", cleanErr(r.error)); }, (e: unknown) => console.error("cost note not kept", cleanErr(e))));
+    } catch (e) { console.error("cost note failed", cleanErr(e)); }
+  };
 }
 
 // PREVIEW for the phone (NEXT): the picture comes back from the engine at full size (about 1.2 MB on average, 1.6 MB as
@@ -448,7 +484,7 @@ Deno.serve(withCors(async (req: Request) => {
   // on hold since 27.12 evening (Noam: the live one-step picture is the one to refine): off on the test copy too unless GUIDE_NEXT=on
   const guideOn = () => NEXT ? (Deno.env.get("GUIDE_NEXT") || "").trim().toLowerCase() === "on" : GUIDE_LIVE;
   if (isHealth(req)) return await health(req, createClient(Deno.env.get("SUPABASE_URL")!, SERVICE, { auth: { persistSession: false } }), { model: pick().name !== "mock" }, ["model"], cors); // docs/monitoring.md
-  if (req.method === "GET") return json({ preview: "1024 q80", stored: "1600 q82", provider: pick().name, signup_required: true, clears_old_furniture: "separate step", forbidden_list: 9, floor_check: floorOn(undefined, NEXT), skips_clear_when_empty: floorOn(undefined, NEXT) && clearSkipOn(undefined, NEXT), raised_camera_from: BIG_FROM, updates_previous_picture: true, same_job_not_remade: true, seat_check: seatCheckOn() ? "per-table list, too-few only" : false, photo_urls: [...PHOTO_HOSTS], full_list: true, slot_claimed_first: true, own_folders: true, verified_only: true, per_person_per_day: perPersonPerDay(req), tickets: "v2+old", reception_layout: true, guide: guideOn(), model: IMAGE_MODEL, model_setting_overrides: !!(Deno.env.get("GEMINI_IMAGE_MODEL") || "").trim() }); // the code's model word, and yes/no whether the GEMINI_IMAGE_MODEL setting replaces it (never its value)
+  if (req.method === "GET") return json({ preview: "1024 q80", stored: "1600 q82", provider: pick().name, signup_required: true, clears_old_furniture: "separate step", forbidden_list: 9, floor_check: floorOn(undefined, NEXT), skips_clear_when_empty: floorOn(undefined, NEXT) && clearSkipOn(undefined, NEXT), raised_camera_from: BIG_FROM, updates_previous_picture: true, same_job_not_remade: true, seat_check: seatCheckOn() ? "per-table list, too-few only" : false, photo_urls: [...PHOTO_HOSTS, "our products/catalog/img"], full_list: true, slot_claimed_first: true, own_folders: true, verified_only: true, per_person_per_day: perPersonPerDay(req), tickets: "v2+old", reception_layout: true, guide: guideOn(), model: IMAGE_MODEL, model_setting_overrides: !!(Deno.env.get("GEMINI_IMAGE_MODEL") || "").trim() }); // the code's model word, and yes/no whether the GEMINI_IMAGE_MODEL setting replaces it (never its value)
   if (req.method !== "POST") return json({ error: "method" }, 405);
 
   let b: Record<string, unknown>;
@@ -502,7 +538,8 @@ Deno.serve(withCors(async (req: Request) => {
   const placePic: Pic = { mime: mimeOf(b.place_mime), data: b.place as string };
   const aspect = ASPECTS.includes(b.aspect as string) ? b.aspect as string : "";
   const job = typeof b.job === "string" && UUID.test(b.job) ? b.job : crypto.randomUUID();
-  const provider = pick();
+  const meter = costMeter(db, NEXT);
+  const provider = pick(meter);
   // A job the phone already has a stored picture for is never made again: the same request sent again after the first
   // finished (a resend after a dropped connection) is answered from storage and uses no picture of the day. A second
   // send while the first is still running is not covered here (nothing is stored yet); the phone never sends one, since
@@ -565,7 +602,7 @@ Deno.serve(withCors(async (req: Request) => {
     // `size` lets it judge again when the guest count changes. Any doubt goes on as before. A usable reading goes back as `floor`.
     let floor: FloorPlan | null = null;
     if (floorOn(undefined, NEXT)) {
-      floor = await checkFloor(placePic, Deno.env.get("GEMINI_API_KEY") || "");
+      floor = await checkFloor(placePic, Deno.env.get("GEMINI_API_KEY") || "", fetch, undefined, (model, d) => meter("floor", model, d, true));
       const why = !floor ? "" : tooSmall(floor.size, b.guests) ? "small" : floor.usable ? "" : floor.why;
       if (floor && why) {
         await giveBack(slot.id, "floor", 0);
@@ -606,17 +643,20 @@ Deno.serve(withCors(async (req: Request) => {
   const slot = provider.name === "mock" ? { id: 0 } : await claim(b.prev ? "update" : "styled");
   if (slot instanceof Response) return slot;
   // NEXT: a product photo comes either inline (data) or as an address on Caesar's site (url), fetched here in order.
-  const rawRefs = (Array.isArray(b.refs) ? b.refs : []).slice(0, MAX_REFS) as Record<string, unknown>[];
+  const siteOn = siteDrawOn((k) => Deno.env.get(k), NEXT);
+  const rawRefs = ((Array.isArray(b.refs) ? b.refs : []) as Record<string, unknown>[]).filter((r) => siteOn || !(r && r.extra === true)).slice(0, MAX_REFS);
+  const drawsSite = siteOn && rawRefs.some((r) => r && r.extra === true) && typeof b.items_site === "string" && b.items_site.length > 0;
   const refs: Ref[] = (await Promise.all(rawRefs.map(async (r) => {
     if (!r || !plain(r.name, 60)) return null;
     const base = { name: plain(r.name, 60), desc: plain(r.desc, 120), qty: Math.min(2000, Math.max(1, Math.round(Number(r.qty)) || 1)) }; // 2000: the most guests the page takes (index.html #bign); 200 told a 250-guest wedding "200 chairs" (round 4, 26.12)
     if (okB64(r.data, MAX_REF)) return { ...base, mime: mimeOf(r.mime), data: r.data as string };
     const got = await photoAt(r.url);
+    if (!got) console.error("item photo not used", base.name.length, "chars, no picture of it"); // the order text still names it: the log says one went missing
     return got ? { ...base, ...got } : null;
   }))).filter((r): r is Ref => !!r);
   const input: Input = {
     // NEXT: the order line, the style and the wish lose addresses, long numbers and price signs (words.ts), so the picture cannot carry them
-    place: placePic, refs, items: plain(b.items, ITEMS_MAX), style: styleEn(styleWords(b.style, 60)), seatLabels: b.dining !== false && seatLabelOn((k) => Deno.env.get(k), NEXT), // never for a standing event (code, 28.12)
+    place: placePic, refs, items: plain(drawsSite ? b.items_site : b.items, ITEMS_MAX), style: styleEn(styleWords(b.style, 60)), seatLabels: b.dining !== false && seatLabelOn((k) => Deno.env.get(k), NEXT), // never for a standing event (code, 28.12)
     note: plain(b.note, 300), aspect, cleared: false, fix: "", reception: b.reception === true,
   };
   const g = b.guide as Record<string, unknown> | undefined;
@@ -749,13 +789,13 @@ Deno.serve(withCors(async (req: Request) => {
       await after;
       if (storedOk) {
         console.log("visualize done", ms, "ms", "pictures made", made, "photos", refs.length, "of", rawRefs.length, "reply without picture (preview)");
-        return json({ id: job, stored: true, mime: out.mime, provider: provider.name, on_emptied: input.cleared, updated: !!input.prev, tries: made, ...(guided ? { guide: true } : {}), photos: refs.length, photos_asked: rawRefs.length, ...(few ? { few_seats: true } : {}) });
+        return json({ id: job, stored: true, mime: out.mime, provider: provider.name, on_emptied: input.cleared, updated: !!input.prev, tries: made, ...(guided ? { guide: true } : {}), photos: refs.length, photos_asked: rawRefs.length, ...(drawsSite ? { site: true } : {}), ...(few ? { few_seats: true } : {}) });
       }
       console.error("preview: full picture not stored, sending it in the reply");
     } else if (!(globalThis as any).EdgeRuntime?.waitUntil) await after; // deno-lint-ignore no-explicit-any
     later(shrunk);
     console.log("visualize done", ms, "ms", "pictures made", made, "photos", refs.length, "of", rawRefs.length);
-    return json({ ...out, id: job, provider: provider.name, on_emptied: input.cleared, updated: !!input.prev, tries: made, ...(guided ? { guide: true } : {}), photos: refs.length, photos_asked: rawRefs.length, ...(few ? { few_seats: true } : {}) });
+    return json({ ...out, id: job, provider: provider.name, on_emptied: input.cleared, updated: !!input.prev, tries: made, ...(guided ? { guide: true } : {}), photos: refs.length, photos_asked: rawRefs.length, ...(drawsSite ? { site: true } : {}), ...(few ? { few_seats: true } : {}) });
   } catch (e) {
     await (unpaid(e) ? giveBack(slot.id, input.prev ? "update" : "styled", Date.now() - t) : settle(slot.id, input.prev ? "update" : "styled", Date.now() - t, false));
     console.error("visualize failed", cleanErr(e));

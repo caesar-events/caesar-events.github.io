@@ -124,7 +124,7 @@ async function walk(engine, how, w, { slow = false } = {}) {
       const df = chat.locator("#chctl:not(.wait) #cdt");
       if (w === 390 && !dated && await df.isVisible().catch(() => false)) {
         await look(page, how, "5-chat-date");
-        await df.fill(chatDate); // a picked date answers at once (onchange), so the field goes away
+        await df.fill(chatDate); // a picked date waits for "זה התאריך" (Noam 29.12: no date without a press)
         if (await df.isVisible().catch(() => false)) await chat.getByRole("button", { name: "זה התאריך", exact: true }).tap().catch(() => {});
         const next = await chat.getByText("מתי ביום?").last().waitFor({ state: "visible", timeout: 6000 }).then(() => true, () => false);
         if (!next && how.startsWith("webkit")) faults.push(`${how}: the chat's date field did not take ${chatDate} (no "מתי ביום?" after it)`);
@@ -160,7 +160,7 @@ async function walk(engine, how, w, { slow = false } = {}) {
     // the chat's date reaches the spec by itself
     if (dated) { const got = await page.locator("#date").inputValue(); if (got !== chatDate && how.startsWith("webkit")) faults.push(`${how}: the chat's date (${chatDate}) is not on the spec (it shows "${got}")`); }
     const d = inDays(45);
-    await page.locator("#date").fill(d);
+    await page.locator("#date").fill(d); if (await page.locator("#dok").isVisible().catch(() => false)) await page.locator("#dok").click(); /* Noam 29.12: the date counts after "זה התאריך" */
     if ((await page.locator("#date").inputValue()) !== d && how.startsWith("webkit")) faults.push(`${how}: the spec's date field did not take ${d}`);
     await barAtEnd(page, how, "9-spec", "#scr .bar", null);
     await page.locator("#knob").tap();
@@ -193,6 +193,7 @@ async function twoEvents(engine, how) {
         let a = ""; try { a = JSON.parse(r.request().postData() || "{}").action; } catch {}
         if (a === "join") return json(r, { ticket: "e2e-ticket" });
         if (a === "event") return json(r, { ok: true });
+        if (a === "catalog") return json(r, { ok: true, v: 0, overlay: null }); // release 17: no staff file, so the repo list
       }
       if (/\/functions\/v1\/(visualize|pano|advise)$/.test(u)) return json(r, { error: "not found" }, 404);
     }
@@ -239,7 +240,7 @@ async function twoEvents(engine, how) {
   const spec = async (addr, date) => {
     await bar.tap(); await see("spec", specH);
     await page.locator("#addr").fill(addr); await page.locator("#addr").press("Tab").catch(() => {});
-    if (date && !(await page.locator("#date").inputValue())) await page.locator("#date").fill(date);
+    if (date && !(await page.locator("#date").inputValue())) await page.locator("#date").fill(date); if (await page.locator("#dok").isVisible().catch(() => false)) await page.locator("#dok").click(); /* Noam 29.12: the date counts after "זה התאריך" */
     await page.waitForTimeout(500);
     return specRows();
   };
@@ -291,6 +292,10 @@ async function twoEvents(engine, how) {
     await page.locator("#scr").getByRole("button", { name: "אירוע חדש", exact: true }).last().tap();
     await see("the new-event sheet", page.getByRole("button", { name: "כן, אירוע חדש" }));
     await page.getByRole("button", { name: "כן, אירוע חדש" }).tap();
+    // release 17 (Noam 29.12): a new event asks mail and phone again, filled in; the same two go on without a code
+    await see("details for B", page.getByRole("heading", { name: "הפרטים שלכם" }));
+    if ((await page.getByRole("textbox", { name: "מייל" }).inputValue()) !== "test@example.com") faults.push(`${how}: event B's sign-up lost the mail`);
+    await page.getByRole("button", { name: "להמשיך" }).tap();
     await see("photo for B", page.getByRole("heading", { name: /צלמו את המקום|בחרו תמונה של המקום/ }));
     const B0 = await state();
     for (const k of ["hq", "xMine", "xWish"]) if (B0[k] !== "{}") faults.push(`${how}: event B did not start clean, ${k} is ${B0[k]}`);
@@ -374,6 +379,9 @@ async function typedDate(engine, how, half) {
     await page.keyboard.type("1506" + y, { delay: 60 });
     const typed = await df.inputValue().catch(() => "gone");
     if (typed === "") { console.log(`note ${how}: this engine's date field takes no typing here`); return; }
+    await page.waitForTimeout(500);
+    if (!(await df.isVisible().catch(() => false))) { faults.push(`${how}: the whole typed date went in before any press (Noam 29.12: only "זה התאריך" or Enter sends it)`); return; }
+    await page.keyboard.press("Enter"); // the press that sends it
     const ok = await chat.getByText("מתי ביום?").last().waitFor({ state: "visible", timeout: 6000 }).then(() => true, () => false);
     const mine = (await chat.locator("[role=log] .me").allInnerTexts().catch(() => [])).pop() || (await chat.locator("[role=log]").innerText().catch(() => "")).slice(-160);
     if (!ok) faults.push(`${how}: the whole typed date was not taken (the field had "${typed}")`);

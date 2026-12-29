@@ -125,6 +125,12 @@ one of them reads under its own heading, not under "ציוד נוסף". Hebrew h
 them as-is, and the order is this list.
 
 ## Rules in use (rules.json, from the CEO's final answers, questionnaire closed 11.12)
+- (29.12, Noam, replaces the seat % below for the seats) **A seat at a table for every guest** (rules.seat_all): "כמות המשתתפים זה כמות
+  היושבים בשולחן ללא יוצא מן הכלל השולחנות בר והספות זה תמיד בנוסף". Up to max_guests (100), `seated` = guests at every kind, seating,
+  layout (bar too) and time; `seat_pct` reads 100 and `alt` 0; tables = ceil(guests / per_table), chairs = guests + 5% spare. The seat %
+  rules below now only size the lounge corners and high bar tables, which come on top (their reason reads "..., בנוסף לכיסא ליד שולחן
+  לכל אחד מ-N האורחים"). A tight photo never takes seats away (the rep reads the note); a count the customer set by hand still wins.
+  Over max_guests the list is for max_guests and seats at least that many. With seat_all false the old share comes back (the old tests run so).
 - Seat %: full meal 100, bar/bat mitzvah 95, company/cocktail 70 (his company kit; the table said 80), reception 70, home 70. Kind → profile map in rules.json.
   `seating:"full"` forces 100, and so does `food:"served"` when seating is not given (his 50-guest meal kit); `"standing"` forces the reception profile (70). (version 1.5) `"mixed"` uses the same standing share for every kind, weddings and holidays included (profile `mixed`, seat_pct.mixed if set, else seat_pct.reception), and adds the assumption "הנחנו שכ-X מתוך N האורחים יושבים ליד שולחנות". Layout `bar` = high bar tables only.
 - (29.12) Edge-month heaters: in April and November (rules.ratios.heater.edge.months), an outdoor event in the morning or at noon (event.time morning or day) gets no heaters in lines; they come back in offers at the usual count, with the assumption heater.edge.note. Evening, no time, and December to March are unchanged; a heater in mine, asked or hand_qty is added as before. The month is the date's, or input.month (a whole number 1 to 12, beside date) when only a month was said.
@@ -285,6 +291,10 @@ Which set, when the customer named no style:
   (kind_profile_assumed), not the CEO's.
 - A style the customer tapped or named always wins. A table they named ("עגול", "אבירים") replaces the set's table.
 - The extras above are on only when the customer chose the style; with no style, only what they asked for or the event needs.
+
+## Only up to 100 guests (29.12, Noam: "אני רוצה שיהיה אופציה רק עד 100 אורחים")
+- The api refuses a new order above MAX_GUESTS (100) with HTTP 400 `{"error":"guests_max","max":100}`, engine orders too; nothing is kept
+  or sent. Orders already stored (the back office, the re-send, the sweep) read the stored order and keep working.
 
 ## A count the customer sets on a card (28.12, release 10, design's shop list)
 - `hand_qty: { id: n }` (optional): the count the customer set with − and + for a catalog id, a whole number 0 to 5000, at most 80 ids (5000 since 28.12: 1000 left − and + unable to change a line above 1000, like 1,104 plates at 350 guests, where + even dropped it to 1000). Anything else is dropped, on the page's engine and in the server's cleanInput alike.

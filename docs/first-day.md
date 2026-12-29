@@ -68,6 +68,9 @@ Each one is off until someone sets it, and none needs a code change. Set them on
 | `CUSTOMER_KEEP_MONTHS` | function secret (admin) | the admin function refuses to delete anyone for age | `admin/expire.ts`, `admin/index.ts` |
 | `MONITOR_COST_EVERY_HOURS` | repository variable | cost check every hour (launch week); set `24` afterwards | `.github/workflows/monitor.yml` |
 | `MONITOR_SWEEP` = `on` | repository variable | the 15-minute monitor doesn't re-send specs that never reached the rep (they wait for the next order or "send again") | `tools/monitor.mjs`, `admin_sweep` in `api/index.ts` |
+| `STAFF_CODE` | function secret (admin and api) | only the manager's `ADMIN_CODE` opens the back office. Set, 24+ characters and not the manager's, it opens the staff's actions only (no costs, no deletes, no sweep); shorter or equal never opens | `admin/roles.ts`, `adminOk` in `api/index.ts` |
+| `LEADS_EXPORT_STAFF` (on unless `off`) | function secret (admin) | set to `off`: only the manager downloads the leads Excel | `admin/leads.ts` `staffMayExport` |
+| `SITE_DRAW` | function secret (visualize) | the customer's own site pieces are not drawn in the picture; the request is word for word today's (`SITE_DRAW_NEXT` on the test copy) | `visualize/index.ts` `siteDrawOn` |
 
 The test copies read their own names for the human check and the two daily totals (`TURNSTILE_SECRET_NEXT`, `CHAT_PER_DAY_NEXT`, `PICTURES_PER_DAY_NEXT`), so those can be tried on `-next` first. `FLOOR_CHECK` and `SEAT_CHECK` have test names too (`FLOOR_CHECK_NEXT`, `SEAT_CHECK_NEXT`), which visualize-next reads (it runs the current code since 25.12), so each can be tried on the test copy alone.
 
@@ -131,6 +134,14 @@ Live since 26.12, in twelve releases. The full list, with every version and its 
 - **Counts:** − and + work on a line up to 5000 units (#1046), and on pieces from Caesar's site list (#1057, `input.site` q 1 to 5000).
 - **The customer's own mail** in their language (#1064): the page sends the names it showed (`order.lines_l`); the server keeps them only for its own lines, plain, short and with no Hebrew, for the customer's copy alone.
 - **Seats per table in the picture** (#973): behind `SEAT_LABEL` (`SEAT_LABEL_NEXT` on the test copy), off. `tests/viz-request-same.test.mts` proves that off is word for word the release 11 request.
+
+## 6d. The back office from release 17 (29.12), read before you touch admin or the catalog
+
+- **Two codes.** `ADMIN_CODE` is the manager's (the owner, and the CEO when he gives it to him). `STAFF_CODE` is for Caesar's staff. The server checks the role on every action against one allow-list, `STAFF_ACTIONS` in `admin/roles.ts`, so anything not listed is the manager's: costs, deletes, the sweep, the import, restoring a whole save. Staff never see money (`staffStats`). Each person types their name once on the page, and every change is logged with that name and the role.
+- **The catalog is a file, not a table.** Caesar's staff add, rename, re-photograph and hide pieces in the back office. That writes one JSON file, `products/catalog/live.json` in storage (`next.json` from the test copies), with a version number. The page and the api read it through one loader, `engine/catalog-source.js` (copies in `supabase/functions/api/engine/` and `admin/engine/`, kept equal by tests). With no file, or a broken or slow one, the repo's list stands, so the app behaves as before. Every check on what the staff type is in the loader's `check()` and `mergeApp()`, and again in `admin/catalog.ts`. Photos are JPEG only, re-encoded on the phone (`ui/photo-prep.js`), with EXIF cut on the server and stored as `catalog/img/<uuid>.jpg`. A piece the rules count (35, `guard()`) can't be hidden.
+- **Leads.** The list, the customer card and the Excel files are in `admin/leads.js` and `admin/leads.ts`, on the existing `orders` and `order_followups` tables (no new table). Excel files are built in the answer (`admin/xlsx.ts`) and never stored. Every cell that could run as a formula is quote-prefixed, and each download is logged without customer details. A customer delete (`admin/forget.ts`) also removes the lead notes.
+- **Preview.** `admin.html?demo` on raw.githack.com or localhost shows made-up customers and answers every call inside the page. It never loads on the live address.
+- **The pass list** for a release that touches these parts: `release-17-pass-list.md` in the project folder, and `tests/r17-pass.test.mts`.
 
 ## 7. First-day checklist
 

@@ -19,7 +19,7 @@ assert.match(chat, /\['en','ru','ar'\]\.includes\(S\.lang\)\?S\.lang:k\}/, 'the 
 const lines = ['מבית קיסר אירועים, ציוד לאירועים.', 'האירוע שלכם,', 'מתמונה אחת.', 'מצלמים את המקום.', 'מקבלים רשימת ציוד והדמיה.', 'נציג חוזר אליכם עם הפרטים.',
   'להתחיל מתמונה', 'בלי התחייבות.', 'פרטיות', 'נגישות', 'בחרו תמונה של המקום', 'צלמו את המקום', 'איך מצלמים?', 'לבחור תמונה', 'לפתוח מצלמה', 'מהגלריה',
   'אין תמונה? להמשיך במקום לדוגמה', 'תמונה טובה', 'כל השטח, מרחוק ומהפינה, בלי אנשים.', 'בדמו התמונה לא יוצאת מהמכשיר הזה.', 'חזרה', 'כמה אורחים?', 'אורח אחד פחות', 'מספר אורחים',
-  'יותר מ-100 אורחים?', 'להמשיך לשאלות על האירוע', 'לדלג ולראות רשימה כללית', 'תמונה אחרת', 'רגע לפני שממשיכים', 'שם', '(לא חובה)', 'מייל', 'טלפון', 'להמשיך', 'הקוד במייל שלכם', 'רגע לפני ההדמיה', 'רגע לפני השליחה', 'לשלוח לי קוד', 'לשלוח קוד חדש', 'לתקן את המייל'];
+  'להמשיך לשאלות על האירוע', 'לדלג ולראות רשימה כללית', 'תמונה אחרת', 'רגע לפני שממשיכים', 'שם', '(לא חובה)', 'מייל', 'טלפון', 'להמשיך', 'הקוד במייל שלכם', 'רגע לפני ההדמיה', 'רגע לפני השליחה', 'לשלוח לי קוד', 'לשלוח קוד חדש', 'לתקן את המייל'];
 for (const h of lines) { assert.ok(TR[h] && TR[h].length === 3 && TR[h].every(Boolean), `TR: ${h}`); assert.ok(html.includes(h), `on a screen: ${h}`); }
 // the sign-up line's four shapes are whole keys, as the screen builds them
 for (const b of ['checkout', 'chat', 'analyze', 'event', 'photo']) {
@@ -33,7 +33,7 @@ assert.equal(uiLine('כ־12 שולחנות, לפי השולחן שתבחרו', '
 assert.equal(uiLine('כ־שולחן אחד, לפי השולחן שתבחרו', 'en'), 'About one table, depending on the table you choose');
 console.log('ux-lang-pick: ok');
 // the photo tips and the "more than 100" sheets on those screens follow the pick too
-assert.equal((html.match(/uiSweep\(\$\('sheetBody'\),1\)/g) || []).length, 4, 'the big-count, photo-tips, guests and start-over sheets are swept (UX walk 25.12)');
+assert.equal((html.match(/uiSweep\(\$\('sheetBody'\),1\)/g) || []).length, 3, 'the photo-tips, guests and start-over sheets are swept (UX walk 25.12; the big-count sheet is gone, Noam 29.12)');
 for (const h of ['איך מצלמים את המקום', 'עומדים בפינה, כך שרוב הרצפה נכנסת לתמונה.', 'לא במקום עכשיו? אפשר תמונה מהגלריה, גם כזו ששלח לכם המקום.', 'כמה אורחים יגיעו בערך?', 'למשל 150', 'לשמור', 'בעצם עד 100 אורחים'])
   assert.ok(TR[h] && TR[h].every(Boolean), `sheet line: ${h}`);
 assert.equal(uiLine('יגיעו בערך 150 אורחים. לשנות?', 'ru'), 'Будет около 150 гостей. Изменить?');

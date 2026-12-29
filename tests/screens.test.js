@@ -46,7 +46,7 @@ t('sign-up says where the customer goes next: the picture, the list, or sending'
   const m = html.match(/<p class="v2-lede">\$\{([^\n]*?)\}\$\{LIVE/); assert.ok(m, 'the sign-up line');
   const say = back => new Function('S', 'return ' + m[1])({ back });
   assert.ok(say('event').includes('התשובות שלכם שמורות.') && say('event').includes('מכינים את ההדמיה'), 'after the last question');
-  assert.ok(say('analyze').includes('רואים את רשימת הציוד ואת ההדמיה.'), 'from the general list');
+  assert.ok(say('analyze').includes('רואים את הרשימה ואת ההדמיה.'), 'from the general list');
   assert.equal(say('photo'), 'מייל וטלפון, פעם אחת.', 'any other way in');
   assert.ok(say('checkout').startsWith('כדי לשלוח את המפרט'), 'just before sending');
 });
@@ -207,7 +207,7 @@ t('no customer copy speaks to one person ("ראה אצלך", "צור הדמיה"
     const store = () => ({ m: {}, getItem(k) { return k in this.m ? this.m[k] : null; }, setItem(k, v) { this.m[k] = String(v); }, removeItem(k) { delete this.m[k]; } });
     const ls = store(), ss = store(), went = [], me = { on: signed };
     const api = new Function('S', 'LIVE', 'localStorage', 'go', 'render', 'CHAIRS', 'TABLES', 'clampG', 'fresh', 'today', 'esc', 'signedUp', 'sessionStorage',
-      'const resetAll=()=>{BACK=null;go("reset")},clearEvent=()=>{},uuid=()=>"id-new",startFlow=()=>go("photo");\n' + evSrc + '\nreturn {saveEv,dropEv,loadEv,resumeEvent,newEvent,evsResume,evsRemove,evsLoad,evLine,get BACK(){return BACK},set BACK(v){BACK=v}};')(
+      'const resetAll=()=>{BACK=null;go("reset")},clearEvent=()=>{},uuid=()=>"id-new",startFlow=()=>go("photo"),goOnSaved=()=>go("photo");\n' + evSrc + '\nreturn {saveEv,dropEv,loadEv,resumeEvent,newEvent,evsResume,evsRemove,evsLoad,evLine,get BACK(){return BACK},set BACK(v){BACK=v}};')(
       S, live, ls, x => went.push(x), () => went.push('render'), ['c1', 'c2'], ['t1'], n => Math.min(100, Math.max(10, n)), () => ({ chair: 'c1', table: 't1' }), () => '2027-01-10', x => String(x), () => me.on, ss);
     return { api, ls, ss, went, me };
   };
@@ -545,7 +545,7 @@ t('the drinks bar card does not say "one serving station" next to a count of 3 (
 // ---- hooks for the design team (UX round 35): error toasts, the changed row, pictures that finished loading ----
 t('error toasts carry "warn" so they look different from "done"; a warn toast does not follow the customer to the next screen', () => {
   const chat = fs.readFileSync(__dirname + '/../chat/chat.js', 'utf8'), all = html + chat;
-  for (const m of ['אין חיבור לאינטרנט כרגע', 'הקוד שקיבלתם במייל הוא 6 ספרות', 'המייל לא נראה שלם', 'מספר הטלפון לא נראה שלם', 'כתבו מייל, כדי', 'כתבו טלפון, כדי', 'המקום הזה תפוס', 'התצוגה בתלת־ממד לא נטענה', 'המצלמה לא נפתחה', 'לא הצלחנו לשמור את ההדמיה', 'החיבור איטי', 'נגמרו ההדמיות להיום', 'אפשר לכתוב עד 2,000', 'כתבו מספר אורחים, בין']) {
+  for (const m of ['אין חיבור לאינטרנט כרגע', 'הקוד שקיבלתם במייל הוא 6 ספרות', 'המייל לא נראה שלם', 'מספר הטלפון לא נראה שלם', 'כתבו מייל, כדי', 'כתבו טלפון, כדי', 'המקום הזה תפוס', 'התצוגה בתלת־ממד לא נטענה', 'המצלמה לא נפתחה', 'לא הצלחנו לשמור את ההדמיה', 'החיבור איטי', 'נגמרו ההדמיות להיום', 'כתבו מספר אורחים, בין']) {
     let i = all.indexOf(m); assert.ok(i > 0, m);
     while (i > 0) { const call = all.slice(all.lastIndexOf('toast(', i), all.indexOf(';', i)); assert.ok(call.includes(",'warn')"), 'warn on: ' + call.slice(0, 120)); i = all.indexOf(m, i + 1); }
   }

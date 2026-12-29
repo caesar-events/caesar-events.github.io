@@ -10,7 +10,8 @@
 --   spec_deliveries  90 days    the delivery log is only for checking that a spec reached the rep
 --   visualizations   13 months  picture-making stats (no personal data, kept for cost history)
 --   events           13 months  usage events; the "order" event of a spec that still exists is kept,
---                               because the back office shows the chat's answers from it
+--                               because the back office shows the chat's answers from it; so is a lead's
+--                               log (lead_change) while its spec exists, and the catalog's change log
 -- Not here, on purpose:
 --   orders/profiles  Caesar decides how long to keep a customer's specs (suggested 24 months after the event).
 --                    Until then a customer who asks is removed with the back office's "delete customer" action.
@@ -43,7 +44,14 @@ begin
        e.name in ('order', 'order_next')
        and e.props ? 'order_id'
        and exists (select 1 from public.orders o where o.id::text = e.props->>'order_id')
-     );
+     )
+     -- (29.12) a lead's log stays as long as its spec does (the spec's delete takes it, admin "delete customer"), and the
+     -- catalog's change log and the stuck-lead limits stay: they are Caesar's own records, with no customer in them
+     and not (
+       e.name = 'lead_change'
+       and exists (select 1 from public.orders o where o.id::text = e.props->>'order')
+     )
+     and e.name not in ('catalog_change', 'lead_limits');
   get diagnostics n_events = row_count;
 
   -- a line in the events table, counts only, so the back office can see the job ran

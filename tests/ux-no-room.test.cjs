@@ -26,6 +26,7 @@ c.S.note = 'א'.repeat(260); c.askRoom('sofa');
 assert.strictEqual(c.S.note, 'א'.repeat(260), 'a full note is never cut');
 assert.ok(/אין מקום לעוד/.test(said.pop()), 'the customer hears that the note has no room for more');
 // the row card and the sheet use it: no + that does nothing
+assert.ok(/nf\+\+\?'לבקש מהנציג לבדוק':roomShort\(\)/.test(app), 'the long no-room line shows once per row; the cards after it say only "לבקש מהנציג לבדוק" (UX walk 29.12: it repeated under 5 to 7 cards)');
 assert.ok(/no=!on&&noRoom\(id\)/.test(app) && /onclick="askRoom\('\$\{id\}'\)"/.test(app) && /class="shno"/.test(app), "the row card's + asks the rep, with the line under the name");
 assert.ok(!/<button class="btn" disabled>'\+tu\('לא נכנס '\+shotPlace\(\)\)/.test(app), "the item's sheet has no dead 'לא נכנס' button any more");
 assert.ok(/id==='bar'&&typeof barPic==='function'&&barPic\(\)/.test(app), "the bar's row card shows the style's own bar, as in the list");
