@@ -59,7 +59,7 @@ svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.9;stro
 .chips{display:flex;gap:6px;flex-wrap:wrap}.chips span{display:inline-flex;align-items:center;height:44px;padding:0 14px;border-radius:999px;box-shadow:inset 0 0 0 1px var(--line2);font-weight:600;font-size:15px}.chips span.on{background:var(--ink);color:var(--paper);box-shadow:none}
 .note{min-height:84px;align-items:flex-start;padding-top:14px}
 .saved{color:var(--ok);font-size:13px;font-weight:600;margin-top:8px}
-.stack{display:grid;gap:12px}
+.stack{display:grid;gap:12px;min-width:0}
 /* excel picture */
 .xl{background:#fff;border:1px solid #c9c9c9;font:13px/1.35 Arial,"Heebo",sans-serif;color:#222;overflow:auto}
 .xl .bar1{display:flex;align-items:center;gap:10px;background:#1f6e43;color:#fff;padding:8px 12px;font-weight:700}.xl .bar1 small{font-weight:400;opacity:.85}
@@ -81,9 +81,9 @@ svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.9;stro
  main{padding:28px 32px 40px}h1{font-size:32px}
  .kn{grid-template-columns:repeat(4,1fr);margin:18px 0}
  .find{flex:1 1 auto;max-width:520px}.tools .btn.sm{flex:none}
- .desk{display:grid;grid-template-columns:400px minmax(0,1fr);gap:20px;align-items:start}
- .desk .list{margin-top:14px;position:sticky;top:16px}
- .cardw{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:16px;align-items:start}
+ .tbl .tr{display:grid;grid-template-columns:1.4fr 1fr 1fr .6fr 1fr .8fr 1fr;align-items:center;gap:12px;padding:14px 20px;border-top:1px solid var(--line);color:inherit;text-decoration:none;font-size:15px}
+ .tbl .tr:first-child{border-top:0}.tbl .th{font-size:13px;color:var(--ink3);font-weight:700;background:var(--paper)}.tbl .tr b{font-size:16px}.tbl .m{color:var(--ink3)}.tbl .tr:not(.th):hover{background:var(--wash)}
+ .cardw{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;align-items:start;margin-top:8px}.cardw .spec .its{columns:2;column-gap:28px}.cardw .spec .its li{break-inside:avoid}
  .xl{font-size:13px}
 }
 </style></head><body>
@@ -119,14 +119,15 @@ const hand=()=>`<div class="card hand"><h2>טיפול</h2>
  <div class="fld"><label>מצב</label><div class="seg"><span class="on">חדש</span><span>בטיפול</span><span>נסגר</span><span>בוטל</span></div></div>
  <div class="fld"><label>לחזור ללקוח</label><div class="chips"><span>היום</span><span class="on">מחר</span><span>בעוד שבוע</span><span>תאריך…</span></div></div>
  <div class="fld"><label>הערה לצוות</label><div class="in note ph">למשל: ביקשו לבדוק גם בלי הבר</div><p class="saved">✓ נשמר לבד</p></div></div>`;
-const spec=()=>`<div class="card"><h2>המפרט ששלחו</h2><div class="pic"><img src="../../preview/wide-viz.jpg" alt=""></div><p class="cap">ההדמיה שהלקוח ראה. להמחשה בלבד.</p>
+const spec=()=>`<div class="card spec"><h2>המפרט ששלחו</h2><div class="pic"><img src="../../preview/wide-viz.jpg" alt=""></div><p class="cap">ההדמיה שהלקוח ראה. להמחשה בלבד.</p>
  <ul class="its">${its.map(([g,xs])=>`<li class="g">${g}</li>`+xs.map(([n,id,q])=>`<li><img src="${A+id}.webp" alt=""><span>${n}</span><bdi>× ${q}</bdi></li>`).join('')).join('')}</ul>
  <div class="sec"><span class="btn sm">להדפיס את המפרט</span></div></div>`;
 const past=()=>`<div class="card"><h2>פניות קודמות</h2><div class="past"><span>בר מצווה · 80 אורחים</span><span>מרץ 2025 · נסגר</span></div><div class="past"><span>יום הולדת · 30 אורחים</span><span>אוגוסט 2024 · נסגר</span></div></div>`;
 const cardFull=()=>wide()?`<div class="cardw"><div class="stack">${cust()}${hand()}${past()}</div><div class="stack">${spec()}</div></div>`:`<div class="stack">${cust()}${hand()}${spec()}${past()}</div>`;
 const V={};
-V.list=()=>wide()?`${listPart()}<div class="desk"><div class="list">${L.map(row).join('')}</div><div style="margin-top:14px">${cardFull()}</div></div>`:`${listPart()}<div class="list">${L.map(row).join('')}</div>`;
-V.card=()=>wide()?V.list():`<a class="back" href="?v=list">→ כל הפניות</a><span class="ex" style="margin-inline-start:8px">דוגמה</span>${cardFull()}`;
+const trow=l=>`<a class="tr" href="?v=card"><b>${l[0]}</b><span>${l[1]}</span><span>${l[2]}</span><span>${l[3]}</span><span class="m">${l[4]}</span><span class="m">${l[5]}</span><span><span class="tag ${l[6]}">${l[7]}</span></span></a>`;
+V.list=()=>wide()?`${listPart()}<div class="list tbl"><div class="tr th"><span>שם</span><span>אירוע</span><span>מתי</span><span>אורחים</span><span>הגיעה</span><span>מטפל</span><span>מצב</span></div>${L.map(trow).join('')}</div>`:`${listPart()}<div class="list">${L.map(row).join('')}</div>`;
+V.card=()=>`<a class="back" href="?v=list">→ כל הפניות</a><span class="ex" style="margin-inline-start:8px">דוגמה</span>${cardFull()}`;
 const XH=['מס׳ בקשה','הגיעה','שם','טלפון','מייל','אירוע','תאריך האירוע','אורחים','איפה','מטפל','מצב','לחזור בתאריך','הערה','מה הזמינו (בקצרה)'];
 const XR=[['K-2041','29.12.2026 11:25','משפחת לוי','050-000-0000','levi.family@example.com','חתונה','09.01.2027','180','גן, השרון','','חדש','30.12.2026','','שולחן עגול לבן ×18 · כיסא שבלי לבן ×180 · מזנון ×3 · פטריית חימום ×6'],
  ['K-2038','28.12.2026 18:10','רונית כהן','052-000-0000','ronit@example.com','בר מצווה','14.01.2027','90','אולם, תל אביב','דנה','בטיפול','29.12.2026','רוצים גם בר','שולחן מלבני ×9 · כיסא שבלי לבן ×90 · בר ×1'],
