@@ -19,7 +19,7 @@ const idleText=r=>r.state==='done'?'':r.idle===0?'היום':r.idle===1?'יום �
 const ilDay=iso=>new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Jerusalem'}).format(new Date(iso));
 
 async function loadLeads(draw=true){const d=await call('leads');Object.assign(LS,{rows:d.leads||[],today:d.today||'',limits:d.limits||LS.limits,exp:!!d.export,tr:!!d.tracking,counts:d.counts||{}});
-  LS.sel=new Set([...LS.sel].filter(id=>LS.rows.some(r=>r.id===id)));if(draw)drawLeads();if(typeof leadsWatch==='function')leadsWatch()}
+  LS.sel=new Set([...LS.sel].filter(id=>LS.rows.some(r=>r.id===id)));if(draw){drawLeads();leadsWatch()}}
 // what to do now (design owns this markup since 29.12, on spec's data and actions): the five statuses, which add up to "all",
 // then two filters across the statuses: waiting past the limit (stuck) and call back today (or already past its date)
 const TABS=[['','הכל'],['new','חדש'],['in_talk','בטיפול'],['no_answer','לא ענו'],['won','נסגר'],['lost','לא נסגר']];
@@ -234,4 +234,4 @@ async function leadsNewCheck(){const gap=Date.now()-LW.quiet>30*60e3?295e3:55e3,
   const k=(d&&Array.isArray(d.orders)?d.orders:[]).length;if(!k)return;LW.quiet=Date.now();
   let el=$('lnew');if(!el){el=document.createElement('div');el.id='lnew';el.className='lnew';el.setAttribute('role','status');$('leads').prepend(el)}
   el.innerHTML=`<span>${k===1?'הגיעה פנייה חדשה.':`הגיעו ${k} פניות חדשות.`}</span><button type="button" class="b sm" onclick="this.parentNode.remove();loadLeads(true)">להציג</button>`}
-function leadsWatch(){if(LW.t)return;LW.t=setInterval(leadsNewCheck,60e3);document.addEventListener('visibilitychange',()=>{if(!document.hidden)leadsNewCheck()})}
+function leadsWatch(){if(LW.t||typeof setInterval!=='function')return;LW.t=setInterval(leadsNewCheck,60e3);document.addEventListener('visibilitychange',()=>{if(!document.hidden)leadsNewCheck()})}
