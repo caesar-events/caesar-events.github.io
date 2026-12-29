@@ -76,17 +76,18 @@ function drawItemRows() {
 // one piece: its picture, whether customers see it, its fields, its last change with "לבטל", and how the customer will see it;
 // a new piece when id is ''. Fields named as spec's itemSave reads them (name, group, site_category, size, per_table, shown, img, thumb)
 function itemOpen(id) {
+  if (CG.open !== id) CG.justHid = ''; CG.dirty = false;
   const all = itemsAll(), i = id ? all.find(x => x.id === id) : { id: '', name: '', group: CG.g || 'decor' }; if (!i) return; CG.open = id;
   const edit = CATALOG_EDIT && !CG.broken && !i.lock, only = edit && i.appOnly, last = (CG.log || []).find(r => r.id === id), model = i.group === 'tables' && (i.model || !id), dis = edit ? '' : 'disabled', dis2 = edit && !only ? '' : 'disabled', pic = itemThumb(i), keep = i.lock || i.keep;
   const LINE = window.CaesarPhoto ? CaesarPhoto.LINE : 'צלמו את הפריט לבד, מקרוב, באור יום ועל רקע חלק.';
-  $('catalog').innerHTML = `<form class="iform" onsubmit="event.preventDefault();itemSave(this,'${esc(id)}')" oninput="itemPrev(this)">
-   <button type="button" class="iback" onclick="CG.open='';drawItems()">→ כל הפריטים</button>
+  $('catalog').innerHTML = `<form class="iform" onsubmit="event.preventDefault();itemSave(this,'${esc(id)}')" oninput="itemPrev(this);if(event.target.name!=='shown')CG.dirty=true">
+   <button type="button" class="iback" onclick="itemLeave()">→ כל הפריטים</button>
    <div class="ititle"><h2>${id ? esc(i.name) : 'פריט חדש'}</h2><p class="hint">${!edit ? (i.lock ? 'פריט שהמחשבון סופר. מוצג כאן לקריאה.' : 'מוצג כאן לקריאה.') : only ? 'מה שתשנו כאן מופיע אצל הלקוחות תוך דקה.' : id ? 'מה שתשנו כאן מופיע אצל הלקוחות תוך דקה.' : 'הפריט יופיע אצל הלקוחות תוך דקה.'}</p></div>
    <div class="idrop">${pic ? `<img src="${esc(itemImg(i))}" alt="" id="iimg">` : `<span class="img0" id="iimg">${ICO.cam}</span>`}
     ${edit ? `<b>${pic ? 'להחליף תמונה' : 'תמונה של הפריט'}</b><div class="two"><label class="btn">${ICO.cam}לצלם<input type="file" accept="image/*" capture="environment" onchange="itemPhoto(this)"></label><label class="btn">${ICO.img}מהגלריה<input type="file" accept="image/*" onchange="itemPhoto(this)"></label></div><small id="iph" role="status">${esc(LINE)}</small>` : ''}</div>
    <div class="ifields">
     ${keep ? `<div class="sw locked"><span><b>בחישוב: אי אפשר להסתיר אותו</b><small>${esc(keep)}.${i.keep && edit ? '' : ' כדי להסתיר אותו, צריך קודם לבחור פריט אחר במקומו.'}</small></span><input type="checkbox" checked disabled aria-label="מוצג ללקוחות"></div>`
-      : id ? `<label class="sw"><span><b>${i.off ? 'מוסתר מהלקוחות' : 'מוצג ללקוחות'}</b><small>הסתרה לא מוחקת. אפשר להחזיר מתי שרוצים.</small></span><input type="checkbox" name="shown" ${i.off ? '' : 'checked'} ${dis} onchange="this.closest('.sw').querySelector('b').textContent=this.checked?'מוצג ללקוחות':'מוסתר מהלקוחות'"></label>` : ''}
+      : id ? `<label class="sw"><span><b>${i.off ? 'מוסתר מהלקוחות' : 'מוצג ללקוחות'}</b><small>הסתרה לא מוחקת. אפשר להחזיר מתי שרוצים.</small></span><input type="checkbox" name="shown" ${i.off ? '' : 'checked'} ${dis} onchange="itemShown(this,'${esc(id)}')"></label>${CG.justHid === id ? `<p class="iswdone" role="status">הוסתר. הלקוחות לא יראו אותו. <button type="button" class="link" onclick="itemShown(null,'${esc(id)}',true)">להחזיר</button></p>` : ''}` : ''}
     <div class="fld"><label for="in">שם הפריט</label><input id="in" name="name" required minlength="2" maxlength="80" placeholder="למשל: כיסא נפוליאון לבן" value="${esc(i.name || '')}" ${dis}></div>
     ${dis2 ? `<dl class="ifix"><dt>קבוצה</dt><dd>${esc(GHE[i.group] || '')}</dd>${i.site_category ? `<dt>תת-קבוצה</dt><dd>${esc(i.site_category)}</dd>` : ''}${i.size ? `<dt>מידה</dt><dd>${esc(i.size)}</dd>` : ''}</dl><input type="hidden" name="group" disabled value="${esc(i.group || '')}"><input type="hidden" name="site_category" value="${esc(i.site_category || '')}"><input type="hidden" name="size" value="${esc(i.size || '')}" id="isz">${only ? '<p class="hint">אפשר לשנות לו שם ותמונה. את השאר האפליקציה מחשבת, ולכן הם קבועים.</p>' : ''}` : `
     <div class="fld"><label for="ig">קבוצה</label><select id="ig" name="group" ${dis2} required onchange="itemPrev(this.form)">${id ? '' : '<option value="" selected disabled>לבחור קבוצה</option>'}${Object.entries(GHE).map(([k, v]) => `<option value="${k}" ${id && i.group === k ? 'selected' : ''}>${v}</option>`).join('')}</select></div>
@@ -107,7 +108,7 @@ const dmyAt = iso => { const t = Date.parse(iso); if (!t) return ''; const d = n
 async function itemPhoto(inp) {
   const f = inp.files && inp.files[0], form = inp.closest('form'); if (!f) return;
   if (!whoOk()) { say(CAT_ERR.by, 'bad'); return }
-  $('iph').textContent = 'מעלים את התמונה…';
+  CG.dirty = true; $('iph').textContent = 'מעלים את התמונה…';
   try {
     // viz's helper (ui/photo-prep.js): upright by the phone's turn, JPEG, long side 1600 px, a 160 px thumb; HEIC, too small,
     // a strip or a file the browser can't open gets its own line; a dark one only a warning
@@ -163,6 +164,22 @@ async function itemsWrite(action, body, btn, reopen, op) {
     if (next) itemOpen(next);
   } catch (e) { say(catErr(e), 'bad'); if (e.message === 'stale') { await loadItems(); if (reopen) itemOpen(reopen); } }
   finally { if (btn) btn.disabled = false }
+}
+// the "מוצג ללקוחות" switch saves at once (coordinator 29.12): hiding says so with "להחזיר" beside it; what was typed and not
+// saved yet stays in the form across the redraw
+async function itemShown(el, id, back) {
+  if (!whoOk()) { say(CAT_ERR.by, 'bad'); if (el) el.checked = !el.checked; return }
+  const i = itemsAll().find(x => x.id === id); if (!i) return; const show = back ? true : el.checked, f = $('catalog').querySelector('form');
+  const keep = f && CG.dirty ? Object.fromEntries(['name', 'group', 'size', 'per_table', 'img', 'thumb'].filter(k => f[k]).map(k => [k, f[k].value])) : null;
+  CG.justHid = show ? '' : id;
+  await itemsWrite('catalog_save', { changes: [{ id: i.target || id, op: show ? 'show' : 'hide' }] }, el, id, show ? 'show' : 'hide');
+  const g = $('catalog').querySelector('form'); if (keep && g) { for (const [k, v] of Object.entries(keep)) if (g[k]) g[k].value = v; CG.dirty = true; itemPrev(g) }
+}
+// leaving a piece with an unsaved change asks once: save, or leave without saving (the only way to cancel)
+function itemLeave(go) {
+  const f = $('catalog').querySelector('form');
+  if (CG.dirty && f && !go) { const d = f.querySelector('.idock'); if (d && !d.querySelector('.iask')) d.insertAdjacentHTML('afterbegin', `<div class="iask" role="alertdialog" aria-label="לשמור את השינוי?"><b>לשמור את השינוי?</b><span><button type="submit" class="isave">לשמור</button><button type="button" class="link" onclick="itemLeave(true)">לצאת בלי לשמור</button></span></div>`); const q = f.querySelector('.iask'); if (q) { q.scrollIntoView({ block: 'center' }); q.querySelector('button').focus() } return }
+  CG.dirty = false; CG.justHid = ''; CG.open = ''; drawItems();
 }
 const itemUndo = (id, btn) => itemsWrite('catalog_undo', { kind: 'item', id: (itemsAll().find(x => x.id === id) || {}).target || id }, btn, id);
 const itemsUndoSave = btn => itemsWrite('catalog_undo', { kind: 'save' }, btn, CG.open);
