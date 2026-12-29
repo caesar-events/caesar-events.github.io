@@ -619,7 +619,7 @@ async function demoWalk(browser, how, opts) {
   const { ctx, page } = await open(browser, how, opts);
   const see = seer(page, how);
   await page.goto(BASE + "/admin.html?demo");
-  await see("the leads tab's first row", page.locator("#leads .lrow"), 20000);
+  await see("the leads tab's first row", page.locator("#leads tr[data-s]"), 20000);
   await page.locator(`.tabs [onclick^="show('catalog'"]`).click();
   await see("the items tab's first row", page.locator("#catalog .irow"), 20000);
   const costs = page.locator(`.tabs [onclick^="show('costs'"]`);
