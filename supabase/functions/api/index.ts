@@ -19,7 +19,7 @@ import type { Line } from "./deliver.ts"; // apart from the import above, so #10
 import { sendCodeMail } from "./codemail.ts";
 // The quantity engine, the same files as the phone's (engine/, copied by tools/sync-engine.sh): the server recomputes every list.
 import "./engine/engine.js";
-import { liveCatalog } from "./catalog-live.ts"; // the one catalog loader (engine/catalog-source.js): base plus the back office's changes
+import { CATALOG_SRC, liveCatalog } from "./catalog-live.ts"; // the one catalog loader (engine/catalog-source.js): base plus the back office's changes
 import RULES from "./engine/rules.json" with { type: "json" };
 import CATALOG from "./engine/catalog.json" with { type: "json" };
 import SITE from "./engine/site.json" with { type: "json" }; // the pieces from Caesar's site, slim copy (tools/sync-engine.sh)
@@ -62,12 +62,32 @@ const json = (body: unknown, status = 200) =>
 const SERVICE = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 const db = createClient(Deno.env.get("SUPABASE_URL")!, SERVICE, { auth: { persistSession: false } });
 // the back office's catalog changes: one file in the public "products" bucket (spec's plan, 29.12); the test copy reads its own file
+const APP_GUARD = CATALOG_SRC.guard(RULES, CATALOG);
 const siteCatalog = (next: boolean) => liveCatalog(SITE, async () => {
   const r = await db.storage.from("products").download(next ? "catalog/next.json" : "catalog/live.json");
   return r.error || !r.data ? null : await r.data.text();
-});
+}, { app: (CATALOG as { items: Record<string, Record<string, unknown>> }).items, appGuard: APP_GUARD });
 const CATALOG_LIVE = siteCatalog(false), CATALOG_NEXT = siteCatalog(true);
-const catalogNow = async () => { const c = await (isNext ? CATALOG_NEXT : CATALOG_LIVE).get(); ENGINE.site = c.site as Engine["site"]; return c; };
+// (release 17) the staff's names and photos for the app's own pieces: the engine counts with the repo's rules as always and only
+// names them from this copy; a piece they took down is dropped from what the customer asked for (dropHidden), never from the rules
+let appNow: unknown = null;
+// an app piece the staff took down is no longer the customer's to ask for: out of what they picked or asked for, and a hidden
+// chair or table model goes back to the default (the engine's own when none is sent). Nothing else changes, so the counts are the rules'.
+export function dropHidden<T extends Record<string, unknown> | null>(input: T, hide?: string[]): T {
+  if (!hide || !hide.length || !input || typeof input !== "object") return input;
+  const h = new Set(hide), out: Record<string, unknown> = { ...input };
+  for (const k of ["want", "mine", "asked", "off"]) if (Array.isArray(out[k])) out[k] = (out[k] as unknown[]).filter((x) => !h.has(String(x)));
+  for (const k of ["table", "chair"]) if (typeof out[k] === "string" && h.has(out[k] as string)) delete out[k];
+  if (out.hand_qty && typeof out.hand_qty === "object") out.hand_qty = Object.fromEntries(Object.entries(out.hand_qty as Record<string, unknown>).filter(([k]) => !h.has(k)));
+  if (out.asked_qty && typeof out.asked_qty === "object") out.asked_qty = Object.fromEntries(Object.entries(out.asked_qty as Record<string, unknown>).filter(([k]) => !h.has(k)));
+  return out as T;
+}
+const catalogNow = async () => {
+  const c = await (isNext ? CATALOG_NEXT : CATALOG_LIVE).get(); ENGINE.site = c.site as Engine["site"];
+  const want = c.app ? c.app : null;
+  if (want !== appNow) { ENGINE.use(RULES, want ? { items: want } : CATALOG); appNow = want; }
+  return c;
+};
 const SEATS = 8, PER_BAR_TABLE = 4, MAX_GUESTS = 100, MIN_GUESTS = 10;
 const ENGINE_MAX_GUESTS = 1000; // contract.md: the engine takes 1..1000; above MAX_GUESTS the spec still goes to a rep, marked
 const AREA_NAMES: Record<string, string> = { sharon: "השרון וקיסריה", center: "גוש דן והמרכז", jlm: "ירושלים והסביבה", far: "צפון / דרום" };
@@ -491,8 +511,9 @@ async function order(b: Record<string, unknown>, source: string) {
     // (lines.ts), so every name, quantity, reason and "added automatically" the rep reads is the system's own, never
     // text from the browser. An older phone without engine_input gets catalog names only, marked as not checked.
     // No prices ride on these lines: a rep reads the spec and writes the quote.
-    catalogV = (await catalogNow()).v; // the same list the page read (the api's catalog action), so the rep reads what the customer saw
-    const c = checkLines(ENGINE, cleanInput(o.engine_input, guests, date), asked);
+    const cat = await catalogNow(); // the same list the page read (the api's catalog action), so the rep reads what the customer saw
+    catalogV = cat.v;
+    const c = checkLines(ENGINE, dropHidden(cleanInput(o.engine_input, guests, date), cat.appHide), asked);
     if ("error" in c) return json({ error: c.error }, 400);
     lines = c.lines; removed = c.removed; assumptions = c.assumptions; checked = c.checked; dateSeason = c.season || "";
   } else {

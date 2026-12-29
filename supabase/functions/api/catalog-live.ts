@@ -6,19 +6,21 @@
 import "./engine/catalog-source.js";
 
 type Item = Record<string, unknown>;
-type Overlay = { v: number; hide: string[]; edit: Record<string, Item>; add: Item[] };
-type Merged = { items: Item[]; v: number; skipped: { id: string; why: string }[]; overlay: Overlay | null };
+type Overlay = { v: number; hide: string[]; edit: Record<string, Item>; add: Item[]; app?: Record<string, Item> };
+type Merged = { items: Item[]; v: number; skipped: { id: string; why: string }[]; overlay: Overlay | null; app?: Record<string, Item>; appHide?: string[] };
 type Loader = {
-  merge: (base: Item[], overlay: unknown, opt?: { protect?: string[] }) => Merged;
+  merge: (base: Item[], overlay: unknown, opt?: { protect?: string[]; app?: Record<string, Item>; appGuard?: Record<string, string> }) => Merged;
+  guard: (rules: unknown, catalog: unknown) => Record<string, string>;
   slim: (items: Item[]) => Record<string, unknown>;
   unslim: (s: unknown) => Item[];
 };
 export const CATALOG_SRC = (globalThis as unknown as { CaesarCatalog: Loader }).CaesarCatalog;
 
-export type LiveCatalog = { v: number; site: Record<string, unknown>; overlay: Overlay | null; at: number };
+// app / appHide (release 17): the engine's own pieces with the staff's names and photos, and the ones they took down; none = as in the repo
+export type LiveCatalog = { v: number; site: Record<string, unknown>; overlay: Overlay | null; at: number; app?: Record<string, Item>; appHide?: string[] };
 
 // read: the storage read, resolving to the file's text or null. now: the clock (tests pass their own).
-export function liveCatalog(base: unknown, read: () => Promise<string | null>, opt: { ttl?: number; ms?: number; now?: () => number } = {}) {
+export function liveCatalog(base: unknown, read: () => Promise<string | null>, opt: { ttl?: number; ms?: number; now?: () => number; app?: Record<string, Item>; appGuard?: Record<string, string> } = {}) {
   const ttl = opt.ttl ?? 60_000, ms = opt.ms ?? 1500, now = opt.now ?? (() => Date.now());
   const baseItems = CATALOG_SRC.unslim(base);
   const plain: LiveCatalog = { v: 0, site: base as Record<string, unknown>, overlay: null, at: 0 };
@@ -36,9 +38,9 @@ export function liveCatalog(base: unknown, read: () => Promise<string | null>, o
     // a file that isn't there is the normal case before the first save; anything else that falls back says so in the log (code 29.12)
     if (text !== null && (!o || typeof o !== "object" || Array.isArray(o))) console.warn("catalog overlay: unreadable or too big, using the repo list");
     if (!o || typeof o !== "object" || Array.isArray(o)) return { ...plain, at: now() };
-    const m = CATALOG_SRC.merge(baseItems, o);
+    const m = CATALOG_SRC.merge(baseItems, o, { app: opt.app, appGuard: opt.appGuard });
     if (m.skipped.length) console.warn("catalog overlay: skipped", m.skipped.length, JSON.stringify(m.skipped.slice(0, 5)));
-    return { v: m.v, site: CATALOG_SRC.slim(m.items), overlay: m.overlay, at: now() };
+    return { v: m.v, site: CATALOG_SRC.slim(m.items), overlay: m.overlay, at: now(), ...(m.app ? { app: m.app, appHide: m.appHide || [] } : {}) };
   };
   return {
     // the list for this request: the cached one while it's fresh, else one read (shared by requests that arrive together)
