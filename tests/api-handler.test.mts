@@ -251,7 +251,7 @@ await t('the event date decides the season the rep and the CRM read, not the cha
   const ids = db.tables.orders[0].lines.map((l: Row) => l.id);
   assert.ok(ids.includes('heater') && !ids.includes('fan'), 'a December event outside gets heaters, not fans: ' + ids);
   const rep = JSON.stringify(mailsTo('rep@caesar.test')[0].body);
-  assert.ok(rep.includes('חורף, בערב') && !rep.includes('קיץ, בערב'), 'the rep reads the season of the date');
+  assert.ok(!rep.includes('קיץ, בערב') && !rep.includes('חורף, בערב') && rep.includes(`20.12.${y}`), 'the rep reads the date, not a season word (29.12: with a date the season word stays out)');
   assert.ok(rep.includes('לפי תאריך האירוע'), 'and the engine\'s note that the chat said otherwise');
   assert.ok(!rep.includes('ערב קיץ'), 'no summer words in the style line');
 });

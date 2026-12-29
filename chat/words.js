@@ -3,7 +3,7 @@
 const KIDDUSH_GIRL=/קידוש\s+(?:ל|לכבוד\s+|ל?הולדת\s+)?ה?(?:בת|תינוקת|נכדה)(?![א-ת])(?![\s-]*מצו)/;
 // Caesar's kinds of event, most common first. r: what points to it in a typed answer (checked in this order).
 const KINDS=[
- {id:'brit',n:'ברית / בריתה',r:new RegExp(KIDDUSH_GIRL.source+'|'+/ברית|בירית|בירת (?:ל|מילה)|זבד|שמחת בת|קריאת (?:ה)?שם|פדיון (?:ה)?בן|brit|bris|naming ceremony/.source,'i')},
+ {id:'brit',n:'ברית / בריתה',r:new RegExp(KIDDUSH_GIRL.source+'|'+/ברית|בירית|בירת (?:ל|מילה)|זבד|שמחת בת|קריאת (?:ה)?שם|פדיון (?:ה)?בן|brit|bris|naming ceremony|baby naming|simchat bat|simchas bat/.source,'i')},
  {id:'henna',n:'חינה',r:/חינה|חינא|henna/i},
  {id:'enlist',n:'מסיבת גיוס',r:/גיוס|מתגייס|שחרור|(?:^|[^א-ת])ו?(?:ל|מה|ב)?ה?צבא(?![א-ת])|army|enlist/i},
  {id:'birthday',n:'יום הולדת',r:/הולדת|הולת|הלדת|יומולדת|יומולת|יומלדט|יומלדת|יומהולדת|יום ההולדת|הולדט|birth ?day|b-?day|(?:surprise|\b(?:my|his|her|their|our)|\w's)\s+[1-9]\d?(?:st|nd|rd|th)\b(?!\s*(?:of\b|anniversar|wedding))|\b[1-9]\d?(?:st|nd|rd|th)\s+(?:party|celebration|bash)\b|(?:חוגג|חוגגת|חוגגים|יחגוג|תחגוג|נחגוג)\s+(?:את\s+)?(?:ה-?)?[1-9]\d?(?![\d.:,/%]|\s*(?:איש|אנשים|אורחים|מוזמנים|חברים|שנים|שנות|שנה\s+ל|ל(?:נישואין|נישואים)))|\bturns?\s+[1-9]\d?\b(?!\s*(?:guests|people|years\s+(?:of|married)))|исполняется\s+[1-9]\d?\b/i}, // "הבת שלי חוגגת 30": an age, so a birthday (walk 20, 28.12)
@@ -86,7 +86,7 @@ function numOf(t){t=String(t||'').toLowerCase();const d=t.match(/\d{1,4}/);if(d)
   if(w==='מאות'||(w==='hundred'&&last&&last<10)){n+=last*99;last=0;continue}const v=NUMW[w];if(v==null){if(any&&w!=='and'&&w!=='a'&&w!=='')break;continue}any=true;n+=v;last=v}
  return any?n:0}
 // The customer may change their mind later in the chat ("בעצם בפנים, לא בחוץ"): the latest such answer wins.
-const CHANGE=/вообще-то|всё-таки|все-таки|передумал|في الحقيقة|بالأحرى|غيرت رأيي|بعد التفكير|בעצם|בכל זאת|רגע,? לא|לא רגע|שינוי|שיניתי|התחרטתי|מתחרט|מתחרטת|במקום|(?:^|[^א-ת])(?:תחליף|תחליפו|להחליף|תזיז|תזיזו|להזיז|הזזנו|הקדמנו|דחינו|נדחה|נדחית|הוקדם)(?![א-ת])|כמו שהיה|כמו קודם|תיקון|טעיתי|התבלבלתי|התכוונתי|actually|instead|changed|change of plans|i meant/i;
+const CHANGE=/вообще-то|всё-таки|все-таки|передумал|في الحقيقة|بالأحرى|غيرت رأيي|بعد التفكير|בעצם|בכל זאת|רגע,? לא|לא רגע|שינוי|שיניתי|התחרטתי|מתחרט|מתחרטת|במקום|(?:^|[^א-ת])(?:תחליף|תחליפו|להחליף|תזיז|תזיזו|להזיז|הזזנו|הקדמנו|דחינו|נדחה|נדחית|הוקדם)(?![א-ת])|כמו שהיה|כמו קודם|תיקון|טעיתי|התבלבלתי|התכוונתי|actually|instead|changed|change of plans|i meant|עדיף|מעדיפ[א-ת]*|יותר טוב|better|rather|prefer|лучше|предпочит[а-яё]*|الأفضل|أفضل|نفضل/i; // "לא, עדיף בפנים", "no, better indoors": a preference at the summary is a change too (walk 29.12)
 const unsaid=t=>String(t||'').replace(/(^|[^א-ת])(?:תחליף|תחליפו|להחליף|תשנה|תשנו|לשנות|תזיז|תזיזו|להזיז)\s+(?:את\s+)?(?:ה)?[^\s,.]+(?=\s+(?:ל|ב)\S)/g,'$1 ').replace(/(^|[^א-ת])ו?לא\s+[^\s,.]+/g,' ').replace(/(^|[^א-ת])במקום\s+[^\s,.]+|\b(not|instead of)\s+\S+/gi,' '); // "לא בחוץ" and "במקום מזנון" say nothing for outdoors or a buffet
 const KIND_SWITCH=['brit','henna','birthday','mitzvah','mimouna','bachelorette','wedding']; // kinds a later "בעצם…" may switch to (words like סדר or צוות mean other things there)
 // A date the customer typed in the chat, as YYYY-MM-DD, from today on ("15 במאי" is this May, or next May once it has passed). '' if none.
@@ -176,7 +176,7 @@ function wishParts(t){ // "תנורי חימום ועמדת די ג'יי" is two
     if(/^ו?לא\s/.test(x)&&out.length){out[out.length-1]+=', '+x;continue} // "לא בחוץ" belongs to the part before it
     if(/^(?:ו?גם|(?:and\s+)?also(?:\s+the)?|и|وكمان|كمان)\s+\S+$/i.test(x)&&out.length&&/לבן|לבנ|שחור|זהב|שמנת|white|black|gold|бел|черн|золот|أبيض|بيضاء|أسود|ذهبي/i.test(out[out.length-1])){out[out.length-1]+=(/[\u0600-\u06FF]/.test(x)?'، ':', ')+x;continue} // "שהכל יהיה בלבן, גם המפות" is one request (spec cross-check 27.12)
     out.push(x)}}
-  return out.map(x=>{x=x.replace(/\u2024/g,'.');for(let i=0;i<3;i++)x=(VAV_WORD.test(x)?x:x.replace(WISH_LEAD,'')).replace(WISH_ASK,'').trim();return x}).filter(x=>x.length>1).slice(0,5)}
+  return out.map(x=>{x=x.replace(/\u2024/g,'.');for(let i=0;i<3;i++)x=(VAV_WORD.test(x)?x:x.replace(WISH_LEAD,'')).replace(WISH_ASK,'').trim();return x}).filter(x=>x.length>1&&!/^(?:לא|no|nope|нет|неа|لا)[.!]*$/i.test(x)).slice(0,5)} // a bare "нет" or "no" before the change is no request of its own (walk 29.12)
 if (typeof module !== 'undefined') module.exports = { TABLE_FOR, tablesFor, W_LOUNGE, W_SOFA, W_ARM, W_COFFEE, W_BAR, W_HIBAR, W_UMB, W_POUF, W_COUNTER, W_BED, wishedOf, clothWish, relSeason, lastOf, DATE_WORDS, KINDS, KIND_IDS, HOLIDAYS, holidayOf, KIND_MATCH, kindOf, styleKeyOf, seasonOf, seasonWord, monthSeason, monthIn, seasonClash, dateSeason, timeOf, settingOf, foodOf, NUMW, numOf, CHANGE, unsaid, KIND_SWITCH, MONTHS, dateIn, dateOff, hebDate, dateWords, seatingOf, midWord, WISH_LEAD, WISH_WHO, VAV_WORD, wishParts };
 // A customer who types in Russian or Arabic (13.12): the words the fixed questions read are glossed in Hebrew after their answer,
 // between ⟨ ⟩, so the same Hebrew rules read them and the Hebrew-speaking rep sees what was understood. The customer never sees the gloss.

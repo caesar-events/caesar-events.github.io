@@ -33,7 +33,8 @@ export type Spec = {
   eventType?: string;                                   // Hebrew name of the event kind, from the chat
   kindSaid?: string;                                    // (26.12) no known kind (a memorial, an engagement...): the customer's own words for it, shown as theirs
   holiday?: string;                                     // which holiday, when the event is a holiday meal (e.g. "פסח"), from the chat
-  removed?: { id: string; name: string; reason: string }[]; // what the rules wanted and the customer took out
+  removed?: { id: string; name: string; reason: string; ln?: string }[]; // what the rules wanted and the customer took out; ln: its
+  // name in the customer's language (29.12), for their own mail only
   assumptions?: string[];                               // the engine's notes where Caesar's rules are not set yet
   unchecked?: boolean;                                  // the list came from an older phone and was not recomputed on the server (lines.ts)
   overMax?: boolean;                                    // more guests than Caesar's 100: a rep handles it by hand
@@ -64,8 +65,11 @@ const DETAIL_NAMES: Record<Exclude<keyof Details, "lang" | "callback" | "fallbac
 // own(map, key): a name only for a key the map itself holds, so "constructor" or "__proto__" never reach a text (code review 13.12)
 const own = (m: Record<string, string>, k: unknown) => (typeof k === "string" && Object.hasOwn(m, k) ? m[k] : "");
 const detailName = (d: Details | undefined, k: keyof typeof DETAIL_NAMES) => (d ? own(DETAIL_NAMES[k], d[k]) : "");
-export function detailsText(d?: Details) { // e.g. "קיץ, בערב · בחוץ · מזנון · חלק יושבים וחלק עומדים"
-  const when = [detailName(d, "season"), detailName(d, "time")].filter(Boolean).join(", ");
+// (29.12) with a real event date the season word stays out: the date line already says when, and a month-based season can
+// read wrong next to it (a mid-April evening read "חורף, בערב"). Without a date the chat's season still shows.
+export const hasDay = (iso?: string) => /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/.test(String(iso || ""));
+export function detailsText(d?: Details, date?: string) { // e.g. "קיץ, בערב · בחוץ · מזנון · חלק יושבים וחלק עומדים"
+  const when = [hasDay(date) ? "" : detailName(d, "season"), detailName(d, "time")].filter(Boolean).join(", ");
   const g = guessedOf(d), own = (k: "setting" | "seating") => (g.includes(k) ? "" : detailName(d, k));
   return [when, own("setting"), detailName(d, "food"), own("seating")].filter(Boolean).join(" · ");
 }
@@ -226,7 +230,7 @@ export function callbackText(d?: Details) {
 export function repSummary(s: Spec) {
   s = whiteStyle(s);
   const n = noteParts(noSoft(s.note));
-  const how = [detailsText(s.details), LAYOUT_NAMES[s.layout] || ""].filter(Boolean).join(" · ");
+  const how = [detailsText(s.details, s.date), LAYOUT_NAMES[s.layout] || ""].filter(Boolean).join(" · ");
   const asks = n.asks.map((q) => `"${q.replace(/\s+/g, " ")}"`);
   if (n.few > 0 && n.few < s.guests) asks.push(`בשיחה נכתב שיגיעו ${n.few} אורחים. המפרט בנוי ל-${s.guests}.`);
   if (openDate(s)) asks.unshift("התאריך עוד פתוח: לשאול את הלקוח מתי האירוע, כדי לבדוק שהציוד פנוי.");
@@ -517,7 +521,7 @@ const button = (href: string, label: string, gold: boolean) => mailButton(esc(hr
 const heRun = (html: string, L: MailLang) => L === "he" ? html : `<span dir='auto'>${html}</span>`;
 function removedHtml(s: Spec, title: string, L: MailLang = "he") {
   const r = s.removed || [];
-  return r.length ? `${mailTitle(`${esc(title)}`)}<p style="margin:0 0 18px">${heRun(joinNames(r.map((x) => esc(whiteName(x.name))), L), L)}</p>` : "";
+  return r.length ? `${mailTitle(`${esc(title)}`)}<p style="margin:0 0 18px">${heRun(joinNames(r.map((x) => esc(L !== "he" && x.ln ? x.ln : whiteName(x.name))), L), L)}</p>` : "";
 }
 
 // (24.12) a spec sent again for the same event date within a few days is most likely the customer's edited spec, not a
@@ -682,7 +686,7 @@ export function customerText(s: Spec, picture: string, canReply = false) {
     w(STEPS_TITLE), ...STEPS.map((t, i) => `${i + 1}. ${w(t)}`), GAP, oneLine(he ? warm(s.style || "", s.app?.big || s.guests) : warmIn(s.style || "", s.app?.big || s.guests, L)), GAP,
     w("הציוד, ולמה הוא ברשימה"), !he && !allLocal(customerLines(s.lines), L) && w("שמות הפריטים וחלק מההסברים לידם כתובים בעברית. הנציג יעבור איתכם על הרשימה."), bigLineIn(s.guests, s.app?.big, L), itemText(customerLines(s.lines), false, !!s.app?.sample, L), GAP,
     s.app?.more && w(SITE_MORE_NOTE),
-    (s.removed || []).length > 0 && w("מה שהורדנו לבקשתכם") + ": " + joinNames((s.removed || []).map((x) => oneLine(whiteName(x.name))), L) + "\n",
+    (s.removed || []).length > 0 && w("מה שהורדנו לבקשתכם") + ": " + joinNames((s.removed || []).map((x) => oneLine(L !== "he" && x.ln ? `${x.ln} (${whiteName(x.name)})` : whiteName(x.name))), L) + "\n",
     (note.wish || note.asks.length > 0) && w("הבקשה המיוחדת שלכם") + ":", note.wish && quoted(note.wish), note.asks.length > 0 && w(ASKED_NOTE), (note.wish || note.asks.length > 0) && GAP,
     w("פרטי האירוע"), `${w("תאריך")}: ${day}`, `${w("כתובת")}: ${oneLine(s.address)} (${he ? s.areaName || s.area : w(s.areaName || s.area)})`, `${w("אורחים")}: ${he ? guestsCustomer(s) : guestsIn(s.guests, s.app?.big, L)}`, s.style && w("סגנון") + ": " + oneLine(styleIn(s.style, L)), `${w("מספר בקשה")}: ${s.no}`, GAP,
     pictureText(picture, w("ההדמיה מצורפת כקובץ. היא להמחשה בלבד: העיצוב שעל השולחנות אינו כלול בציוד, והרשימה היא שקובעת."), w("ההדמיה (הקישור פתוח 30 ימים, ואחרי זה אפשר לבקש אותה מהנציג):")), GAP,

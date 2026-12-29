@@ -69,6 +69,6 @@ t('the page sends them, the server keeps them on the order event and reads them 
   assert.ok(api.includes('lines: Array.isArray(r.lines) ? localBack(r.lines, pr) as Line[] : []'), 'a resend');
   assert.ok(api.includes('lines: localBack(lines, { ln: localNames(o.lines_l, lines.map((l) => String(l.id))) }) as Spec["lines"]'), 'the first send');
   const page = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
-  assert.ok(page.includes('lines_l:linesLocal(sp.lines)') && /function linesLocal\(ls\)\{const L=UID\(\);if\(L==='he'/.test(page));
+  assert.ok(page.includes('lines_l:linesLocal(sp.lines.concat(') && /function linesLocal\(ls\)\{const L=UID\(\);if\(L==='he'/.test(page));
 });
 console.log(`mail local names: ${n} checks passed`);

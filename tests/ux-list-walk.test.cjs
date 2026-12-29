@@ -36,6 +36,6 @@ assert.ok(/function catPick\(id\)\{if\(typeof noRoom==='function'&&noRoom\(id\)\
 assert.ok(/if\(id\)toast\(tu\('בחרתם \{x\}\.'\)/.test(cat), 'a new model says what changed and why the drawing looks the same');
 // every new line in four languages
 global.window = global; require('../chat/lang.js');
-for (const k of ['בחרתם {x}.', 'חזרנו ל{x}.', 'לחזור ל{x}', 'החזרנו לרשימה:', 'הכמויות ששיניתם בעצמכם נשארו כמו שהן.', 'הוצאתם מהרשימה', 'בציור מופיע כיסא דומה.', 'בציור מופיע שולחן דומה.'])
+for (const k of ['בחרתם {x}.', 'חזרנו ל{x}.', 'לחזור ל{x}', 'החזרנו לרשימה:', 'הכמויות ששיניתם בעצמכם נשארו כמו שהן.', 'פריטים שהוצאתם', 'ברשימה יופיע הדגם שבחרתם.', 'בציור מופיע כיסא דומה.', 'בציור מופיע שולחן דומה.'])
   assert.ok(Array.isArray(global.TR[k]) && global.TR[k].length === 3, 'translated: ' + k);
 console.log('ok ux list walk: site models keep the customer\'s count and a way back, removed pieces come back (release 14)');
