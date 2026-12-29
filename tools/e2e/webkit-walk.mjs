@@ -221,6 +221,9 @@ async function twoEvents(engine, how) {
     let wished = false;
     for (const until = Date.now() + 90000; Date.now() < until;) {
       if (await bar.first().isVisible().catch(() => false)) break;
+      // after a wish the chat says what it took and offers its own way on, outside the ready answers
+      const on = chat.getByRole("button", { name: /^(לראות את האירוע|להראות לי את האירוע)$/ });
+      if (await on.last().isVisible().catch(() => false)) { await on.last().tap(); await page.waitForTimeout(600); continue; }
       const df = chat.locator("#chctl:not(.wait) #cdt");
       if (date && await df.isVisible().catch(() => false)) { await df.fill(date); if (await df.isVisible().catch(() => false)) await chat.getByRole("button", { name: "זה התאריך", exact: true }).tap().catch(() => {}); await page.waitForTimeout(500); continue; }
       if (wish && !wished && await chat.getByRole("group", { name: "מה שהבנתי" }).isVisible().catch(() => false)) {
