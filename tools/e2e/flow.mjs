@@ -220,6 +220,7 @@ async function resume(browser) {
       asked.push(a);
       if (a === "join") return json(r, { ticket: "e2e-ticket" });
       if (a === "event") return json(r, { ok: true });
+      if (a === "catalog") return json(r, { ok: true, v: 0, overlay: null }); // release 17: no staff file, so the repo list
     }
     return false;
   };
@@ -574,6 +575,7 @@ async function liveSend(browser) {
       let b = {}; try { b = JSON.parse(req.postData() || "{}"); } catch {}
       if (b.action === "join") return json(r, { ticket: "e2e-ticket" });
       if (b.action === "event") return json(r, { ok: true });
+      if (b.action === "catalog") return json(r, { ok: true, v: 0, overlay: null }); // release 17: no staff file, so the repo list
       if (b.action === "order") {
         const run = spawnSync(process.execPath, ["--experimental-strip-types", "--no-warnings", "tools/e2e/real-server.mts"], { input: JSON.stringify({ order: b, email: "test@example.com", phone: "0500000000" }), encoding: "utf8", timeout: 60000 });
         try { bridge = JSON.parse((run.stdout || "").trim().split("\n").pop()); } catch { bridge = { status: 500, body: { error: "server" }, problems: ["the real api could not run: " + (run.stderr || run.stdout || "").slice(0, 400)] }; }

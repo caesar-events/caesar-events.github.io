@@ -8,7 +8,7 @@ import { liveCatalog, CATALOG_SRC as C } from '../supabase/functions/api/catalog
 const SITE = JSON.parse(fs.readFileSync('supabase/functions/api/engine/site.json', 'utf8'));
 const FULL = JSON.parse(fs.readFileSync('engine/site-catalog.json', 'utf8')).items;
 const ids = Object.keys(SITE), ch = FULL.find((i: any) => i.group === 'seating' && i.model).id, tb = FULL.find((i: any) => i.group === 'tables').id;
-const pic = 'https://kizbawgcjjyhyvwvudgg.supabase.co/storage/v1/object/public/products/catalog/c-0a1b2c3d.webp';
+const pic = 'catalog/img/0a1b2c3d-1111-4222-8333-444455556666.webp';
 const OV = { v: 4, hide: [ch, 'site-0000000'], edit: { [tb]: { name: 'שולחן בשם חדש', price: 9 } }, add: [{ id: 'c-0a1b2c3d', name: 'פינת קפה', group: 'service', img: pic, price_ils: 1 }, { id: 'c-1b2c3d4e', name: 'שרפרף', group: 'seating', img: pic }] };
 let n = 0; const t = async (name: string, f: () => Promise<void> | void) => { await f(); n++; console.log('ok ' + name); };
 let clock = 1_000_000; const now = () => clock;

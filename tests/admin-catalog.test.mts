@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import { applyChanges, type Ctx, emptyOverlay, type Item, LOADER, parseOverlay, photoType, resetAll, stripJpeg, undoItem, undoSave, type LogRow } from "../supabase/functions/admin/catalog.ts";
 let n = 0; const t = (name: string, f: () => void) => { try { f(); n++; } catch (e) { console.log("FAIL " + name); throw e; } };
 const ctx = (): Ctx => { let k = 0; return { base: (id) => (/^site-\d+$/.test(id) ? { id, name: "כיסא", group: "seating" } : null), guard: () => null, newId: () => "c-" + String(++k).padStart(8, "0"), used: new Set() }; };
-const now = "2026-12-29T13:00:00Z", pic = "https://kizbawgcjjyhyvwvudgg.supabase.co/storage/v1/object/public/products/catalog/123e4567-e89b-12d3-a456-426614174000.jpg";
+const now = "2026-12-29T13:00:00Z", pic = "catalog/img/123e4567-e89b-12d3-a456-426614174000.jpg";
 t("a new item needs a name, a known group and our own picture; no HTML, no price", () => {
   const add = (f: Record<string, unknown>) => applyChanges(emptyOverlay(), [{ id: "", op: "add", fields: f }], ctx(), "ab", "staff", now) as { error?: string; next?: { add: Item[] } };
   assert.equal(add({ name: "x", group: "bar", img: pic }).error, "name");
@@ -27,6 +27,7 @@ t("add, edit, hide, show: one version up each save, logged with who and the code
 t("a piece in the calculation can't be hidden; an app piece or an unknown id or op is refused; an empty save does nothing", () => {
   const g: Ctx = { ...ctx(), guard: (id) => (id === "site-5533" ? "ברירת המחדל" : null) };
   assert.deepEqual(applyChanges(emptyOverlay(), [{ id: "site-5533", op: "hide" }], g, "a b", "staff", now), { error: "guard", id: "site-5533" });
+  assert.deepEqual(applyChanges(emptyOverlay(), [{ id: "site-5533", op: "edit", fields: { name: "שם אחר" } }], g, "a b", "staff", now), { error: "guard", id: "site-5533" }, "a piece the app shows as its own is not renamed here");
   assert.equal((applyChanges(emptyOverlay(), [{ id: "ch-byron", op: "hide" }], ctx(), "ab", "staff", now) as { error: string }).error, "id");
   assert.equal((applyChanges(emptyOverlay(), [{ id: "<script>", op: "hide" }], ctx(), "ab", "staff", now) as { error: string }).error, "id");
   assert.equal((applyChanges(emptyOverlay(), [{ id: "site-1", op: "drop" as never }], ctx(), "ab", "staff", now) as { error: string }).error, "op");
@@ -84,6 +85,10 @@ t("the server: version check, create-once version files, private log, daily phot
   assert.ok(srv.includes("upload(`${versionsOf(test)}/${next.v}.json`, blob, { contentType: \"application/json\", upsert: false })"));
   assert.ok(srv.includes('const fileOf = (test: boolean) => (test ? "catalog/next.json" : "catalog/live.json")'));
   assert.ok(srv.includes('name: "catalog_change"') && srv.includes("PHOTOS_PER_DAY") && srv.includes('photoType(big) !== "jpg"'));
+  assert.ok(srv.includes("path = `catalog/img/${name}.jpg`, tpath = `catalog/img/${name}-t.jpg`") && srv.includes("if (!LOADER.isImg(path) || !LOADER.isThumb(tpath))"));
+  assert.ok(srv.includes('Math.min(sz.w, sz.h) < 400) return json({ error: "small" }') && srv.includes('> 3 * Math.min(sz.w, sz.h)) return json({ error: "shape" }'));
+  assert.ok(LOADER.isImg("catalog/img/123e4567-e89b-12d3-a456-426614174000.jpg") && LOADER.isThumb("catalog/img/123e4567-e89b-12d3-a456-426614174000-t.jpg"));
+  assert.equal(readFileSync(new URL("../supabase/functions/admin/engine/catalog-source.js", import.meta.url), "utf8"), readFileSync(new URL("../engine/catalog-source.js", import.meta.url), "utf8"));
   const roles = readFileSync(new URL("../supabase/functions/admin/roles.ts", import.meta.url), "utf8");
   assert.ok(!roles.slice(roles.indexOf("STAFF_ACTIONS"), roles.indexOf("]);", roles.indexOf("STAFF_ACTIONS"))).includes('"catalog_reset"'), "reset is the manager's");
 });

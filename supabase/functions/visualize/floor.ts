@@ -81,13 +81,15 @@ export function readFloor(v: unknown): FloorPlan | null {
 }
 
 // One call to the fast model with the photo. Never throws; null on any doubt.
-export async function checkFloor(place: Pic, key: string, f: typeof fetch = fetch, ms = FLOOR_MS): Promise<FloorPlan | null> {
+// `use` hears what Google reports the call used (prices.ts); it is never awaited and never throws.
+export async function checkFloor(place: Pic, key: string, f: typeof fetch = fetch, ms = FLOOR_MS, use: (model: string, answer: unknown) => void = () => {}): Promise<FloorPlan | null> {
   const t0 = Date.now();
   const ctl = new AbortController();
   const timer = setTimeout(() => ctl.abort(), ms);
   try {
-    let r: Response | null = null;
+    let r: Response | null = null, asked = "";
     for (const [model, extra] of FLOOR_MODELS) {
+      asked = model;
       r = await f(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
         method: "POST", signal: ctl.signal,
         headers: { "x-goog-api-key": key, "Content-Type": "application/json" },
@@ -102,6 +104,7 @@ export async function checkFloor(place: Pic, key: string, f: typeof fetch = fetc
     }
     if (!r || !r.ok) return null;
     const d = await r.json();
+    try { use(asked, d); } catch { /* the cost note never stops the check */ }
     const txt = (d?.candidates?.[0]?.content?.parts || []).map((x: Record<string, unknown>) => x.text || "").join("");
     const plan = readFloor(JSON.parse(txt));
     console.log("photo check", plan ? (plan.usable ? "usable" : plan.why) : "no answer", "size", plan?.size || 0, "ms", Date.now() - t0);

@@ -16,12 +16,12 @@ import { planImport, templateCsv, type Product } from "./import.ts";
 import { oldPictures, specsFor, type SpecRef, type StoredFile } from "./sweep.ts";
 import { isTestCopy, isTestNote, testCopyRefusal, TEST_NOTE } from "./testcopy.ts";
 import { callerNet, cleanErr, fnError, health, isHealth, readBody } from "./health.ts";
-import { isPicture } from "./picture.ts";
+import { isPicture, pictureSize } from "./picture.ts";
 import { bounceCheck, neverTried, sentId, undelivered } from "./deliveries.ts";
 import { withCors } from "./cors.ts";
 import { CHAT_EVENTS, dailyCosts } from "./costs.ts";
 import { allowed, CODE_MIN, roleOf, staffStats } from "./roles.ts";
-import { ACTS, ALL_DAYS, ALL_ROWS, bounds, cleanLimits, LIMITS, type Limits, withStuck, CRM, type Crm, crmTo, counts, FILE_DAYS, FILE_HEAD, FILE_ROWS, fileRows, FILES_PER_DAY, type LeadIn, leadRow, range, SPEC_HEAD, specRows, staffMayExport, type Track } from "./leads.ts";
+import { ACTS, ALL_DAYS, ALL_ROWS, bounds, repFailed, cleanLimits, LIMITS, type Limits, withStuck, CRM, type Crm, crmTo, counts, FILE_DAYS, FILE_HEAD, FILE_ROWS, fileRows, FILES_PER_DAY, type LeadIn, leadRow, range, SPEC_HEAD, specRows, staffMayExport, type Track } from "./leads.ts";
 import { workbook } from "./xlsx.ts";
 import { applyChanges, type Ctx, type Item, LOADER, type LogRow, type Overlay, parseOverlay, photoType, PHOTOS_PER_DAY, resetAll, stripJpeg, undoItem, undoSave } from "./catalog.ts";
 
@@ -36,20 +36,24 @@ async function leadRows(r: { from: string; to: string }, max: number, test: bool
   const rows = ((o.data ?? []) as { id: string; created_at: string; status: string | null; guests: number | null; area: string | null; event_date: string | null; user_id: string }[])
     .filter((x) => { const d = todayIL(new Date(x.created_at)); return d >= r.from && d <= r.to; });
   const ids = [...new Set(rows.map((x) => x.user_id))], oids = rows.map((x) => x.id);
-  const [p, ev, fu] = await Promise.all([
+  const [p, ev, fu, dl] = await Promise.all([
     ids.length ? db.from("profiles").select("id,email,phone").in("id", ids) : Promise.resolve({ data: [], error: null }),
     oids.length ? db.from("events").select("props").in("name", ["order", "order_next"]).in("props->>order_id", oids) : Promise.resolve({ data: [], error: null }),
     oids.length && (await tracking()) ? db.from("order_followups").select("order_id,updated_at," + TRACK_COLS.join(",")).in("order_id", oids) : Promise.resolve({ data: [], error: null }),
+    oids.length ? db.from("spec_deliveries").select("order_id,channel,ok,detail").eq("channel", "rep_mail").in("order_id", oids) : Promise.resolve({ data: [], error: null }),
   ]);
+  const sent = (dl.error ? null : (dl.data ?? [])) as { order_id: unknown; channel: unknown; ok: unknown; detail?: unknown }[] | null; // a failed read flags nothing
   if (p.error || ev.error) return null;
   const who = new Map(((p.data ?? []) as { id: string; email: string | null; phone: string | null }[]).map((x) => [x.id, x]));
   const props = new Map(((ev.data ?? []) as { props: Record<string, unknown> }[]).map((e) => [String(e.props?.order_id), e.props]));
   const tr = new Map(((fu.data ?? []) as unknown as (Track & { order_id: string })[]).map((x) => [String(x.order_id), x]));
-  const names = new Map(await Promise.all(ids.map(async (id) => [id, await db.auth.admin.getUserById(id).then((u: { data?: { user?: { user_metadata?: { name?: unknown } } | null } }) => String(u.data?.user?.user_metadata?.name ?? "")).catch(() => "")] as const)));
+  // the names, ten accounts at a time (code 29.12: "everything" can be thousands of rows)
+  const names = new Map<string, string>();
+  for (let i = 0; i < ids.length; i += 10) for (const [id, nm] of await Promise.all(ids.slice(i, i + 10).map(async (id) => [id, await db.auth.admin.getUserById(id).then((u: { data?: { user?: { user_metadata?: { name?: unknown } } | null } }) => String(u.data?.user?.user_metadata?.name ?? "")).catch(() => "")] as const))) names.set(id, nm);
   return rows.map((x) => {
     const e = extrasOf(props.get(x.id), names.get(x.user_id)), w = who.get(x.user_id);
     const li: LeadIn = { ...x, name: e.name || "", phone: String(w?.phone ?? ""), email: String(w?.email ?? ""), kind: e.kind || e.kind_said || "", track: tr.get(x.id) ?? null };
-    return { ...leadRow(li, today), user: x.user_id };
+    return { ...leadRow(li, today), user: x.user_id, rep_fail: sent ? repFailed(x.id, x.created_at, sent) : false };
   });
 }
 
@@ -97,9 +101,16 @@ async function catalogLog(n = 400): Promise<LogRow[]> {
   const r = await db.from("events").select("at,props").eq("name", "catalog_change").order("id", { ascending: false }).limit(n);
   return ((r.data ?? []) as { at: string; props: unknown }[]).map((x) => ({ ...(x.props as LogRow), at: x.at } as LogRow));
 }
-// the pieces that can't be taken down are engine's (its guard over rules.json); an app piece is never in the overlay at all, so
-// only a site piece can be guarded here, and none is until engine's protect list names one
-const catalogGuard = (id: string) => (LOADER.isId(id) ? null : "בחישוב");
+// the pieces that can't be taken down: engine's protect list (guard over rules.json, 35 app ids, admin/engine/protect.json). An app
+// piece is never in the overlay at all (hide takes only site-N and c-…), so it is refused here with its reason
+import PROTECT from "./engine/protect.json" with { type: "json" };
+// a site piece linked to an app piece (app_ids) is shown to customers as that app piece, so the app's piece is what to change, and
+// it is locked here too (71 of the 972: hiding or renaming it would change nothing the customer sees)
+const LINKED = "מוצג באפליקציה כפריט שהמחשבון סופר";
+const catalogGuard = (id: string) => {
+  if (!LOADER.isId(id)) return (PROTECT as Record<string, string>)[id] || LINKED;
+  const a = BASE.get(id)?.app_ids; return Array.isArray(a) && a.length ? ((PROTECT as Record<string, string>)[a[0]] || LINKED) : null;
+};
 async function writeOverlay(next: Overlay, log: LogRow[], role: string, test: boolean): Promise<"ok" | "stale" | "error"> {
   const body = JSON.stringify(next), blob = new Blob([body], { type: "application/json" });
   const v = await db.storage.from("products").upload(`${versionsOf(test)}/${next.v}.json`, blob, { contentType: "application/json", upsert: false });
@@ -436,7 +447,7 @@ Deno.serve(withCors(async (req: Request) => {
   const code = Deno.env.get("ADMIN_CODE") || "";
   // staff_code: true when no staff code is set (only the manager's opens) or when it is long enough; false is "weak" (code 29.12)
   const staffCode = Deno.env.get("STAFF_CODE") || "";
-  if (isHealth(req)) return await health(req, db, { code: code.length >= 8, staff_code: !staffCode || (staffCode.length >= CODE_MIN && staffCode !== code) }, ["code", "staff_code"], cors); // docs/monitoring.md
+  if (isHealth(req)) return await health(req, db, { code: code.length >= 8, code_strong: code.length >= CODE_MIN, staff_code: !staffCode || (staffCode.length >= CODE_MIN && staffCode !== code) }, ["code", "staff_code"], cors); // docs/monitoring.md
   if (req.method === "GET") return json({ enabled: code.length >= 8 });
   if (req.method !== "POST") return json({ error: "method" }, 405);
   if (code.length < 8) return json({ error: "disabled" }, 503);
@@ -589,24 +600,28 @@ Deno.serve(withCors(async (req: Request) => {
       if (!big || !small || photoType(big) !== "jpg" || photoType(small) !== "jpg") return json({ error: "image" }, 400);
       const a = stripJpeg(big), t = stripJpeg(small);
       if (a.length < 500 || t.length < 200) return json({ error: "image" }, 400);
-      // engine's loader takes a picture only as products/catalog/<name>.jpg in our bucket, by its full public address
-      const name = crypto.randomUUID(), path = `catalog/${name}.jpg`, tpath = `catalog/${name}-t.jpg`;
+      // viz 29.12: the picture model copies the piece from this photo; below 400 px on the short side it comes out soft, and a
+      // strip longer than 3:1 is a panorama, not a piece (the page's photo-prep makes the long side 1600 px)
+      const sz = pictureSize(b.photo as string);
+      if (!sz || Math.min(sz.w, sz.h) < 400) return json({ error: "small" }, 400);
+      if (Math.max(sz.w, sz.h) > 3 * Math.min(sz.w, sz.h)) return json({ error: "shape" }, 400);
+      // engine's loader takes a picture only as catalog/img/<uuid>(-t).jpg, relative (CaesarCatalog.src makes it full)
+      const name = crypto.randomUUID(), path = `catalog/img/${name}.jpg`, tpath = `catalog/img/${name}-t.jpg`;
+      if (!LOADER.isImg(path) || !LOADER.isThumb(tpath)) return json({ error: "server" }, 500);
       for (const [p, data] of [[path, a], [tpath, t]] as const) {
         const up = await db.storage.from("products").upload(p, new Blob([data as Uint8Array<ArrayBuffer>], { type: "image/jpeg" }), { contentType: "image/jpeg", upsert: false });
         if (up.error) return json({ error: "server" }, 500);
       }
-      const img = db.storage.from("products").getPublicUrl(path).data.publicUrl, thumb = db.storage.from("products").getPublicUrl(tpath).data.publicUrl;
-      if (!LOADER.isImg(img)) return json({ error: "server" }, 500);
       await db.from("events").insert({ session: "-", name: "catalog_photo", source: "admin:" + role, props: { path } });
-      return json({ ok: true, img, thumb: LOADER.check({ id: "c-00000000", name: "xx", group: "bar", img, thumb }, { fresh: true }) ? "" : thumb });
+      return json({ ok: true, img: path, thumb: tpath });
     }
     if (b.action === "costs_days") {
       const since = new Date(Date.now() - 62 * 864e5).toISOString();
       const [v, e] = await Promise.all([
         db.from("visualizations").select("at,provider,ok,ms").gt("at", since).order("at").limit(20000),
-        db.from("events").select("at,name,props").in("name", [...CHAT_EVENTS, "viz_cost"]).gt("at", since).order("at").limit(20000),
+        db.from("events").select("at,name,props").in("name", [...CHAT_EVENTS, test ? "viz_cost_next" : "viz_cost"]).gt("at", since).order("at").limit(20000),
       ]);
-      return v.error || e.error ? json({ error: "server" }, 500) : json({ ok: true, costs: dailyCosts(v.data ?? [], e.data ?? []) });
+      return v.error || e.error ? json({ error: "server" }, 500) : json({ ok: true, costs: dailyCosts(v.data ?? [], e.data ?? [], Date.now(), test ? "viz_cost_next" : "viz_cost") });
     }
     if (b.action === "costs") {
       const num = (v: unknown, d: number) => (Number(v) > 0 && Number(v) < 100 ? Number(v) : d);

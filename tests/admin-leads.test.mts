@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { execFileSync } from "node:child_process";
 import { createRequire } from "node:module"; const require = createRequire(import.meta.url);
-import { cleanLimits, counts, crmOf, LIMITS, stuck, crmTo, idleDays, fileRows, leadRow, leadState, range, specRows, staffMayExport, FILE_HEAD } from "../supabase/functions/admin/leads.ts";
+import { cleanLimits, counts, repFailed, crmOf, LIMITS, stuck, crmTo, idleDays, fileRows, leadRow, leadState, range, specRows, staffMayExport, FILE_HEAD } from "../supabase/functions/admin/leads.ts";
 import { crc32, risky, sheetXml, workbook } from "../supabase/functions/admin/xlsx.ts";
 let n = 0; const t = (name: string, f: () => void) => { try { f(); n++; } catch (e) { console.log("FAIL " + name); throw e; } };
 const today = "2026-12-29";
@@ -83,5 +83,13 @@ t("the nightly cleanup keeps a lead's log while its spec exists, and the catalog
   const sql = readFileSync(new URL("../supabase/migrations/20261213_retention.sql", import.meta.url), "utf8");
   assert.ok(/e\.name = 'lead_change'\s+and exists \(select 1 from public\.orders o where o\.id::text = e\.props->>'order'\)/.test(sql));
   assert.ok(sql.includes("and e.name not in ('catalog_change', 'lead_limits');"));
+});
+t("a spec the rep never got by mail is flagged; a later good try or a no-fault failure is not", () => {
+  const at = "2026-12-29T08:00:00Z", now = Date.parse("2026-12-29T09:00:00Z");
+  assert.equal(repFailed("o1", at, [{ order_id: "o1", channel: "rep_mail", ok: false, detail: "500" }], now), true);
+  assert.equal(repFailed("o1", at, [{ order_id: "o1", channel: "rep_mail", ok: false, detail: "500" }, { order_id: "o1", channel: "rep_mail", ok: true }], now), false);
+  assert.equal(repFailed("o1", at, [{ order_id: "o1", channel: "rep_mail", ok: false, detail: "no customer email" }], now), false);
+  assert.equal(repFailed("o1", at, [], now), true); assert.equal(repFailed("o1", at, [], Date.parse(at) + 5 * 60e3), false);
+  assert.equal(repFailed("o1", at, [{ order_id: "o2", channel: "rep_mail", ok: true }], now), true);
 });
 console.log(`admin leads: ${n} checks passed`);

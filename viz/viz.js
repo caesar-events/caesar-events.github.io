@@ -25,10 +25,12 @@
   const BUILT_WORDS = /פרגול|חופ[הת]|גזיבו|ארון קודש|בימ[הת]|(?:^|\s)במ[הת](?![א-ת])|מבנה|תפאור|מחיצ[הת]|פרגוד|קונסטרוקצי/;
   const isChair = l => (l.group === 'seating' || l.group === 'chair') && /כי?סא/.test(String(l.name || '')) && !/(?:^|\s)בר(?![א-ת])/.test(String(l.name || ''));
   function offPicture(l, img) {
+    // viz 29.12: a piece Caesar's staff took down in the back office, still in an open event, is never drawn and never named in the order text
+    if (l.hidden === true || l.available === false) return 'not offered';
     if (l.group === 'kitchen') return 'kitchen';
     if (l.group === 'custom' || BUILT_WORDS.test(String(l.name || ''))) return 'built'; // a pergola can sit in any group (פרגולה לשולחן is a table piece on the site)
     if (isChair(l)) return 'loose chair';
-    if (/^(?:site-|c-[0-9a-f]{8}$)/.test(String(l.id)) && !img) return 'no photo';
+    if (/^(site-|c-)/.test(String(l.id)) && !img) return 'no photo'; // c-xxxxxxxx: a piece the staff added in the back office
     return '';
   }
 
@@ -84,7 +86,7 @@
     const reception = dining && out.profile === 'reception' && (out.alt || 0) > 0 && layout !== 'long' && seated * 2 < gAll;
 
     // a line with no name (a site id the catalog doesn't know yet) is named by its group, never by its id
-    const name = l => whiteName(String(l.name || (/^(?:site-|c-[0-9a-f]{8}$)/.test(String(l.id)) ? l.group || 'item' : l.id))).slice(0, 60);
+    const name = l => whiteName(String(l.name || (/^(site-|c-)/.test(String(l.id)) ? l.group || 'item' : l.id))).slice(0, 60);
     // the server keeps 120 characters of a description: cut at a word, never in the middle of one (round 4: "יפה ע" reached the model)
     const cut120 = (d) => { d = whiteName(noPrice(d)); if (d.length <= 120) return d; const c = d.slice(0, 121), i = Math.max(c.lastIndexOf(' '), c.lastIndexOf(';')); return c.slice(0, i > 60 ? i : 120).replace(/[;,\s]+$/, ''); };
     const ref = (l, qty, desc) => ({ id: l.id, name: name(l), qty, desc: cut120(desc), img: o.imgOf ? o.imgOf(l) : l.img, group: l.group });

@@ -1,0 +1,130 @@
+// Every piece Caesar rents, for the staff to run (Noam 29.12: "שקיסר יוכלו לנהל את האתר בלעדי להוסיף או להוריד ריהוט").
+// The list is the repo's catalog (engine/site-catalog.json: 972 pieces from Caesar's site, and engine/catalog.json: the app's own
+// pieces the calculation counts) with the staff's changes merged over it by engine's one loader (engine/catalog-source.js,
+// CaesarCatalog), the same one the app and the server use, so this list is what the customer sees. Saves go through the admin
+// actions catalog_* (supabase/functions/admin/catalog.ts). It runs in admin.html's scope (call, esc, $, say, ROLE, shrink, WHO
+// and whoOk from admin/leads.js). The look is design's, by the agreed names: .ilist, .ichips/.ichip[aria-pressed]/.ichip.hid,
+// .icount, .irows/a.irow (img, .t > b + small), .irow.off with span.tag, .iform, .idrop/.two, .fld, .hint, .sw, .lock, .hist,
+// .idock, .iprev. No price anywhere (Noam 22.12).
+'use strict';
+// CATALOG_EDIT: false shows the list read-only (coordinator 29.12: if the customer side can't read the changes yet, a "saved"
+// that never reaches the customer is worse than no button)
+const CATALOG_EDIT = true;
+const CG = { base: [], app: [], guard: {}, overlay: null, broken: false, log: [], g: '', q: '', hid: false, n: 60, open: '' };
+const GHE = { seating: 'ישיבה', tables: 'שולחנות', lounge: 'לאונג׳', bar: 'בר', buffet: 'מזנונים', service: 'שירות', custom: 'מיוחד', comfort: 'נוחות', decor: 'עיצוב', textile: 'טקסטיל', tableware: 'כלי אוכל', kitchen: 'מטבח' };
+const CAT_ERR = { stale: 'מישהו אחר שמר שינוי בינתיים. הרשימה עודכנה, אפשר לנסות שוב.', broken: 'קובץ השינויים לא נקרא. האפליקציה מציגה ללקוחות את הקטלוג המקורי. רק מנהל יכול להחזיר אותו לקטלוג המקורי.',
+  guard: 'את הפריט הזה המחשבון צריך, ולכן אי אפשר להוריד אותו. צריך קודם לבחור לו מחליף.', name: 'חסר שם (לפחות 2 אותיות).', group: 'צריך לבחור קבוצה.', image: 'צריך תמונה, מהמצלמה או מהגלריה.',
+  seats: 'כמה יושבים ליד השולחן: מספר שלם בין 2 ל-20.', price: 'אין מחירים בקטלוג.', photos_cap: 'הגעתם ל-100 תמונות היום. אפשר שוב מחר.', by: 'צריך להקליד את השם שלך קודם (בלשונית הלידים).',
+  demo: 'זו תצוגה עם פריטים לדוגמה, ושום דבר לא נשמר.', small: 'התמונה קטנה מדי. צלמו מקרוב יותר.', shape: 'התמונה צרה וארוכה מדי. צלמו את הפריט כולו, לא פנורמה.', manager: 'רק מנהל יכול לעשות את זה.', nothing: 'אין מה לבטל.' };
+const catErr = e => CAT_ERR[e.message] || why(e);
+
+async function loadItems() {
+  const [site, cat, rules, list] = await Promise.all([
+    fetch('engine/site-catalog.json').then(r => r.json()), fetch('engine/catalog.json').then(r => r.json()), fetch('engine/rules.json').then(r => r.json()), call('catalog_list')]);
+  CG.base = Array.isArray(site.items) ? site.items : Object.values(site.items || {});
+  CG.app = Object.entries(cat.items || {}).map(([id, i]) => ({ id, name: i.name, group: i.group, img: i.img || '', app: true }));
+  CG.guard = CaesarCatalog.guard(rules, cat);
+  Object.assign(CG, { overlay: list.overlay, broken: !!list.broken, log: list.log || [] });
+  drawItems();
+}
+// the list as the customer sees it, plus the hidden pieces (marked), plus the app's own pieces (locked)
+function itemsAll() {
+  const o = CG.overlay || { v: 0, hide: [], edit: {}, add: [] }, m = CaesarCatalog.merge(CG.base, { ...o, hide: [] }).items, hid = new Set(o.hide || []);
+  // a site piece linked to an app piece (71 of them) is the same piece the customer sees as the app's: one row, locked, and the app
+  // piece it stands for is not listed again (coordinator 29.12: staff must not see the same chair twice)
+  const appIds = new Set(CG.app.map(i => i.id)), covered = new Set(), linkOf = i => (Array.isArray(i.app_ids) ? i.app_ids : []).filter(a => appIds.has(a));
+  const site = m.map(i => { const l = linkOf(i); l.forEach(a => covered.add(a)); return { ...i, off: hid.has(i.id), mine: /^c-/.test(i.id), ...(l.length ? { lock: CG.guard[l[0]] || 'מוצג באפליקציה כפריט שהמחשבון סופר' } : {}) }; });
+  return [...site, ...CG.app.filter(i => !covered.has(i.id)).map(i => ({ ...i, lock: CG.guard[i.id] || 'פריט של האפליקציה, שהמחשבון סופר' }))];
+}
+function itemsShown(all) {
+  const q = CG.q.trim().toLowerCase();
+  return all.filter(i => (!CG.g || i.group === CG.g) && (!CG.hid || i.off) && (!q || [i.name, i.site_category, i.size].some(x => String(x || '').toLowerCase().includes(q))));
+}
+const thumbOf = i => CaesarCatalog.src(i.thumb || i.img || ''), imgOf = i => CaesarCatalog.src(i.img || i.thumb || '');
+function drawItems() {
+  const all = itemsAll(), shown = itemsShown(all), groups = [...new Set(all.map(i => i.group))].filter(g => GHE[g]), nOff = all.filter(i => i.off).length;
+  const edit = CATALOG_EDIT && !CG.broken;
+  $('catalog').innerHTML = `${CG.broken ? `<p class="notice bad" role="alert">${CAT_ERR.broken}</p>` : ''}
+  <div class="ilist">${edit ? `<p><button type="button" onclick="itemOpen('')">פריט חדש</button> <span class="hint">מה שתשמרו יופיע ללקוחות בכניסה הבאה לאפליקציה, תוך דקה.</span></p>` : `<p class="hint">הקטלוג מוצג לקריאה בלבד בשלב הזה.</p>`}
+   <div class="lbar" role="search"><input type="search" placeholder="חיפוש לפי שם, תת-קבוצה או מידה" aria-label="חיפוש פריט" value="${esc(CG.q)}" oninput="CG.q=this.value;CG.n=60;drawItemRows()"><span class="icount" id="icount" aria-live="polite"></span></div>
+   <div class="ichips" role="group" aria-label="קבוצות"><button type="button" class="ichip" aria-pressed="${!CG.g && !CG.hid}" onclick="CG.g='';CG.hid=false;CG.n=60;drawItems()">הכול <small>${all.length}</small></button>${groups.map(g => `<button type="button" class="ichip" aria-pressed="${CG.g === g}" onclick="CG.g='${g}';CG.n=60;drawItems()">${GHE[g]} <small>${all.filter(i => i.group === g).length}</small></button>`).join('')}${nOff ? `<button type="button" class="ichip hid" aria-pressed="${CG.hid}" onclick="CG.hid=!CG.hid;CG.n=60;drawItems()">מוסתרים <small>${nOff}</small></button>` : ''}</div>
+   <div class="irows" id="irows"></div>
+   ${ROLE === 'manager' && CATALOG_EDIT ? `<details class="card" data-mgr><summary>כלים למנהל</summary><p><button type="button" class="q" onclick="itemsUndoSave(this)">לבטל את השמירה האחרונה</button> <button type="button" class="q" style="color:var(--bad)" onclick="itemsReset(this)">לחזור לקטלוג המקורי</button></p><p class="hint">החזרה לקטלוג המקורי מבטלת את כל השינויים של הצוות. אפשר לראות אותם ביומן, וגם החזרה עצמה נרשמת.</p></details>` : ''}</div>`;
+  drawItemRows();
+}
+function drawItemRows() {
+  const all = itemsAll(), shown = itemsShown(all), el = $('irows'); if (!el) return;
+  el.innerHTML = shown.length ? shown.slice(0, CG.n).map(i => `<a class="irow${i.off ? ' off' : ''}" href="#" data-id="${esc(i.id)}" onclick="event.preventDefault();itemOpen('${esc(i.id)}')">${thumbOf(i) ? `<img src="${esc(thumbOf(i))}" alt="" loading="lazy" onerror="this.style.visibility='hidden'">` : '<span class="img0"></span>'}<span class="t"><b>${esc(i.name || '')}</b><small>${esc([GHE[i.group], i.size].filter(Boolean).join(' · '))}</small></span>${i.off ? '<span class="tag">מוסתר</span>' : ''}${i.lock ? '<span class="tag lockt">בחישוב</span>' : ''}</a>`).join('')
+    + (shown.length > CG.n ? `<button type="button" class="q" onclick="CG.n+=120;drawItemRows()">להציג עוד ${Math.min(120, shown.length - CG.n)}</button>` : '')
+    : `<div class="empty in"><b>לא נמצא פריט</b><p>אפשר לנקות את החיפוש או לבחור קבוצה אחרת.</p></div>`;
+  $('icount').textContent = shown.length === all.length ? `${all.length} פריטים` : `מציג ${shown.length} מתוך ${all.length}`;
+}
+// one piece: its fields, its picture, shown or hidden, its last change with "לבטל"; a new piece when id is ''
+function itemOpen(id) {
+  const all = itemsAll(), i = id ? all.find(x => x.id === id) : { id: '', name: '', group: CG.g || 'decor' }; if (!i) return; CG.open = id;
+  const edit = CATALOG_EDIT && !CG.broken && !i.app && !i.lock, last = (CG.log || []).find(r => r.id === id), model = i.group === 'tables' && i.model;
+  $('catalog').innerHTML = `<p><button type="button" class="link" onclick="CG.open='';drawItems()">← לכל הפריטים</button></p>
+  <form class="iform" onsubmit="event.preventDefault();itemSave(this,'${esc(id)}')"><h2>${id ? esc(i.name) : 'פריט חדש'}</h2>
+   <div class="idrop">${thumbOf(i) ? `<img src="${esc(imgOf(i))}" alt="" id="iimg">` : '<span class="img0" id="iimg"></span>'}
+    ${edit ? `<div class="two"><label class="fbtn">לצלם<input type="file" accept="image/*" capture="environment" hidden onchange="itemPhoto(this)"></label><label class="fbtn">מהגלריה<input type="file" accept="image/*" hidden onchange="itemPhoto(this)"></label></div><span class="hint" id="iph">${esc(window.CaesarPhoto ? CaesarPhoto.LINE : 'תמונה על רקע לבן ונקי נותנת את התוצאה הטובה ביותר.')}</span>` : ''}</div>
+   <div class="fld"><label for="in">שם</label><input id="in" name="name" required minlength="2" maxlength="80" value="${esc(i.name || '')}" ${edit ? '' : 'disabled'}></div>
+   <div class="fld"><label for="ig">קבוצה</label><select id="ig" name="group" ${edit ? '' : 'disabled'}>${Object.entries(GHE).map(([k, v]) => `<option value="${k}" ${i.group === k ? 'selected' : ''}>${v}</option>`).join('')}</select></div>
+   <div class="fld"><label for="isc">תת-קבוצה</label><input id="isc" name="site_category" maxlength="80" value="${esc(i.site_category || '')}" ${edit ? '' : 'disabled'}><span class="hint">למשל "כיסאות · כיסא גובה רגיל"</span></div>
+   <div class="fld"><label for="isz">מידה</label><input id="isz" name="size" maxlength="80" value="${esc(i.size || '')}" ${edit ? '' : 'disabled'}><span class="hint">למשל "240/120 ס״מ, גובה 75"</span></div>
+   ${model ? `<div class="fld"><label for="ipt">כמה יושבים ליד השולחן</label><input id="ipt" name="per_table" type="number" min="2" max="20" value="${esc(i.per_table || '')}" ${edit ? '' : 'disabled'}></div>` : ''}
+   ${i.lock ? `<p class="lock">${esc(i.lock)}. אי אפשר להוריד אותו מכאן.</p>` : id ? `<label class="sw"><input type="checkbox" name="shown" ${i.off ? '' : 'checked'} ${edit ? '' : 'disabled'}><span>מוצג ללקוחות</span></label>` : ''}
+   ${last ? `<p class="hist">שונה על ידי ${esc(last.by || '')}${last.role === 'manager' ? ' (מנהל)' : ''}, ${dmyAt(last.at)}${edit ? ` <button type="button" class="link" onclick="itemUndo('${esc(id)}',this)">לבטל את השינוי</button>` : ''}</p>` : ''}
+   ${edit ? `<div class="idock"><button>${id ? 'לשמור' : 'להוסיף לקטלוג'}</button></div>` : ''}
+   <input type="hidden" name="img" value=""><input type="hidden" name="thumb" value=""></form>`;
+}
+const dmyAt = iso => { const t = Date.parse(iso); if (!t) return ''; const d = new Date(t); return d.toLocaleString('he-IL', { day: 'numeric', month: 'numeric', year: 'numeric', hour: '2-digit', minute: '2-digit' }); };
+// the photo: made smaller here (at most 1000 px, and a 160 px thumb, JPEG, which also leaves the location data behind), then
+// checked again and stored by the server, which gives back its address
+async function itemPhoto(inp) {
+  const f = inp.files && inp.files[0], form = inp.closest('form'); if (!f) return;
+  if (!whoOk()) { say(CAT_ERR.by, 'bad'); return }
+  $('iph').textContent = 'מעלים את התמונה…';
+  try {
+    // viz's helper (ui/photo-prep.js): upright by the phone's turn, JPEG, long side 1600 px, a 160 px thumb; HEIC, too small,
+    // a strip or a file the browser can't open gets its own line; a dark one only a warning
+    const r = window.CaesarPhoto ? await CaesarPhoto.preparePhoto(f) : { photo: await shrinkTo(f, 1600), thumb: await shrinkTo(f, 160) };
+    const d = await call('catalog_photo', { photo: r.photo, thumb: r.thumb });
+    form.img.value = d.img; form.thumb.value = d.thumb || '';
+    const url = CaesarCatalog.src(d.img), im = $('iimg'); if (im && im.tagName === 'IMG') im.src = url; else if (im) im.outerHTML = `<img src="${esc(url)}" alt="" id="iimg">`;
+    $('iph').textContent = r.warn ? r.warn : 'התמונה עלתה. היא תישמר עם הפריט.';
+  } catch (e) { $('iph').textContent = e && e.say ? e.say : catErr(e); }
+}
+async function shrinkTo(file, px) {
+  const u = URL.createObjectURL(file), im = new Image(); im.src = u; await im.decode();
+  const k = Math.min(1, px / Math.max(im.naturalWidth, im.naturalHeight)), c = document.createElement('canvas'); c.width = Math.round(im.naturalWidth * k); c.height = Math.round(im.naturalHeight * k);
+  const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(im, 0, 0, c.width, c.height); URL.revokeObjectURL(u);
+  return c.toDataURL('image/jpeg', px > 200 ? .88 : .8).split(',')[1];
+}
+async function itemSave(f, id) {
+  if (!whoOk()) { say(CAT_ERR.by, 'bad'); return }
+  const all = itemsAll(), i = id ? all.find(x => x.id === id) : null, changes = [];
+  const fields = { name: f.name.value, group: f.group.value, site_category: f.site_category.value, size: f.size.value };
+  if (f.per_table) fields.per_table = f.per_table.value;
+  if (f.img.value) fields.img = f.img.value;
+  if (f.thumb.value) fields.thumb = f.thumb.value;
+  if (!id) changes.push({ id: '', op: 'add', fields });
+  else {
+    const ch = {}; for (const [k, v] of Object.entries(fields)) if (String(v ?? '') !== String(i[k] ?? '')) ch[k] = v;
+    if (Object.keys(ch).length) changes.push({ id, op: 'edit', fields: ch });
+    if (f.shown && f.shown.checked === !!i.off) changes.push({ id, op: f.shown.checked ? 'show' : 'hide' });
+  }
+  if (!changes.length) { say('אין שינוי לשמור.'); return }
+  await itemsWrite('catalog_save', { changes }, f.querySelector('.idock button'), id);
+}
+async function itemsWrite(action, body, btn, reopen) {
+  if (btn) btn.disabled = true;
+  try {
+    const d = await call(action, { by: WHO, v: (CG.overlay || {}).v || 0, ...body });
+    say('נשמר. יופיע ללקוחות תוך דקה.', 'ok'); await loadItems();
+    const next = reopen === '' ? (d.added || [])[0] : reopen; if (next) itemOpen(next);
+  } catch (e) { say(catErr(e), 'bad'); if (e.message === 'stale') { await loadItems(); if (reopen) itemOpen(reopen); } }
+  finally { if (btn) btn.disabled = false }
+}
+const itemUndo = (id, btn) => itemsWrite('catalog_undo', { kind: 'item', id }, btn, id);
+const itemsUndoSave = btn => itemsWrite('catalog_undo', { kind: 'save' }, btn, CG.open);
+function itemsReset(btn) { if (!confirm('לבטל את כל השינויים של הצוות ולחזור לקטלוג המקורי?')) return; itemsWrite('catalog_reset', {}, btn, '') }
