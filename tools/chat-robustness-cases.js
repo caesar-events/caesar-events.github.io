@@ -27,7 +27,7 @@ module.exports=[
   [["b3 pidyon","script",30,"","פדיון הבן, 60 מוזמנים",{"when":"מרץ בערב","place":"אולם קטן שלנו","food":["ארוחה","במזנון"],"seating":"כולם יושבים","style":"קלאסי"}],
    "brit · 60 · winter/evening · indoor · buffet · full"],
   [["bd1 kids","script",30,"","יומולדת 6 לבת שלי עם 25 ילדים",{"when":"אפריל אחה\"צ","place":"בחצר","food":"פיצות","seating":"הילדים על השטיח","style":"צבעוני"}],
-   "birthday · 25 · winter/- · outdoor · buffet · full"],
+   "birthday · 25 · winter/day · outdoor · buffet · full"],
   [["bd2 40","script",30,"","יום הולדת 40 לבעלי, הפתעה, בערך 50-60",{"when":"15.3 בערב","place":"גג","food":"בר ונשנושים","seating":"רובם עומדים","style":"שחור זהב"}],
    "birthday · 60 · winter/evening · outdoor · light · standing"],
   [["bd3 slang","script",30,"","מסיבת יומולדת סבבה לחבר'ה",{"when":"קיץ בלילה","place":"על הדשא","food":"על האש","seating":"מעורבב","style":"משהו צ'יל"}],
