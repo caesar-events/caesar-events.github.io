@@ -21,7 +21,7 @@ assert.equal(c.new, 2); assert.equal(c.all, 8); assert.equal(c.crm.in_talk, 3); 
 assert.equal(JSON.stringify(L.handlers()), JSON.stringify(["יוסי", "מירב"]));
 const card = await (L.card as (id: string) => Promise<{ links: { tel: string; wa: string }; log: unknown[] }>)(L.rows[2].id);
 // the buttons show in the preview (demo.js stops the tap itself, tests/admin-demo)
-assert.deepEqual([card.links.tel, card.links.wa], ["tel:0531234567", "https://wa.me/972531234567"]); assert.equal(card.log.length, 3);
+assert.deepEqual([card.links.tel, card.links.wa], ["tel:0500000003", "https://wa.me/972500000003"]); assert.equal(card.log.length, 3);
 // a change stays in the page: saved, and the list shows it (coordinator 29.12)
 const saved = await (L.save as (i: unknown[]) => Promise<{ ok: string[] }>)([{ id: L.rows[0].id, crm: "won" }]);
 assert.deepEqual(saved.ok, [L.rows.find((r) => r.crm === "won" && r.state === "done" && r.idle === 0)!.id]);

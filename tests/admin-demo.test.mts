@@ -59,13 +59,14 @@ await t("made-up people only: example.com mails; the call, WhatsApp and mail but
   const leadsJs = readFileSync(new URL("../admin/leads.js", import.meta.url), "utf8");
   assert.ok(!leadsJs.includes("if(window.CAESAR_DEMO)return''"), "the links show in the preview");
   const { win, clicks, said } = boot();
-  for (const h of ["tel:0511234567", "https://wa.me/972511234567", "mailto:test0@example.com"]) {
+  for (const h of ["tel:0500000001", "https://wa.me/972500000001", "mailto:test0@example.com"]) {
     let stopped = false; const a = { getAttribute: () => h };
     clicks[0]({ target: { closest: () => a }, preventDefault: () => { stopped = true; }, stopPropagation() {} });
     assert.ok(stopped, h);
     assert.equal((win.open as (u: string) => unknown)(h), null, "window.open " + h);
   }
   assert.ok(said.length >= 6 && /לא מתקשרים/.test(said[0]));
-  const nums = [...demo.matchAll(/phone: "05" \+ \(i \+ 1\) \+ "1234567"/g)]; assert.equal(nums.length, 1, "phones are 10 digits starting 05");
+  const nums = [...demo.matchAll(/phone: "050000000" \+ \(i \+ 1\)/g)]; assert.equal(nums.length, 1, "made-up phones are 050-000-000N, never a real-format number");
+  assert.ok(!/1234567/.test(demo), "no real-format made-up number left");
 });
 console.log(`admin demo: ${n} checks passed`);
