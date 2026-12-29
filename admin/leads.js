@@ -32,8 +32,8 @@ const isDue=r=>!isDone(r)&&!!r.callback_on&&r.callback_on<=LS.today;
 const short=d=>{const m=/^(\d{4})-(\d\d)-(\d\d)/.exec(String(d||''));return m?`${+m[3]}.${+m[2]}`:''};
 const dayAdd=n=>{const t=Date.parse((LS.today||new Date().toISOString().slice(0,10))+'T12:00:00Z')+n*864e5;return new Date(t).toISOString().slice(0,10)};
 const cbText=r=>!r.callback_on?'—':r.callback_on===LS.today?'היום':r.callback_on===dayAdd(1)?'מחר':short(r.callback_on);
-const waitText=r=>isDone(r)?(r.crm==='won'?'נסגר':'לא נסגר'):r.crm==='new'?(r.idle?`לא טופל ${r.idle===1?'יום':r.idle+' ימים'}`:'לא טופל היום'):isDue(r)?(r.callback_on<LS.today?`לחזור, עבר ${short(r.callback_on)}`:'לחזור היום'):(r.idle?`${r.idle===1?'יום':r.idle+' ימים'} בלי עדכון`:'עודכן היום');
-const waitKind=r=>r.stuck?'late':isDue(r)?'soon':'';
+const waitText=r=>isDone(r)?(r.crm==='won'?'נסגר':'לא נסגר'):r.crm==='new'?`חדש, ${ago(r.at)}`:isDue(r)?(r.callback_on<LS.today?`לחזור, עבר ${short(r.callback_on)}`:'לחזור היום'):(r.idle?`${r.idle===1?'יום':r.idle+' ימים'} בלי עדכון`:'עודכן היום');
+const waitKind=r=>r.stuck||(isDue(r)&&r.callback_on<LS.today)?'late':isDue(r)?'soon':'';
 LS.sort=LS.sort||{k:'wait',dir:-1};LS.showLimits=false;LS.dates=false;
 const SORT={wait:r=>isDone(r)?-1:(r.stuck?1000:0)+(isDue(r)?500:0)+(+r.idle||0),name:r=>String(r.name||''),crm:r=>['new','in_talk','no_answer','won','lost'].indexOf(r.crm),handler:r=>String(r.handler||'ת'),cb:r=>r.callback_on||'9999',at:r=>String(r.at||'')};
 function tabCount(k){return k===''?LS.rows.length:k==='stuck'?LS.rows.filter(r=>r.stuck).length:k==='due'?LS.rows.filter(isDue).length:LS.rows.filter(r=>r.crm===k).length}
@@ -63,10 +63,10 @@ function drawLeads(){const open=LS.open&&LS.card,card=open?cardHtml():'',onlyCar
   if(onlyCard){$('leads').innerHTML=`<div class="crm">${who}${card}</div>`;dvBack(dvKeep);return}
   const tab=([k,t])=>`<button type="button" class="lf${k==='stuck'?' warn':''}" aria-pressed="${LS.f===k}" onclick="LS.f='${k}';LS.open='';drawLeads()">${t} <small>${tabCount(k)}</small></button>`;
   const L=LS.limits,mgr=ROLE==='manager';
-  $('leads').innerHTML=`<div class="crm">`+who+`<div class="lhead"><h2>פניות</h2><span class="lcount" id="lcount"></span><span class="sp"></span>${LS.exp?`<button type="button" class="b sm xl" onclick="leadsFile(this)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>אקסל</button>`:''}</div>
+  $('leads').innerHTML=`<div class="crm">`+who+`<div class="lhead"><h2>פניות</h2><span class="lcount" id="lcount"></span><span class="sp"></span>${LS.exp?`<button type="button" class="b sm xl" onclick="leadsFile(this)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>אקסל · ${fileCount()}</button>`:''}</div>
    <nav class="lft" aria-label="סינון">${TABS.map(tab).join('')}<span class="lsep" aria-hidden="true"></span>${CROSS.map(tab).join('')}</nav>
    <div class="lbar" role="search"><input type="search" class="lfind" id="lq" placeholder="שם, טלפון, מייל או אירוע" aria-label="חיפוש פנייה" value="${esc(LS.q)}" oninput="LS.q=this.value;drawRows()">
-    <details class="ldates"${LS.from||LS.to?' data-on':''}><summary class="b">${LS.from||LS.to?(LS.from===LS.to?short(LS.from):`${short(LS.from)||'…'} עד ${short(LS.to)||'היום'}`):'תאריך'}</summary><div class="lmenu">
+    <details class="ldates"${LS.from||LS.to?' data-on':''}><summary class="b">${LS.from||LS.to?(LS.from===LS.to?short(LS.from):`הגיעו ${short(LS.from)||'…'} עד ${short(LS.to)||'היום'}`):'הגיעו ב…'}</summary><div class="lmenu">
      <button type="button" onclick="setRange(0)">היום</button><button type="button" onclick="setRange(7)">שבוע אחרון</button><button type="button" onclick="setRange(30)">חודש אחרון</button>
      <span class="lpick"><button type="button" onclick="pickDate(this)">מתאריך${LS.from?' '+short(LS.from):'…'}</button><input type="date" tabindex="-1" aria-hidden="true" value="${esc(LS.from)}" onchange="LS.from=this.value;drawLeads()"></span>
      <span class="lpick"><button type="button" onclick="pickDate(this)">עד תאריך${LS.to?' '+short(LS.to):'…'}</button><input type="date" tabindex="-1" aria-hidden="true" value="${esc(LS.to)}" onchange="LS.to=this.value;drawLeads()"></span>
@@ -85,6 +85,8 @@ function drawLeads(){const open=LS.open&&LS.card,card=open?cardHtml():'',onlyCar
 // the delivery line under the card's spec: kept across redraws (a sort, a filter), fetched when the card is new
 function dvBack(html){if(!LS.card)return;const el=$('dv-'+LS.card.id);if(!el)return;if(html)el.innerHTML=html;else if(typeof loadDeliveries==='function')loadDeliveries([LS.card.id])}
 function setRange(n){LS.from=dayAdd(-n);LS.to=n?'':dayAdd(0);drawLeads()}
+// what the Excel file holds: the leads that arrived in the chosen dates, whatever tab is open
+function fileCount(){const n=LS.rows.filter(r=>{const d=ilDay(r.at);return(!LS.from||d>=LS.from)&&(!LS.to||d<=LS.to)}).length;return n===1?'פנייה אחת':`${n} פניות`}
 function numStep(b,d){const i=b.parentNode.querySelector('input');i.value=Math.max(+i.min,Math.min(+i.max,(+i.value||0)+d))}
 function sortBy(k){LS.sort=LS.sort.k===k?{k,dir:-LS.sort.dir}:{k,dir:k==='wait'||k==='at'?-1:1};drawRows()}
 function th(k,t,cls){const on=LS.sort.k===k;return`<th class="${cls}" aria-sort="${on?(LS.sort.dir<0?'descending':'ascending'):'none'}"><button type="button" onclick="sortBy('${k}')">${t}</button></th>`}
@@ -153,6 +155,11 @@ function waMsg(r){const nm=r.name?' '+r.name:'',what=[r.kind?'ל'+r.kind:'',r.ev
     :`שלום${nm}, כאן ${r.handler||WHO||'הצוות'} מקיסר אירועים. קיבלנו את רשימת הציוד${what?' '+what:''}${g}. מתי נוח לכם לדבר כמה דקות?`}
 // a WhatsApp sent: written to the log, and a new lead moves to "בטיפול" with the sender as its handler (leads-flow.md step 2)
 function waSent(id){const r=LS.rows.find(x=>x.id===id);leadAct(id,'wa');if(r&&r.crm==='new')rowSave(id,{crm:'in_talk',fields:{handler:r.handler||WHO}})}
+// a call: ענו moves the lead to בטיפול; לא ענו asks when to call back and saves the status and the date in one press
+function callHow(b){const w=b.closest('.lpane').querySelector('.lhow');w.hidden=!w.hidden;if(!w.hidden)w.querySelector('button').focus()}
+async function callDone(id,crm,days){const r=LS.rows.find(x=>x.id===id);if(!r)return;
+  if(crm==='no_answer'&&days===undefined){const n=document.querySelector('#leads .lnoans');if(n){n.hidden=false;n.querySelector('.pri').focus()}return}
+  await leadAct(id,'call');const ch={crm,fields:{handler:r.handler||WHO}};if(days!==undefined)ch.fields.callback_on=dayAdd(days);await rowSave(id,ch);if(LS.card&&LS.card.id===id)openLead(id)}
 function cardHtml(){const C=LS.card,r=LS.rows.find(x=>x.id===C.id);if(!r)return'';const s=C.s,id=r.id,wa=waOf(r.phone),tel=telOf(r.phone),lines=Array.isArray(s.lines)?s.lines:[],nx=nextLine(r);
   const waText=encodeURIComponent(waMsg(r)),wish=typeof noteParts==='function'?noteParts(s.note).wish:'';
   return`<article class="lcard" data-id="${esc(id)}"><button type="button" class="lback" onclick="LS.open='';LS.card=null;drawLeads()">→ פניות</button>
@@ -162,7 +169,9 @@ function cardHtml(){const C=LS.card,r=LS.rows.find(x=>x.id===C.id);if(!r)return'
     <div class="lacts">${tel?`<a class="b" href="${esc(tel)}" onclick="leadAct('${esc(id)}','call')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/></svg>להתקשר</a>`:'<span class="b" aria-disabled="true">אין טלפון</span>'}${wa?`<a class="b" href="${esc(wa)}?text=${waText}" target="_blank" rel="noopener" onclick="waSent('${esc(id)}')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1.3-4A8 8 0 1 1 8 18.7z"/></svg>וואטסאפ</a>`:''}${r.email?`<a class="b" href="mailto:${esc(r.email)}"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg>מייל</a>`:''}</div></section>
    <section class="lpane"><dl class="ldet">${r.phone?`<dt>טלפון</dt><dd><bdi dir="ltr">${esc(r.phone)}</bdi></dd>`:''}${r.email?`<dt>מייל</dt><dd><bdi dir="ltr">${esc(r.email)}</bdi></dd>`:''}${r.area?`<dt>איפה</dt><dd>${esc(r.area)}</dd>`:''}<dt>פניות קודמות</dt><dd>${C.others.length?C.others.map(x=>`${dmy(String(x.created_at).slice(0,10))} · ${esc(x.kind||'')}${x.guests?' · '+x.guests+' אורחים':''}`).join('<br>'):'אין'}</dd></dl>
     ${wish?`<p class="lwish">"${esc(wish)}"</p>`:''}${s.details?`<p class="lwish">${esc(s.details)}</p>`:''}</section>
-   <section class="lpane"><div class="lsec">מה נעשה</div><div class="lqk"><button type="button" class="b sm" onclick="leadAct('${esc(id)}','call',true)">התקשרתי</button><button type="button" class="b sm" onclick="leadAct('${esc(id)}','wa',true)">שלחתי וואטסאפ</button></div>
+   <section class="lpane"><div class="lsec">מה נעשה</div><div class="lqk"><button type="button" class="b sm" onclick="callHow(this)">התקשרתי</button><button type="button" class="b sm" onclick="leadAct('${esc(id)}','wa',true)">שלחתי וואטסאפ</button></div>
+    <div class="lhow" hidden><b>איך הלך?</b><div class="lqk"><button type="button" class="b sm" onclick="callDone('${esc(id)}','in_talk')">ענו</button><button type="button" class="b sm" onclick="callDone('${esc(id)}','no_answer')">לא ענו</button></div>
+     <div class="lnoans" hidden><b>מתי לחזור?</b><div class="lqk"><button type="button" class="b sm" onclick="callDone('${esc(id)}','no_answer',0)">היום</button><button type="button" class="b sm pri" onclick="callDone('${esc(id)}','no_answer',1)">מחר</button><button type="button" class="b sm" onclick="callDone('${esc(id)}','no_answer',7)">בעוד שבוע</button></div></div></div>
     <form class="ladd" onsubmit="event.preventDefault();leadAct('${esc(id)}','note',true,this.t.value)"><input name="t" maxlength="300" placeholder="להוסיף הערה…" aria-label="הערה"><button class="b pri">לשמור</button></form>
     <ol class="llog">${C.log.map(logLine).join('')||'<li class="k"><b>הפנייה התקבלה מהאפליקציה</b><small>'+esc(ago(r.at))+'</small></li>'}</ol></section>
    <section class="lpane lspec"><div class="lsec">המפרט <span><button type="button" class="b sm" onclick="printLead(this)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 9V4h10v5M7 17H5v-6h14v6h-2M7 14h10v6H7z"/></svg>להדפיס</button>${LS.exp?` <button type="button" class="b sm" onclick="leadFile('${esc(id)}',this)">לאקסל</button>`:''}</span></div>
