@@ -1646,7 +1646,16 @@ function askRoom(id){closeSheet();const ln=roomLine(id),own=noteSplit(S.note).ow
   next=had?own.split(ln).map((x,i,a)=>(i<a.length-1?x.replace(/\.\s*$/,''):x.replace(/^\s*\.\s*/,'')).trim()).filter(Boolean).join(' '):(own?own.replace(/[.\s]*$/,'')+'. ':'')+ln;
   if(!had&&next.length>268){toast('אין מקום לעוד בבקשה המיוחדת. אפשר לכתוב לנציג בסיום ההזמנה.','warn');return}
   S.note=noteJoin(next);S.edited=true;stash();keep();toast(had?'הורדנו את הבקשה לנציג.':'כתבנו לנציג לבדוק אם יש מקום. זה מופיע בבקשה המיוחדת לנציג.')}
-function shopRows(){const by={};for(const id of addIds()){if(id==='crew')continue;const g=lgOf(id);(by[g]=by[g]||[]).push(id)}
+// (release 15) what the engine offers and doesn't add (contract "offers"): heaters and umbrellas when the chat only guessed the place
+// (release 12), heaters at a morning or noon in April and November (#1095). They lead "להוסיף עוד" at the engine's own count with the
+// reason in a few words, and one tap adds them as the customer's own pick (mine), so the count follows the guests and the rep's line is there.
+const shOffers=()=>{const o=engOut();return(o&&Array.isArray(o.offers)?o.offers:[]).filter(f=>f&&(f.id==='heater'||f.id==='umb')&&Number.isInteger(f.qty)&&f.qty>0)};
+const offLead=()=>tu(S.event&&Array.isArray(S.event.guessed)&&S.event.guessed.includes('setting')?'אם האירוע בחוץ:':'אם יהיה קר:');
+function shopOffers(){const L=shOffers();if(!L.length)return '';
+  return `<div class="shofs">${L.map(f=>{const nm=shNm(f.id);return `<div class="shof"><span class="shofp" aria-hidden="true">${shPic(f.id)}</span><span class="shoft"><b>${esc(offLead())}</b> <span${heL(nm)}>${esc(nm)}</span>, ${unitQty(f.id,f.qty)}</span><button type="button" class="shofa" onclick="takeOffer('${f.id}')" aria-label="${esc(uiAct('להוסיף',nm))}"${heL(nm)}><span aria-hidden="true">+</span></button></div>`}).join('')}</div>`}
+function takeOffer(id){if(!shOffers().some(f=>f.id===id))return;(S.pick.x=S.pick.x||{})[id]=true;(S.xMine=S.xMine||{})[id]=true;S.edited=true;S.before=false;if(S.advice&&typeof describe==='function')S.advice=describe();keep();
+  const q=engQ(id);toast(tu('נוסף לרשימה:')+' '+shNm(id)+(q>0?' ('+q+')':'')+'.')}
+function shopRows(){const by={},ofs=new Set(typeof shOffers==='function'?shOffers().map(f=>f.id):[]);for(const id of addIds()){if(id==='crew'||ofs.has(id))continue; /* an offered piece shows once, in the offer row above */const g=lgOf(id);(by[g]=by[g]||[]).push(id)}
   const onX=id=>ENG_X.includes(id)?engQ(id)>0:isOn(id);for(const g in by){const L=by[g];by[g]=[...L.filter(onX),...L.filter(id=>!onX(id))];by[g].more=Math.max(0,L.length-SH_ROW);by[g].length=Math.min(L.length,SH_ROW)} // a row holds a few pieces, the picked ones first; the rest of the group is one tap away in the catalog
   return LG.filter(([g])=>by[g]&&by[g].length).map(([g,t])=>`<h3 class="shr">${uiCap(tu(t))}</h3><div class="shrow">${by[g].map(id=>{const ex=ENG_X.includes(id),on=ex?engQ(id)>0:isOn(id),q=ex?engQ(id):qtyOf(id),nm=shNm(id),no=!on&&noRoom(id),ask=no&&roomAsked(id);return `<div class="shm${on?' on':''}${no?' no':''}"><button type="button" class="shp" onclick="${ex?'shopItem':'openItem'}('${id}')" aria-label="${esc(nm)}"${heL(nm)}>${shPic(id)}</button>${on?`<span class="shq" role="img" aria-label="${esc(nm+', '+unitQty(id,q))}"${heL(nm)}>${q}</span>`:no?`<button type="button" class="sha${ask?' asked':''}" aria-pressed="${ask}" aria-label="${esc(tu('לבקש מהנציג לבדוק את {x}').replace('{x}',nm))}"${heL(nm)} onclick="askRoom('${id}')"><span aria-hidden="true">${ask?'✓':'+'}</span></button>`:`<button type="button" class="sha" aria-label="${esc(uiAct('להוסיף',nm))}"${heL(nm)} onclick="${ex?'engToggle':'choose'}('${id}')">+</button>`}<span class="shn"${heL(nm)}>${esc(nm)}</span>${no?`<small class="shno">${tu(ask?'ביקשתם מהנציג לבדוק':roomShort())}</small>`:''}</div>`}).join('')}${by[g].more?`<div class="shm shmore"><button type="button" class="shp" onclick="openCat('${g}')" aria-label="${esc(tu('לכל הציוד של קיסר')+': '+uiCap(tu(t)))}"><span aria-hidden="true">+${by[g].more}</span></button><span class="shn" aria-hidden="true">${uiCap(tu(t))}</span></div>`:''}</div>`).join('')}
 function shopBody(){const g=S.guests;
@@ -1654,7 +1663,7 @@ function shopBody(){const g=S.guests;
  ${skipped()?'<p class="shgen">'+tu('זו רשימה כללית.')+' <button class="lnk inl" onclick="afterJoin(\'chat\')">'+tu('להתאים לאירוע שלכם')+'</button></p>':''}${largeNote()}
 
  ${typeof overRoom==='function'&&overRoom()?`<p class="vnote shroom">${tu(ROOM_LINE())}</p>`:''}<div class="shgrid">${shopLines().map(shopCard).join('')}</div>
- <h2 class="shadd">${tu('להוסיף עוד')}</h2>${shopRows()}
+ <h2 class="shadd">${tu('להוסיף עוד')}</h2>${shopOffers()}${shopRows()}
  <button type="button" class="catopen shall" onclick="openCat()"><span class="t"><b>${tu('לכל הציוד של קיסר')}</b></span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
  <p class="shstart"><button type="button" class="lnk" onclick="askReset()">${tu(LIVE?'אירוע חדש':'מהתחלה')}</button></p></div>`}
 function shopBar(){const k=shopLines().length||specCount().all||lines().length, /* the number of cards above it */w=tu('לסיום ההזמנה');
