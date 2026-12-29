@@ -22,6 +22,7 @@ function fake(over: Partial<ForgetDeps> = {}) {
     folder: async () => [VIZ + ".jpg", "../../etc", "pano 1.jpg", "x.png"],
     removeFiles: async (p) => { log.push("files:" + p.sort().join(",")); return null; },
     deleteEvents: async () => { log.push("events"); return null; },
+    deleteLeadLog: async (ids: string[]) => { log.push("lead log:" + ids.length); return null; },
     deleteOrders: async () => { log.push("specs"); return null; },
     deleteCodes: async (e) => { log.push("codes:" + e); return null; },
     deleteUser: async () => { log.push("account"); return null; },
@@ -35,10 +36,25 @@ await t("everything goes, pictures first, in a fixed order", async () => {
   const { d, log } = fake();
   const r = await forgetCustomer(d, ORD, " dana@example.COM ");
   assert.deepEqual(r, { ok: true, orders: 2, files: 4 });
-  assert.equal(log.length, 6);
+  assert.equal(log.length, 7);
   assert.equal(log[0], "log:forget", "the deletion log row comes before anything is deleted");
   assert.ok(log[1].startsWith("files:"));
-  assert.deepEqual(log.slice(2), ["events", "specs", "codes:dana@example.com", "account"]);
+  assert.deepEqual(log.slice(2), ["events", "lead log:2", "specs", "codes:dana@example.com", "account"]);
+});
+
+await t("the lead log of their specs goes too (notes may hold personal details), before the specs that tie it to them", async () => {
+  const seen: string[][] = [];
+  const { d, log } = fake({ deleteLeadLog: async (ids: string[]) => { seen.push(ids); return null; } });
+  await forgetCustomer(d, ORD, "dana@example.com");
+  assert.equal(seen.length, 1); assert.equal(seen[0].length, 2);
+  const { d: d2 } = fake({ deleteLeadLog: async () => "boom" });
+  const r = await forgetCustomer(d2, ORD, "dana@example.com");
+  assert.equal(r.ok, false); assert.deepEqual((r as { done?: string[] }).done, ["pictures", "events"]); // the specs stay, so a second try finds the log again
+  void log;
+});
+await t("the server deletes lead_change rows by the specs' ids", async () => {
+  const srv = (await import("node:fs")).readFileSync(new URL("../supabase/functions/admin/index.ts", import.meta.url), "utf8");
+  assert.ok(srv.includes('db.from("events").delete().eq("name", "lead_change").in("props->>order", ids.slice(i, i + 200))'));
 });
 
 await t("if the deletion log can't be written, nothing is deleted (a restore could bring them back)", async () => {
@@ -81,14 +97,14 @@ await t("if storage refuses, nothing else is deleted", async () => {
 
 await t("a failure halfway says which steps were done and stops", async () => {
   const { d, log } = fake({ deleteOrders: async () => "fk" });
-  assert.deepEqual(await forgetCustomer(d, ORD, "dana@example.com"), { ok: false, error: "server", done: ["pictures", "events"] });
+  assert.deepEqual(await forgetCustomer(d, ORD, "dana@example.com"), { ok: false, error: "server", done: ["pictures", "events", "lead log"] });
   assert.ok(!log.includes("account") && !log.some((l) => l.startsWith("codes")));
 });
 
 await t("a customer with no pictures still goes, without calling storage", async () => {
   const { d, log } = fake({ folder: async () => [], ordersOf: async () => [{ id: ORD, visualization_url: null, created_at: "2026-12-10T10:00:00Z" }] });
   assert.deepEqual(await forgetCustomer(d, ORD, "dana@example.com"), { ok: true, orders: 1, files: 0 });
-  assert.deepEqual(log, ["log:forget", "events", "specs", "codes:dana@example.com", "account"]);
+  assert.deepEqual(log, ["log:forget", "events", "lead log:1", "specs", "codes:dana@example.com", "account"]);
 });
 
 await t("a run that stopped after the specs were gone is finished by a second run, found by email", async () => {
@@ -99,7 +115,7 @@ await t("a run that stopped after the specs were gone is finished by a second ru
     deleteOrders: async () => { specsGone = true; log.push("specs"); return null; },
     deleteUser: async () => (++accountTries === 1 ? "auth down" : (log.push("account"), null)),
   });
-  assert.deepEqual(await forgetCustomer(d, ORD, "dana@example.com"), { ok: false, error: "server", done: ["pictures", "events", "specs", "codes"] });
+  assert.deepEqual(await forgetCustomer(d, ORD, "dana@example.com"), { ok: false, error: "server", done: ["pictures", "events", "lead log", "specs", "codes"] });
   const again = await forgetCustomer(d, ORD, "Dana@Example.com");
   assert.equal(again.ok, true);
   assert.equal((again as { orders: number }).orders, 0);

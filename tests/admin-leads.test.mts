@@ -1,0 +1,87 @@
+// Leads for Caesar's customer relations (leads.ts, xlsx.ts): the state of a lead, the date range, the file. Made-up customers only.
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { execFileSync } from "node:child_process";
+import { createRequire } from "node:module"; const require = createRequire(import.meta.url);
+import { cleanLimits, counts, crmOf, LIMITS, stuck, crmTo, idleDays, fileRows, leadRow, leadState, range, specRows, staffMayExport, FILE_HEAD } from "../supabase/functions/admin/leads.ts";
+import { crc32, risky, sheetXml, workbook } from "../supabase/functions/admin/xlsx.ts";
+let n = 0; const t = (name: string, f: () => void) => { try { f(); n++; } catch (e) { console.log("FAIL " + name); throw e; } };
+const today = "2026-12-29";
+t("a lead's state comes from what is stored: closed, late, today, in handling, new", () => {
+  assert.equal(leadState("confirmed", null, today), "done"); assert.equal(leadState("cancelled", { callback_on: "2026-12-01" }, today), "done");
+  assert.equal(leadState("new", { callback_on: "2026-12-28" }, today), "late"); assert.equal(leadState("new", { callback_on: today }, today), "today");
+  assert.equal(leadState("new", { handler: "דנה" }, today), "open"); assert.equal(leadState("new", { follow_up: "no_answer" }, today), "open");
+  assert.equal(leadState(null, null, today), "new"); assert.equal(leadState("new", { callback_on: "2027-01-05" }, today), "new");
+  assert.deepEqual(counts(["new", "new", "late", "done"], [0, 3, 2, 9]), { new: 2, today: 0, late: 1, open: 0, done: 1, idle: 1 });
+  assert.ok(stuck("new", 1, LIMITS) && !stuck("new", 0, LIMITS) && stuck("open", 3, LIMITS) && !stuck("open", 2, LIMITS) && !stuck("done", 99, LIMITS));
+  assert.deepEqual(cleanLimits({ new_days: 2, open_days: 5 }), { new_days: 2, open_days: 5 });
+  assert.equal(cleanLimits({ new_days: 0, open_days: 5 }), null); assert.equal(cleanLimits({ new_days: 1.5, open_days: 5 }), null);
+});
+t("five statuses on what is stored, so old rows read right; setting one writes the two fields", () => {
+  assert.equal(crmOf("new", null), "new"); assert.equal(crmOf("new", "in_talk"), "in_talk"); assert.equal(crmOf(null, "no_answer"), "no_answer");
+  assert.equal(crmOf("confirmed", "in_talk"), "won"); assert.equal(crmOf("paid", null), "won"); assert.equal(crmOf("cancelled", null), "lost");
+  assert.deepEqual(crmTo("won", "paid"), { status: "paid", follow_up: null }); assert.deepEqual(crmTo("won", "new"), { status: "confirmed", follow_up: null });
+  assert.deepEqual(crmTo("lost", "new"), { status: "cancelled", follow_up: null }); assert.deepEqual(crmTo("no_answer", "confirmed"), { status: "new", follow_up: "no_answer" });
+  assert.deepEqual(crmTo("new", "new"), { status: "new", follow_up: null });
+});
+t("days without handling: from when it came in, or from its last follow-up change, by Israel days", () => {
+  assert.equal(idleDays("2026-12-26T10:00:00Z", null, today), 3);
+  assert.equal(idleDays("2026-12-20T10:00:00Z", "2026-12-28T22:30:00Z", today), 0); // 00:30 on the 29th in Israel
+  assert.equal(idleDays("2026-12-29T08:00:00Z", null, today), 0);
+});
+t("a date range: Israel days, never after today, at most N days, the last 30 by default", () => {
+  assert.deepEqual(range(undefined, undefined, today, 90), { from: "2026-11-30", to: today });
+  assert.deepEqual(range("2026-12-01", "2027-02-01", today, 90), { from: "2026-12-01", to: today });
+  assert.equal(range("2026-01-01", today, today, 90), null); assert.equal(range("2026-12-20", "2026-12-10", today, 90), null);
+  assert.deepEqual(range("bad", "2026-12-10", today, 90), { from: "2026-11-11", to: "2026-12-10" });
+});
+const o = { id: "123e4567-e89b-12d3-a456-426614174000", created_at: "2026-12-29T08:00:00Z", status: "new", guests: 120, area: "center", event_date: "2027-03-14",
+  name: "=HYPERLINK(\"http://evil.example\",\"x\")", phone: "0501234567", email: "dana@example.com", kind: "חתונה", track: { handler: "יוסי", callback_on: today, rep_note: "+972 לחזור" } };
+t("a list line has what a rep needs and no price", () => {
+  const r = leadRow(o, today);
+  assert.equal(r.state, "today"); assert.equal(r.handler, "יוסי"); assert.equal(r.phone, "0501234567");
+  assert.ok(!Object.keys(r).some((k) => /price|cost|total|ils/i.test(k)));
+});
+t("the file: Hebrew headers, phone as text with its 0, real dates, formulas never run", () => {
+  const rows = fileRows([leadRow(o, today)]);
+  assert.equal(rows[0][3], "0501234567"); assert.ok(rows[0][1] instanceof Date && rows[0][6] instanceof Date);
+  const x = sheetXml(FILE_HEAD, rows);
+  assert.ok(x.includes('rightToLeft="1"') && x.includes('state="frozen"') && x.includes("<autoFilter"));
+  assert.ok(!/<f>/.test(x), "no formula element"); assert.ok(x.includes('t="inlineStr" s="3"'), "a risky text is quote-prefixed");
+  for (const s of ["=1+1", "+972", "-5", "@x", "\tx", "\rx"]) assert.ok(risky(s), s);
+  assert.ok(!risky("דנה") && !risky("050"));
+});
+t("a real .xlsx that LibreOffice opens, with the formula kept as text", () => {
+  const f = workbook("לידים", FILE_HEAD, fileRows([leadRow(o, today)]));
+  assert.equal(f[0], 0x50); assert.equal(f[1], 0x4b); assert.equal(crc32(new TextEncoder().encode("abc")), 0x352441c2);
+  let soffice = ""; try { soffice = execFileSync("sh", ["-c", "command -v soffice || true"]).toString().trim(); } catch { /* none */ }
+  if (!soffice) return; // the check needs LibreOffice; the shape checks above still run
+  const dir = execFileSync("mktemp", ["-d"]).toString().trim();
+  require("node:fs").writeFileSync(dir + "/l.xlsx", f);
+  execFileSync(soffice, ["--headless", "--convert-to", "csv", "--outdir", dir, dir + "/l.xlsx"], { stdio: "ignore", timeout: 120000 });
+  const csv = readFileSync(dir + "/l.csv", "utf8");
+  assert.ok(csv.startsWith("מספר פנייה,נכנס,שם,טלפון")); assert.ok(csv.includes(",0501234567,")); assert.ok(csv.includes('"=HYPERLINK(""http://evil.example"",""x"")"'));
+});
+t("a spec file: name, count and reason per line, never a price", () => {
+  assert.deepEqual(specRows([{ id: "ch", name: "כיסא", qty: 100, reason: "100 אורחים", price_ils: 9 }]), [["כיסא", 100, "100 אורחים"]]);
+  assert.deepEqual(specRows(null), []);
+});
+t("the staff's files have one switch, on unless it says off", () => {
+  assert.ok(staffMayExport(undefined) && staffMayExport("on")); assert.ok(!staffMayExport("off") && !staffMayExport(" OFF ") && !staffMayExport("0"));
+});
+const srv = readFileSync(new URL("../supabase/functions/admin/index.ts", import.meta.url), "utf8");
+t("the server: switch, 10 files a day, 90 days and 500 rows, everything for the manager, a log line with no customer detail", () => {
+  const a = srv.indexOf('if (b.action === "leads_xlsx" || b.action === "lead_xlsx")'), body = srv.slice(a, srv.indexOf('if (b.action === "catalog_list")', a));
+  assert.ok(body.includes("staffMayExport(") && body.includes("FILES_PER_DAY") && body.includes("FILE_DAYS") && body.includes('if (all && role !== "manager")'));
+  const log = body.slice(body.indexOf('name: "leads_export"'), body.indexOf('name: "leads_export"') + 200);
+  assert.ok(!/phone|email|name:\s*r|address/.test(log.replace('name: "leads_export"', "")));
+  assert.ok(srv.includes('if (seen !== null && seen !== String(cur?.updated_at ?? "")) return { code: 409, body: { error: "stale", track: cur ?? {}, status: status0 } };'));
+  assert.ok(srv.includes('saveLead(String(b.id ?? ""), b.fields, "seen" in b ? String(b.seen ?? "") : null'));
+  assert.ok(srv.includes('name: "lead_change"'));
+});
+t("the nightly cleanup keeps a lead's log while its spec exists, and the catalog's log", () => {
+  const sql = readFileSync(new URL("../supabase/migrations/20261213_retention.sql", import.meta.url), "utf8");
+  assert.ok(/e\.name = 'lead_change'\s+and exists \(select 1 from public\.orders o where o\.id::text = e\.props->>'order'\)/.test(sql));
+  assert.ok(sql.includes("and e.name not in ('catalog_change', 'lead_limits');"));
+});
+console.log(`admin leads: ${n} checks passed`);

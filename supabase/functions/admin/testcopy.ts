@@ -15,6 +15,11 @@ export const isTestNote = (note: unknown) => typeof note === "string" && note.st
 export function testCopyRefusal(b: Record<string, unknown>): string {
   switch (b.action) {
     case "stats": case "costs": case "health_report": case "orders": case "orders_new": case "products": case "products_template": case "order_track": return "";
+    // 29.12: the daily cost, the leads and their files read test specs only (index.ts); a follow-up on a lead only on a test spec
+    case "costs_days": case "leads": case "lead_log": case "leads_xlsx": case "lead_xlsx": case "leads_set": case "lead_act": case "catalog_list": return "";
+    // the test copy writes its own catalog file (catalog/next.json), which only api-next reads
+    case "catalog_save": case "catalog_undo": case "catalog_reset": case "catalog_photo": return "";
+    case "lead_limits_set": return "the test copy changes no limits";
     case "order_status": return b.status === "new" ? "a test spec stays out of the new list" : "";
     case "products_import": return b.dry_run === false ? "the test copy writes no prices" : "";
     case "pictures_sweep": return b.run === true ? "the test copy deletes no pictures" : "";

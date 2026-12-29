@@ -15,9 +15,9 @@ t("stamp.ts holds the stamp of engine/ (run sh tools/sync-engine.sh)", () => ass
 t("the api's copy of the engine has the same stamp", () => assert.equal(stampOf(path.join(root, "supabase/functions/api/engine")), s));
 t("a change in any one file changes the stamp", () => {
   const tmp = fs.mkdtempSync(path.join(fs.realpathSync("/tmp"), "stamp-"));
-  for (const f of ["engine.js", "rules.json", "catalog.json"]) fs.copyFileSync(path.join(root, "engine", f), path.join(tmp, f));
+  for (const f of ["engine.js", "rules.json", "catalog.json", "catalog-source.js"]) fs.copyFileSync(path.join(root, "engine", f), path.join(tmp, f));
   assert.equal(stampOf(tmp), s);
-  for (const f of ["engine.js", "rules.json", "catalog.json"]) { const p = path.join(tmp, f), was = fs.readFileSync(p); fs.appendFileSync(p, " "); assert.notEqual(stampOf(tmp), s, f); fs.writeFileSync(p, was); }
+  for (const f of ["engine.js", "rules.json", "catalog.json", "catalog-source.js"]) { const p = path.join(tmp, f), was = fs.readFileSync(p); fs.appendFileSync(p, " "); assert.notEqual(stampOf(tmp), s, f); fs.writeFileSync(p, was); }
   fs.rmSync(tmp, { recursive: true });
 });
 t("the api's plain GET answers the stamp as \"engine\"", () => {

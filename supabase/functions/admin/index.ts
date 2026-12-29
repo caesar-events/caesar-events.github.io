@@ -20,15 +20,76 @@ import { isPicture } from "./picture.ts";
 import { bounceCheck, neverTried, sentId, undelivered } from "./deliveries.ts";
 import { withCors } from "./cors.ts";
 import { CHAT_EVENTS, dailyCosts } from "./costs.ts";
-import { MANAGER_ONLY, roleOf } from "./roles.ts";
-import { applyChanges, type Ctx, ID_RE, type LogRow, type Overlay, parseOverlay, photoType, PHOTOS_PER_DAY, resetAll, stripJpeg, undoItem, undoSave } from "./catalog.ts";
+import { allowed, CODE_MIN, roleOf, staffStats } from "./roles.ts";
+import { ACTS, ALL_DAYS, ALL_ROWS, bounds, cleanLimits, LIMITS, type Limits, withStuck, CRM, type Crm, crmTo, counts, FILE_DAYS, FILE_HEAD, FILE_ROWS, fileRows, FILES_PER_DAY, type LeadIn, leadRow, range, SPEC_HEAD, specRows, staffMayExport, type Track } from "./leads.ts";
+import { workbook } from "./xlsx.ts";
+import { applyChanges, type Ctx, type Item, LOADER, type LogRow, type Overlay, parseOverlay, photoType, PHOTOS_PER_DAY, resetAll, stripJpeg, undoItem, undoSave } from "./catalog.ts";
+
+// ---- the leads (leads.ts): the specs in an Israel-day range, with the customer's name, phone and mail, the event's kind and
+// the follow-up row; null when a read fails
+async function leadRows(r: { from: string; to: string }, max: number, test: boolean, today: string) {
+  const bd = bounds(r);
+  let q = db.from("orders").select("id,created_at,status,guests,area,event_date,user_id,note").gte("created_at", bd.gte).lt("created_at", bd.lt);
+  if (test) q = q.like("note", TEST_NOTE + "%");
+  const o = await q.order("created_at", { ascending: false }).limit(max);
+  if (o.error) return null;
+  const rows = ((o.data ?? []) as { id: string; created_at: string; status: string | null; guests: number | null; area: string | null; event_date: string | null; user_id: string }[])
+    .filter((x) => { const d = todayIL(new Date(x.created_at)); return d >= r.from && d <= r.to; });
+  const ids = [...new Set(rows.map((x) => x.user_id))], oids = rows.map((x) => x.id);
+  const [p, ev, fu] = await Promise.all([
+    ids.length ? db.from("profiles").select("id,email,phone").in("id", ids) : Promise.resolve({ data: [], error: null }),
+    oids.length ? db.from("events").select("props").in("name", ["order", "order_next"]).in("props->>order_id", oids) : Promise.resolve({ data: [], error: null }),
+    oids.length && (await tracking()) ? db.from("order_followups").select("order_id,updated_at," + TRACK_COLS.join(",")).in("order_id", oids) : Promise.resolve({ data: [], error: null }),
+  ]);
+  if (p.error || ev.error) return null;
+  const who = new Map(((p.data ?? []) as { id: string; email: string | null; phone: string | null }[]).map((x) => [x.id, x]));
+  const props = new Map(((ev.data ?? []) as { props: Record<string, unknown> }[]).map((e) => [String(e.props?.order_id), e.props]));
+  const tr = new Map(((fu.data ?? []) as unknown as (Track & { order_id: string })[]).map((x) => [String(x.order_id), x]));
+  const names = new Map(await Promise.all(ids.map(async (id) => [id, await db.auth.admin.getUserById(id).then((u: { data?: { user?: { user_metadata?: { name?: unknown } } | null } }) => String(u.data?.user?.user_metadata?.name ?? "")).catch(() => "")] as const)));
+  return rows.map((x) => {
+    const e = extrasOf(props.get(x.id), names.get(x.user_id)), w = who.get(x.user_id);
+    const li: LeadIn = { ...x, name: e.name || "", phone: String(w?.phone ?? ""), email: String(w?.email ?? ""), kind: e.kind || e.kind_said || "", track: tr.get(x.id) ?? null };
+    return { ...leadRow(li, today), user: x.user_id };
+  });
+}
+
+async function leadLimits(): Promise<Limits> {
+  const r = await db.from("events").select("props").eq("name", "lead_limits").order("id", { ascending: false }).limit(1);
+  return cleanLimits(r.data?.[0]?.props) ?? LIMITS;
+}
+// a lead's follow-up save, for one lead or many: the version check (two people on one lead), the status as the two stored
+// fields (crmTo), and a log line with before and after, the code's role and the typed name
+async function saveLead(idIn: string, fields: unknown, seen: string | null, crm: Crm | null, by: string, role: string): Promise<{ code: number; body: Record<string, unknown> }> {
+  const id = idIn.slice(0, 36);
+  if (!/^[0-9a-f-]{36}$/.test(id)) return { code: 400, body: { error: "input" } };
+  if (!(await tracking())) return { code: 409, body: { error: "not_ready" } };
+  const set = cleanTrack((fields && typeof fields === "object" ? fields : {}) as Record<string, unknown>, todayIL());
+  if (typeof set === "string") return { code: 400, body: { error: set } };
+  const [now0, ord] = await Promise.all([db.from("order_followups").select("order_id,updated_at," + TRACK_COLS.join(",")).eq("order_id", id).limit(1), db.from("orders").select("status").eq("id", id).limit(1)]);
+  if (ord.error || !ord.data?.length) return { code: 404, body: { error: "not found" } };
+  const cur = (now0.data?.[0] ?? null) as (Track & { updated_at?: string }) | null, status0 = String((ord.data[0] as { status?: string }).status ?? "new");
+  if (seen !== null && seen !== String(cur?.updated_at ?? "")) return { code: 409, body: { error: "stale", track: cur ?? {}, status: status0 } };
+  let status = status0;
+  if (crm) { const c = crmTo(crm, status0); status = c.status; set.follow_up = c.follow_up; }
+  if (status !== status0) { const u = await db.from("orders").update({ status }).eq("id", id); if (u.error) return { code: 500, body: { error: "server" } }; }
+  const r = await db.from("order_followups").upsert({ order_id: id, ...set, updated_at: new Date().toISOString() }, { onConflict: "order_id" }).select("order_id,updated_at," + TRACK_COLS.join(","));
+  if (r.error && missingTable(r.error)) { trackOn = false; trackAt = Date.now(); return { code: 409, body: { error: "not_ready" } }; }
+  if (r.error) return { code: r.error.code === "23503" ? 404 : 500, body: { error: r.error.code === "23503" ? "not found" : "server" } };
+  await db.from("events").insert({ session: "-", name: "lead_change", source: "admin:" + role, props: { order: id,
+    before: { ...(cur ? Object.fromEntries(TRACK_COLS.map((k) => [k, cur[k as keyof Track] ?? null])) : {}), status: status0 }, after: { ...set, status }, by: by.replace(/[<>]/g, ""), role } });
+  return { code: 200, body: { ok: true, track: r.data?.[0] || {}, status } };
+}
 
 // ---- Caesar's catalog on top of the repo's (catalog.ts). The public file is the only thing the app reads; who changed what lives
 // in events ("catalog_change"), written here only. Every version is also created once as catalog/v/<n>.json with upsert off, so of
 // two saves made on the same version only the first lands and the second gets the fresh file back (409 "stale").
-const LIVE = "catalog/live.json";
-async function readOverlay(): Promise<{ o: Overlay | null; missing: boolean }> {
-  const r = await db.storage.from("products").download(LIVE);
+// the live file, and the test copy's own (the api-next copy reads catalog/next.json, engine's catalog-live.ts), so tries there
+// never touch what customers see
+import SITE_BASE from "./engine/site.json" with { type: "json" };
+const BASE = new Map(LOADER.unslim(SITE_BASE).map((i) => [String(i.id), i as Item]));
+const fileOf = (test: boolean) => (test ? "catalog/next.json" : "catalog/live.json"), versionsOf = (test: boolean) => (test ? "catalog/v-next" : "catalog/v");
+async function readOverlay(test: boolean): Promise<{ o: Overlay | null; missing: boolean }> {
+  const r = await db.storage.from("products").download(fileOf(test));
   if (r.error || !r.data) return { o: parseOverlay(null), missing: true }; // never saved yet: the repo catalog as it is
   return { o: parseOverlay(await r.data.text()), missing: false };
 }
@@ -36,13 +97,14 @@ async function catalogLog(n = 400): Promise<LogRow[]> {
   const r = await db.from("events").select("at,props").eq("name", "catalog_change").order("id", { ascending: false }).limit(n);
   return ((r.data ?? []) as { at: string; props: unknown }[]).map((x) => ({ ...(x.props as LogRow), at: x.at } as LogRow));
 }
-// rule-named pieces are engine's call (its guard comes with the shared loader); until then every app piece counts as "בחישוב"
-const catalogGuard = (id: string) => (ID_RE.test(id) ? null : "בחישוב");
-async function writeOverlay(next: Overlay, log: LogRow[], role: string): Promise<"ok" | "stale" | "error"> {
+// the pieces that can't be taken down are engine's (its guard over rules.json); an app piece is never in the overlay at all, so
+// only a site piece can be guarded here, and none is until engine's protect list names one
+const catalogGuard = (id: string) => (LOADER.isId(id) ? null : "בחישוב");
+async function writeOverlay(next: Overlay, log: LogRow[], role: string, test: boolean): Promise<"ok" | "stale" | "error"> {
   const body = JSON.stringify(next), blob = new Blob([body], { type: "application/json" });
-  const v = await db.storage.from("products").upload(`catalog/v/${next.v}.json`, blob, { contentType: "application/json", upsert: false });
+  const v = await db.storage.from("products").upload(`${versionsOf(test)}/${next.v}.json`, blob, { contentType: "application/json", upsert: false });
   if (v.error) return /exist|duplicate|409/i.test(v.error.message) ? "stale" : "error";
-  const live = await db.storage.from("products").upload(LIVE, new Blob([body], { type: "application/json" }), { contentType: "application/json", upsert: true, cacheControl: "30" });
+  const live = await db.storage.from("products").upload(fileOf(test), new Blob([body], { type: "application/json" }), { contentType: "application/json", upsert: true, cacheControl: "30" });
   if (live.error) return "error";
   if (log.length) await db.from("events").insert(log.map((props) => ({ session: "-", name: "catalog_change", source: "admin:" + role, props })));
   return "ok";
@@ -135,6 +197,12 @@ const forgetDeps: ForgetDeps = {
   removeFiles: async (paths) => err(await db.storage.from("viz").remove(paths)),
   // their own events, then the events their phone sent in the same sessions before they signed up (only the session ties
   // those to them; a row with someone else's account on it is never touched, and the shared "-" session is left out)
+  // the lead log (lead_change rows: status changes, calls, notes) names the spec, not the account, so it goes by the specs' ids;
+  // in batches of 200 ids
+  deleteLeadLog: async (ids) => {
+    for (let i = 0; i < ids.length; i += 200) { const e = err(await db.from("events").delete().eq("name", "lead_change").in("props->>order", ids.slice(i, i + 200))); if (e) return e; }
+    return null;
+  },
   deleteEvents: async (uid) => {
     const s = await db.from("events").select("session").eq("user_id", uid).neq("session", "-").limit(1000);
     if (s.error) return err(s);
@@ -366,7 +434,9 @@ async function usage24(test: boolean) {
 Deno.serve(withCors(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   const code = Deno.env.get("ADMIN_CODE") || "";
-  if (isHealth(req)) return await health(req, db, { code: code.length >= 8 }, ["code"], cors); // docs/monitoring.md
+  // staff_code: true when no staff code is set (only the manager's opens) or when it is long enough; false is "weak" (code 29.12)
+  const staffCode = Deno.env.get("STAFF_CODE") || "";
+  if (isHealth(req)) return await health(req, db, { code: code.length >= 8, staff_code: !staffCode || (staffCode.length >= CODE_MIN && staffCode !== code) }, ["code", "staff_code"], cors); // docs/monitoring.md
   if (req.method === "GET") return json({ enabled: code.length >= 8 });
   if (req.method !== "POST") return json({ error: "method" }, 405);
   if (code.length < 8) return json({ error: "disabled" }, 503);
@@ -389,7 +459,7 @@ Deno.serve(withCors(async (req: Request) => {
   }
   // two codes (Noam 29.12): ADMIN_CODE is the manager's (everything, the costs included); STAFF_CODE, when set, is Caesar's staff's
   // (orders and the catalog, never a cost figure). The server decides by the code, not the page (roles.ts).
-  const role = await roleOf(req.headers.get("x-admin-code") || "", code, Deno.env.get("STAFF_CODE") || "", digest);
+  const role = await roleOf(req.headers.get("x-admin-code") || "", code, staffCode, digest);
   if (!role) return json({ error: "code" }, 401);
   await db.from("events").delete().eq("id", attempt.data.id);
 
@@ -399,7 +469,8 @@ Deno.serve(withCors(async (req: Request) => {
     if (raw === null || raw.length > 3_000_000) return json({ error: "too large" }, 413);
     b = JSON.parse(raw);
   } catch { return json({ error: "bad json" }, 400); }
-  if (role !== "manager" && MANAGER_ONLY.has(String(b.action))) return json({ error: "manager" }, 403);
+  if (!allowed(role, String(b.action))) return json({ error: "manager" }, 403);
+  if (role === "staff" && b.action === "catalog_undo" && b.kind !== "item") return json({ error: "manager" }, 403); // restoring a whole save is the manager's
   // the test copy (admin-next): only test specs, and nothing that changes what the real back office or the old site shows
   const test = isTestCopy(req.url);
   if (test) {
@@ -408,6 +479,11 @@ Deno.serve(withCors(async (req: Request) => {
     if (b.action === "order_status" || b.action === "order_track") {
       const o = await db.from("orders").select("note").eq("id", text(b.id, 36)).limit(1);
       if (o.error || !isTestNote(o.data?.[0]?.note)) return json({ error: "test_copy", detail: "only test specs" }, 403);
+    }
+    if (b.action === "leads_set" || b.action === "lead_act" || b.action === "lead_log") {
+      const ids = b.action === "leads_set" ? (Array.isArray(b.items) ? b.items.slice(0, 50) : []).map((x: { id?: unknown }) => text(x?.id, 36)) : [text(b.id, 36)];
+      const o = ids.length ? await db.from("orders").select("note").in("id", ids) : { data: [], error: null };
+      if (o.error || (o.data ?? []).length !== new Set(ids).size || !(o.data ?? []).every((x: { note?: unknown }) => isTestNote(x.note))) return json({ error: "test_copy", detail: "only test specs" }, 403);
     }
   }
   try {
@@ -428,30 +504,77 @@ Deno.serve(withCors(async (req: Request) => {
           return c.error ? null : c.count ?? 0;
         } catch { return null; }
       }, test).catch(() => null);
-      return json({ ok: true, role, stats: { ...r.data, from: fr.error ? null : fromCounts(fr.data), by_from: funnel } });
+      const st = { ...r.data, from: fr.error ? null : fromCounts(fr.data), by_from: funnel };
+      return json({ ok: true, role, stats: role === "manager" ? st : staffStats(st) });
     }
     // the daily cost by Israel day (costs.ts): reads only, no database change; 62 days so this month and the last both fit
+    if (b.action === "leads") {
+      // the leads of the last 180 days, newest first, one short line each, and the counts of "what do I do now"; the page
+      // searches and narrows by date on this list, and a file is made by leads_xlsx for the range on screen
+      const today = todayIL(), r = range(new Date(Date.parse(today + "T12:00:00Z") - 179 * 864e5).toISOString().slice(0, 10), today, today, 180)!;
+      const [rows0, lim] = await Promise.all([leadRows(r, 1000, test, today), leadLimits()]);
+      if (!rows0) return json({ error: "server" }, 500);
+      const rows = rows0.map((x) => withStuck(x, lim));
+      return json({ ok: true, today, limits: lim, leads: rows, counts: counts(rows.map((x) => x.state), rows.map((x) => x.idle), lim), tracking: await tracking(), export: role === "manager" || staffMayExport(Deno.env.get("LEADS_EXPORT_STAFF")) });
+    }
+    if (b.action === "leads_xlsx" || b.action === "lead_xlsx") {
+      // a ready Excel file (code's conditions 16-20): both codes, unless LEADS_EXPORT_STAFF=off for the staff; 10 files a day per
+      // code; a range of at most 90 days and 500 rows, "everything" (a year, 5,000 rows) for the manager only; built here in
+      // the answer, never a stored or public link; a log line with who, the range and the count, no customer details
+      if (role !== "manager" && !staffMayExport(Deno.env.get("LEADS_EXPORT_STAFF"))) return json({ error: "export_off" }, 403);
+      const by = text(b.by, 40).replace(/[<>]/g, "");
+      if (by.length < 2) return json({ error: "by" }, 400);
+      const day = new Date(Date.now() - 864e5).toISOString();
+      const n = await db.from("events").select("id", { count: "exact", head: true }).eq("name", "leads_export").eq("source", "admin:" + role).gte("at", day);
+      if (n.error) return json({ error: "server" }, 500);
+      if ((n.count ?? 0) >= FILES_PER_DAY) return json({ error: "files_cap" }, 429);
+      const today = todayIL();
+      let file: Uint8Array, name: string, log: Record<string, unknown>;
+      if (b.action === "leads_xlsx") {
+        const all = b.all === true;
+        if (all && role !== "manager") return json({ error: "manager" }, 403);
+        const r = range(b.from, b.to, today, all ? ALL_DAYS : FILE_DAYS);
+        if (!r) return json({ error: "range" }, 400);
+        const rows = await leadRows(r, all ? ALL_ROWS : FILE_ROWS, test, today);
+        if (!rows) return json({ error: "server" }, 500);
+        file = workbook("לידים", FILE_HEAD, fileRows(rows)); name = `לידים ${r.from} עד ${r.to}.xlsx`;
+        log = { kind: all ? "leads_all" : "leads", from: r.from, to: r.to, rows: rows.length };
+      } else {
+        const id = text(b.id, 36);
+        if (!/^[0-9a-f-]{36}$/.test(id)) return json({ error: "input" }, 400);
+        const o = await db.from("orders").select("id,created_at,guests,area,event_date,lines,note").eq("id", id).limit(1);
+        if (o.error || !o.data?.length) return json({ error: "not found" }, 404);
+        const x = o.data[0] as { created_at: string; guests: number | null; area: string | null; event_date: string | null; lines: unknown; note: unknown };
+        if (test && !isTestNote(x.note)) return json({ error: "test_copy" }, 403);
+        const head: (string | number | Date | null)[][] = [["אורחים", x.guests, ""], ["תאריך האירוע", x.event_date ? new Date(x.event_date + "T12:00:00Z") : null, ""], ["אזור", x.area || "", ""], ["נכנס", new Date(x.created_at), ""], ["", null, ""]];
+        file = workbook("מפרט", SPEC_HEAD, [...head, ...specRows(noPrice(x.lines))]); name = `מפרט ${id.slice(0, 8)}.xlsx`;
+        log = { kind: "spec", order: id.slice(0, 8), rows: Array.isArray(x.lines) ? x.lines.length : 0 };
+      }
+      await db.from("events").insert({ session: "-", name: "leads_export", source: "admin:" + role, props: { ...log, by, role } });
+      let bin = ""; for (let i = 0; i < file.length; i += 0x8000) bin += String.fromCharCode(...file.subarray(i, i + 0x8000));
+      return json({ ok: true, name, b64: btoa(bin) });
+    }
     if (b.action === "catalog_list") {
-      const [{ o, missing }, log] = await Promise.all([readOverlay(), catalogLog(200)]);
+      const [{ o, missing }, log] = await Promise.all([readOverlay(test), catalogLog(200)]);
       return json({ ok: true, overlay: o, broken: o === null, missing, log });
     }
     if (["catalog_save", "catalog_undo", "catalog_reset"].includes(String(b.action))) {
       const by = text(b.by, 40).replace(/[<>]/g, ""); // the name the staff member typed at entry (one shared code for now)
       if (by.length < 2) return json({ error: "by" }, 400);
-      const { o: cur } = await readOverlay(), now = new Date().toISOString();
+      const { o: cur } = await readOverlay(test), now = new Date().toISOString();
       if (b.action !== "catalog_reset") {
         if (!cur) return json({ error: "broken" }, 409); // only the manager's "back to the repo" replaces a broken file
         if (Number(b.v) !== cur.v) return json({ error: "stale", overlay: cur }, 409);
       }
       const log = await catalogLog(1000);
-      const ctx: Ctx = { known: () => true, guard: (id) => catalogGuard(id), newId: () => "c-" + crypto.randomUUID().replace(/-/g, "").slice(0, 8),
-        used: new Set([...log.map((r) => r.id), ...Object.keys(cur?.add ?? {})]) };
+      const ctx: Ctx = { base: (id) => BASE.get(id) ?? null, guard: (id) => catalogGuard(id), newId: () => "c-" + crypto.randomUUID().replace(/-/g, "").slice(0, 8),
+        used: new Set([...log.map((r) => r.id), ...(cur?.add ?? []).map((x) => String(x.id))]) };
       const r = b.action === "catalog_save" ? applyChanges(cur!, b.changes as never, ctx, by, role, now)
-        : b.action === "catalog_reset" ? resetAll(cur ?? { v: Math.max(0, ...log.map((x) => x.v)), at: "", hide: [], edit: {}, add: {} }, by, role, now)
+        : b.action === "catalog_reset" ? resetAll(cur ?? { v: Math.max(0, ...log.map((x) => x.v)), at: "", hide: [], edit: {}, add: [] }, by, role, now)
         : b.kind === "save" ? undoSave(cur!, log, ctx, by, role, now) : undoItem(cur!, String(b.id ?? ""), log, ctx, by, role, now);
       if ("error" in r) return json({ error: r.error, id: (r as { id?: string }).id }, 400);
-      const w = await writeOverlay(r.next, r.log, role);
-      if (w === "stale") return json({ error: "stale", overlay: (await readOverlay()).o }, 409);
+      const w = await writeOverlay(r.next, r.log, role, test);
+      if (w === "stale") return json({ error: "stale", overlay: (await readOverlay(test)).o }, 409);
       if (w === "error") return json({ error: "server" }, 500);
       return json({ ok: true, overlay: r.next, added: (r as { added?: string[] }).added ?? [] });
     }
@@ -466,13 +589,16 @@ Deno.serve(withCors(async (req: Request) => {
       if (!big || !small || photoType(big) !== "jpg" || photoType(small) !== "jpg") return json({ error: "image" }, 400);
       const a = stripJpeg(big), t = stripJpeg(small);
       if (a.length < 500 || t.length < 200) return json({ error: "image" }, 400);
-      const name = crypto.randomUUID(), img = `catalog/img/${name}.jpg`, thumb = `catalog/img/${name}-t.jpg`;
-      for (const [path, data] of [[img, a], [thumb, t]] as const) {
-        const up = await db.storage.from("products").upload(path, new Blob([data as Uint8Array<ArrayBuffer>], { type: "image/jpeg" }), { contentType: "image/jpeg", upsert: false });
+      // engine's loader takes a picture only as products/catalog/<name>.jpg in our bucket, by its full public address
+      const name = crypto.randomUUID(), path = `catalog/${name}.jpg`, tpath = `catalog/${name}-t.jpg`;
+      for (const [p, data] of [[path, a], [tpath, t]] as const) {
+        const up = await db.storage.from("products").upload(p, new Blob([data as Uint8Array<ArrayBuffer>], { type: "image/jpeg" }), { contentType: "image/jpeg", upsert: false });
         if (up.error) return json({ error: "server" }, 500);
       }
-      await db.from("events").insert({ session: "-", name: "catalog_photo", source: "admin:" + role, props: { img } });
-      return json({ ok: true, img, thumb });
+      const img = db.storage.from("products").getPublicUrl(path).data.publicUrl, thumb = db.storage.from("products").getPublicUrl(tpath).data.publicUrl;
+      if (!LOADER.isImg(img)) return json({ error: "server" }, 500);
+      await db.from("events").insert({ session: "-", name: "catalog_photo", source: "admin:" + role, props: { path } });
+      return json({ ok: true, img, thumb: LOADER.check({ id: "c-00000000", name: "xx", group: "bar", img, thumb }, { fresh: true }) ? "" : thumb });
     }
     if (b.action === "costs_days") {
       const since = new Date(Date.now() - 62 * 864e5).toISOString();
@@ -504,6 +630,9 @@ Deno.serve(withCors(async (req: Request) => {
     if (b.action === "orders") {
       let q = db.from("orders").select("id,created_at,guests,area,address,event_date,style,note,lines,pay_method,status,user_id,visualization_url");
       if (test) q = q.like("note", TEST_NOTE + "%");
+      // the customer card (29.12): one customer's specs, or one spec, with everything the desk shows
+      if (typeof b.user === "string" && /^[0-9a-f-]{36}$/.test(b.user)) q = q.eq("user_id", b.user);
+      else if (typeof b.id === "string" && /^[0-9a-f-]{36}$/.test(b.id)) q = q.eq("id", b.id);
       const o = await q.order("created_at", { ascending: false }).limit(100);
       if (o.error) return json({ error: "server" }, 500);
       const ids = [...new Set((o.data || []).map((x: { user_id: string }) => x.user_id))];
@@ -534,7 +663,7 @@ Deno.serve(withCors(async (req: Request) => {
         const picture = full[i].map((p) => signed.get(p)).find(Boolean) || "", thumb = small[i].map((p) => signed.get(p)).find(Boolean) || "";
         // the place as the customer photographed it, emptied, and the seating plan: shown beside the picture (14.12)
         const place_photo = (placeP[i] && signed.get(placeP[i])) || "", plan = (planP[i] && signed.get(planP[i])) || "";
-        out.push({ ...x, address: noBidi((x as { address?: unknown }).address), note: noBidi((x as { note?: unknown }).note), style: noBidi((x as { style?: unknown }).style), lines: noPrice((x as { lines?: unknown }).lines), ...extrasOf(propsOf.get(String(x.id)), names.get(x.user_id), (id) => productName.get(id) || "", (x as { event_date?: unknown }).event_date), picture, thumb, place_photo, plan, no: "K-" + String(x.id).slice(0, 6).toUpperCase(), email: who.get(x.user_id)?.email || "", phone: who.get(x.user_id)?.phone || "", verified: who.get(x.user_id)?.verified === true, user_id: undefined, visualization_url: undefined, ...(tr ? { track: trackOf.get(String(x.id)) || {} } : {}), ...(sibs.get(String(x.id)) || {}) });
+        out.push({ ...x, address: noBidi((x as { address?: unknown }).address), note: noBidi((x as { note?: unknown }).note), style: noBidi((x as { style?: unknown }).style), lines: noPrice((x as { lines?: unknown }).lines), ...extrasOf(propsOf.get(String(x.id)), names.get(x.user_id), (id) => productName.get(id) || "", (x as { event_date?: unknown }).event_date, (x as { lines?: unknown }).lines), picture, thumb, place_photo, plan, no: "K-" + String(x.id).slice(0, 6).toUpperCase(), email: who.get(x.user_id)?.email || "", phone: who.get(x.user_id)?.phone || "", verified: who.get(x.user_id)?.verified === true, user_id: undefined, visualization_url: undefined, ...(tr ? { track: trackOf.get(String(x.id)) || {} } : {}), ...(sibs.get(String(x.id)) || {}) });
       }
       return json({ ok: true, orders: out, tracking: tr, today: todayIL() });
     }
@@ -545,15 +674,48 @@ Deno.serve(withCors(async (req: Request) => {
       return r.error || !r.data?.length ? json({ error: "not found" }, 404) : json({ ok: true });
     }
     if (b.action === "order_track") {
+      const r = await saveLead(String(b.id ?? ""), b.fields, "seen" in b ? String(b.seen ?? "") : null, null, text(b.by, 40), role);
+      return json(r.body, r.code);
+    }
+    if (b.action === "leads_set") {
+      // the list row, and several leads at once (29.12): status, handler, call-back date and note; each lead keeps its own
+      // version check, so one lead someone else just changed is refused without stopping the others
+      const items = Array.isArray(b.items) ? b.items.slice(0, 50) : [];
+      if (!items.length) return json({ error: "input" }, 400);
+      const out = [];
+      for (const it of items as Record<string, unknown>[]) {
+        const crm = CRM.includes(it?.crm as Crm) ? (it.crm as Crm) : null;
+        const r = await saveLead(String(it?.id ?? ""), it?.fields, typeof it?.seen === "string" ? it.seen : null, crm, text(b.by, 40), role);
+        out.push({ id: String(it?.id ?? "").slice(0, 36), code: r.code, ...r.body });
+      }
+      return json({ ok: true, results: out });
+    }
+    if (b.action === "lead_act") {
+      // "התקשרתי", "נשלח וואטסאפ" or a note on the lead's log; it counts as touching the lead (its version moves on)
+      const id = text(b.id, 36), act = String(b.act ?? "");
+      if (!/^[0-9a-f-]{36}$/.test(id) || !(act in ACTS)) return json({ error: "input" }, 400);
+      const note = String(b.text ?? "").replace(/[\u0000-\u001f\u007f<>]/g, " ").replace(/\s+/g, " ").trim().slice(0, 300);
+      if (act === "note" && note.length < 2) return json({ error: "input" }, 400);
+      if (!(await tracking())) return json({ error: "not_ready" }, 409);
+      const o = await db.from("orders").select("id").eq("id", id).limit(1);
+      if (o.error || !o.data?.length) return json({ error: "not found" }, 404);
+      const at = new Date().toISOString();
+      const up = await db.from("order_followups").upsert({ order_id: id, updated_at: at }, { onConflict: "order_id" }).select("updated_at");
+      if (up.error) return json({ error: "server" }, 500);
+      await db.from("events").insert({ session: "-", name: "lead_change", source: "admin:" + role, props: { order: id, act, text: note || null, by: text(b.by, 40).replace(/[<>]/g, ""), role } });
+      return json({ ok: true, v: up.data?.[0]?.updated_at ?? at });
+    }
+    if (b.action === "lead_limits_set") {
+      const lim = cleanLimits(b.limits);
+      if (!lim) return json({ error: "input" }, 400);
+      await db.from("events").insert({ session: "-", name: "lead_limits", source: "admin:" + role, props: { ...lim, by: text(b.by, 40).replace(/[<>]/g, "") } });
+      return json({ ok: true, limits: lim });
+    }
+    if (b.action === "lead_log") {
       const id = text(b.id, 36);
       if (!/^[0-9a-f-]{36}$/.test(id)) return json({ error: "input" }, 400);
-      if (!(await tracking())) return json({ error: "not_ready" }, 409);
-      const set = cleanTrack((b.fields && typeof b.fields === "object" ? b.fields : {}) as Record<string, unknown>, todayIL());
-      if (typeof set === "string") return json({ error: set }, 400);
-      const r = await db.from("order_followups").upsert({ order_id: id, ...set, updated_at: new Date().toISOString() }, { onConflict: "order_id" }).select("order_id," + TRACK_COLS.join(","));
-      if (r.error && missingTable(r.error)) { trackOn = false; trackAt = Date.now(); return json({ error: "not_ready" }, 409); }
-      if (r.error) return json({ error: r.error.code === "23503" ? "not found" : "server" }, r.error.code === "23503" ? 404 : 500);
-      return json({ ok: true, track: r.data?.[0] || {} });
+      const r = await db.from("events").select("at,props").eq("name", "lead_change").eq("props->>order", id).order("id", { ascending: false }).limit(100);
+      return r.error ? json({ error: "server" }, 500) : json({ ok: true, log: (r.data ?? []).map((x: { at: string; props: Record<string, unknown> }) => ({ at: x.at, ...x.props })) });
     }
     if (b.action === "customer_forget") {
       // At most FORGET_PER_HOUR tries an hour from the whole back office, so a leaked code can't empty the list.

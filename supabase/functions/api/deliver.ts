@@ -239,7 +239,7 @@ export function repSummary(s: Spec) {
   // the engine adds no umbrellas or heaters for a place nobody said (release 12), and says so in its notes; the rep reads it here once
   if (g.includes("setting")) asks.push((s.lines || []).some((l) => /^(?:heater|umb)$/.test(l.id) && l.origin === "auto")
     ? "לא נשאל איפה האירוע, בפנים או בחוץ. הרשימה בנויה לאירוע בחוץ, לברר עם הלקוח." // an engine from before release 12
-    : "לא נשאל איפה האירוע, בפנים או בחוץ, ולכן לא נוספו שמשיות או פטריות חימום. לברר עם הלקוח.");
+    : settingAsk(s.lines));
   if (g.includes("seating")) asks.push(`לא נשאל איך יושבים. הרשימה בנויה לכך ש${detailName(s.details, "seating") || "כולם יושבים ליד שולחנות"}, לברר עם הלקוח.`);
   if (n.over && !s.overMax) asks.push(`בשיחה נבחר "${OVER}". המפרט בנוי ל-${s.guests}.`); // was inside the customer's words (spec 28.12)
   return { how, style: s.style || "", asks, wish: n.wish, lang: langText(s.details), callback: callbackText(s.details), fallback: fallbackText(s.details) };
@@ -282,12 +282,25 @@ const ZERO_RE = [
 ] as const;
 export const assumeForRep = (a: string) => { for (const [re, f] of ZERO_RE) { const m = re.exec(a); if (m) return (f as (n: string) => string)(m[1]); } return a; };
 // the engine's note for a guessed place is already the rep's question (repSummary), so it is not listed twice
-const GUESS_NOTE = "לא נשאל אם האירוע בפנים או בחוץ, לכן לא נוספו שמשיות או פטריות חימום.";
+// the engine's note for a guessed place, in any of its wordings (release 16: it names what is still offered); the rep reads the ask instead
+const GUESS_NOTE = /^לא נשאל אם האירוע בפנים או בחוץ/;
 // over 100 guests the rep already reads it first, under what's unusual, with what to do about it; the engine's own line is not repeated
 const OVER_RE = /עד 100 אורחים/;
-const repAssumptions = (s: Pick<Spec, "assumptions" | "overMax">) => (s.assumptions || []).filter((a) => !ZERO_RE.some(([re]) => re.test(a)) && a !== GUESS_NOTE && !(s.overMax && OVER_RE.test(a)));
+const repAssumptions = (s: Pick<Spec, "assumptions" | "overMax">) => (s.assumptions || []).filter((a) => !ZERO_RE.some(([re]) => re.test(a)) && !GUESS_NOTE.test(a) && !(s.overMax && OVER_RE.test(a)));
 const zeroLines = (s: Pick<Spec, "assumptions">) => (s.assumptions || []).filter((a) => ZERO_RE.some(([re]) => re.test(a))).map(assumeForRep);
-const handForRep = (r: string) => r.replace(HAND_RE, (_, n, m) => `הלקוח קבע ${n}${m ? ` (לפי החישוב שלנו: ${m})` : ""}`);
+// (29.12, release 16) a heater or umbrella the list only offered (the place was guessed) that the customer took: the engine's
+// reason speaks to the customer ("הוספתם בעצמכם: "); the rep reads plainly that the customer added it (TOOK_REP, admin.html too)
+// (release 16, code 29.12) the place ask by what the customer took from the offer: the same words as admin/extras.ts settingAsk (pinned by tests/rep-took-offer)
+export function settingAsk(lines: Line[] | undefined): string {
+  const ls = lines || [];
+  const took = (re: RegExp) => ls.some((l) => re.test(l.id) && l.origin === "picked" && (l.q ?? 1) > 0);
+  const kinds: [boolean, string][] = [[took(/^heater/), "פטריות חימום"], [took(/^umb/), "שמשיות"]];
+  const yes = kinds.filter(([t]) => t).map(([, n]) => n), no = kinds.filter(([t]) => !t).map(([, n]) => n);
+  if (!yes.length) return "לא נשאל איפה האירוע, בפנים או בחוץ, ולכן לא נוספו שמשיות או פטריות חימום. לברר עם הלקוח.";
+  return `לא נשאל איפה האירוע, בפנים או בחוץ. הלקוח הוסיף בעצמו ${yes.join(" ו")}${no.length ? `, ו${no.join(" ו")} לא נוספו` : ""}. לברר איתו.`;
+}
+export const TOOK_RE = /^הוספתם בעצמכם[.:] /, TOOK_REP = "הלקוח הוסיף בעצמו. "; // the engine's colon, or its full stop (#1104)
+const handForRep = (r: string) => r.replace(HAND_RE, (_, n, m) => `הלקוח קבע ${n}${m ? ` (לפי החישוב שלנו: ${m})` : ""}`).replace(TOOK_RE, TOOK_REP);
 const whyFor = (r: string, forRep: boolean, w: (t: string) => string) => whiteName(forRep ? handForRep(r) : custWord(r) ? w(custWord(r)) : r.replace(/, לבקשת הלקוח$/, ""));
 
 function b64(u: Uint8Array) {
@@ -434,7 +447,7 @@ export function setName(tw: { id: string }[]) {
 // The customer's copy shows the tableware lines (plates, forks, cups...) as one line, as the app's spec screen does.
 // the app's own tableware pieces make one set line; a piece the customer picked from Caesar's site (a bowl, a pot) keeps its
 // own line, name and size, as on the spec page (spec.js inSet, 23.12)
-const inSet = (l: Line) => l.group === "tableware" && !/^site-/.test(l.id);
+const inSet = (l: Line) => l.group === "tableware" && !/^(?:site-|c-[0-9a-f]{8}$)/.test(l.id);
 function customerLines(lines: Line[]): Line[] {
   const tw = lines.filter(inSet);
   if (tw.length < 2) return lines;
