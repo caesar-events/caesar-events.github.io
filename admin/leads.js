@@ -28,6 +28,7 @@ async function loadLeads(draw=true){const d=await call('leads');Object.assign(LS
 // coordinator 29.12 (admin-simpler.md): four filters that fit a phone; late ones are on top and red, so they need no filter of their own
 const TABS=[['open','לטיפול'],['new','חדש'],['due','לחזור'],['done','סגורות']];
 const isDone=r=>r.crm==='won'||r.crm==='lost';
+const visibleLog=l=>{const gone=new Set((l||[]).filter(x=>x.act==='undo'&&x.ref).map(x=>x.ref));return (l||[]).filter(x=>x.act!=='undo'&&!gone.has(x.at))};
 const addDays=(d,n)=>{const t=Date.parse(d+'T12:00:00Z');return t?new Date(t+n*864e5).toISOString().slice(0,10):''};
 const isDue=r=>!isDone(r)&&!!r.callback_on&&r.callback_on<=LS.today;
 const short=d=>{const m=/^(\d{4})-(\d\d)-(\d\d)/.exec(String(d||''));return m?`${+m[3]}.${+m[2]}`:''};
@@ -44,7 +45,7 @@ const waitTier=r=>isDone(r)?0:r.crm==='new'&&!r.handler?6:r.callback_on&&r.callb
 const waitRank=r=>waitTier(r)*1e6+(r.crm==='new'&&!r.handler&&!isDone(r)?Math.min(9e5,Math.round((Date.now()-(Date.parse(r.at)||Date.now()))/6e4)):waitMin(r));
 const ORDER_LINE='בראש: פניות חדשות בלי מטפל, אחריהן חזרות שעבר זמנן, פניות שתקועות בטיפול וחזרות של היום. סגורות בסוף.';
 const SORT={wait:waitRank,name:r=>String(r.name||''),crm:r=>['new','in_talk','no_answer','won','lost'].indexOf(r.crm),handler:r=>String(r.handler||'ת'),cb:r=>r.callback_on||'9999',at:r=>String(r.at||'')};
-const inTab=(r,k)=>k==='open'?!isDone(r):k==='done'?isDone(r):k==='due'?isDue(r):k==='stuck'?!!r.stuck:k?r.crm===k:true;
+const inTab=(r,k)=>k==='open'||k==='todo'?!isDone(r):k==='done'||k==='closed'?isDone(r):k==='due'?isDue(r):k==='stuck'?!!r.stuck:k?r.crm===k:true;
 function tabCount(k){return LS.rows.filter(r=>inTab(r,k)).length}
 // a phone as Israelis write it: +972 or 972 for the leading 0 (UX's walk 29.12: "+972 56-123-4567" found nothing)
 const il0=d=>/^972\d{8,9}$/.test(d)?'0'+d.slice(3):d;
@@ -132,7 +133,7 @@ async function leadsFile(btn,days){if(!whoOk()){say(FILE_ERR.by,'bad');return}co
 async function leadFile(id,btn){if(!whoOk()){say(FILE_ERR.by,'bad');return}btn.disabled=true;try{const d=await call('lead_xlsx',{by:WHO,id});saveFile(d.name,d.b64)}catch(e){say(FILE_ERR[e.message]||why(e),e.message==='demo'?'':'bad')}finally{btn.disabled=false}}
 
 // the customer card: who, the event, handling (status, handler, call back, note), the log, the spec, and their other requests
-const ACT_HE={call:'התקשרו',wa:'נפתח וואטסאפ',note:'הערה'};
+const ACT_HE={call:'התקשרו',call_yes:'התקשרתי, ענו',call_no:'התקשרתי, לא ענו',wa:'נפתח וואטסאפ',mail:'נפתח מייל',note:'הערה',undo:'בוטל'}; /* admin/leads.ts ACTS */
 function logLine(x){const who=esc(x.by||'')+(x.role==='manager'?' (מנהל)':'');
   if(x.act)return`<li><time>${ago(x.at)}</time> <b>${ACT_HE[x.act]||''}</b>${x.text?' · '+esc(x.text):''} <small>${who}</small></li>`;
   const b=x.before||{},a=x.after||{},ch=[];
@@ -164,11 +165,11 @@ function waSent(id){const r=LS.rows.find(x=>x.id===id);leadAct(id,'wa');if(r&&r.
 function callHow(){const w=document.querySelector('#leads .lhow');if(!w)return;w.hidden=false;setTimeout(()=>w.querySelector('button').focus(),300)}
 async function callDone(id,crm,days){const r=LS.rows.find(x=>x.id===id);if(!r)return;
   if(crm==='no_answer'&&days===undefined){const n=document.querySelector('#leads .lnoans');if(n){n.hidden=false;n.querySelector('.pri').focus()}return}
-  await leadAct(id,'call');const ch={crm,fields:{handler:r.handler||WHO}};if(days!==undefined)ch.fields.callback_on=dayAdd(days);await rowSave(id,ch);if(LS.card&&LS.card.id===id)openLead(id)}
+  await leadAct(id,crm==='no_answer'?'call_no':'call_yes'); /* "התקשרתי, ענו" or "לא ענו" in the log (admin/leads.ts ACTS) */const ch={crm,fields:{handler:r.handler||WHO}};if(days!==undefined)ch.fields.callback_on=dayAdd(days);await rowSave(id,ch);if(LS.card&&LS.card.id===id)openLead(id)}
 // the card (admin-simpler.md, 29.12): each fact once. Name and event; the phone; status, handler and next step in one block; the three
 // ways to reach the customer (a call asks how it went); the customer's words; notes and history as one list; the spec; the rest folded.
 function cardHtml(){const C=LS.card,r=LS.rows.find(x=>x.id===C.id);if(!r)return'';const s=C.s,id=r.id,wa=waOf(r.phone),tel=telOf(r.phone),lines=Array.isArray(s.lines)?s.lines:[],nx=nextLine(r),mgr=ROLE==='manager';
-  const waText=encodeURIComponent(waMsg(r)),wish=typeof noteParts==='function'?noteParts(s.note).wish:'',log=C.log.map(logLine).filter(Boolean),nLog=LS.allLog?log.length:3;
+  const waText=encodeURIComponent(waMsg(r)),wish=typeof noteParts==='function'?noteParts(s.note).wish:'',log=visibleLog(C.log).map(logLine).filter(Boolean),nLog=LS.allLog?log.length:3;
   const more=[typeof sibLine==='function'?sibLine(s):'',typeof askLines==='function'?askLines(s):'',typeof briefBlock==='function'?briefBlock(s):''].join('');
   return`<article class="lcard" data-id="${esc(id)}"><button type="button" class="lback" onclick="LS.open='';LS.card=null;drawLeads()">→ פניות</button>
    <section class="lpane lc-top" data-s="${esc(r.crm)}"><h2>${esc(r.name||'בלי שם')}</h2><p class="sub">${esc([r.kind,r.event_date?dmy(r.event_date):'בלי תאריך',r.guests?r.guests+' אורחים':'',r.area].filter(Boolean).join(' · '))}</p>
@@ -235,6 +236,30 @@ window.Leads = {
   // "לא ענו" with the call-back in the same press (coordinator 29.12): when is 'today' | 'tomorrow' | 'week' or a yyyy-mm-dd day
   noAnswer(id, when = 'tomorrow') { const d = /^\d{4}-\d{2}-\d{2}$/.test(when) ? when : addDays(LS.today, { today: 0, tomorrow: 1, week: 7 }[when] ?? 1); return this.save([{ id, crm: 'no_answer', fields: { callback_on: d } }]) },
   ORDER_LINE,
+  // the simpler list (29.12, admin-simpler.md): four filters, "לטיפול" first and the default
+  FILTERS: [['todo', 'לטיפול'], ['new', 'חדש'], ['due', 'לחזור'], ['closed', 'סגורות']],
+  filterCounts() { return { todo: LS.rows.filter(r => !isDone(r)).length, new: LS.rows.filter(r => r.crm === 'new').length, due: LS.rows.filter(isDue).length, closed: LS.rows.filter(isDone).length } },
+  // the Excel's date choices, made inside the export: this week, this month, 90 days; the whole year is the manager's
+  fileRanges() { const t = LS.today, w = addDays(t, -6), m = t.slice(0, 8) + '01', q = addDays(t, -89), out = [{ k: 'week', label: 'השבוע', from: w, to: t }, { k: 'month', label: 'החודש', from: m, to: t }, { k: '90', label: '90 ימים', from: q, to: t }];
+    if (ROLE === 'manager') out.push({ k: 'all', label: 'כל השנה', all: true }); return out },
+  // "להתקשר" asks "ענו / לא ענו": answered logs it; not answered logs it and sets "לא ענו" with the call-back (today, tomorrow, week)
+  async called(id, answered, when = 'tomorrow') { if (!whoOk()) throw new Error('by'); await call('lead_act', { by: WHO, id, act: answered ? 'call_yes' : 'call_no' });
+    if (answered) { await loadLeads(false); return { ok: [id], stale: [], failed: [] } } return this.noAnswer(id, when) },
+  // WhatsApp or mail opened (never "sent"): a press on the link logs it
+  opened(id, how) { if (!whoOk()) return Promise.resolve(); return call('lead_act', { by: WHO, id, act: how === 'mail' ? 'mail' : 'wa' }).then(() => loadLeads(false)).catch(() => say(how === 'mail' ? '"נפתח מייל" לא נרשם ביומן.' : '"נפתח וואטסאפ" לא נרשם ביומן.', 'bad')) },
+  // the last thing this person did on the lead within the hour, if any: { kind: 'act' | 'change', text, at } (for a "לבטל" beside it)
+  lastMine(log) { const e = visibleLog(log).find(x => x.by === WHO); if (!e || Date.now() - Date.parse(e.at) > 36e5) return null;
+    return e.act ? (e.act === 'undo' ? null : { kind: 'act', text: ACT_HE[e.act] || '', at: e.at, e }) : { kind: 'change', text: 'השינוי האחרון', at: e.at, e } },
+  // takes it back: a press is marked undone in the log; a change puts back what it changed (with the version, so a later change by
+  // someone else isn't overwritten)
+  async undoLast(id, log) { const m = this.lastMine(log); if (!m) throw new Error('too_late');
+    if (m.kind === 'act') { await call('lead_act', { by: WHO, id, act: 'undo', ref: m.at }); await loadLeads(false); return { ok: [id], stale: [], failed: [] } }
+    const b = m.e.before || {}, crm = b.status === 'confirmed' || b.status === 'paid' ? 'won' : b.status === 'cancelled' ? 'lost' : b.follow_up || 'new';
+    return this.save([{ id, crm, fields: { handler: b.handler || '', callback_on: b.callback_on || null } }]) },
+  // the log as it reads: an undone press and its "בוטל" both leave it
+  visibleLog: l => visibleLog(l),
+  // delete a customer from the lead card (manager only, the same confirm: their mail typed in); the server refuses the staff code
+  async forget(id, email) { if (ROLE !== 'manager') throw new Error('manager'); const d = await call('customer_forget', { id, email }); await loadLeads(false); return d },
   async save(items) {
     if (!whoOk()) throw new Error('by');
     const d = await call('leads_set', { by: WHO, items: items.map(x => { const r = LS.rows.find(y => y.id === x.id); return { id: x.id, seen: r ? r.v : '', ...(x.crm ? { crm: x.crm } : {}), ...(x.fields ? { fields: x.fields } : {}) } }) });
@@ -249,12 +274,13 @@ window.Leads = {
     const r = LS.rows.find(x => x.id === id); if (!r) return null;
     const [o, lg, all] = await Promise.all([call('orders', { id }), call('lead_log', { id }), r.user ? call('orders', { user: r.user }) : Promise.resolve({ orders: [] })]);
     // in the preview (admin/demo.js) these links show, and a tap opens nothing there
-    return { lead: r, spec: (o.orders || [])[0] || null, log: lg.log || [], others: (all.orders || []).filter(x => x.id !== id),
+    return { lead: r, spec: (o.orders || [])[0] || null, log: visibleLog(lg.log || []), others: (all.orders || []).filter(x => x.id !== id),
       links: { tel: telOf(r.phone), wa: waOf(r.phone), mail: !r.email ? '' : 'mailto:' + r.email } };
   },
   logText: logLine, // one log entry as an <li> (escaped)
   // the files: the list by the dates on screen, and one customer's spec; both save a real .xlsx
-  async file({ from = '', to = '' } = {}) { if (!whoOk()) throw new Error('by'); const d = await call('leads_xlsx', { by: WHO, from: from || undefined, to: to || undefined }); saveFile(d.name, d.b64) },
+  async file({ from = '', to = '', all = false, range = '' } = {}) { if (!whoOk()) throw new Error('by'); const r = range ? this.fileRanges().find(x => x.k === range) : null; if (range && !r) throw new Error('range');
+    const d = await call('leads_xlsx', { by: WHO, ...(r ? (r.all ? { all: true } : { from: r.from, to: r.to }) : all ? { all: true } : { from: from || undefined, to: to || undefined }) }); saveFile(d.name, d.b64) },
   async specFile(id) { if (!whoOk()) throw new Error('by'); const d = await call('lead_xlsx', { by: WHO, id }); saveFile(d.name, d.b64) },
   // sends the spec to the rep again (the desk's "לשלוח שוב לנציג"), or to the customer with ch 'customer_mail'
   async resend(id, ch = 'rep_mail') { return appCall('admin_redeliver', { id, channels: [ch] }) },

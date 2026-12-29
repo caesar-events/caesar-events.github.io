@@ -91,7 +91,10 @@ export function idleDays(createdAt: string, updatedAt: string | null | undefined
   return Math.max(0, Math.round(Date.parse(today + "T12:00:00Z") / 864e5 - d(last)));
 }
 // one entry of a lead's log (events "lead_change"): a change of the follow-up, or "התקשרתי", "נשלח וואטסאפ", a note
-export const ACTS = { call: "התקשרתי", wa: "נשלח וואטסאפ", note: "הערה" } as const;
+// (29.12, the simpler back office) "להתקשר" asks "ענו / לא ענו" and logs that; WhatsApp and mail log that they were opened,
+// never that a message went; "undo" takes back one of these presses (ref: its time), by the same person within the hour
+export const ACTS = { call: "התקשרתי", call_yes: "התקשרתי, ענו", call_no: "התקשרתי, לא ענו", wa: "נפתח וואטסאפ", mail: "נפתח מייל", note: "הערה", undo: "בוטל" } as const;
+export const UNDOABLE = ["call", "call_yes", "call_no", "wa", "mail", "note"];
 
 // why a lead was lost (UX 29.12): one of five, kept as the start of the rep's note, "סיבה: תאריך תפוס. ..." (no new column)
 export const LOST_REASONS = ["תאריך תפוס", "הזמינו במקום אחר", "לא רלוונטי יותר", "לא ענו", "אחר"] as const;
