@@ -57,17 +57,17 @@ async function leadsSave(items,btn){if(!whoOk()){say('צריך להקליד את
     await loadLeads(!LS.open);
     if(stale.length)say(stale.length===1?'מישהו אחר עדכן את הליד הזה בינתיים. הרשימה עודכנה, אפשר לנסות שוב.':`${stale.length} לידים עודכנו בינתיים על ידי מישהו אחר ולא נשמרו. הרשימה עודכנה.`,'bad');
     else if(bad.length)say('חלק מהשינויים לא נשמרו. נסו שוב.','bad');else say('נשמר.','ok');return d}
-  catch(e){say(why(e),'bad');return null}finally{if(btn)btn.disabled=false}}
+  catch(e){say(FILE_ERR[e.message]||why(e),'bad');return null}finally{if(btn)btn.disabled=false}}
 function rowSave(id,ch){const r=LS.rows.find(x=>x.id===id);if(!r)return;return leadsSave([{id,seen:r.v,...ch}])}
 function bulkSave(btn){const s=$('lbs').value,h=$('lbh').value.trim();if(!s&&!h){say('בחרו סטטוס או מטפל.','bad');return}
   const items=[...LS.sel].map(id=>{const r=LS.rows.find(x=>x.id===id);return{id,seen:r?r.v:'',...(s?{crm:s}:{}),...(h?{fields:{handler:h}}:{})}});
   leadsSave(items,btn).then(d=>{if(d)LS.sel.clear()})}
-async function setLimits(f){try{await call('lead_limits_set',{by:WHO,limits:{new_days:+f.a.value,open_days:+f.b.value}});say('נשמר.','ok');await loadLeads()}catch(e){say(why(e),'bad')}}
+async function setLimits(f){try{await call('lead_limits_set',{by:WHO,limits:{new_days:+f.a.value,open_days:+f.b.value}});say('נשמר.','ok');await loadLeads()}catch(e){say(FILE_ERR[e.message]||why(e),'bad')}}
 
 // the Excel files: built by the server in its answer (no stored link), saved here as a file
 function saveFile(name,b64){const bin=atob(b64),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([u],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500)}
-const FILE_ERR={files_cap:'הגעתם ל-10 קבצים היום. אפשר שוב מחר.',range:'אפשר להוריד עד 90 ימים בכל פעם. בחרו טווח תאריכים קצר יותר.',export_off:'הורדת קבצים כבויה לקוד הזה.',by:'צריך להקליד את השם שלך קודם.'};
+const FILE_ERR={demo:'זו תצוגה עם לקוחות מומצאים, ושום דבר לא נשמר או יורד.',files_cap:'הגעתם ל-10 קבצים היום. אפשר שוב מחר.',range:'אפשר להוריד עד 90 ימים בכל פעם. בחרו טווח תאריכים קצר יותר.',export_off:'הורדת קבצים כבויה לקוד הזה.',by:'צריך להקליד את השם שלך קודם.'};
 async function leadsFile(btn){if(!whoOk()){say(FILE_ERR.by,'bad');return}btn.disabled=true;say('מכינים את הקובץ…');
   try{const d=await call('leads_xlsx',{by:WHO,from:LS.from||undefined,to:LS.to||undefined});saveFile(d.name,d.b64);say('הקובץ ירד.','ok')}catch(e){say(FILE_ERR[e.message]||why(e),'bad')}finally{btn.disabled=false}}
 async function leadFile(id,btn){if(!whoOk()){say(FILE_ERR.by,'bad');return}btn.disabled=true;try{const d=await call('lead_xlsx',{by:WHO,id});saveFile(d.name,d.b64)}catch(e){say(FILE_ERR[e.message]||why(e),'bad')}finally{btn.disabled=false}}
@@ -85,10 +85,10 @@ function logLine(x){const who=esc(x.by||'')+(x.role==='manager'?' (מנהל)':''
   return ch.length?`<li><time>${ago(x.at)}</time> ${ch.join(' · ')} <small>${who}</small></li>`:''}
 async function openLead(id){LS.open=id;const r=LS.rows.find(x=>x.id===id);if(!r)return;say('טוענים…');
   try{const[o,lg,all]=await Promise.all([call('orders',{id}),call('lead_log',{id}),r.user?call('orders',{user:r.user}):Promise.resolve({orders:[]})]);
-    const s=(o.orders||[])[0]||{},others=(all.orders||[]).filter(x=>x.id!==id),wa=waOf(r.phone),tel=telOf(r.phone),lines=Array.isArray(s.lines)?s.lines:[];
+    const s=(o.orders||[])[0]||{},others=(all.orders||[]).filter(x=>x.id!==id),demo=!!window.CAESAR_DEMO,wa=demo?'#':waOf(r.phone),tel=demo?'#':telOf(r.phone),lines=Array.isArray(s.lines)?s.lines:[];
     const waText=encodeURIComponent(`שלום${r.name?' '+r.name:''}, כאן קיסר אירועים, לגבי המפרט ששלחתם${r.kind?' ל'+r.kind:''}.`);
     $('leads').innerHTML=`<p><button type="button" class="link" onclick="LS.open='';drawLeads()">← לכל הלידים</button></p><article class="ccard" data-id="${esc(id)}">
-     <header class="chead"><h2>${esc(r.name||'בלי שם')}</h2><small>נכנס ${ago(r.at)}</small><div class="acts">${tel?`<a class="call" href="${esc(tel)}" onclick="leadAct('${esc(id)}','call')">להתקשר</a>`:''}${wa?`<a class="wa" href="${esc(wa)}?text=${waText}" target="_blank" rel="noopener" onclick="leadAct('${esc(id)}','wa')">וואטסאפ</a>`:''}${r.email?`<a class="mail" href="mailto:${esc(r.email)}">מייל</a>`:''}</div>
+     <header class="chead"><h2>${esc(r.name||'בלי שם')}</h2><small>נכנס ${ago(r.at)}</small><div class="acts">${tel?`<a class="call" href="${esc(tel)}" onclick="${demo?`event.preventDefault();say(FILE_ERR.demo)`:`leadAct('${esc(id)}','call')`}">להתקשר</a>`:''}${wa?`<a class="wa" href="${demo?'#':esc(wa)+'?text='+waText}" ${demo?'':'target="_blank" rel="noopener"'} onclick="${demo?`event.preventDefault();say(FILE_ERR.demo)`:`leadAct('${esc(id)}','wa')`}">וואטסאפ</a>`:''}${r.email?`<a class="mail" href="${demo?'#':'mailto:'+esc(r.email)}"${demo?` onclick="event.preventDefault();say(FILE_ERR.demo)"`:''}>מייל</a>`:''}</div>
       <p><bdi dir="ltr">${esc(r.phone)}</bdi>${r.email?' · <bdi dir="ltr">'+esc(r.email)+'</bdi>':''}</p></header>
      <section class="cevent"><b>${esc(r.kind||'אירוע')}</b> · ${r.event_date?dmy(r.event_date):'בלי תאריך'} · ${r.guests?r.guests+' אורחים':''}${r.area?' · '+esc(r.area):''}</section>
      <form class="chandle" onsubmit="event.preventDefault();cardSave(this,'${esc(id)}')">${r.handler?`<p class="taken">בטיפול של ${esc(r.handler)}</p>`:''}
@@ -109,4 +109,4 @@ async function openLead(id){LS.open=id;const r=LS.rows.find(x=>x.id===id);if(!r)
 function cardSave(f,id){const r=LS.rows.find(x=>x.id===id);if(!r)return;
   leadsSave([{id,seen:r.v,crm:f.crm.value,fields:{handler:f.handler.value,callback_on:f.cb.value||null,rep_note:f.note.value}}],f.querySelector('button')).then(d=>{if(d)openLead(id)})}
 // "התקשרתי", "נשלח וואטסאפ" or a note: written to the lead's log; a tap on the call or WhatsApp link writes it too
-async function leadAct(id,act,redraw,text){if(!whoOk())return;try{await call('lead_act',{by:WHO,id,act,...(text?{text}:{})});if(redraw){await loadLeads(false);openLead(id)}else loadLeads(false)}catch(e){if(redraw)say(why(e),'bad')}}
+async function leadAct(id,act,redraw,text){if(!whoOk())return;if(window.CAESAR_DEMO){say(FILE_ERR.demo);return}try{await call('lead_act',{by:WHO,id,act,...(text?{text}:{})});if(redraw){await loadLeads(false);openLead(id)}else loadLeads(false)}catch(e){if(redraw)say(why(e),'bad')}}

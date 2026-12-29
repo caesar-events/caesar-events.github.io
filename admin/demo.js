@@ -22,11 +22,17 @@ const answer = (b) => {
     default: return { ok: true };
   }
 };
+  window.CAESAR_DEMO = true; // leads.js makes the call, WhatsApp and mail buttons do nothing here
+  const more = { costs_days: { ok: true, costs: { usd_ils: 3.6, today: { pictures: 3, usd: 0.39, ils: 1.4, chat_ils: 0.1 }, yesterday: { pictures: 5, usd: 0.65, ils: 2.34, chat_ils: 0.2 }, month: { pictures: 61, usd: 7.9, ils: 28.44, chat_ils: 2.1 }, avg_ils: 0.47, avg_usd: 0.13, days: [] } },
+    catalog_list: { ok: true, overlay: { v: 0, at: '', hide: [], edit: {}, add: [] }, broken: false, missing: true, log: [] } };
+  const refused = new Set(['leads_xlsx', 'lead_xlsx', 'catalog_save', 'catalog_undo', 'catalog_reset', 'catalog_photo', 'leads_set', 'lead_act', 'lead_limits_set', 'order_status', 'order_track', 'customer_forget', 'pictures_sweep', 'products_import', 'product_create', 'product_update', 'product_delete']);
   const real = window.fetch.bind(window);
   window.fetch = async (url, opt) => {
     if (!/supabase\.co\/functions\/v1\//.test(String(url))) return real(url, opt);
     const b = opt && opt.body ? JSON.parse(opt.body) : {};
-    const body = (!opt || opt.method === 'GET') ? { enabled: true } : answer(b);
+    // nothing is saved or sent in a preview: every write is refused here, before any server, and says so
+    if (opt && opt.method !== 'GET' && refused.has(b.action)) return new Response(JSON.stringify({ error: 'demo' }), { status: 400, headers: { 'content-type': 'application/json' } });
+    const body = (!opt || opt.method === 'GET') ? { enabled: true } : (more[b.action] || answer(b));
     return new Response(JSON.stringify(body), { status: 200, headers: { 'content-type': 'application/json' } });
   };
   try { if (!localStorage.getItem('caesar_who')) localStorage.setItem('caesar_who', 'נועם'); } catch (e) { /* none */ }
