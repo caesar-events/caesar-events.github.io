@@ -31,11 +31,11 @@ const form = o => `<form class="iform" onsubmit="return false"><button class="ib
  <div class="idock"><button class="isave"${o.dirty ? '' : ' disabled'}>${o.save || 'לשמור'}</button></div></div>
  <aside class="iprev"><h3>כך זה ייראה ללקוח</h3><div class="pc">${o.img ? `<img src="${T + o.img}.webp" alt="">` : '<div class="idrop" style="aspect-ratio:1;border:0"><small>התמונה תופיע כאן</small></div>'}<b>${o.name || 'שם הפריט'}</b><small>${o.size || ''}</small></div></aside></form>`;
 const SW = '<label class="sw"><span><b>מוצג ללקוחות</b><small>הסתרה לא מוחקת. אפשר להחזיר מתי שרוצים.</small></span><input type="checkbox" checked aria-label="מוצג ללקוחות"></label>';
-const LOCK = '<label class="sw locked"><span><b>מוצג ללקוחות</b><span class="hint">זה ברירת המחדל לכיסא באירוע בסגנון לבן. כדי להסתיר אותו, בחרו קודם כיסא אחר.</span></span><input type="checkbox" checked disabled aria-label="מוצג ללקוחות"></label>';
+const LOCK = '<label class="sw locked"><span><b>מוצג ללקוחות</b><span class="hint">הפריט הזה נבחר לבד בהזמנות (בחישוב). כדי להסתיר אותו, בחרו קודם כיסא אחר במקומו.</span></span><input type="checkbox" checked disabled aria-label="מוצג ללקוחות"></label>';
 const VIEW = { list,
   edit: () => form({ title: 'כיסא שבלי לבן', img: 10113, sw: SW, name: 'כיסא שבלי לבן', group: 'ישיבה', sub: 'כיסאות · כיסא גובה רגיל', size: 'רוחב 56, עומק 58, גובה 82 ס״מ', hist: 1, dirty: 1 }),
   new: () => form({ title: 'פריט חדש', group: 'שולחנות', diners: 1, err: 1, save: 'להוסיף' }),
-  locked: () => form({ title: 'כיסא נפוליאון לבן', img: 8296, sw: LOCK, name: 'כיסא נפוליאון לבן', group: 'ישיבה', size: 'רוחב 40, עומק 45, גובה 90 ס״מ', clash: 1, dirty: 1 }),
+  locked: () => form({ title: 'כיסא נפוליאון שחור', img: 8296, sw: LOCK, name: 'כיסא נפוליאון שחור', group: 'ישיבה', size: 'רוחב 40, עומק 45, גובה 90 ס״מ', clash: 1, dirty: 1 }),
   empty: () => list().replace(/<div class="irows">[\s\S]*<\/div><\/div><\/div>$/, '<div class="empty"><b>לא מצאנו "כיסא טיפאני"</b><p>אולי בשם אחר? אפשר גם לחפש בכל הקבוצות.</p><button class="q">לחפש בכל הקבוצות</button></div></div></div>') };
 f.onload = () => { try {
   const win = f.contentWindow, doc = f.contentDocument; doc.documentElement.style.display = '';
