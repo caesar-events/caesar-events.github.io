@@ -59,6 +59,7 @@ t("the server: version check, create-once version files, private log, daily phot
   assert.ok(srv.includes('if (Number(b.v) !== cur.v) return json({ error: "stale", overlay: cur }, 409);'));
   assert.ok(srv.includes("upload(`catalog/v/${next.v}.json`, blob, { contentType: \"application/json\", upsert: false })"));
   assert.ok(srv.includes('name: "catalog_change"') && srv.includes("PHOTOS_PER_DAY") && srv.includes('photoType(big) !== "jpg"'));
-  assert.ok(readFileSync(new URL("../supabase/functions/admin/roles.ts", import.meta.url), "utf8").includes('"catalog_reset"'));
+  const roles = readFileSync(new URL("../supabase/functions/admin/roles.ts", import.meta.url), "utf8");
+  assert.ok(!roles.slice(roles.indexOf("STAFF_ACTIONS"), roles.indexOf("]);", roles.indexOf("STAFF_ACTIONS"))).includes('"catalog_reset"'), "reset is the manager's");
 });
 console.log(`admin catalog: ${n} checks passed`);

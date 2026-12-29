@@ -20,7 +20,7 @@ import { isPicture } from "./picture.ts";
 import { bounceCheck, neverTried, sentId, undelivered } from "./deliveries.ts";
 import { withCors } from "./cors.ts";
 import { CHAT_EVENTS, dailyCosts } from "./costs.ts";
-import { MANAGER_ONLY, roleOf } from "./roles.ts";
+import { allowed, CODE_MIN, roleOf, staffStats } from "./roles.ts";
 import { applyChanges, type Ctx, ID_RE, type LogRow, type Overlay, parseOverlay, photoType, PHOTOS_PER_DAY, resetAll, stripJpeg, undoItem, undoSave } from "./catalog.ts";
 
 // ---- Caesar's catalog on top of the repo's (catalog.ts). The public file is the only thing the app reads; who changed what lives
@@ -366,7 +366,9 @@ async function usage24(test: boolean) {
 Deno.serve(withCors(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   const code = Deno.env.get("ADMIN_CODE") || "";
-  if (isHealth(req)) return await health(req, db, { code: code.length >= 8 }, ["code"], cors); // docs/monitoring.md
+  // staff_code: true when no staff code is set (only the manager's opens) or when it is long enough; false is "weak" (code 29.12)
+  const staffCode = Deno.env.get("STAFF_CODE") || "";
+  if (isHealth(req)) return await health(req, db, { code: code.length >= 8, staff_code: !staffCode || (staffCode.length >= CODE_MIN && staffCode !== code) }, ["code", "staff_code"], cors); // docs/monitoring.md
   if (req.method === "GET") return json({ enabled: code.length >= 8 });
   if (req.method !== "POST") return json({ error: "method" }, 405);
   if (code.length < 8) return json({ error: "disabled" }, 503);
@@ -389,7 +391,7 @@ Deno.serve(withCors(async (req: Request) => {
   }
   // two codes (Noam 29.12): ADMIN_CODE is the manager's (everything, the costs included); STAFF_CODE, when set, is Caesar's staff's
   // (orders and the catalog, never a cost figure). The server decides by the code, not the page (roles.ts).
-  const role = await roleOf(req.headers.get("x-admin-code") || "", code, Deno.env.get("STAFF_CODE") || "", digest);
+  const role = await roleOf(req.headers.get("x-admin-code") || "", code, staffCode, digest);
   if (!role) return json({ error: "code" }, 401);
   await db.from("events").delete().eq("id", attempt.data.id);
 
@@ -399,7 +401,8 @@ Deno.serve(withCors(async (req: Request) => {
     if (raw === null || raw.length > 3_000_000) return json({ error: "too large" }, 413);
     b = JSON.parse(raw);
   } catch { return json({ error: "bad json" }, 400); }
-  if (role !== "manager" && MANAGER_ONLY.has(String(b.action))) return json({ error: "manager" }, 403);
+  if (!allowed(role, String(b.action))) return json({ error: "manager" }, 403);
+  if (role === "staff" && b.action === "catalog_undo" && b.kind !== "item") return json({ error: "manager" }, 403); // restoring a whole save is the manager's
   // the test copy (admin-next): only test specs, and nothing that changes what the real back office or the old site shows
   const test = isTestCopy(req.url);
   if (test) {
@@ -428,7 +431,8 @@ Deno.serve(withCors(async (req: Request) => {
           return c.error ? null : c.count ?? 0;
         } catch { return null; }
       }, test).catch(() => null);
-      return json({ ok: true, role, stats: { ...r.data, from: fr.error ? null : fromCounts(fr.data), by_from: funnel } });
+      const st = { ...r.data, from: fr.error ? null : fromCounts(fr.data), by_from: funnel };
+      return json({ ok: true, role, stats: role === "manager" ? st : staffStats(st) });
     }
     // the daily cost by Israel day (costs.ts): reads only, no database change; 62 days so this month and the last both fit
     if (b.action === "catalog_list") {
