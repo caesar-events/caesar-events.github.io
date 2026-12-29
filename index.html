@@ -916,7 +916,7 @@ const goneCat=id=>(typeof CAT_GONE!=='undefined'&&Array.isArray(CAT_GONE)?CAT_GO
 function goneList(){const x=(S.pick&&S.pick.x)||{},seen=new Set(),out=[],pool=EXTRAS.concat(ADDS),on=o=>Object.keys(o||{}).filter(k=>o[k]);
   for(const id of[...Object.keys(x).filter(k=>x[k]===true),...on(S.xMine),...on(S.xWish),...on(S.add),...on(S.hq)]){if(seen.has(id)||/^(?:ch|tb)-/.test(id))continue;seen.add(id);
     const app=APP_GONE.has(id)&&!!P[id],c=!app&&/^(?:site-\d{1,6}|c-[0-9a-f]{8})$/.test(id)&&!P[id]&&goneCat(id);if(!app&&!c)continue;
-    const g=app?lgOf(id):LG.some(([k])=>k===c.group)?c.group:'more';out.push({id,nm:app?shNm(id):c.name,g,sim:pool.some(y=>y!==id&&!APP_GONE.has(y)&&lgOf(y)===g)})}
+    const g=app?lgOf(id):LG.some(([k])=>k===c.group)?c.group:'more';out.push({id,nm:app?shNm(id):(typeof uiLn==='function'&&uiLn(id,c.name))||c.name,g,sim:pool.some(y=>y!==id&&!APP_GONE.has(y)&&lgOf(y)===g)})}
   return out.slice(0,20)}
 function goneSeats(){if(APP_GONE.size)appSeat();const out=[];for(const[k,f,t]of[['chs','chair','הכיסא שבחרתם, {x}, כבר לא זמין, אז חזרנו ל{y}. אפשר לבחור דגם אחר.'],['tbs','table','השולחן שבחרתם, {x}, כבר לא זמין, אז חזרנו ל{y}. אפשר לבחור דגם אחר.']]){
     const a=APP_SWAP[k],v=S.pick&&S.pick[k],c=!a&&v&&!P[v]&&goneCat(v),nm=a&&P[a]?shNm(a):c?c.name:'';if(nm)out.push({k,t:tu(t).replace('{x}',nm).replace('{y}',shNm(S.pick[f]))})}return out}
