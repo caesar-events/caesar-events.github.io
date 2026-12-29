@@ -1,5 +1,5 @@
 // Made-up customers for pictures of the back office, never real data. admin.html loads this only on a preview address
-// (raw.githack.com or localhost) with ?demo in it, never on the live site; it answers the admin calls here, so no code is
+// (raw.githack.com, rawcdn.githack.com or localhost) with ?demo in it, never on the live site; it answers the admin calls here, so no code is
 // needed and nothing reaches the server. Everyone below is invented.
 'use strict';
 (function () {
@@ -66,14 +66,14 @@ const answer = (b) => {
     case "stats": return { ok: true, role: "manager", stats: { days: 30, sessions: 40, joins: 12, orders: 8, realistic: 6, by_day: [], top: [], funnel: {}, from: {}, by_from: {} } };
     case "products": return { ok: true, products: [] };
     case "leads": return { ok: true, today, limits, leads, counts: countsOf(), tracking: true, export: true };
-    case "orders": return { ok: true, tracking: true, today, orders: b.id ? [{ id: b.id, created_at: dAgo(1), kind: "חתונה", guests: 120, lines: [{ name: "כיסא שבלי לבן", qty: 132 }, { name: "שולחן עגול לבן", qty: 12 }, { name: "מפת כותנה לבנה", qty: 12 }] }] : [] };
+    case "orders": return { ok: true, tracking: true, today, orders: b.id ? [{ id: b.id, created_at: dAgo(1), kind: "חתונה", guests: 120, no: "K-1A2B3C", lines: [{ id: "site-10113", name: "כיסא שבלי לבן", q: 132 }, { id: "site-1509", name: "שולחן עגול", q: 12 }, { id: "site-3030", name: "מפה לבנה", q: 12 }, { id: "site-6562", name: "פטריית חימום", q: 24 }], picture: "assets/venue.jpg", thumb: "assets/venue-thumb.webp", note: "חשוב לנו שיהיה מקום לרחבת ריקודים גדולה ליד הים" }] : b.user ? [{ id: "x", created_at: dAgo(40), kind: "יום הולדת", guests: 50 }] : leads.map((l, i) => ({ id: l.id, no: i === 5 ? "K-1A2B3C" : "K-00000" + i, created_at: l.at, name: l.name, phone: l.phone, email: l.email, kind: l.kind, event_date: l.event_date, guests: l.guests, status: l.status, lang: "he", lines: [{ id: "site-10113", name: "כיסא שבלי לבן", q: Math.round(l.guests * 1.1) }, { id: "site-1509", name: "שולחן עגול", q: Math.ceil(l.guests / 10) }], picture: i === 5 ? "assets/venue.jpg" : "", track: { handler: l.handler, callback_on: l.callback_on, follow_up: l.crm } })) };
     case "lead_log": return { ok: true, log: logs[b.id] || [] };
     case "leads_set": return { ok: true, results: (b.items || []).map((x) => { const r = setLead(x.id, x.crm, x.fields, who(b)); return { id: x.id, ...r }; }) };
     case "order_track": { const r = setLead(b.id, null, b.fields, who(b)); return r; }
     case "order_status": { const l = leads.find((x) => x.id === b.id); if (l) { l.status = b.status; l.crm = b.status === "confirmed" || b.status === "paid" ? "won" : b.status === "cancelled" ? "lost" : l.crm; l.state = stateOf(l); } return { ok: true }; }
     case "lead_act": { const l = leads.find((x) => x.id === b.id); if (!l) return { error: "not found" }; l.v = now(); l.idle = 0; l.stuck = false; logs[b.id].unshift({ at: l.v, act: b.act, text: b.text || null, by: who(b), role: "manager" }); return { ok: true, v: l.v }; }
     case "lead_limits_set": limits = { new_days: +b.limits.new_days || 1, open_days: +b.limits.open_days || 3 }; return { ok: true, limits };
-    case "admin_deliveries": return { ok: true, deliveries: [] };
+    case "admin_deliveries": return { ok: true, setup: { mail: true, rep: true }, deliveries: Object.fromEntries((b.ids || []).map((id) => [id, { rep_mail: { ok: !id.endsWith("5") }, customer_mail: { ok: true } }])) };
     case "admin_redeliver": return { ok: true, results: [{ channel: "rep_mail", ok: true }] };
     case "catalog_list": return { ok: true, overlay: JSON.parse(JSON.stringify(ov)), broken: false, missing: !ov.v, log: clog.slice(0, 200) };
     case "catalog_save": return catSave(b);
@@ -108,6 +108,8 @@ const answer = (b) => {
   document.addEventListener('click', (e) => { const a = e.target && e.target.closest && e.target.closest('a[href]'); if (a && isOut(a.getAttribute('href'))) { e.preventDefault(); e.stopPropagation(); tell(); } }, true);
   const open0 = window.open; window.open = (u, ...r) => { if (isOut(u)) { tell(); return null; } return open0.call(window, u, ...r); };
   try { if (!localStorage.getItem('caesar_who')) localStorage.setItem('caesar_who', 'נועם'); } catch (e) { /* none */ }
+  // leads.js read the name before this file ran: give it the made-up one too, so a clean browser opens straight on the list
+  if (typeof setWho === 'function' && typeof whoOk === 'function' && !whoOk()) setWho('נועם');
   // in straight away, as the manager, with any code (nothing is checked: there is no server here)
   const go = () => { const c = document.getElementById('code'); if (c && c.form) { c.value = 'demo-preview'; c.form.requestSubmit(); } };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go); else setTimeout(go, 0);

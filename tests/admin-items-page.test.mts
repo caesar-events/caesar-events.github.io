@@ -46,7 +46,7 @@ await t("a piece's page: its last change with לבטל; a piece a rule counts ca
   const keptId = (ctx.itemsAll as () => { id: string; keep?: string }[])().find((i) => i.keep)!.id;
   (ctx.itemOpen as (id: string) => void)(keptId);
   const h = els.catalog.innerHTML;
-  assert.ok(h.includes('class="lock"') && !h.includes('name="shown"') && h.includes("idock") && /name="name"[^>]*value="[^"]*"\s*>/.test(h) && /name="group" disabled/.test(h));
+  assert.ok(h.includes('class="sw locked"') && !h.includes('name="shown"') && h.includes("idock") && /name="name"[^>]*value="[^"]*"\s*>/.test(h) && /name="group" disabled/.test(h));
   const freeApp = (ctx.itemsAll as () => { id: string; appOnly?: boolean; keep?: string }[])().find((i) => i.appOnly && !i.keep)!.id;
   (ctx.itemOpen as (id: string) => void)(freeApp); assert.ok(els.catalog.innerHTML.includes('name="shown"'), "an app piece no rule counts can be hidden");
 });

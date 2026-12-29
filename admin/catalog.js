@@ -47,43 +47,60 @@ function itemsShown(all) {
   const q = CG.q.trim().toLowerCase();
   return all.filter(i => (!CG.g || i.group === CG.g) && (!CG.hid || i.off) && (!q || [i.name, i.site_category, i.size].some(x => String(x || '').toLowerCase().includes(q))));
 }
-const itemThumb = i => CaesarCatalog.src(i.thumb || i.img || ''), itemImg = i => CaesarCatalog.src(i.img || i.thumb || '');
+const thumbOf = i => CaesarCatalog.src(i.thumb || i.img || ''), imgOf = i => CaesarCatalog.src(i.img || i.thumb || '');
+// ---- the drawing (design owns this markup since 29.12, on spec's data and actions above and below; sketch tools/sketch/admin/)
+const ICO = { find: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/></svg>', cam: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>', img: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="14" rx="2"/><path d="M4 16l5-5 4 4 2-2 5 5"/></svg>' };
+function itemsCount(all, shown) {
+  const nOff = shown.filter(i => i.off).length, n = shown.length, w = n === 1 ? 'פריט אחד' : `${n} פריטים`;
+  const where = CG.hid ? 'מוסתרים' : CG.g ? GHE[CG.g] : 'הכול';
+  return `${where}: ${w}${!CG.hid && nOff ? `, ${nOff === 1 ? 'אחד מוסתר' : nOff + ' מוסתרים'}` : ''}${CG.q.trim() ? ' שמתאימים לחיפוש' : ''}`;
+}
 function drawItems() {
-  const all = itemsAll(), shown = itemsShown(all), groups = [...new Set(all.map(i => i.group))].filter(g => GHE[g]), nOff = all.filter(i => i.off).length;
+  const all = itemsAll(), groups = [...new Set(all.map(i => i.group))].filter(g => GHE[g]), nOff = all.filter(i => i.off).length;
   const edit = CATALOG_EDIT && !CG.broken;
   $('catalog').innerHTML = `${CG.broken ? `<p class="notice bad" role="alert">${CAT_ERR.broken}</p>` : ''}
-  <div class="ilist">${edit ? `<p><button type="button" onclick="itemOpen('')">פריט חדש</button> <span class="hint">מה שתשמרו יופיע ללקוחות בכניסה הבאה לאפליקציה, תוך דקה.</span></p>` : `<p class="hint">הקטלוג מוצג לקריאה בלבד בשלב הזה.</p>`}
-   <div class="lbar" role="search"><input type="search" placeholder="חיפוש לפי שם, תת-קבוצה או מידה" aria-label="חיפוש פריט" value="${esc(CG.q)}" oninput="CG.q=this.value;CG.n=60;drawItemRows()"><span class="icount" id="icount" aria-live="polite"></span></div>
-   <div class="ichips" role="group" aria-label="קבוצות"><button type="button" class="ichip" aria-pressed="${!CG.g && !CG.hid}" onclick="CG.g='';CG.hid=false;CG.n=60;drawItems()">הכול <small>${all.length}</small></button>${groups.map(g => `<button type="button" class="ichip" aria-pressed="${CG.g === g}" onclick="CG.g='${g}';CG.n=60;drawItems()">${GHE[g]} <small>${all.filter(i => i.group === g).length}</small></button>`).join('')}${nOff ? `<button type="button" class="ichip hid" aria-pressed="${CG.hid}" onclick="CG.hid=!CG.hid;CG.n=60;drawItems()">מוסתרים <small>${nOff}</small></button>` : ''}</div>
-   <div class="irows" id="irows"></div>
-   ${ROLE === 'manager' && CATALOG_EDIT ? `<details class="card" data-mgr><summary>כלים למנהל</summary><p><button type="button" class="q" onclick="itemsUndoSave(this)">לבטל את השמירה האחרונה</button> <button type="button" class="q" style="color:var(--bad)" onclick="itemsReset(this)">לחזור לקטלוג המקורי</button></p><p class="hint">החזרה לקטלוג המקורי מבטלת את כל השינויים של הצוות. אפשר לראות אותם ביומן, וגם החזרה עצמה נרשמת.</p></details>` : ''}</div>`;
+  <div class="ilist"><div class="ihead"><div><h2>פריטים</h2><p>${edit ? 'כל הציוד שהלקוחות רואים באפליקציה. מה שתשמרו מופיע אצלם תוך דקה.' : 'כל הציוד שהלקוחות רואים באפליקציה. הקטלוג מוצג לקריאה בלבד בשלב הזה.'}</p></div>${edit ? `<button type="button" class="iadd" onclick="itemOpen('')">פריט חדש</button>` : ''}</div>
+   <div class="ifindw" role="search">${ICO.find}<input type="search" class="ifind" placeholder="לחפש פריט לפי שם, סוג או מידה" aria-label="חיפוש פריט" value="${esc(CG.q)}" oninput="CG.q=this.value;CG.n=60;drawItemRows()"></div>
+   <div class="ilay"><div class="ichips" role="group" aria-label="קבוצות"><button type="button" class="ichip" aria-pressed="${!CG.g && !CG.hid}" onclick="CG.g='';CG.hid=false;CG.n=60;drawItems()">הכול <small>${all.length}</small></button>${groups.map(g => `<button type="button" class="ichip" aria-pressed="${CG.g === g && !CG.hid}" onclick="CG.g='${g}';CG.hid=false;CG.n=60;drawItems()">${GHE[g]} <small>${all.filter(i => i.group === g).length}</small></button>`).join('')}${nOff ? `<button type="button" class="ichip hid" aria-pressed="${CG.hid}" onclick="CG.hid=!CG.hid;CG.g='';CG.n=60;drawItems()">מוסתרים <small>${nOff}</small></button>` : ''}</div>
+    <div><p class="icount" id="icount" aria-live="polite"></p><div class="irows" id="irows"></div></div></div>
+   ${ROLE === 'manager' && CATALOG_EDIT ? `<details class="card imgr" data-mgr><summary>כלים למנהל</summary><p><button type="button" class="q" onclick="itemsUndoSave(this)">לבטל את השמירה האחרונה</button> <button type="button" class="q" style="color:var(--bad)" onclick="itemsReset(this)">לחזור לקטלוג המקורי</button></p><p class="hint">החזרה לקטלוג המקורי מבטלת את כל השינויים של הצוות. אפשר לראות אותם ביומן, וגם החזרה עצמה נרשמת.</p></details>` : ''}</div>`;
   drawItemRows();
 }
 function drawItemRows() {
   const all = itemsAll(), shown = itemsShown(all), el = $('irows'); if (!el) return;
-  el.innerHTML = shown.length ? shown.slice(0, CG.n).map(i => `<a class="irow${i.off ? ' off' : ''}" href="#" data-id="${esc(i.id)}" onclick="event.preventDefault();itemOpen('${esc(i.id)}')">${itemThumb(i) ? `<img src="${esc(itemThumb(i))}" alt="" loading="lazy" onerror="this.style.visibility='hidden'">` : '<span class="img0"></span>'}<span class="t"><b>${esc(i.name || '')}</b><small>${esc([GHE[i.group], i.size].filter(Boolean).join(' · '))}</small></span>${i.off ? '<span class="tag">מוסתר</span>' : ''}${i.lock ? '<span class="tag lockt">בחישוב</span>' : ''}</a>`).join('')
-    + (shown.length > CG.n ? `<button type="button" class="q" onclick="CG.n+=120;drawItemRows()">להציג עוד ${Math.min(120, shown.length - CG.n)}</button>` : '')
-    : `<div class="empty in"><b>לא נמצא פריט</b><p>אפשר לנקות את החיפוש או לבחור קבוצה אחרת.</p></div>`;
-  $('icount').textContent = shown.length === all.length ? `${all.length} פריטים` : `מציג ${shown.length} מתוך ${all.length}`;
+  el.innerHTML = shown.length ? shown.slice(0, CG.n).map(i => `<a class="irow${i.off ? ' off' : ''}" href="#" data-id="${esc(i.id)}" onclick="event.preventDefault();itemOpen('${esc(i.id)}')">${thumbOf(i) ? `<img src="${esc(thumbOf(i))}" alt="" loading="lazy" onerror="this.style.visibility='hidden'">` : '<span class="img0"></span>'}<span class="t"><b>${esc(i.name || '')}</b><small>${esc([GHE[i.group], i.size].filter(Boolean).join(' · '))}</small></span>${i.off ? '<span class="tag">מוסתר</span>' : ''}${i.lock ? '<span class="tag calc">בחישוב</span>' : ''}</a>`).join('')
+    + (shown.length > CG.n ? `<button type="button" class="q imore" onclick="CG.n+=120;drawItemRows()">להציג עוד ${Math.min(120, shown.length - CG.n)}</button>` : '')
+    : `<div class="empty"><b>${CG.hid ? 'אין פריטים מוסתרים' : 'לא נמצא פריט'}</b><p>${CG.q.trim() ? 'אפשר לנסות מילה אחרת, או לנקות את החיפוש.' : 'אפשר לבחור קבוצה אחרת.'}</p>${CG.q.trim() ? `<button type="button" class="link" onclick="CG.q='';drawItems()">לנקות את החיפוש</button>` : ''}</div>`;
+  $('icount').textContent = itemsCount(all, shown);
 }
-// one piece: its fields, its picture, shown or hidden, its last change with "לבטל"; a new piece when id is ''
+// one piece: its picture, whether customers see it, its fields, its last change with "לבטל", and how the customer will see it;
+// a new piece when id is ''. Fields named as spec's itemSave reads them (name, group, site_category, size, per_table, shown, img, thumb)
 function itemOpen(id) {
   const all = itemsAll(), i = id ? all.find(x => x.id === id) : { id: '', name: '', group: CG.g || 'decor' }; if (!i) return; CG.open = id;
-  const edit = CATALOG_EDIT && !CG.broken && !i.lock, only = edit && i.appOnly, last = (CG.log || []).find(r => r.id === id), model = i.group === 'tables' && i.model;
-  $('catalog').innerHTML = `<p><button type="button" class="link" onclick="CG.open='';drawItems()">← לכל הפריטים</button></p>
-  <form class="iform" onsubmit="event.preventDefault();itemSave(this,'${esc(id)}')"><h2>${id ? esc(i.name) : 'פריט חדש'}</h2>
-   <div class="idrop">${itemThumb(i) ? `<img src="${esc(itemImg(i))}" alt="" id="iimg">` : '<span class="img0" id="iimg"></span>'}
-    ${edit ? `<div class="two"><label class="fbtn">לצלם<input type="file" accept="image/*" capture="environment" hidden onchange="itemPhoto(this)"></label><label class="fbtn">מהגלריה<input type="file" accept="image/*" hidden onchange="itemPhoto(this)"></label></div><span class="hint" id="iph">${esc(window.CaesarPhoto ? CaesarPhoto.LINE : 'תמונה על רקע לבן ונקי נותנת את התוצאה הטובה ביותר.')}</span>` : ''}</div>
-   <div class="fld"><label for="in">שם</label><input id="in" name="name" required minlength="2" maxlength="80" value="${esc(i.name || '')}" ${edit ? '' : 'disabled'}></div>
-   <div class="fld"><label for="ig">קבוצה</label><select id="ig" name="group" ${edit && !only ? '' : 'disabled'}>${Object.entries(GHE).map(([k, v]) => `<option value="${k}" ${i.group === k ? 'selected' : ''}>${v}</option>`).join('')}</select></div>
-   <div class="fld"><label for="isc">תת-קבוצה</label><input id="isc" name="site_category" maxlength="80" value="${esc(i.site_category || '')}" ${edit && !only ? '' : 'disabled'}><span class="hint">למשל "כיסאות · כיסא גובה רגיל"</span></div>
-   <div class="fld"><label for="isz">מידה</label><input id="isz" name="size" maxlength="80" value="${esc(i.size || '')}" ${edit && !only ? '' : 'disabled'}><span class="hint">למשל "240/120 ס״מ, גובה 75"</span></div>
-   ${model ? `<div class="fld"><label for="ipt">כמה יושבים ליד השולחן</label><input id="ipt" name="per_table" type="number" min="2" max="20" value="${esc(i.per_table || '')}" ${edit && !only ? '' : 'disabled'}></div>` : ''}
-   ${i.lock || i.keep ? `<p class="lock">${esc(i.lock || i.keep)}. אי אפשר להוריד אותו מכאן${i.keep ? ', אבל אפשר לשנות לו שם ותמונה' : ''}.</p>` : id ? `<label class="sw"><input type="checkbox" name="shown" ${i.off ? '' : 'checked'} ${edit ? '' : 'disabled'}><span>מוצג ללקוחות</span></label>` : ''}
-   ${last ? `<p class="hist">שונה על ידי ${esc(last.by || '')}${last.role === 'manager' ? ' (מנהל)' : ''}, ${dmyAt(last.at)}${edit ? ` <button type="button" class="link" onclick="itemUndo('${esc(id)}',this)">לבטל את השינוי</button>` : ''}</p>` : ''}
-   ${edit ? `<div class="idock"><button>${id ? 'לשמור' : 'להוסיף לקטלוג'}</button></div>` : ''}
+  // (spec 29.12) an app piece takes a new name and photo only (i.appOnly); a piece a rule counts can't be hidden (i.keep)
+  const edit = CATALOG_EDIT && !CG.broken && !i.lock, last = (CG.log || []).find(r => r.id === id), model = i.group === 'tables' && (i.model || !id), dis = edit ? '' : 'disabled', dis2 = edit && !i.appOnly ? '' : 'disabled', pic = thumbOf(i);
+  const LINE = window.CaesarPhoto ? CaesarPhoto.LINE : 'צלמו את הפריט לבד, מקרוב, באור יום ועל רקע חלק.';
+  $('catalog').innerHTML = `<form class="iform" onsubmit="event.preventDefault();itemSave(this,'${esc(id)}')" oninput="itemPrev(this)">
+   <button type="button" class="iback" onclick="CG.open='';drawItems()">→ כל הפריטים</button>
+   <div class="ititle"><h2>${id ? esc(i.name) : 'פריט חדש'}</h2><p class="hint">${!edit ? (i.lock ? 'פריט שהמחשבון סופר. מוצג כאן לקריאה.' : 'מוצג כאן לקריאה.') : id ? 'מה שתשנו כאן מופיע אצל הלקוחות בפעם הבאה שהם נכנסים.' : 'הפריט יופיע אצל הלקוחות בפעם הבאה שהם נכנסים.'}</p></div>
+   <div class="idrop">${pic ? `<img src="${esc(imgOf(i))}" alt="" id="iimg">` : `<span class="img0" id="iimg">${ICO.cam}</span>`}
+    ${edit ? `<b>${pic ? 'להחליף תמונה' : 'תמונה של הפריט'}</b><div class="two"><label class="btn">${ICO.cam}לצלם<input type="file" accept="image/*" capture="environment" onchange="itemPhoto(this)"></label><label class="btn">${ICO.img}מהגלריה<input type="file" accept="image/*" onchange="itemPhoto(this)"></label></div><small id="iph" role="status">${esc(LINE)}</small>` : ''}</div>
+   <div class="ifields">
+    ${i.lock || i.keep ? `<div class="sw locked"><span><b>בחישוב: אי אפשר להסתיר אותו</b><small>${esc(i.lock || i.keep)}.${i.keep ? ' אפשר לשנות לו שם ותמונה.' : ' כדי להסתיר אותו, צריך קודם לבחור פריט אחר במקומו.'}</small></span><input type="checkbox" checked disabled aria-label="מוצג ללקוחות"></div>`
+      : id ? `<label class="sw"><span><b>מוצג ללקוחות</b><small>הסתרה לא מוחקת. אפשר להחזיר מתי שרוצים.</small></span><input type="checkbox" name="shown" ${i.off ? '' : 'checked'} ${dis}></label>` : ''}
+    <div class="fld"><label for="in">שם הפריט</label><input id="in" name="name" required minlength="2" maxlength="80" placeholder="למשל: כיסא נפוליאון לבן" value="${esc(i.name || '')}" ${dis}></div>
+    <div class="fld"><label for="ig">קבוצה</label><select id="ig" name="group" ${dis2} onchange="itemPrev(this.form)">${Object.entries(GHE).map(([k, v]) => `<option value="${k}" ${i.group === k ? 'selected' : ''}>${v}</option>`).join('')}</select></div>
+    <div class="fld"><label for="isc">תת-קבוצה <i>(לא חובה)</i></label><input id="isc" name="site_category" maxlength="80" placeholder="למשל: כיסא גובה רגיל" value="${esc(i.site_category || '')}" ${dis2}></div>
+    <div class="fld"><label for="isz">מידה <i>(לא חובה)</i></label><input id="isz" name="size" maxlength="80" placeholder="למשל: 240/120 ס״מ, גובה 75" value="${esc(i.size || '')}" ${dis2}></div>
+    ${model ? `<div class="fld"><label for="ipt">כמה יושבים ליד השולחן</label><div class="istep"><button type="button" aria-label="פחות" onclick="itemStep(-1)" ${dis2}>−</button><input id="ipt" name="per_table" type="number" inputmode="numeric" min="2" max="20" value="${esc(i.per_table || 10)}" ${dis2}><button type="button" aria-label="יותר" onclick="itemStep(1)" ${dis2}>+</button></div><span class="hint">בין 2 ל-20.</span></div>` : ''}
+    ${last ? `<div class="hist"><div class="hrow"><span>שונה על ידי ${esc(last.by || '')}${last.role === 'manager' ? ' (מנהל)' : ''}, ${dmyAt(last.at)}</span>${edit ? `<button type="button" class="link" onclick="itemUndo('${esc(id)}',this)">לבטל את השינוי</button>` : ''}</div></div>` : ''}
+    ${edit ? `<div class="idock"><button class="isave">${id ? 'לשמור' : 'להוסיף לקטלוג'}</button></div>` : ''}</div>
+   <aside class="iprev" aria-hidden="true"><h3>כך זה ייראה ללקוח</h3><div class="pc">${pic ? `<img src="${esc(imgOf(i))}" alt="" id="ipimg">` : '<span class="img0" id="ipimg"></span>'}<b id="ipn">${esc(i.name || 'שם הפריט')}</b><small id="ips">${esc(i.size || '')}</small></div></aside>
    <input type="hidden" name="img" value=""><input type="hidden" name="thumb" value=""></form>`;
+  if (typeof scrollTo === 'function') scrollTo(0, 0);
 }
+function itemPrev(f) { const n = $('ipn'), z = $('ips'); if (n) n.textContent = f.name.value.trim() || 'שם הפריט'; if (z) z.textContent = f.size.value.trim(); }
+function itemStep(d) { const i = $('ipt'); if (i) i.value = Math.max(2, Math.min(20, (+i.value || 10) + d)); }
 const dmyAt = iso => { const t = Date.parse(iso); if (!t) return ''; const d = new Date(t); return d.toLocaleString('he-IL', { day: 'numeric', month: 'numeric', year: 'numeric', hour: '2-digit', minute: '2-digit' }); };
 // the photo: made smaller here (at most 1000 px, and a 160 px thumb, JPEG, which also leaves the location data behind), then
 // checked again and stored by the server, which gives back its address
@@ -98,6 +115,7 @@ async function itemPhoto(inp) {
     const d = await call('catalog_photo', { photo: r.photo, thumb: r.thumb });
     form.img.value = d.img; form.thumb.value = d.thumb || '';
     const url = CaesarCatalog.src(d.img), im = $('iimg'); if (im && im.tagName === 'IMG') im.src = url; else if (im) im.outerHTML = `<img src="${esc(url)}" alt="" id="iimg">`;
+    const pv = $('ipimg'); if (pv && pv.tagName === 'IMG') pv.src = url; else if (pv) pv.outerHTML = `<img src="${esc(url)}" alt="" id="ipimg">`;
     $('iph').textContent = r.warn ? r.warn : 'התמונה עלתה. היא תישמר עם הפריט.';
   } catch (e) { $('iph').textContent = e && e.say ? e.say : catErr(e); }
 }
@@ -121,7 +139,7 @@ async function itemSave(f, id) {
     if (f.shown && f.shown.checked === !!i.off) changes.push({ id: i.target || id, op: f.shown.checked ? 'show' : 'hide' });
   }
   if (!changes.length) { say('אין שינוי לשמור.'); return }
-  await itemsWrite('catalog_save', { changes }, f.querySelector('.idock button'), id);
+  await itemsWrite('catalog_save', { changes }, f.querySelector('.isave'), id);
 }
 async function itemsWrite(action, body, btn, reopen) {
   if (btn) btn.disabled = true;
