@@ -110,3 +110,52 @@ function cardSave(f,id){const r=LS.rows.find(x=>x.id===id);if(!r)return;
   leadsSave([{id,seen:r.v,crm:f.crm.value,fields:{handler:f.handler.value,callback_on:f.cb.value||null,rep_note:f.note.value}}],f.querySelector('button')).then(d=>{if(d)openLead(id)})}
 // "התקשרתי", "נשלח וואטסאפ" or a note: written to the lead's log; a tap on the call or WhatsApp link writes it too
 async function leadAct(id,act,redraw,text){if(!whoOk())return;if(window.CAESAR_DEMO){say(FILE_ERR.demo);return}try{await call('lead_act',{by:WHO,id,act,...(text?{text}:{})});if(redraw){await loadLeads(false);openLead(id)}else loadLeads(false)}catch(e){if(redraw)say(why(e),'bad')}}
+
+// ---- the data and actions, for design's markup (coordinator 29.12: design owns the leads screens' markup, spec the data). Every
+// function returns data or a promise; none draws. The drawing above is a stand-in until design's markup replaces it.
+window.Leads = {
+  load: () => loadLeads(false), // fetches the list (180 days), the counts, the stuck limits; then read the fields below
+  get rows() { return LS.rows }, get today() { return LS.today }, get limits() { return LS.limits }, get canExport() { return LS.exp }, get tracking() { return LS.tr },
+  get who() { return WHO }, setWho, whoOk, CRM_HE,
+  // a list by filter: f '' | new | today | late | idle | open | done; q text or phone; from/to Israel days; sort 'wait' (longest
+  // without handling first), 'new' (newest first) or 'event' (nearest event date first)
+  list({ f = '', q = '', from = '', to = '', sort = 'new' } = {}) {
+    const keep = { f: LS.f, q: LS.q, from: LS.from, to: LS.to }; Object.assign(LS, { f, q, from, to });
+    const rows = leadsShown(); Object.assign(LS, keep);
+    const by = { wait: (a, b) => (a.state === 'done') - (b.state === 'done') || b.idle - a.idle, new: (a, b) => (a.at < b.at ? 1 : -1),
+      event: (a, b) => (a.event_date || '9') < (b.event_date || '9') ? -1 : 1 }[sort] || null;
+    return by ? rows.slice().sort(by) : rows;
+  },
+  // counts per tab (the server's, by state) and per status
+  counts() { const c = { ...(LS.counts || {}) }, s = {}; for (const k of Object.keys(CRM_HE)) s[k] = LS.rows.filter(r => r.crm === k).length; return { ...c, crm: s, all: LS.rows.length } },
+  handlers: () => [...new Set(LS.rows.map(r => r.handler).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'he')),
+  // saves: items [{ id, crm?, fields?: { handler, callback_on, rep_note } }]; each sends the version it was read at. Resolves to
+  // { ok: [ids], stale: [ids], failed: [ids] } and reloads the list; stale ones were changed by someone else and are not saved.
+  async save(items) {
+    if (!whoOk()) throw new Error('by');
+    const d = await call('leads_set', { by: WHO, items: items.map(x => { const r = LS.rows.find(y => y.id === x.id); return { id: x.id, seen: r ? r.v : '', ...(x.crm ? { crm: x.crm } : {}), ...(x.fields ? { fields: x.fields } : {}) } }) });
+    await loadLeads(false);
+    return { ok: d.results.filter(x => x.code === 200).map(x => x.id), stale: d.results.filter(x => x.error === 'stale').map(x => x.id), failed: d.results.filter(x => x.code !== 200 && x.error !== 'stale').map(x => x.id) };
+  },
+  // "התקשרתי" (call), "נשלח וואטסאפ" (wa) or a note (note, text); written to the lead's log
+  async act(id, act, text) { if (window.CAESAR_DEMO) throw new Error('demo'); if (!whoOk()) throw new Error('by'); await call('lead_act', { by: WHO, id, act, ...(text ? { text } : {}) }); await loadLeads(false) },
+  // the card's data: the lead's line, the full spec (the desk's order: lines, picture, chat answers, place photo, plan), the
+  // log (newest first) and the customer's other requests
+  async card(id) {
+    const r = LS.rows.find(x => x.id === id); if (!r) return null;
+    const [o, lg, all] = await Promise.all([call('orders', { id }), call('lead_log', { id }), r.user ? call('orders', { user: r.user }) : Promise.resolve({ orders: [] })]);
+    const demo = !!window.CAESAR_DEMO;
+    return { lead: r, spec: (o.orders || [])[0] || null, log: lg.log || [], others: (all.orders || []).filter(x => x.id !== id),
+      links: { tel: demo ? '' : telOf(r.phone), wa: demo ? '' : waOf(r.phone), mail: demo || !r.email ? '' : 'mailto:' + r.email } };
+  },
+  logText: logLine, // one log entry as an <li> (escaped)
+  // the files: the list by the dates on screen, and one customer's spec; both save a real .xlsx
+  async file({ from = '', to = '' } = {}) { if (!whoOk()) throw new Error('by'); const d = await call('leads_xlsx', { by: WHO, from: from || undefined, to: to || undefined }); saveFile(d.name, d.b64) },
+  async specFile(id) { if (!whoOk()) throw new Error('by'); const d = await call('lead_xlsx', { by: WHO, id }); saveFile(d.name, d.b64) },
+  // sends the spec to the rep again (the desk's "לשלוח שוב לנציג"), or to the customer with ch 'customer_mail'
+  async resend(id, ch = 'rep_mail') { if (window.CAESAR_DEMO) throw new Error('demo'); return appCall('admin_redeliver', { id, channels: [ch] }) },
+  // prints one card: el is the card's element; the page's print rules show only it (body.one .pick, as the desk does)
+  print(el) { el.classList.add('pick'); document.body.classList.add('one'); addEventListener('afterprint', () => { el.classList.remove('pick'); document.body.classList.remove('one') }, { once: true }); print() },
+  errorText: e => FILE_ERR[e && e.message] || CAT_ERR_LEADS[e && e.message] || why(e),
+};
+const CAT_ERR_LEADS = { stale: 'מישהו אחר עדכן את הליד הזה בינתיים. הרשימה עודכנה, אפשר לנסות שוב.', not_ready: 'מעקב הטיפול עוד לא פעיל בשרת.' };
