@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="he" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>סקיצה: ניהול קיסר</title>
+<!-- Design sketch only (29.12), not the back office itself: three screens of a calmer admin page for Caesar's staff. Made-up numbers. ?v=list|edit|cost -->
+<style>
+:root{--paper:#FBF9F5;--surface:#fff;--sunk:#F2EEE7;--ink:#161513;--ink2:#55514B;--ink3:#6E6962;--line:rgba(22,21,19,.09);--line2:rgba(22,21,19,.16);--gold:#B18E66;--goldink:#7A5B35;--wash:#F3ECE1;--ok:#2C7A54;--r:18px;--font:"Heebo","Rubik",Arial,sans-serif}
+*{box-sizing:border-box}html,body{margin:0;height:100%}body{font:16px/1.5 var(--font);color:var(--ink);background:var(--paper);-webkit-font-smoothing:antialiased}
+button,input,select,textarea{font:inherit;color:inherit}
+.app{min-height:100%;display:flex;flex-direction:column}
+.top{display:flex;align-items:center;gap:10px;padding:14px 20px;border-bottom:1px solid var(--line);background:var(--paper)}
+.logo{font:700 20px/1 Georgia,serif;letter-spacing:.06em}.top .sep{width:1px;height:18px;background:var(--line2)}.top .sub{color:var(--goldink);font-weight:700;font-size:15px}
+.top .who{margin-inline-start:auto;font-size:14px;color:var(--ink3)}
+.side{display:none}
+main{flex:1;padding:20px 20px 110px;max-width:1360px;width:100%;margin:0 auto}
+h1{font-size:28px;line-height:1.15;margin:0 0 4px;letter-spacing:-.01em}.lede{color:var(--ink2);margin:0 0 18px}
+.tabs{position:fixed;inset-inline:0;bottom:0;display:grid;grid-template-columns:repeat(3,1fr);background:var(--surface);border-top:1px solid var(--line);padding:6px 8px calc(6px + env(safe-area-inset-bottom))}
+.tabs a{display:flex;flex-direction:column;align-items:center;gap:3px;padding:8px 0;min-height:56px;border-radius:14px;color:var(--ink3);text-decoration:none;font-size:13px;font-weight:600}
+.tabs a svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.tabs a[aria-current]{color:var(--ink);background:var(--wash)}
+.find{display:flex;align-items:center;gap:10px;height:54px;padding:0 18px;border-radius:999px;background:var(--surface);box-shadow:inset 0 0 0 1.5px var(--line2)}
+.find svg{width:20px;height:20px;fill:none;stroke:var(--ink3);stroke-width:2}.find span{color:var(--ink3)}
+.chips{display:flex;gap:8px;overflow-x:auto;margin:14px -20px 6px;padding:0 20px 4px;scrollbar-width:none}
+.chip{flex:none;display:inline-flex;align-items:center;gap:6px;height:44px;padding:0 16px;border-radius:999px;background:var(--surface);box-shadow:inset 0 0 0 1px var(--line2);font-weight:600;font-size:15px;white-space:nowrap}
+.chip small{color:var(--ink3);font-weight:500}.chip[aria-pressed=true]{background:var(--ink);color:var(--paper);box-shadow:none}.chip[aria-pressed=true] small{color:#cfc8bd}
+.count{color:var(--ink3);font-size:14px;margin:10px 0 8px}
+.list{display:flex;flex-direction:column;background:var(--surface);border-radius:var(--r);box-shadow:inset 0 0 0 1px var(--line);overflow:hidden}
+.row{display:flex;align-items:center;gap:14px;padding:10px 14px;min-height:76px;border-top:1px solid var(--line)}.row:first-child{border-top:0}
+.row img{flex:none;width:56px;height:56px;border-radius:12px;object-fit:contain;background:var(--paper)}
+.row .t{flex:1;min-width:0}.row b{display:block;font-weight:600;line-height:1.3}.row small{color:var(--ink3);font-size:13px}
+.row.off img{opacity:.45}.row.off b{color:var(--ink3)}
+.state{flex:none;font-size:13px;font-weight:600;padding:4px 10px;border-radius:999px;background:#E8F2EC;color:var(--ok)}.state.off{background:var(--sunk);color:var(--ink3)}
+.fab{position:fixed;inset-inline-start:20px;bottom:86px;display:inline-flex;align-items:center;gap:8px;height:56px;padding:0 22px;border:0;border-radius:999px;background:var(--gold);color:#1C150D;font-weight:700;font-size:17px;box-shadow:0 14px 30px -12px rgba(134,103,63,.65)}
+.fab svg,.btn svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round}
+.ex{display:inline-block;margin-bottom:14px;padding:4px 12px;border-radius:999px;background:#FFF4D6;color:#7A5B00;font-size:13px;font-weight:700}
+/* edit */
+.back{display:inline-flex;align-items:center;gap:6px;height:44px;color:var(--ink2);font-weight:600;text-decoration:none;margin-bottom:6px}
+.drop{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;aspect-ratio:4/3;border-radius:var(--r);background:var(--sunk);border:1.5px dashed var(--line2);color:var(--goldink);font-weight:700;text-align:center}
+.drop img{max-width:62%;max-height:72%;object-fit:contain}.drop small{color:var(--ink3);font-weight:500}
+.fld{display:flex;flex-direction:column;gap:6px;margin-top:16px}.fld label{font-weight:600;font-size:15px}.fld .in{height:56px;display:flex;align-items:center;padding:0 16px;border-radius:14px;background:var(--surface);box-shadow:inset 0 0 0 1.5px var(--line2)}
+.fld .in.sel{justify-content:space-between}.fld .in.sel::after{content:"";width:10px;height:10px;border-inline-start:2px solid var(--ink3);border-bottom:2px solid var(--ink3);transform:rotate(-45deg) translateY(-2px)}
+.fld .hint{color:var(--ink3);font-size:13px}.trio{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.trio .in{justify-content:space-between}.trio .in i{font-style:normal;color:var(--ink3);font-size:13px}
+.sw{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:18px;padding:14px 16px;border-radius:14px;background:var(--surface);box-shadow:inset 0 0 0 1px var(--line)}
+.sw b{display:block}.sw small{color:var(--ink3);font-size:13px}.tog{flex:none;width:52px;height:32px;border-radius:999px;background:var(--ok);position:relative}.tog::after{content:"";position:absolute;top:3px;inset-inline-start:3px;width:26px;height:26px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.2)}
+.dock{position:fixed;inset-inline:0;bottom:0;padding:12px 20px calc(12px + env(safe-area-inset-bottom));background:linear-gradient(to top,var(--paper) 70%,transparent)}
+.btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;height:58px;border:0;border-radius:var(--r);background:var(--gold);color:#1C150D;font-weight:700;font-size:17px;box-shadow:0 14px 30px -12px rgba(134,103,63,.65)}
+.btn.ghost{background:var(--surface);box-shadow:inset 0 0 0 1.5px var(--line2);color:var(--ink)}
+.note{margin-top:14px;color:var(--ink3);font-size:13px}
+.prev{display:none}
+/* costs */
+.big{display:grid;gap:12px}
+.card{background:var(--surface);border-radius:var(--r);box-shadow:inset 0 0 0 1px var(--line);padding:18px}
+.card small{display:block;color:var(--ink3);font-size:14px;font-weight:600}.card .n{font-size:40px;font-weight:700;letter-spacing:-.02em;line-height:1.1;margin-top:4px}.card .n span{font-size:20px;color:var(--ink3);font-weight:600}
+.card .s{color:var(--ink2);font-size:14px;margin-top:4px}
+.hero{background:var(--ink);color:var(--paper);box-shadow:none}.hero small{color:#cfc8bd}.hero .n span{color:#cfc8bd}.hero .s{color:#e6e0d6}
+.chart{margin-top:12px}.chart h2{font-size:17px;margin:0 0 12px}
+.bars{display:flex;align-items:flex-end;gap:6px;height:150px;padding-top:10px}.bars i{flex:1;border-radius:6px 6px 2px 2px;background:var(--wash)}.bars i.now{background:var(--gold)}
+.axis{display:flex;justify-content:space-between;color:var(--ink3);font-size:12px;margin-top:6px}
+.lines{margin-top:12px}.ln{display:flex;justify-content:space-between;padding:12px 0;border-top:1px solid var(--line);font-size:15px}.ln:first-of-type{border-top:0}.ln b{font-variant-numeric:tabular-nums}
+@media (min-width:1024px){
+ .app{display:grid;grid-template-columns:248px 1fr;grid-template-rows:auto 1fr}
+ .top{grid-column:1/-1;padding:16px 32px}
+ .tabs{display:none}
+ .side{display:flex;flex-direction:column;gap:4px;padding:24px 16px;border-inline-end:1px solid var(--line)}
+ .side a{display:flex;align-items:center;gap:12px;height:48px;padding:0 14px;border-radius:14px;color:var(--ink2);text-decoration:none;font-weight:600}
+ .side a svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+ .side a[aria-current]{background:var(--wash);color:var(--ink)}
+ .side .sp{flex:1}.side .hlp{font-size:13px;color:var(--ink3);padding:0 14px}
+ main{padding:32px 40px 48px}
+ h1{font-size:36px}
+ .head{display:flex;align-items:flex-end;justify-content:space-between;gap:24px}
+ .fab{position:static;box-shadow:none}
+ .tools{display:flex;gap:16px;align-items:center;margin-top:20px}.tools .find{flex:1;max-width:560px}
+ .chips{margin:16px 0 4px;padding:0;flex-wrap:wrap;overflow:visible}
+ .list{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:16px;background:none;box-shadow:none;border-radius:0;overflow:visible}
+ .row{flex-direction:column;align-items:stretch;gap:10px;padding:12px 12px 14px;min-height:0;border:0;border-radius:var(--r);background:var(--surface);box-shadow:inset 0 0 0 1px var(--line);position:relative}
+ .row img{width:100%;height:auto;aspect-ratio:1;border-radius:12px}
+ .row .state{position:absolute;top:20px;inset-inline-start:20px}
+ .ed{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr) 300px;gap:40px;align-items:start;margin-top:12px}
+ .ed .drop{aspect-ratio:1}
+ .dock{position:static;padding:0;background:none;margin-top:24px;display:flex;gap:12px}.dock .btn{width:auto;padding:0 32px}
+ .prev{display:block;position:sticky;top:24px}.prev h3{font-size:15px;color:var(--ink3);margin:0 0 10px}
+ .prev .pc{background:var(--surface);border-radius:var(--r);box-shadow:inset 0 0 0 1px var(--line);padding:12px}.prev .pc img{width:100%;aspect-ratio:1;object-fit:contain;background:var(--paper);border-radius:12px}.prev .pc b{display:block;margin-top:10px}.prev .pc small{color:var(--ink3);font-size:13px}
+ .big{grid-template-columns:1.3fr 1fr 1fr}
+ .cw{display:grid;grid-template-columns:1.6fr 1fr;gap:16px;margin-top:16px}.chart{margin-top:0}.bars{height:240px;gap:10px}
+}
+</style></head><body>
+<div class="app">
+ <header class="top"><span class="logo">CAESAR</span><span class="sep"></span><span class="sub">ניהול</span><span class="who">צוות קיסר</span></header>
+ <nav class="side" aria-label="ניהול">
+  <a href="#"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg>הזמנות</a>
+  <a href="?v=list" data-v="list"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/><rect x="13" y="13" width="7" height="7" rx="2"/></svg>פריטים</a>
+  <a href="?v=cost" data-v="cost"><svg viewBox="0 0 24 24"><path d="M5 19V11M12 19V5M19 19v-6"/></svg>עלויות</a>
+  <span class="sp"></span><span class="hlp">שאלה? הנציג הטכני זמין בוואטסאפ</span>
+ </nav>
+ <main id="m"></main>
+ <nav class="tabs" aria-label="ניהול">
+  <a href="#"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg>הזמנות</a>
+  <a href="?v=list" data-v="list"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/><rect x="13" y="13" width="7" height="7" rx="2"/></svg>פריטים</a>
+  <a href="?v=cost" data-v="cost"><svg viewBox="0 0 24 24"><path d="M5 19V11M12 19V5M19 19v-6"/></svg>עלויות</a>
+ </nav>
+</div>
+<script>
+const A='../../../assets/products/site/t/';
+const IT=[['כיסא שבלי לבן',10113],['כיסא מרלו בורדו',10112],['כיסא אופרה בורדו',10111],['כיסא אופרה לבן',10110,1],['כיסא שרדונה',10108],['כיסא לואי קטיפה חום / אדמה',8295],['כיסא בר נפוליאון שחור',10101],['כיסא בר זהב דוכס קטיפה כחול',6571],['כיסא בר זהב דוכס קטיפה שמנת',6569],['כיסא בר זהב דוכס קטיפה ורוד',6568,1]];
+const v=new URLSearchParams(location.search).get('v')||'list',M=document.getElementById('m');
+document.querySelectorAll('[data-v]').forEach(a=>{if(a.dataset.v===(v==='edit'?'list':v))a.setAttribute('aria-current','page')});
+const plus='<svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>';
+if(v==='list'){M.innerHTML=`<div class="head"><div><h1>פריטים</h1><p class="lede">כל הציוד שהלקוחות רואים באפליקציה.</p></div><button class="fab">${plus}פריט חדש</button></div>
+ <div class="tools"><div class="find"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/></svg><span>לחפש פריט לפי שם</span></div></div>
+ <div class="chips">${[['כיסאות',110,1],['שולחנות',71],['פינות ישיבה',229],['בר',67],['עיצוב ואווירה',176],['כלי אוכל',163],['מזנונים',32],['מטבח',27],['שירות',24],['נוחות',20],['טקסטיל',11],['מבנים',42]].map(([n,c,p])=>`<span class="chip" aria-pressed="${!!p}">${n} <small>${c}</small></span>`).join('')}</div>
+ <p class="count">110 כיסאות · 2 מוסתרים מהלקוחות</p>
+ <div class="list">${IT.map(([n,id,off])=>`<div class="row${off?' off':''}"><img src="${A+id}.webp" alt=""><span class="t"><b>${n}</b><small>כיסאות</small></span><span class="state${off?' off':''}">${off?'מוסתר':'מוצג'}</span></div>`).join('')}</div>`}
+if(v==='edit'){M.innerHTML=`<a class="back" href="?v=list">→ כל הפריטים</a><h1>כיסא אופרה לבן</h1><p class="lede">מה שתשנו כאן מופיע אצל הלקוחות בפעם הבאה שהם נכנסים.</p>
+ <div class="ed"><div class="drop"><img src="${A}10110.webp" alt=""><span>להחליף תמונה</span><small>תמונה על רקע לבן נראית הכי טוב</small></div>
+ <div><div class="fld" style="margin-top:0"><label>שם הפריט</label><div class="in">כיסא אופרה לבן</div></div>
+ <div class="fld"><label>קבוצה</label><div class="in sel">כיסאות</div></div>
+ <div class="fld"><label>מידות</label><div class="trio"><div class="in">45 <i>רוחב</i></div><div class="in">50 <i>עומק</i></div><div class="in">90 <i>גובה</i></div></div><span class="hint">בסנטימטרים. אפשר להשאיר ריק.</span></div>
+ <div class="fld"><label>כמה סועדים ליד שולחן</label><div class="in">—</div><span class="hint">רק לשולחנות.</span></div>
+ <div class="sw"><span><b>מוצג ללקוחות</b><small>אפשר להסתיר זמנית ולהחזיר מתי שרוצים</small></span><span class="tog" aria-hidden="true"></span></div>
+ <div class="dock"><button class="btn">לשמור</button><button class="btn ghost" style="display:none"></button></div>
+ <p class="note">סקיצה: השדות לפי עמוד הניהול של היום, צוות המפרט עוד מאשר אותם.</p></div>
+ <aside class="prev"><h3>כך זה ייראה ללקוח</h3><div class="pc"><img src="${A}10110.webp" alt=""><b>כיסא אופרה לבן</b><small>45/50/90 ס"מ</small></div></aside></div>`}
+if(v==='cost'){const B=[3.1,4.2,2.8,5.6,6.1,4.4,3.9,7.2,5.1,4.8,6.6,8.3,5.9,7.4];M.innerHTML=`<h1>עלויות</h1><p class="lede">כמה עולות ההדמיות שהלקוחות מקבלים.</p><span class="ex">דוגמה: המספרים כאן לא אמיתיים</span>
+ <div class="big"><div class="card hero"><small>היום</small><div class="n">₪27 <span>· 41 הדמיות</span></div><div class="s">בערך 66 אגורות להדמיה</div></div>
+ <div class="card"><small>החודש</small><div class="n">₪412</div><div class="s">638 הדמיות</div></div>
+ <div class="card"><small>תקרה חודשית</small><div class="n">₪1,000</div><div class="s">נוצלו 41%</div></div></div>
+ <div class="cw"><div class="card chart"><h2>לפי יום, שבועיים אחרונים</h2><div class="bars">${B.map((b,i)=>`<i class="${i===B.length-1?'now':''}" style="height:${b/8.3*100}%"></i>`).join('')}</div><div class="axis"><span>16.12</span><span>היום</span></div></div>
+ <div class="card"><h2 style="font-size:17px;margin:0 0 4px">על מה הולך הכסף</h2><div class="lines"><div class="ln"><span>הדמיות</span><b>₪24</b></div><div class="ln"><span>שיחה עם הלקוח</span><b>₪2.40</b></div><div class="ln"><span>מיילים</span><b>₪0.60</b></div></div></div></div>`}
+</script></body></html>
