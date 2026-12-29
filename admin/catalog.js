@@ -161,6 +161,7 @@ async function itemsWrite(action, body, btn, reopen, op) {
     // the saved piece must be in the list the customer sees, or the staff hear it: a save never vanishes quietly
     if (next && !itemsAll().some(x => x.id === next)) { say('השינוי נשמר, אבל הפריט לא מופיע ברשימה. כדאי לפתוח אותו שוב ולבדוק את התמונה והשם.', 'bad'); return }
     const said = op === 'hideq' ? '' : SAVED[op] || SAVED[action === 'catalog_undo' ? 'undo' : action === 'catalog_reset' ? 'reset' : 'edit']; if (said) say(said, 'ok'); // a hide from the switch says it once, under the switch
+    if (CG.after && op !== 'hideq' && op !== 'show') { const after = CG.after; CG.after = null; CG.open = ''; after(); return }
     if (next) itemOpen(next);
   } catch (e) { say(catErr(e), 'bad'); if (e.message === 'stale') { await loadItems(); if (reopen) itemOpen(reopen); } }
   finally { if (btn) btn.disabled = false }
@@ -179,7 +180,7 @@ async function itemShown(el, id, back) {
 function itemLeave(go) {
   const f = $('catalog').querySelector('form');
   if (CG.dirty && f && !go) { const d = f.querySelector('.idock'); if (d && !d.querySelector('.iask')) d.insertAdjacentHTML('afterbegin', `<div class="iask" role="alertdialog" aria-label="לשמור את השינוי?"><b>לשמור את השינוי?</b><span><button type="submit" class="isave">לשמור</button><button type="button" class="link" onclick="itemLeave(true)">לצאת בלי לשמור</button></span></div>`); const q = f.querySelector('.iask'); if (q) { q.scrollIntoView({ block: 'center' }); q.querySelector('button').focus() } return }
-  CG.dirty = false; CG.justHid = ''; CG.open = ''; drawItems();
+  CG.dirty = false; CG.justHid = ''; CG.open = ''; const after = CG.after; CG.after = null; if (after) after(); else drawItems();
 }
 const itemUndo = (id, btn) => itemsWrite('catalog_undo', { kind: 'item', id: (itemsAll().find(x => x.id === id) || {}).target || id }, btn, id);
 const itemsUndoSave = btn => itemsWrite('catalog_undo', { kind: 'save' }, btn, CG.open);

@@ -255,6 +255,8 @@ h3.cat:has(+.rail:not(.v2-open)) small,h3.cat:has(+.rail:not(.v2-open)) .rnav{di
   :root .phone:not(.home) .scr:has(>.v2-jpic)>:not(.v2-jpic){grid-column:1;min-width:0;max-width:520px}
   /* the step bar spans both columns, as the form and the photo do, instead of a narrow strip in the middle */
   :root .phone:has(>.scr>.v2-jpic) .stepbar{width:calc(100% - 2 * clamp(32px,4vw,64px))}
+  /* UX 29.12: one width on every screen, so the bar doesn't jump between screens (it was 560px on "ספרו לנו על האירוע") */
+  :root .phone:not(.home) .stepbar{width:calc(100% - 2 * clamp(32px,4vw,64px))!important;margin-inline:auto!important;padding-inline:0!important}
 }
 /* the chat's summary (what I understood): plain rows between hairlines, like the result list, with "לשנות" as a quiet gold link.
    It keeps its full height (the conversation above scrolls instead), so no row is cut; with the keyboard up or a short window it scrolls inside. */
