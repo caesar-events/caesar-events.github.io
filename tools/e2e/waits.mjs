@@ -61,6 +61,7 @@ const base = (u, req, r) => {
     const a = bodyOf(req).action;
     if (a === "join") return json(r, { ticket: "e2e-ticket" });
     if (a === "event") return json(r, { ok: true });
+    if (a === "catalog") return json(r, { ok: true, v: 0, overlay: null }); // release 17: no staff file, the repo list
   }
   return null;
 };
