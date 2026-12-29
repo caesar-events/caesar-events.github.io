@@ -17,7 +17,7 @@ assert.ok(html.includes("T(BACK?'אירועים נוספים ששמרתם':'אי
 assert.ok(line(/function evOf\(o\)\{[^\n]*/).includes('if(o.sample&&!o.photo)v.sample=true;'), 'a saved event keeps the sample place');
 assert.ok(line(/function saveEv\(\)\{[^\n]*/).includes('if(S.sample&&!S.photo)o.sample=true;'), 'and so does the event of this tab');
 const re = line(/function resumeEvent\(\)\{[^\n]*\n[^\n]*/);
-assert.ok(re.includes('if(o.sample)return useSample();BACK_FOR=evShort(o);startFlow()'), 'sample goes on, a real photo is asked for again (through sign-up when the phone is not signed in, release 11)');
+assert.ok(re.includes('if(o.sample)return useSample();BACK_FOR=evShort(o);goOnSaved()'), 'sample goes on, a real photo is asked for again (through sign-up when the phone is not signed in, release 11)');
 // the line on the photo step, true to the privacy line (the photo stays on this device only until sign-up)
 const bf = line(/const backForHtml=[^\n]*/);
 assert.ok(bf.includes("tu('ממשיכים:')") && bf.includes("tu('התמונה לא נשמרת במכשיר, אז צריך לבחור אותה שוב.')") && bf.includes('esc(BACK_FOR)'), 'the line names the event and says why');
