@@ -202,7 +202,7 @@
 #leads .chandle button.save{grid-column:1/-1;justify-self:start;padding:0 24px}
 #leads .ccard h3{margin:0 0 10px;font-size:13px;font-weight:700;color:var(--c-mute)}
 #leads .clog .qa{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}#leads .clog .qa>button{min-height:36px;font-size:13px}
-#leads .clog .qa form{display:flex;gap:8px;flex:1 1 100%}#leads .clog .qa form input{flex:1;min-width:0;padding:0 12px}#leads .clog .qa form button{background:var(--c-ink);color:var(--c-paper);box-shadow:none}
+#leads .clog .qa form{display:flex;gap:8px;flex:1 1 100%}#leads .clog .qa form input{flex:1;min-width:0;padding:0 12px}#leads .clog .qa form button{min-height:44px}
 #leads .clog ul,#leads .cspec ul,#leads .chist ul{list-style:none;margin:0;padding:0}
 #leads .clog li{position:relative;padding:0 0 12px;padding-inline-start:22px;font-size:14px}
 #leads .clog li::before{content:"";position:absolute;inset-inline-start:0;top:6px;width:9px;height:9px;border-radius:50%;box-shadow:inset 0 0 0 2px var(--c-line-strong);background:var(--c-paper)}
