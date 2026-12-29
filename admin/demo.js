@@ -17,7 +17,8 @@ const answer = (b) => {
     case "stats": return { ok: true, role: "manager", stats: { days: 30, sessions: 40, joins: 12, orders: 8, realistic: 6, by_day: [], top: [], funnel: {}, from: {}, by_from: {} } };
     case "products": return { ok: true, products: [] };
     case "leads": return { ok: true, today, limits: { new_days: 1, open_days: 3 }, leads, counts, tracking: true, export: true };
-    case "orders": return { ok: true, tracking: true, today, orders: b.id ? [{ id: b.id, created_at: dAgo(1), kind: "חתונה", guests: 120, lines: [{ name: "כיסא שבלי לבן", qty: 132 }, { name: "שולחן עגול לבן", qty: 12 }, { name: "מפה לבנה", qty: 12 }, { name: "פטריית חימום", qty: 24 }], picture: "" }] : [{ id: "x", created_at: dAgo(40), kind: "יום הולדת", guests: 50 }] };
+    case "orders": return { ok: true, tracking: true, today, orders: b.id ? [{ id: b.id, created_at: dAgo(1), kind: "חתונה", guests: 120, no: "K-1A2B3C", lines: [{ id: "site-10113", name: "כיסא שבלי לבן", qty: 132 }, { id: "site-1509", name: "שולחן עגול", qty: 12 }, { id: "site-3030", name: "מפה לבנה", qty: 12 }, { id: "site-6562", name: "פטריית חימום", qty: 24 }], picture: "assets/venue.jpg", thumb: "assets/venue-thumb.webp", note: "חשוב לנו שיהיה מקום לרחבת ריקודים גדולה ליד הים" }] : [{ id: "x", created_at: dAgo(40), kind: "יום הולדת", guests: 50 }] };
+    case "admin_deliveries": return { ok: true, setup: { mail: true, rep: true }, deliveries: Object.fromEntries((b.ids || []).map((id) => [id, { rep_mail: { ok: !id.endsWith("5") }, customer_mail: { ok: true } }])) };
     case "lead_log": return { ok: true, log: [{ at: dAgo(0.2), act: "call", by: "יוסי", role: "staff" }, { at: dAgo(1), before: { status: "new", follow_up: null }, after: { status: "new", follow_up: "in_talk", handler: "יוסי" }, by: "יוסי", role: "staff" }, { at: dAgo(1.1), act: "wa", by: "מירב", role: "staff" }] };
     default: return { ok: true };
   }

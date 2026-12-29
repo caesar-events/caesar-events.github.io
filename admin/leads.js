@@ -126,7 +126,7 @@ async function openLead(id){LS.open=id;const r=LS.rows.find(x=>x.id===id);if(!r)
     if(!lwide())scrollTo(0,0);else{const c=document.querySelector('#leads .ccard');if(c&&c.getBoundingClientRect().top<0)c.scrollIntoView({block:'start'})}
     if(typeof loadDeliveries==='function')loadDeliveries([id])}
   catch(e){say(why(e),'bad')}}
-const thumbOf=l=>{const m=/^site-(\d+)$/.exec(String(l.id||''));return m?`assets/products/site/t/${m[1]}.webp`:''};
+const thumbOf=l=>{if(l.thumb)return String(l.thumb);const m=/^site-(\d+)$/.exec(String(l.id||''));return m?`assets/products/site/t/${m[1]}.webp`:''};
 function nextLine(r){if(isDone(r))return{t:r.crm==='won'?'נסגר. אין צעד הבא.':'לא נסגר.',calm:1};
   if(!r.handler)return{t:`הצעד הבא: לקחת לטיפול · ${waitText(r)}`};
   if(isDue(r))return{t:`הצעד הבא: ${r.callback_on<LS.today?'לחזור, היה אמור להיות ב-'+short(r.callback_on):'לחזור היום'}${r.idle?' · '+waitText(r):''}`};
@@ -148,7 +148,7 @@ function cardHtml(){const C=LS.card,r=LS.rows.find(x=>x.id===C.id);if(!r)return'
     ${s.picture?`<a class="lpic" href="${esc(s.picture)}" target="_blank" rel="noopener" aria-label="ההדמיה בגודל מלא"><img src="${esc(s.thumb||s.picture)}" alt="" loading="lazy"><span>ההדמיה שהלקוח ראה. להמחשה בלבד. לחיצה מגדילה.</span></a>`:'<p class="lpic"><span>אין הדמיה לפנייה הזאת.</span></p>'}
     <table class="lits">${lines.map(l=>{const t=thumbOf(l);return`<tr><td>${t?`<img src="${t}" alt="" loading="lazy" onerror="this.remove()">`:''}${esc(typeof wn==='function'?wn(l.name||l.id||''):(l.name||l.id||''))}</td><td>× ${esc(l.qty??l.q??'')}</td></tr>`}).join('')||'<tr><td class="hint">אין שורות במפרט.</td></tr>'}</table>
     <p class="dv" id="dv-${esc(id)}"><small class="dv-wait">בודק אם המפרט הגיע לנציג…</small></p>
-    <p class="lmore">${typeof resend==='function'?`<button type="button" class="b sm" onclick="resend('${esc(id)}',this)">לשלוח שוב לנציג</button> `:''}${s.no?`<button type="button" class="link" onclick="openDesk('${esc(s.no)}')">כל פרטי המפרט והשיחה</button>`:''}</p></section>
+    ${s.no?`<p class="lmore">`:''}${s.no?`<button type="button" class="link" onclick="openDesk('${esc(s.no)}')">כל פרטי המפרט והשיחה</button></p>`:''}</section>
   </article>`}
 // the whole spec as the reps' desk shows it (the chat, the brief, every send, the customer's deletion): one tap from the card
 function openDesk(no){const b=document.querySelector("[onclick^=\"show('orders'\"]");show('orders',b);let n=0;const t=setInterval(()=>{const a=$('o-'+no);if(a||++n>40){clearInterval(t)}if(!a)return;
