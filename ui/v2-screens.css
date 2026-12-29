@@ -278,7 +278,7 @@ h3.cat:has(+.rail:not(.v2-open)) small,h3.cat:has(+.rail:not(.v2-open)) .rnav{di
 .shc .shp img,.shm .shp img{position:absolute;inset:var(--v2-3);width:calc(100% - 2*var(--v2-3));height:calc(100% - 2*var(--v2-3));object-fit:contain;border-radius:0!important;mix-blend-mode:multiply}
 .shc .shp:focus-visible,.shm .shp:focus-visible{box-shadow:inset 0 0 0 3px var(--v2-ink)} /* UX 29.12: the card clips an outer ring, so on a computer the focus on a product photo showed as a thin line; it is drawn inside the tile */
 .shp .gl{display:grid;place-items:center;width:100%;height:100%;background:var(--v2-sunk);border-radius:var(--v2-r-s)}.shp .gl svg{width:40%;height:40%}
-.shc .shn{flex:1;border:0;background:none;padding:var(--v2-2) var(--v2-3) 0;font:600 var(--v2-t-sm)/1.3 var(--v2-font);color:var(--v2-ink);text-align:start;cursor:pointer;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:calc(2 * 1.3em + var(--v2-2))}
+.shc .shn{flex:1;border:0;background:none;padding:var(--v2-2) var(--v2-3) 0;font:600 var(--v2-t-sm)/1.3 var(--v2-font);color:var(--v2-ink);text-align:start;cursor:pointer;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;min-height:calc(2 * 1.3em + var(--v2-2))} /* three lines: a Russian or Arabic name ("Модульный диван «Мейзи», кремовый") lost its colour at two (design walk 29.12) */
 .shs{display:flex;align-items:center;justify-content:space-between;margin:var(--v2-2);padding:2px;border-radius:999px;background:var(--v2-gold-wash)}
 .shs button{width:44px;height:44px;border:0;border-radius:50%;background:var(--v2-surface);color:var(--v2-ink);font:600 22px/1 var(--v2-font);box-shadow:0 1px 2px rgba(22,21,19,.12);cursor:pointer}
 .shs b{font-size:var(--v2-t-body);font-variant-numeric:tabular-nums}
@@ -291,7 +291,7 @@ h3.cat:has(+.rail:not(.v2-open)) small,h3.cat:has(+.rail:not(.v2-open)) .rnav{di
 .shm{position:relative;flex:0 0 136px;scroll-snap-align:start}
 .shm .shp{border:1px solid var(--v2-line);border-radius:var(--v2-r-m);overflow:hidden}
 .shc .shn,.shm .shn{overflow-wrap:anywhere;hyphens:auto} /* the site names in Russian and Arabic (#1031) have words like "средиземноморский" wider than a 136px row card: break inside the word, never clip it (release 10) */
-.shm .shn{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;margin-top:var(--v2-2);font-size:14px;line-height:1.3;color:var(--v2-ink)}
+.shm .shn{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;margin-top:var(--v2-2);font-size:14px;line-height:1.3;color:var(--v2-ink)}
 .shm .sha,.shm .shq{position:absolute;inset-inline-end:var(--v2-2);top:calc(136px - 52px);width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font:500 24px/1 var(--v2-font)}
 .shm .sha{border:0;background:var(--v2-ink);color:#fff;box-shadow:0 4px 10px -4px rgba(22,21,19,.5);cursor:pointer}
 .shm .shq{background:var(--v2-gold);color:var(--v2-on-gold);font-size:var(--v2-t-sm);font-weight:700}
@@ -326,6 +326,7 @@ h3.cat:has(+.rail:not(.v2-open)) small,h3.cat:has(+.rail:not(.v2-open)) .rnav{di
 .sheet .shtag{margin:var(--v2-1) 0 0}.sheet .shtag .spec-badge{font-size:12px}
 .sheet .shtag .spec-opt{background:transparent;border:1px solid currentColor}
 .sheet .shrm{margin:var(--v2-4) 0 0;text-align:center}.sheet .shrm .lnk{min-height:44px;color:var(--v2-ink-2)}
+.sheet .shback{display:block;width:100%;min-height:44px;margin:var(--v2-2) 0 0;text-align:center;color:var(--v2-gold-ink,inherit)} /* a model's sheet: back to the chair or table we chose (release 14) */
 /* coordinator 28.12: the first add card lines up with the titles; save sits quietly under the picture; the general-list note is one line */
 .shrow{scroll-padding-inline:var(--v2-gutter,20px)}
 .scr:has(>.stick) .vact .vb.vzb.q{min-height:44px;padding-block:var(--v2-2);font-weight:500;box-shadow:inset 0 0 0 1px var(--v2-line)}
@@ -538,3 +539,6 @@ h3.cat:has(+.rail:not(.v2-open)) small,h3.cat:has(+.rail:not(.v2-open)) .rnav{di
   :root .scr:has(>.ckside) .ckwhere .f>label~label+*{border-top:0}
 }
 :root .scr:has(>.ckside) .gencard p{color:var(--v2-ink)}
+
+/* on a phone in Russian (and any language but Hebrew) the sample-place button kept to one line only at a smaller size (design walk 29.12) */
+@media (max-width:480px){html:not(:lang(he)) .alt .lnk:has(.sample-thumb){font-size:14px;gap:6px;padding-inline:5px 10px}html:not(:lang(he)) .alt .lnk .sample-thumb{width:28px;height:28px}}
