@@ -318,7 +318,7 @@ function b64(u: Uint8Array) {
 export const PLAN_WORDS = "התרשים צויר בטלפון של הלקוח ולא נבדק מול הרשימה, ולכן הרשימה שלמעלה היא הקובעת.";
 // The phone's own notes in words, for the rep: never inside the customer's words, and not in the customer's copy.
 // the customer's own line when the request left out site pieces past the 60 it takes (spec/spec.js SITE_MORE_NOTE, 23.12)
-export const SITE_MORE_NOTE = "חלק מהפריטים שבחרתם מהאתר לא נכנסו לבקשה הזו: אפשר לשלוח עד 60 פריטים מהאתר בבקשה אחת. הנציג ישלים איתכם את השאר.";
+export const SITE_MORE_NOTE = "חלק מהפריטים שבחרתם מהאתר לא נכנסו למפרט הזה: אפשר לשלוח עד 60 פריטים מהאתר במפרט אחד. הנציג ישלים איתכם את השאר.";
 // the rep mail when an older profile lacks the phone or the email (24.12)
 const NO_PHONE = "אין טלפון", NO_CONTACT = "אין טלפון ואין מייל. כדאי לבדוק את הלקוח בעמוד הניהול", NOT_GIVEN = "לא נמסר";
 // (25.12, as the list screen in #778) a list of item names where one name holds its own comma ("בר משקאות כפרי, טופ
