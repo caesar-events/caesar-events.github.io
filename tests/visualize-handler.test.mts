@@ -1068,4 +1068,41 @@ await t('prices: one table, a dated change, aliases and unknown models', async (
   assert.ok(PR.PRICES[src.match(/const SECOND_MODEL = "([^"]+)"/)![1]], 'the second model has a price');
   assert.ok(PR.PRICES[src.match(/export const SEAT_MODEL = "([^"]+)"/)![1]], 'the check model has a price');
 });
+// ---- items Caesar's staff add in the back office (viz 29.12, release 17) ----
+const U1 = '0f1e2d3c-4b5a-4968-8776-655443322110';
+const OUR = 'https://fake.supabase.co/storage/v1/object/public/products/catalog/img/';
+const ourCalls = () => calls.filter((c) => c.url.startsWith('https://fake.supabase.co/storage/'));
+{
+  const before = (globalThis as any).fetch;
+  (globalThis as any).fetch = async (url: string, init: any = {}) => {
+    const u = String(url);
+    if (!u.startsWith('https://fake.supabase.co/storage/')) return before(url, init);
+    calls.push({ url: u, init, body: null });
+    return new Response(new Uint8Array(3000).fill(9), { status: 200, headers: { 'content-type': 'image/jpeg' } });
+  };
+}
+await t("a staff photo is fetched from exactly our own products/catalog/img path, nothing else of our storage or anyone's", async () => {
+  const c = await customer();
+  const urls = [OUR + U1 + '.jpg', OUR + U1 + '-t.jpg', OUR + 'not-a-uuid.jpg', OUR + U1 + '.jpg?download=1',
+    'https://fake.supabase.co/storage/v1/object/public/products/catalog/live.json', 'https://fake.supabase.co/storage/v1/object/public/viz/' + U1 + '.jpg',
+    'https://fake.supabase.co/storage/v1/object/sign/products/catalog/img/' + U1 + '.jpg', 'https://other.supabase.co/storage/v1/object/public/products/catalog/img/' + U1 + '.jpg',
+    'http://fake.supabase.co/storage/v1/object/public/products/catalog/img/' + U1 + '.jpg', 'https://user@fake.supabase.co/storage/v1/object/public/products/catalog/img/' + U1 + '.jpg',
+    'https://fake.supabase.co:444/storage/v1/object/public/products/catalog/img/' + U1 + '.jpg', OUR + '../../viz/' + U1 + '.jpg'];
+  const { value: r, logs } = await quiet(() => call(scene(c.ticket, { refs: urls.map((url, i) => ({ name: 'פריט ' + i, qty: 1, url })) })));
+  assert.equal(r.status, 200);
+  assert.deepEqual(ourCalls().map((x) => x.url), [OUR + U1 + '.jpg', OUR + U1 + '-t.jpg']);
+  assert.ok(ourCalls().every((x) => x.init.redirect === 'error'));
+  assert.equal(r.body.photos, 2);
+  assert.equal((logs.match(/item photo not used/g) || []).length, urls.length - 2, 'each item without its photo is logged (no name, no address)');
+  assert.ok(!logs.includes(U1), 'no photo address in the log');
+});
+await t('a new item with only a name, a group, a size and a phone photo: its own line in the request, its photo right after it', async () => {
+  const c = await customer();
+  const r = await call(scene(c.ticket, { refs: [REF('שולחן', 1), REF('כיסא', 4), { name: 'עמוד פרחים לבן', desc: 'גובה 1.2 מ׳', qty: 2, url: OUR + U1 + '.jpg' }] }));
+  assert.equal(r.status, 200); assert.equal(r.body.photos, 3);
+  const parts = pictureCalls()[0].body.contents[0].parts;
+  const at = parts.findIndex((x: any) => typeof x.text === 'string' && x.text.startsWith('PRODUCT 3: "עמוד פרחים לבן" (גובה 1.2 מ׳). Quantity in this event: 2 (all of them, and never more).'));
+  assert.ok(at > 0, JSON.stringify(parts.map((x: any) => x.text && x.text.slice(0, 60))));
+  assert.deepEqual(parts[at + 1], { inline_data: { mime_type: 'image/jpeg', data: Buffer.from(new Uint8Array(3000).fill(9)).toString('base64') } }, 'its photo follows its line');
+});
 console.log('visualize-handler: ' + n + ' passed');

@@ -80,6 +80,16 @@ const MAX_BODY = 14_000_000, MAX_PIC = 6_000_000, MAX_REF = 900_000, MAX_REFS = 
 const MIN_SIDE = 320, MAX_RATIO = 3;
 const MAX_FETCHED = 4_000_000; // NEXT: bytes of one product photo fetched from Caesar's site
 const PHOTO_HOSTS = new Set(["caesarevents.com", "www.caesarevents.com"]); // NEXT: the only site photos are fetched from
+// viz 29.12: a photo Caesar's staff took for an item in the back office (admin catalog_photo) is in our own public "products"
+// bucket under a name the server made (catalog/img/<uuid>.jpg, its thumb <uuid>-t.jpg). Only that exact path on our own project
+// is fetched, beside Caesar's site: nothing else of our storage, no other project, no query.
+const OUR_PHOTO = /^\/storage\/v1\/object\/public\/products\/catalog\/img\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}(-t)?\.(jpg|png|webp)$/;
+export function photoAllowed(url: URL, ours: string | undefined): boolean {
+  if (url.protocol !== "https:" || url.port) return false;
+  if (PHOTO_HOSTS.has(url.hostname)) return true; // Caesar's site, as before
+  let home: URL; try { home = new URL(ours || ""); } catch { return false; }
+  return home.protocol === "https:" && url.hostname === home.hostname && !url.username && !url.password && !url.search && !url.hash && OUR_PHOTO.test(url.pathname);
+}
 const PER_PERSON_PER_DAY = 15; // as live (Noam, 11.12.2026: "אפילו פחות. תגביל ל15 ביום"; was 120, then 30): every picture made counts: emptying, the event, a second try (one picture is 2-3 slots)
 // The test copy (deployed as "<name>-next", so its address ends in -next) allows TEST_PER_PERSON_PER_DAY for testing;
 // any other address, the live function included, gets PER_PERSON_PER_DAY. Taken from the address, not a secret,
@@ -117,7 +127,7 @@ async function photoAt(u: unknown): Promise<Pic | null> {
   if (typeof u !== "string" || u.length > 600) return null;
   let url: URL;
   try { url = new URL(u); } catch { return null; }
-  if (url.protocol !== "https:" || !PHOTO_HOSTS.has(url.hostname) || url.port) return null;
+  if (!photoAllowed(url, Deno.env.get("SUPABASE_URL"))) return null;
   try {
     const ctl = new AbortController();
     const timer = setTimeout(() => ctl.abort(), 12000);
@@ -470,7 +480,7 @@ Deno.serve(withCors(async (req: Request) => {
   // on hold since 27.12 evening (Noam: the live one-step picture is the one to refine): off on the test copy too unless GUIDE_NEXT=on
   const guideOn = () => NEXT ? (Deno.env.get("GUIDE_NEXT") || "").trim().toLowerCase() === "on" : GUIDE_LIVE;
   if (isHealth(req)) return await health(req, createClient(Deno.env.get("SUPABASE_URL")!, SERVICE, { auth: { persistSession: false } }), { model: pick().name !== "mock" }, ["model"], cors); // docs/monitoring.md
-  if (req.method === "GET") return json({ preview: "1024 q80", stored: "1600 q82", provider: pick().name, signup_required: true, clears_old_furniture: "separate step", forbidden_list: 9, floor_check: floorOn(undefined, NEXT), skips_clear_when_empty: floorOn(undefined, NEXT) && clearSkipOn(undefined, NEXT), raised_camera_from: BIG_FROM, updates_previous_picture: true, same_job_not_remade: true, seat_check: seatCheckOn() ? "per-table list, too-few only" : false, photo_urls: [...PHOTO_HOSTS], full_list: true, slot_claimed_first: true, own_folders: true, verified_only: true, per_person_per_day: perPersonPerDay(req), tickets: "v2+old", reception_layout: true, guide: guideOn(), model: IMAGE_MODEL, model_setting_overrides: !!(Deno.env.get("GEMINI_IMAGE_MODEL") || "").trim() }); // the code's model word, and yes/no whether the GEMINI_IMAGE_MODEL setting replaces it (never its value)
+  if (req.method === "GET") return json({ preview: "1024 q80", stored: "1600 q82", provider: pick().name, signup_required: true, clears_old_furniture: "separate step", forbidden_list: 9, floor_check: floorOn(undefined, NEXT), skips_clear_when_empty: floorOn(undefined, NEXT) && clearSkipOn(undefined, NEXT), raised_camera_from: BIG_FROM, updates_previous_picture: true, same_job_not_remade: true, seat_check: seatCheckOn() ? "per-table list, too-few only" : false, photo_urls: [...PHOTO_HOSTS, "our products/catalog/img"], full_list: true, slot_claimed_first: true, own_folders: true, verified_only: true, per_person_per_day: perPersonPerDay(req), tickets: "v2+old", reception_layout: true, guide: guideOn(), model: IMAGE_MODEL, model_setting_overrides: !!(Deno.env.get("GEMINI_IMAGE_MODEL") || "").trim() }); // the code's model word, and yes/no whether the GEMINI_IMAGE_MODEL setting replaces it (never its value)
   if (req.method !== "POST") return json({ error: "method" }, 405);
 
   let b: Record<string, unknown>;
@@ -635,6 +645,7 @@ Deno.serve(withCors(async (req: Request) => {
     const base = { name: plain(r.name, 60), desc: plain(r.desc, 120), qty: Math.min(2000, Math.max(1, Math.round(Number(r.qty)) || 1)) }; // 2000: the most guests the page takes (index.html #bign); 200 told a 250-guest wedding "200 chairs" (round 4, 26.12)
     if (okB64(r.data, MAX_REF)) return { ...base, mime: mimeOf(r.mime), data: r.data as string };
     const got = await photoAt(r.url);
+    if (!got) console.error("item photo not used", base.name.length, "chars, no picture of it"); // the order text still names it: the log says one went missing
     return got ? { ...base, ...got } : null;
   }))).filter((r): r is Ref => !!r);
   const input: Input = {
