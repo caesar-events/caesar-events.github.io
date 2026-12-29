@@ -907,7 +907,23 @@ function appApply(){const CC=window.CaesarCatalog,E=window.CaesarEngine;if(!APP_
   for(const id of Object.keys(r.app)){const e=r.app[id],p=P[id];if(!p)continue;if(e.name){p.n=e.name;p.s=e.name.slice(0,40)}if(e.img){const u=CC.src(e.img);for(const k of['q','f','b','r'])if(p[k])p[k]=u}}
   r.hide.forEach(id=>APP_GONE.add(id));for(const L of[CHAIRS,TABLES,EXTRAS,ADDS])for(let i=L.length-1;i>=0;i--)if(APP_GONE.has(L[i]))L.splice(i,1);
   for(const[k,L]of[['chair',CHAIRS],['table',TABLES]])if(APP_GONE.has(S.pick[k])){const was=S.pick[k];S.pick[k]=L[0];APP_SWAP.push({kind:k,was,was_name:P[was]?P[was].n:'',now:L[0]})}} // APP_SWAP: for UX's one line "הכיסא שבחרתם, {שם}, כבר לא זמין, אז חזרנו ל..."
-const appDrop=o=>{if(!APP_GONE.size||!o)return o;const g=id=>!APP_GONE.has(id);for(const k of['want','mine','asked','off'])if(Array.isArray(o[k]))o[k]=o[k].filter(g);for(const k of['hand_qty','asked_qty'])if(o[k]&&typeof o[k]==='object')o[k]=Object.fromEntries(Object.entries(o[k]).filter(([k2])=>g(k2)));return o};
+const appDrop=o=>{if(!APP_GONE.size||!o)return o;if(typeof appSeat==='function'){appSeat();for(const k of['chair','table'])if(APP_GONE.has(o[k]))o[k]=S.pick[k]}/* a saved event's chair or table model Caesar took down since: the style's own (UX) */const g=id=>!APP_GONE.has(id);for(const k of['want','mine','asked','off'])if(Array.isArray(o[k]))o[k]=o[k].filter(g);for(const k of['hand_qty','asked_qty'])if(o[k]&&typeof o[k]==='object')o[k]=Object.fromEntries(Object.entries(o[k]).filter(([k2])=>g(k2)));return o};
+/* (release 17, UX) what the customer already had in a saved event and Caesar took down since: the chair or table model goes back to the
+   style's own and says so once (APP_SWAP, chat's lines), every other piece shows as a grey row "לא זמין יותר" above the cards, with no
+   − or +, not counted and not sent (appDrop, siteIn), and "להסיר" / "להחליף" (the second only where the same group has another piece) */
+function appSeat(){for(const[k,L]of[['chair',CHAIRS],['table',TABLES]]){const v=S.pick&&S.pick[k];if(v&&APP_GONE.has(v)&&L.length){S.pick[k]=L[0];APP_SWAP.push({kind:k,was:v,was_name:P[v]?P[v].n:'',now:L[0]})}}} // a saved event opened after the catalog loaded: the same swap as appApply's, into engine's APP_SWAP
+const goneCat=id=>(typeof CAT_GONE!=='undefined'&&Array.isArray(CAT_GONE)?CAT_GONE:[]).find(i=>i&&i.id===id);
+function goneList(){const x=(S.pick&&S.pick.x)||{},seen=new Set(),out=[],pool=EXTRAS.concat(ADDS),on=o=>Object.keys(o||{}).filter(k=>o[k]);
+  for(const id of[...Object.keys(x).filter(k=>x[k]===true),...on(S.xMine),...on(S.xWish),...on(S.add),...on(S.hq)]){if(seen.has(id)||/^(?:ch|tb)-/.test(id))continue;seen.add(id);
+    const app=APP_GONE.has(id)&&!!P[id],c=!app&&/^(?:site-\d{1,6}|c-[0-9a-f]{8})$/.test(id)&&!P[id]&&goneCat(id);if(!app&&!c)continue;
+    const g=app?lgOf(id):LG.some(([k])=>k===c.group)?c.group:'more';out.push({id,nm:app?shNm(id):(typeof uiLn==='function'&&uiLn(id,c.name))||c.name,g,sim:pool.some(y=>y!==id&&!APP_GONE.has(y)&&lgOf(y)===g)})}
+  return out.slice(0,20)}
+function goneSeats(){if(APP_GONE.size)appSeat();const out=[];for(const[k,f,t]of[['chs','chair','הכיסא שבחרתם, {x}, כבר לא זמין, אז חזרנו ל{y}. אפשר לבחור דגם אחר.'],['tbs','table','השולחן שבחרתם, {x}, כבר לא זמין, אז חזרנו ל{y}. אפשר לבחור דגם אחר.']]){
+    const a=APP_SWAP.filter(w=>w&&w.kind===f).pop(),v=S.pick&&S.pick[k],c=!a&&v&&!P[v]&&goneCat(v),nm=a?(P[a.was]?shNm(a.was):a.was_name):c?c.name:'';if(nm)out.push({k,t:tu(t).replace('{x}',nm).replace('{y}',shNm(S.pick[f]))})}return out}
+function goneRm(id,g){for(const o of[S.pick&&S.pick.x,S.xMine,S.xWish,S.add,S.hq])if(o&&Object.prototype.hasOwnProperty.call(o,id))delete o[id];S.edited=true;keep();if(g)openCat(g)}
+function goneSeatOk(k,more){const f=k==='tbs'?'table':'chair';for(let i=APP_SWAP.length-1;i>=0;i--)if(APP_SWAP[i]&&APP_SWAP[i].kind===f)APP_SWAP.splice(i,1);if(S.pick&&S.pick[k]&&!P[S.pick[k]])S.pick[k]='';keep();if(more)openCat('',k)}
+function shopGone(){const L=goneList(),M=goneSeats();if(!L.length&&!M.length)return'';
+  return `<div class="shgone">${M.map(m=>`<div class="shgs"><p>${esc(m.t)}</p><p class="shga"><button type="button" class="lnk" onclick="goneSeatOk('${m.k}',1)">${tu('דגם אחר')}</button><button type="button" class="lnk" onclick="goneSeatOk('${m.k}')">${tu('הבנתי')}</button></p></div>`).join('')}${L.length?`<p class="shgl">${tu(L.length>1?'קיסר הוריד את הפריטים האלה מהקטלוג, ולכן הם לא נכנסים להזמנה.':'קיסר הוריד את הפריט הזה מהקטלוג, ולכן הוא לא נכנס להזמנה.')}</p>`:''}${L.map(r=>`<div class="shgr"><span class="shgp">${P[r.id]?shPic(r.id):lgGl(r.g)}</span><span class="shgt"><b${heL(r.nm)}>${esc(r.nm)}</b><small>${tu('לא זמין יותר')}</small></span><span class="shga"><button type="button" class="lnk" aria-label="${esc(uiAct('להסיר',r.nm))}" onclick="goneRm('${esc(r.id)}')">${tu('להסיר')}</button>${r.sim?`<button type="button" class="lnk" aria-label="${esc(uiAct('להחליף',r.nm))}" onclick="goneRm('${esc(r.id)}','${r.g}')">${tu('להחליף')}</button>`:''}</span></div>`).join('')}</div>`}
 const clothIn=()=>S.add.cloth?(S.clothMine?true:'style'):false; // cloths the customer turned on, or the style's own
 function caesarList(){ // the full list for this event: lines with qty, reason and photo. Contract: contract.md
   if(!ENG_OK)return null;return siteOut(CaesarEngine.compute(engineIn()))}
@@ -1680,7 +1696,7 @@ function shopBody(){const g=S.guests;
   return `<div class="shop"><div class="shhd"><h2>${tu('מה בחרנו לכם')}</h2><button type="button" class="chipb" onclick="openGuests()"><b>${g}</b>${uiChip(g,S.big&&g>=MAXG?S.big:0,S.layout==='bar',S.layout==='bar'?nBar():nTables())} · ${tu('לשנות')}</button></div>
  ${skipped()?'<p class="shgen">'+tu('זו רשימה כללית.')+' <button class="lnk inl" onclick="afterJoin(\'chat\')">'+tu('להתאים לאירוע שלכם')+'</button></p>':''}${largeNote()}
 
- ${typeof overRoom==='function'&&overRoom()?`<p class="vnote shroom">${tu(ROOM_LINE())}</p>`:''}<div class="shgrid">${shopLines().map(shopCard).join('')}</div>
+ ${typeof overRoom==='function'&&overRoom()?`<p class="vnote shroom">${tu(ROOM_LINE())}</p>`:''}${shopGone()}<div class="shgrid">${shopLines().map(shopCard).join('')}</div>
  <h2 class="shadd">${tu('להוסיף עוד')}</h2>${shopOffers()}${shopOff()}${shopRows()}
  <button type="button" class="catopen shall" onclick="openCat()"><span class="t"><b>${tu('לכל הציוד של קיסר')}</b></span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
  <p class="shstart"><button type="button" class="lnk" onclick="askReset()">${tu(LIVE?'אירוע חדש':'מהתחלה')}</button></p></div>`}
