@@ -1009,8 +1009,9 @@ function ckSee(id){const r=document.querySelector('#cklist .row[data-id="'+id+'"
 // a toast speaks the screen's language: Hebrew stays Hebrew, an English/Russian/Arabic screen gets its line (UX 21.12)
 let toastT,toastC;function toast(m,k){m=typeof tuAll==='function'?tuAll(m):tu(m);const t=$('toast');clearTimeout(toastC);t.textContent=m;t.dataset.k=k||'';t.classList.add('on');clearTimeout(toastT);toastT=setTimeout(hideToast,Math.max(2400,m.length*65))}
 // Taking a piece off the list can be put back at once (UX sprint 25.12): the notice carries one button for 5 seconds
-function undoToast(id,back,nm){const n=nm||uiNm(id)||(typeof shNm==='function'&&!(typeof P==='object'&&P[id])?shNm(id):pn(id));toast(tu('הסרנו מהרשימה:')+' '+n);const t=$('toast'),b=document.createElement('button');b.className='tub';b.textContent=tu('להחזיר');b.onclick=()=>{hideToast();(back||choose)(id)};const hold=()=>clearTimeout(toastT),go=()=>{clearTimeout(toastT);toastT=setTimeout(hideToast,3000)};b.onfocus=b.onpointerenter=hold;b.onblur=b.onpointerleave=go;t.append(' ',b);t.dataset.k='undo';clearTimeout(toastT);toastT=setTimeout(hideToast,8000)} // the undo stays while its button has focus or a finger on it, and runs 8 s, so a VoiceOver user or a slow hand can reach it (UX accessibility pass 25.12)
+function undoToast(id,back,nm){const n=nm||uiNm(id)||(typeof shNm==='function'&&!(typeof P==='object'&&P[id])?shNm(id):pn(id));toast(tu('הסרנו מהרשימה:')+' '+n);const t=$('toast'),b=document.createElement('button');b.className='tub';b.textContent=tu('להחזיר');b.onclick=()=>{hideToast();(back||choose)(id)};const hold=()=>clearTimeout(toastT),go=()=>{clearTimeout(toastT);toastT=setTimeout(hideToast,3000)};b.onfocus=b.onpointerenter=hold;b.onblur=b.onpointerleave=go;t.append(' ',b);t.dataset.k='undo';t.dataset.id=id;clearTimeout(toastT);toastT=setTimeout(hideToast,8000)} // the undo stays while its button has focus or a finger on it, and runs 8 s, so a VoiceOver user or a slow hand can reach it (UX accessibility pass 25.12)
 // a hidden message leaves the status area too, so a screen reader does not find an old one ("כתבו מייל") later on
+const undoOff=id=>{const t=$('toast');if(t&&t.dataset.k==='undo'&&t.dataset.id===id)hideToast()}; // (UX list walk 29.12) a piece put back another way (its + in "להוסיף עוד", the catalog) takes its old "להחזיר" away, which would now take it out again
 function hideToast(){const t=$('toast');if(!t)return;clearTimeout(toastT);t.classList.remove('on');clearTimeout(toastC);toastC=setTimeout(()=>{if(!t.classList.contains('on')){t.textContent='';t.dataset.k=''}},250)}
 
 // Everything drawn in the picture, and nothing else. The quote is this same list.
@@ -1615,7 +1616,7 @@ const ADDS=['sofa','sofam','arm','pouf','coffee','bar','counter','hibar','umb','
 const ENG_X=['fan','heater','bin']; // pieces the engine adds that the app has no photo for: the customer can take one off and put it back, like an umbrella (UX round 24)
 const engCat=id=>(window.CaesarEngine&&CaesarEngine.catalog||{})[id]||{};
 const engShow=id=>ENG_OK&&(engQ(id)>0||(S.pick.x||{})[id]===false); // listed by the engine, or taken off by the customer (so they can put it back)
-function engToggle(id){closeSheet();const x=S.pick.x=S.pick.x||{};if(engQ(id)>0)x[id]=false;else delete x[id];if(S.advice)S.advice=describe();keep();justRow(id)} // putting it back hands the choice to the engine again, so it keeps its own number
+function engToggle(id){closeSheet();const x=S.pick.x=S.pick.x||{};if(engQ(id)>0)x[id]=false;else{delete x[id];if(typeof undoOff==='function')undoOff(id)}if(S.advice)S.advice=describe();keep();justRow(id)} // putting it back hands the choice to the engine again, so it keeps its own number
 const engRow=id=>{const c=engCat(id),o=engOut(),l=o&&o.lines&&o.lines.find(l=>l.id===id),sel=!!l,q=l?l.qty:0,nm=c.name||id,nmL=uiLn(id,nm);
   return `<div class="it${sel?' on':''}" data-id="${id}"><div class="itm">${c.img?`<img src="${esc(c.img)}" alt="" loading="lazy" decoding="async" style="border-radius:10px">`:''}<span class="tx">${nmL?`<b dir="auto">${esc(nmL)}</b>${heNm(nm)}`:`<b${heL(nm)}>${esc(nm)}</b>`}<small>${sel?(l.reason&&window.CaesarSpec&&CaesarSpec.forCustomer?tuh(CaesarSpec.forCustomer(l.reason)):''):tu('הוצאתם מהרשימה')}</small>${sel&&l.origin==='auto'?`<span class="twb"><span class="spec-badge">${tu('הוספנו')}</span></span>`:''}<span class="pr">${q>1?`<i>${unitQty(id,q)}</i>`:''}</span></span></div><button class="pk${sel?' on':''}" aria-label="${esc(uiAct(sel?'להסיר':'להוסיף',nmL||nm))}"${heL(nmL||nm)} onclick="engToggle('${id}')"><span aria-hidden="true">${sel?'✓':'+'}</span></button></div>`};
 /* The "add to the event" list, in groups (design 22.12: the catalog grows to several hundred pieces in new groups).
@@ -1773,10 +1774,10 @@ const isOn=id=>CHAIRS.includes(id)?S.pick.chair===id&&!modelOn('chs'):TABLES.inc
 const thumb=(id,big)=>id==='bar'&&barPic()?`<img src="${esc(barPic())}" data-fb="${tsrc(P.bar.q)}" alt="" loading="lazy" decoding="async" style="border-radius:10px">`:P[id].img?`<img src="${esc(big?P[id].img:P[id].th||P[id].img)}" data-fb="" data-lg="${lgOf(id)}" alt="" loading="lazy" decoding="async" style="border-radius:10px">`:P[id].q?`<img src="${tsrc(P[id].q)}" alt="" loading="lazy" decoding="async">`:GLYPH[id]?`<span class="gl" aria-hidden="true">${GLYPH[id]}</span>`:lgGl(lgOf(id)); // a piece with no picture yet shows its group's icon (design 22.12)
 function choose(id){ // one tap on the plus: chairs and tables are a single choice, everything else is on or off
   const back=CAT.back;closeSheet();if(CHAIRS.includes(id)||TABLES.includes(id))PK_OPEN={}; // design 27.12: after a pick the group closes back to the one chosen piece
-  if(back){if(EXTRAS.includes(id))setPick('x',id);else setAdd(id);openCat();return}
+  if(back){if(EXTRAS.includes(id))setPick('x',id);else setAdd(id);if(isOn(id)&&typeof undoOff==='function')undoOff(id);openCat();return}
   if(CHAIRS.includes(id)){const m=!!modelOn('chs');S.pick.chs='';if(S.pick.chair!==id)setPick('chair',id);else if(m)keep()} // the app's chair again: the site model goes
   else if(TABLES.includes(id)){const m=!!modelOn('tbs');S.pick.tbs='';if(S.pick.table!==id)setPick('table',id);else if(m)keep()}
-  else{const was=isOn(id),nm=id==='bar'&&typeof barNm==='function'?barNm():'';if(EXTRAS.includes(id))setPick('x',id);else setAdd(id);if(was&&!isOn(id))undoToast(id,null,nm)}
+  else{const was=isOn(id),nm=id==='bar'&&typeof barNm==='function'?barNm():'';if(EXTRAS.includes(id))setPick('x',id);else setAdd(id);if(was&&!isOn(id))undoToast(id,null,nm);else if(isOn(id)&&typeof undoOff==='function')undoOff(id)}
   justRow(id);
 }
 // 3D and "see it in your place": Google's model-viewer, loaded only when someone asks for it.
@@ -1844,9 +1845,11 @@ function openGuests(){
    ${MAXG<=100&&cap()>=MAXG?`<button id="g2big" class="lnk gbig${S.big?' on':''}" onclick="openBig()" ${S.guests<MAXG?'hidden':''}>${S.big?`יגיעו בערך ${S.big} אורחים. לשנות?`:'יותר מ-100 אורחים?'}</button>`:''}
    ${guestChips('bumpGuests')}
    <button class="btn" onclick="guestsDone()">סיימתי</button>`;
-  typeof uiSweep==='function'&&uiSweep($('sheetBody'),1);GS0=S.guests;$('sheet').classList.add('open');
+  typeof uiSweep==='function'&&uiSweep($('sheetBody'),1);GS0=S.guests;GL0=glIds();$('sheet').classList.add('open');
 }
-let GS0=0;function guestsDone(){closeSheet();if(GS0&&S.guests!==GS0)toast('הרשימה עודכנה ל־'+S.guests+' אורחים.'+(S.hq&&Object.keys(S.hq).length?' הכמויות ששיניתם בעצמכם נשארו כמו שהן.':''))} // UX 13.12 personas: a count changed in the sheet says that the list behind it changed
+let GS0=0,GL0=null;const glIds=()=>{try{return shopLines().map(l=>[l.id,shName(l)])}catch(e){return null}};
+function guestsDone(){closeSheet();if(!GS0||S.guests===GS0)return;const a=GL0&&glIds(),o=new Map(GL0||[]),n=new Map(a||[]),add=a?a.filter(([k])=>!o.has(k)).map(x=>x[1]):[],gone=a?GL0.filter(([k])=>!n.has(k)).map(x=>x[1]):[],ls=x=>x.slice(0,3).join(', ')+(x.length>3?' '+tu('ועוד {n}').replace('{n}',x.length-3):'');
+  toast(tuAll('הרשימה עודכנה ל־'+S.guests+' אורחים.'+(S.hq&&Object.keys(S.hq).length?' הכמויות ששיניתם בעצמכם נשארו כמו שהן.':''))+(add.length?' '+tu('נוספו בגלל מספר האורחים:')+' '+ls(add)+'.':'')+(gone.length?' '+tu('ירדו בגלל מספר האורחים:')+' '+ls(gone)+'.':''))} // UX 13.12 personas: a count changed in the sheet says that the list behind it changed; (UX list walk 29.12) and names what the new count added or took off, as 30 to 40 brought a lounge corner and a bar table with no word
 function openBig(){
   $('sheetBody').innerHTML=`<div class="grab"></div><h4>כמה אורחים יגיעו בערך?</h4><p>האפליקציה בונה רשימה עד 100 אורחים. נבנה לכם רשימה ל-100, ונציג של קיסר יחזור אליכם וישלים את השאר.</p>
    <div class="f"><label for="bign">מספר אורחים</label><input id="bign" type="number" inputmode="numeric" min="101" max="2000" placeholder="למשל 150" value="${S.big||''}" onkeydown="if(event.key==='Enter')setBig()"></div>
