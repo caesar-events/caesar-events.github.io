@@ -33,7 +33,7 @@ async function run(width, height, label) {
   page.on("pageerror", (e) => ok(false, `${label}: no page error (${e.message})`));
   await page.goto(BASE + "/admin.html?demo");
   await page.getByRole("button", { name: "פריטים" }).first().click();
-  await page.getByText("+ פריט חדש").waitFor({ timeout: 20000 });
+  await page.locator("button.iadd").waitFor({ timeout: 20000 });
 
   // pictures drawn in the page: a light piece on a plain background, or all dark
   const make = (w, h, dark, type = "image/jpeg") => page.evaluate(async ([w, h, dark, type]) => {
@@ -46,8 +46,9 @@ async function run(width, height, label) {
   const pick = async (file) => { await page.locator("label.btn", { hasText: "מהגלריה" }).locator("input[type=file]").setInputFiles(file); await page.waitForFunction(() => !/מעלים/.test(document.getElementById("iph")?.textContent || ""), null, { timeout: 20000 }); };
   const shown = () => page.evaluate(() => { const i = document.getElementById("iimg"); return i && i.tagName === "IMG" && i.complete ? { w: i.naturalWidth, h: i.naturalHeight, src: i.src } : null; });
 
-  // an item already in the catalog
-  await page.locator("a.irow").first().click();
+  // an item already in the catalog that the staff can change (not one the calculator counts, which is read-only)
+  const id = await page.evaluate(() => itemsAll().find((i) => !i.lock).id);
+  await page.evaluate((id) => itemOpen(id), id);
   await page.locator("#iph").waitFor();
   ok((await line()) === LINE, `${label}: the line under the photo buttons`);
   await fits("item page");
@@ -83,7 +84,7 @@ async function run(width, height, label) {
   await page.getByRole("button", { name: "לצאת בלי לשמור" }).click();
 
   // a new item: the photo shows in the form and in the customer's preview
-  await page.getByText("+ פריט חדש").click();
+  await page.locator("button.iadd").click();
   await page.locator("#iph").waitFor();
   await pick({ name: "IMG_0003.jpg", mimeType: "image/jpeg", buffer: await make(1000, 1000) });
   ok((await line()) === SAY.done, `${label}: new item photo: "${SAY.done}"`);
