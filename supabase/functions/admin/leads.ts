@@ -1,0 +1,75 @@
+// Leads for Caesar's customer relations (Noam 29.12: "שהקשרי לקוחות שלהם ידעו להיכנס ולטפל בליד כמו שצריך"). A lead is a
+// spec a customer sent (one orders row); someone who only signed up is not one. Its state is worked out from what is already
+// stored, with no database change: the order's status and its follow-up row (order_followups: handler, follow_up, callback_on,
+// rep_note, updated_at). Code's conditions 16 to 23 (caesar/day-29-12/catalog-admin-conditions.md).
+import type { Cell } from "./xlsx.ts";
+
+export type LeadState = "new" | "today" | "late" | "open" | "done";
+export const STATE_HE: Record<LeadState, string> = { new: "חדש", today: "לחזור היום", late: "לחזור, עבר המועד", open: "בטיפול", done: "סגור" };
+export const ORDER_HE: Record<string, string> = { new: "פתוח", confirmed: "אושר", paid: "שולם", cancelled: "בוטל" };
+export const FOLLOW_HE: Record<string, string> = { in_talk: "בשיחה", no_answer: "לא ענה" };
+export type Track = { handler?: string | null; follow_up?: string | null; callback_on?: string | null; rep_note?: string | null; updated_at?: string | null };
+
+// closed when the order was confirmed, paid or cancelled; a call-back date decides today or late; anyone handling it, or a
+// follow-up mark, is "in handling"; otherwise it is new
+export function leadState(status: string | null | undefined, t: Track | null | undefined, today: string): LeadState {
+  if (status && status !== "new") return "done";
+  const cb = t?.callback_on || "";
+  if (cb && cb < today) return "late";
+  if (cb && cb === today) return "today";
+  if (t?.handler || t?.follow_up) return "open";
+  return "new";
+}
+export function counts(states: LeadState[]) {
+  const c: Record<LeadState, number> = { new: 0, today: 0, late: 0, open: 0, done: 0 };
+  for (const s of states) c[s]++;
+  return c;
+}
+
+// the date range a list or a file covers: Israel days, from at most 90 days back for a file (365 for the manager's "everything"),
+// to no later than today; a bad or missing range is the last 30 days
+export function range(from: unknown, to: unknown, today: string, maxDays: number): { from: string; to: string } | null {
+  const ok = (v: unknown) => typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v) && !isNaN(Date.parse(v + "T12:00:00Z"));
+  const day = (d: string) => Date.parse(d + "T12:00:00Z") / 864e5;
+  const t = ok(to) && (to as string) <= today ? (to as string) : today;
+  const f = ok(from) ? (from as string) : new Date((day(t) - 29) * 864e5).toISOString().slice(0, 10);
+  if (f > t || day(t) - day(f) + 1 > maxDays) return null;
+  return { from: f, to: t };
+}
+// the UTC instants of an Israel-day range, for the created_at query (Israel is UTC+2 in winter, +3 in summer: 21:00 UTC the day
+// before is safe for the start, and the end is the next day's 00:00 in Israel, so the edges are cut again by ilDay afterwards)
+export const bounds = (r: { from: string; to: string }) => ({
+  gte: new Date(Date.parse(r.from + "T00:00:00Z") - 3 * 3600e3).toISOString(),
+  lt: new Date(Date.parse(r.to + "T00:00:00Z") + 24 * 3600e3).toISOString(),
+});
+
+export type LeadIn = {
+  id: string; created_at: string; status: string | null; guests: number | null; area: string | null; event_date: string | null;
+  name: string; phone: string; email: string; kind: string; track: Track | null;
+};
+// one short line of the list (and of the file): what a rep needs, nothing more; no price, no cost, no chat text
+export function leadRow(o: LeadIn, today: string) {
+  return { id: o.id, at: o.created_at, name: o.name, phone: o.phone, email: o.email, kind: o.kind, event_date: o.event_date, guests: o.guests,
+    area: o.area, state: leadState(o.status, o.track, today), status: o.status || "new", handler: o.track?.handler || "",
+    follow_up: o.track?.follow_up || "", callback_on: o.track?.callback_on || "", note: o.track?.rep_note || "", v: o.track?.updated_at || "" };
+}
+export type LeadRow = ReturnType<typeof leadRow>;
+
+export const FILE_HEAD = ["מספר פנייה", "נכנס", "שם", "טלפון", "מייל", "סוג האירוע", "תאריך האירוע", "אורחים", "אזור", "מצב", "מטפל", "לחזור בתאריך", "הערה"];
+const asDate = (v: string | null | undefined): Date | null => (v && !isNaN(Date.parse(v)) ? new Date(/^\d{4}-\d{2}-\d{2}$/.test(v) ? v + "T12:00:00Z" : v) : null);
+export function fileRows(rows: LeadRow[]): Cell[][] {
+  return rows.map((r) => [r.id.slice(0, 8), asDate(r.at), r.name, r.phone, r.email, r.kind, asDate(r.event_date), r.guests ?? null, r.area,
+    STATE_HE[r.state] + (r.follow_up ? " · " + (FOLLOW_HE[r.follow_up] || "") : ""), r.handler, asDate(r.callback_on), r.note]);
+}
+// one customer's spec as a file: the event, then a row per line of the list (name, how many, why); never a price
+export const SPEC_HEAD = ["פריט", "כמות", "הערה"];
+export function specRows(lines: unknown): Cell[][] {
+  if (!Array.isArray(lines)) return [];
+  return lines.slice(0, 400).map((l) => {
+    const x = (l && typeof l === "object" ? l : {}) as Record<string, unknown>, q = Number(x.qty ?? x.q);
+    return [String(x.name ?? x.id ?? "").slice(0, 120), Number.isFinite(q) ? q : null, String(x.reason ?? "").slice(0, 200)];
+  });
+}
+// whether the staff code may download files: on unless LEADS_EXPORT_STAFF says off (one switch, Caesar can turn it off alone)
+export const staffMayExport = (v: string | undefined) => !/^(off|0|no|false)$/i.test((v || "").trim());
+export const FILES_PER_DAY = 10, FILE_ROWS = 500, FILE_DAYS = 90, ALL_DAYS = 365, ALL_ROWS = 5000;

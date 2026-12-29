@@ -9,6 +9,7 @@ export const STAFF_ACTIONS = new Set([
   "orders", "orders_new", "order_status", "order_track", "stats", // stats without any money (staffStats)
   "products", "products_template", "product_create", "product_update",
   "catalog_list", "catalog_save", "catalog_undo", "catalog_photo", // catalog_undo: one item only (index.ts)
+  "leads", "leads_xlsx", "lead_xlsx", // the leads and their files (Noam 29.12: the CEO and the people who work there); LEADS_EXPORT_STAFF=off stops the staff's files
 ]);
 export const allowed = (role: Role, action: string) => role === "manager" || STAFF_ACTIONS.has(action);
 export const CODE_MIN = 24; // code 29.12: a staff code shorter than this never opens, and preflight and health call it weak

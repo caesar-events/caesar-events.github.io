@@ -21,7 +21,37 @@ import { bounceCheck, neverTried, sentId, undelivered } from "./deliveries.ts";
 import { withCors } from "./cors.ts";
 import { CHAT_EVENTS, dailyCosts } from "./costs.ts";
 import { allowed, CODE_MIN, roleOf, staffStats } from "./roles.ts";
+import { ALL_DAYS, ALL_ROWS, bounds, counts, FILE_DAYS, FILE_HEAD, FILE_ROWS, fileRows, FILES_PER_DAY, type LeadIn, leadRow, range, SPEC_HEAD, specRows, staffMayExport, type Track } from "./leads.ts";
+import { workbook } from "./xlsx.ts";
 import { applyChanges, type Ctx, ID_RE, type LogRow, type Overlay, parseOverlay, photoType, PHOTOS_PER_DAY, resetAll, stripJpeg, undoItem, undoSave } from "./catalog.ts";
+
+// ---- the leads (leads.ts): the specs in an Israel-day range, with the customer's name, phone and mail, the event's kind and
+// the follow-up row; null when a read fails
+async function leadRows(r: { from: string; to: string }, max: number, test: boolean, today: string) {
+  const bd = bounds(r);
+  let q = db.from("orders").select("id,created_at,status,guests,area,event_date,user_id,note").gte("created_at", bd.gte).lt("created_at", bd.lt);
+  if (test) q = q.like("note", TEST_NOTE + "%");
+  const o = await q.order("created_at", { ascending: false }).limit(max);
+  if (o.error) return null;
+  const rows = ((o.data ?? []) as { id: string; created_at: string; status: string | null; guests: number | null; area: string | null; event_date: string | null; user_id: string }[])
+    .filter((x) => { const d = todayIL(new Date(x.created_at)); return d >= r.from && d <= r.to; });
+  const ids = [...new Set(rows.map((x) => x.user_id))], oids = rows.map((x) => x.id);
+  const [p, ev, fu] = await Promise.all([
+    ids.length ? db.from("profiles").select("id,email,phone").in("id", ids) : Promise.resolve({ data: [], error: null }),
+    oids.length ? db.from("events").select("props").in("name", ["order", "order_next"]).in("props->>order_id", oids) : Promise.resolve({ data: [], error: null }),
+    oids.length && (await tracking()) ? db.from("order_followups").select("order_id,updated_at," + TRACK_COLS.join(",")).in("order_id", oids) : Promise.resolve({ data: [], error: null }),
+  ]);
+  if (p.error || ev.error) return null;
+  const who = new Map(((p.data ?? []) as { id: string; email: string | null; phone: string | null }[]).map((x) => [x.id, x]));
+  const props = new Map(((ev.data ?? []) as { props: Record<string, unknown> }[]).map((e) => [String(e.props?.order_id), e.props]));
+  const tr = new Map(((fu.data ?? []) as unknown as (Track & { order_id: string })[]).map((x) => [String(x.order_id), x]));
+  const names = new Map(await Promise.all(ids.map(async (id) => [id, await db.auth.admin.getUserById(id).then((u: { data?: { user?: { user_metadata?: { name?: unknown } } | null } }) => String(u.data?.user?.user_metadata?.name ?? "")).catch(() => "")] as const)));
+  return rows.map((x) => {
+    const e = extrasOf(props.get(x.id), names.get(x.user_id)), w = who.get(x.user_id);
+    const li: LeadIn = { ...x, name: e.name || "", phone: String(w?.phone ?? ""), email: String(w?.email ?? ""), kind: e.kind || e.kind_said || "", track: tr.get(x.id) ?? null };
+    return { ...leadRow(li, today), user: x.user_id };
+  });
+}
 
 // ---- Caesar's catalog on top of the repo's (catalog.ts). The public file is the only thing the app reads; who changed what lives
 // in events ("catalog_change"), written here only. Every version is also created once as catalog/v/<n>.json with upsert off, so of
@@ -435,6 +465,51 @@ Deno.serve(withCors(async (req: Request) => {
       return json({ ok: true, role, stats: role === "manager" ? st : staffStats(st) });
     }
     // the daily cost by Israel day (costs.ts): reads only, no database change; 62 days so this month and the last both fit
+    if (b.action === "leads") {
+      // the leads of the last 180 days, newest first, one short line each, and the counts of "what do I do now"; the page
+      // searches and narrows by date on this list, and a file is made by leads_xlsx for the range on screen
+      const today = todayIL(), r = range(new Date(Date.parse(today + "T12:00:00Z") - 179 * 864e5).toISOString().slice(0, 10), today, today, 180)!;
+      const rows = await leadRows(r, 1000, test, today);
+      if (!rows) return json({ error: "server" }, 500);
+      return json({ ok: true, today, leads: rows, counts: counts(rows.map((x) => x.state)), tracking: await tracking(), export: role === "manager" || staffMayExport(Deno.env.get("LEADS_EXPORT_STAFF")) });
+    }
+    if (b.action === "leads_xlsx" || b.action === "lead_xlsx") {
+      // a ready Excel file (code's conditions 16-20): both codes, unless LEADS_EXPORT_STAFF=off for the staff; 10 files a day per
+      // code; a range of at most 90 days and 500 rows, "everything" (a year, 5,000 rows) for the manager only; built here in
+      // the answer, never a stored or public link; a log line with who, the range and the count, no customer details
+      if (role !== "manager" && !staffMayExport(Deno.env.get("LEADS_EXPORT_STAFF"))) return json({ error: "export_off" }, 403);
+      const by = text(b.by, 40).replace(/[<>]/g, "");
+      if (by.length < 2) return json({ error: "by" }, 400);
+      const day = new Date(Date.now() - 864e5).toISOString();
+      const n = await db.from("events").select("id", { count: "exact", head: true }).eq("name", "leads_export").eq("source", "admin:" + role).gte("at", day);
+      if (n.error) return json({ error: "server" }, 500);
+      if ((n.count ?? 0) >= FILES_PER_DAY) return json({ error: "files_cap" }, 429);
+      const today = todayIL();
+      let file: Uint8Array, name: string, log: Record<string, unknown>;
+      if (b.action === "leads_xlsx") {
+        const all = b.all === true;
+        if (all && role !== "manager") return json({ error: "manager" }, 403);
+        const r = range(b.from, b.to, today, all ? ALL_DAYS : FILE_DAYS);
+        if (!r) return json({ error: "range" }, 400);
+        const rows = await leadRows(r, all ? ALL_ROWS : FILE_ROWS, test, today);
+        if (!rows) return json({ error: "server" }, 500);
+        file = workbook("לידים", FILE_HEAD, fileRows(rows)); name = `לידים ${r.from} עד ${r.to}.xlsx`;
+        log = { kind: all ? "leads_all" : "leads", from: r.from, to: r.to, rows: rows.length };
+      } else {
+        const id = text(b.id, 36);
+        if (!/^[0-9a-f-]{36}$/.test(id)) return json({ error: "input" }, 400);
+        const o = await db.from("orders").select("id,created_at,guests,area,event_date,lines,note").eq("id", id).limit(1);
+        if (o.error || !o.data?.length) return json({ error: "not found" }, 404);
+        const x = o.data[0] as { created_at: string; guests: number | null; area: string | null; event_date: string | null; lines: unknown; note: unknown };
+        if (test && !isTestNote(x.note)) return json({ error: "test_copy" }, 403);
+        const head: (string | number | Date | null)[][] = [["אורחים", x.guests, ""], ["תאריך האירוע", x.event_date ? new Date(x.event_date + "T12:00:00Z") : null, ""], ["אזור", x.area || "", ""], ["נכנס", new Date(x.created_at), ""], ["", null, ""]];
+        file = workbook("מפרט", SPEC_HEAD, [...head, ...specRows(noPrice(x.lines))]); name = `מפרט ${id.slice(0, 8)}.xlsx`;
+        log = { kind: "spec", order: id.slice(0, 8), rows: Array.isArray(x.lines) ? x.lines.length : 0 };
+      }
+      await db.from("events").insert({ session: "-", name: "leads_export", source: "admin:" + role, props: { ...log, by, role } });
+      let bin = ""; for (let i = 0; i < file.length; i += 0x8000) bin += String.fromCharCode(...file.subarray(i, i + 0x8000));
+      return json({ ok: true, name, b64: btoa(bin) });
+    }
     if (b.action === "catalog_list") {
       const [{ o, missing }, log] = await Promise.all([readOverlay(), catalogLog(200)]);
       return json({ ok: true, overlay: o, broken: o === null, missing, log });
@@ -508,6 +583,9 @@ Deno.serve(withCors(async (req: Request) => {
     if (b.action === "orders") {
       let q = db.from("orders").select("id,created_at,guests,area,address,event_date,style,note,lines,pay_method,status,user_id,visualization_url");
       if (test) q = q.like("note", TEST_NOTE + "%");
+      // the customer card (29.12): one customer's specs, or one spec, with everything the desk shows
+      if (typeof b.user === "string" && /^[0-9a-f-]{36}$/.test(b.user)) q = q.eq("user_id", b.user);
+      else if (typeof b.id === "string" && /^[0-9a-f-]{36}$/.test(b.id)) q = q.eq("id", b.id);
       const o = await q.order("created_at", { ascending: false }).limit(100);
       if (o.error) return json({ error: "server" }, 500);
       const ids = [...new Set((o.data || []).map((x: { user_id: string }) => x.user_id))];
@@ -554,7 +632,14 @@ Deno.serve(withCors(async (req: Request) => {
       if (!(await tracking())) return json({ error: "not_ready" }, 409);
       const set = cleanTrack((b.fields && typeof b.fields === "object" ? b.fields : {}) as Record<string, unknown>, todayIL());
       if (typeof set === "string") return json({ error: set }, 400);
-      const r = await db.from("order_followups").upsert({ order_id: id, ...set, updated_at: new Date().toISOString() }, { onConflict: "order_id" }).select("order_id," + TRACK_COLS.join(","));
+      // two people on one lead (29.12): the page sends the version it saw (updated_at, "" for none); a save on an older one is
+      // refused with what is there now, never written over. Every change goes into the log with the code's role and the name.
+      const now0 = await db.from("order_followups").select("order_id,updated_at," + TRACK_COLS.join(",")).eq("order_id", id).limit(1);
+      const cur = (now0.data?.[0] ?? null) as (Track & { updated_at?: string }) | null;
+      if ("seen" in b && String(b.seen ?? "") !== String(cur?.updated_at ?? "")) return json({ error: "stale", track: cur ?? {} }, 409);
+      const r = await db.from("order_followups").upsert({ order_id: id, ...set, updated_at: new Date().toISOString() }, { onConflict: "order_id" }).select("order_id,updated_at," + TRACK_COLS.join(","));
+      if (!r.error) await db.from("events").insert({ session: "-", name: "lead_change", source: "admin:" + role,
+        props: { order: id, before: cur ? Object.fromEntries(TRACK_COLS.map((k) => [k, cur[k as keyof Track] ?? null])) : null, after: set, by: text(b.by, 40).replace(/[<>]/g, ""), role } });
       if (r.error && missingTable(r.error)) { trackOn = false; trackAt = Date.now(); return json({ error: "not_ready" }, 409); }
       if (r.error) return json({ error: r.error.code === "23503" ? "not found" : "server" }, r.error.code === "23503" ? 404 : 500);
       return json({ ok: true, track: r.data?.[0] || {} });
