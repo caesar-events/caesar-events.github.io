@@ -913,8 +913,9 @@ function openCat(...a){catLoad().then(()=>catOpen(...a),()=>toast(tu('אין ח�
 // or else a date the customer said in the chat. A past date doesn't count.
 const engDate=()=>{let d=/^\d{4}-\d{2}-\d{2}$/.test(S.date||'')?S.date:'';if(!d&&S.event&&!S.event.date_off&&window.CaesarSpec&&CaesarSpec.dateFromAnswers)try{d=CaesarSpec.dateFromAnswers(S.event.answers,today())}catch(e){d=''}return d&&d>=today()?d:''};
 const askedQty=()=>{const o={};for(const [k,v] of Object.entries(S.xWish||{}))if(Number.isInteger(v)&&v>0)o[k]=v;return Object.keys(o).length?o:undefined}; // "שני ברים": the number the customer named in the chat (engine asked_qty, #988)
+const handIn=()=>{if(!S.hq)return undefined;const h=Object.assign({},S.hq);for(const[k,a]of[['chs',S.pick.chair],['tbs',S.pick.table]]){const m=modelOn(k);if(m){if(Number.isInteger(h[a]))h[m]=h[a];delete h[a]}}return Object.keys(h).length?h:undefined};
 function engineIn(){const x=S.pick.x||{},off=Object.keys(x).filter(k=>x[k]===false).concat(modelOff()),want=Object.keys(x).filter(k=>x[k]===true&&fits(k)); // an extra with no floor in the customer's photo shows as 'no room' and stays out of the list too
-  const dt=engDate(),mo=!dt&&typeof eventMonth==='function'?eventMonth(S.event):0;/* a month said with no date reaches the engine as input.month (#1095) */return{guests:S.guests,date:dt,...(mo?{month:mo}:{}),event:Object.assign({},S.event||{},{layout:S.layout||'rows',style:S.style||(S.event&&S.event.style)||''}),table:S.pick.table,chair:S.pick.chair,cloth:clothIn(),tableware:twMode(),off,want,mine:Object.keys(S.xMine||{}),asked:Object.keys(S.xWish||{}),asked_qty:askedQty(),hand_qty:S.hq&&Object.keys(S.hq).length?S.hq:undefined,site:siteIn(),bar_pick:siteIn().flatMap(p=>(P[p.id]&&P[p.id].a)||[]).find(a=>/^bar(-(?!stool)|$)/.test(a))||undefined,big:S.big||undefined}} // big: the count typed over 100 (the counter stays at 100), only for the engine's large_note
+  const dt=engDate(),mo=!dt&&typeof eventMonth==='function'?eventMonth(S.event):0;/* a month said with no date reaches the engine as input.month (#1095) */return{guests:S.guests,date:dt,...(mo?{month:mo}:{}),event:Object.assign({},S.event||{},{layout:S.layout||'rows',style:S.style||(S.event&&S.event.style)||''}),table:S.pick.table,chair:S.pick.chair,cloth:clothIn(),tableware:twMode(),off,want,mine:Object.keys(S.xMine||{}),asked:Object.keys(S.xWish||{}),asked_qty:askedQty(),hand_qty:handIn(),site:siteIn(),bar_pick:siteIn().flatMap(p=>(P[p.id]&&P[p.id].a)||[]).find(a=>/^bar(-(?!stool)|$)/.test(a))||undefined,big:S.big||undefined}} // big: the count typed over 100 (the counter stays at 100), only for the engine's large_note
 function engineInput(){const i=engineIn(),m=modelLines(i);if(m.length)i.site=m.map(l=>({id:l.id,q:l.qty})).concat(i.site).slice(0,60);return i}
 window.caesarList=caesarList;
 const engOut=()=>{try{return caesarList()}catch(e){return null}};
@@ -1008,8 +1009,9 @@ function ckSee(id){const r=document.querySelector('#cklist .row[data-id="'+id+'"
 // a toast speaks the screen's language: Hebrew stays Hebrew, an English/Russian/Arabic screen gets its line (UX 21.12)
 let toastT,toastC;function toast(m,k){m=typeof tuAll==='function'?tuAll(m):tu(m);const t=$('toast');clearTimeout(toastC);t.textContent=m;t.dataset.k=k||'';t.classList.add('on');clearTimeout(toastT);toastT=setTimeout(hideToast,Math.max(2400,m.length*65))}
 // Taking a piece off the list can be put back at once (UX sprint 25.12): the notice carries one button for 5 seconds
-function undoToast(id,back,nm){const n=nm||uiNm(id)||(typeof shNm==='function'&&!(typeof P==='object'&&P[id])?shNm(id):pn(id));toast(tu('הסרנו מהרשימה:')+' '+n);const t=$('toast'),b=document.createElement('button');b.className='tub';b.textContent=tu('להחזיר');b.onclick=()=>{hideToast();(back||choose)(id)};const hold=()=>clearTimeout(toastT),go=()=>{clearTimeout(toastT);toastT=setTimeout(hideToast,3000)};b.onfocus=b.onpointerenter=hold;b.onblur=b.onpointerleave=go;t.append(' ',b);t.dataset.k='undo';clearTimeout(toastT);toastT=setTimeout(hideToast,8000)} // the undo stays while its button has focus or a finger on it, and runs 8 s, so a VoiceOver user or a slow hand can reach it (UX accessibility pass 25.12)
+function undoToast(id,back,nm){const n=nm||uiNm(id)||(typeof shNm==='function'&&!(typeof P==='object'&&P[id])?shNm(id):pn(id));toast(tu('הסרנו מהרשימה:')+' '+n);const t=$('toast'),b=document.createElement('button');b.className='tub';b.textContent=tu('להחזיר');b.onclick=()=>{hideToast();(back||choose)(id)};const hold=()=>clearTimeout(toastT),go=()=>{clearTimeout(toastT);toastT=setTimeout(hideToast,3000)};b.onfocus=b.onpointerenter=hold;b.onblur=b.onpointerleave=go;t.append(' ',b);t.dataset.k='undo';t.dataset.id=id;clearTimeout(toastT);toastT=setTimeout(hideToast,8000)} // the undo stays while its button has focus or a finger on it, and runs 8 s, so a VoiceOver user or a slow hand can reach it (UX accessibility pass 25.12)
 // a hidden message leaves the status area too, so a screen reader does not find an old one ("כתבו מייל") later on
+const undoOff=id=>{const t=$('toast');if(t&&t.dataset.k==='undo'&&t.dataset.id===id)hideToast()}; // (UX list walk 29.12) a piece put back another way (its + in "להוסיף עוד", the catalog) takes its old "להחזיר" away, which would now take it out again
 function hideToast(){const t=$('toast');if(!t)return;clearTimeout(toastT);t.classList.remove('on');clearTimeout(toastC);toastC=setTimeout(()=>{if(!t.classList.contains('on')){t.textContent='';t.dataset.k=''}},250)}
 
 // Everything drawn in the picture, and nothing else. The quote is this same list.
@@ -1614,7 +1616,7 @@ const ADDS=['sofa','sofam','arm','pouf','coffee','bar','counter','hibar','umb','
 const ENG_X=['fan','heater','bin']; // pieces the engine adds that the app has no photo for: the customer can take one off and put it back, like an umbrella (UX round 24)
 const engCat=id=>(window.CaesarEngine&&CaesarEngine.catalog||{})[id]||{};
 const engShow=id=>ENG_OK&&(engQ(id)>0||(S.pick.x||{})[id]===false); // listed by the engine, or taken off by the customer (so they can put it back)
-function engToggle(id){closeSheet();const x=S.pick.x=S.pick.x||{};if(engQ(id)>0)x[id]=false;else delete x[id];if(S.advice)S.advice=describe();keep();justRow(id)} // putting it back hands the choice to the engine again, so it keeps its own number
+function engToggle(id){closeSheet();const x=S.pick.x=S.pick.x||{};if(engQ(id)>0)x[id]=false;else{delete x[id];if(typeof undoOff==='function')undoOff(id)}if(S.advice)S.advice=describe();keep();justRow(id)} // putting it back hands the choice to the engine again, so it keeps its own number
 const engRow=id=>{const c=engCat(id),o=engOut(),l=o&&o.lines&&o.lines.find(l=>l.id===id),sel=!!l,q=l?l.qty:0,nm=c.name||id,nmL=uiLn(id,nm);
   return `<div class="it${sel?' on':''}" data-id="${id}"><div class="itm">${c.img?`<img src="${esc(c.img)}" alt="" loading="lazy" decoding="async" style="border-radius:10px">`:''}<span class="tx">${nmL?`<b dir="auto">${esc(nmL)}</b>${heNm(nm)}`:`<b${heL(nm)}>${esc(nm)}</b>`}<small>${sel?(l.reason&&window.CaesarSpec&&CaesarSpec.forCustomer?tuh(CaesarSpec.forCustomer(l.reason)):''):tu('הוצאתם מהרשימה')}</small>${sel&&l.origin==='auto'?`<span class="twb"><span class="spec-badge">${tu('הוספנו')}</span></span>`:''}<span class="pr">${q>1?`<i>${unitQty(id,q)}</i>`:''}</span></span></div><button class="pk${sel?' on':''}" aria-label="${esc(uiAct(sel?'להסיר':'להוסיף',nmL||nm))}"${heL(nmL||nm)} onclick="engToggle('${id}')"><span aria-hidden="true">${sel?'✓':'+'}</span></button></div>`};
 /* The "add to the event" list, in groups (design 22.12: the catalog grows to several hundred pieces in new groups).
@@ -1627,7 +1629,7 @@ const engRow=id=>{const c=engCat(id),o=engOut(),l=o&&o.lines&&o.lines.find(l=>l.
 // The counts are the engine's: − and + set the customer's own number (hand_qty), and the engine gives the line back (S.hq, engineIn).
 const SH_ROW=8,SHOP=true,SHOP_ORDER=['seating','tables','lounge','bar','buffet','decor','lighting','comfort','textile','tableware','custom','service','kitchen','more'];
 const HANDQ=()=>{const E=window.CaesarEngine;return!!(E&&(E.hand_qty||typeof E.compute==='function'&&/hand_qty/.test(String(E.compute))))}; // the steppers show once the engine takes the customer's number; until then the card shows the count
-const shGroup=id=>CHAIRS.includes(id)||/^site-/.test(id)&&engCat(id).group==='seating'?'seating':TABLES.includes(id)||/^site-/.test(id)&&engCat(id).group==='tables'?'tables':lgOf(id);
+const shGroup=id=>CHAIRS.includes(id)||modelOn('chs')===id||/^site-/.test(id)&&engCat(id).group==='seating'?'seating':TABLES.includes(id)||modelOn('tbs')===id||/^site-/.test(id)&&engCat(id).group==='tables'?'tables':lgOf(id);
 const shName=l=>P[l.id]?(l.id==='bar'&&typeof barNm==='function'&&barNm()||uiNm(l.id)||uiLn(l.id)||pn(l.id)):(uiLn(l.id,l.name||engCat(l.id).name||'')||l.name||engCat(l.id).name||'');
 const shNm=id=>shName({id}); // one way to name a card and a row piece: the bar as the style's model, a site piece through uiLn (engine's CN names for the 972 site pieces, 28.12) // a piece the engine adds (heater, fan, bin) has no app entry: its name comes from the engine's catalog
 const shPic=(id,img)=>{const x=P[id],src=img||(id==='bar'&&typeof barPic==='function'&&barPic())||(x&&(x.img||x.q&&tsrc(x.q)))||engCat(id).img||''; /* the bar shows the style's own model, the same picture as its card in the list (UX walk 29.12) */return src?`<img src="${esc(src)}" alt="" loading="lazy" decoding="async">`:lgGl(shGroup(id))};
@@ -1635,14 +1637,14 @@ function shopLines(){const sp=window.CaesarSpec?specNow():null,L=(sp&&sp.lines||
   const tw=L.filter(l=>gOf(l)==='tableware'&&l.id!=='dish'),M=tw.length>1?[...L.filter(l=>!tw.includes(l)&&l.id!=='dish'),{id:'dish',q:nSets(),group:'tableware',parts:tw,img:((tw.find(l=>l.img&&/מזלג|fork/i.test(l.name||l.id))||tw.find(l=>l.img)||{}).img)||''}]:L; // plates, forks, glasses and napkins read as one card, the place setting (Noam 28.12: "מקסימום פשוט"); its sheet lists them
   return M.map((l,i)=>({l,i,o:SHOP_ORDER.indexOf(gOf(l))})).sort((a,b)=>(a.o<0?99:a.o)-(b.o<0?99:b.o)||a.i-b.i).map(x=>x.l)} // furniture and the bar first, the practical pieces (bins, kitchen) last
 function shopCard(l){const id=l.id,nm=shName(l),q=l.q||0,site=/^site-/.test(id),hq=HANDQ()&&(P[id]||Object.keys(engCat(id)).length)&&!site&&!l.items&&!l.parts, // every piece the engine counts has − and +, the ones it added included (UX walk 28.12)
-  sq=site&&!!P[id]&&!!(S.add&&S.add[id])&&modelOn('tbs')!==id&&modelOn('chs')!==id&&!l.items&&!l.parts,qf=sq?'siteQty':'handQty'; // (28.12 night, engine) a piece picked from Caesar's site list has − and + too (it went out as one, always); a site table or chair that is the model counts with the tables and chairs
-  return `<div class="shc" data-id="${esc(id)}"><button type="button" class="shp" onclick="shopItem('${esc(id)}')" aria-label="${esc(nm)}"${heL(nm)}>${shPic(id,l.img)}</button><button type="button" class="shn" onclick="shopItem('${esc(id)}')" tabindex="-1" aria-hidden="true"${heL(nm)}>${esc(nm)}</button>${hq||sq?`<div class="shs"><button type="button" aria-label="${esc(tu('פחות {x}').replace('{x}',nm))}"${heL(nm)} onclick="${qf}('${id}',-1)">−</button><b aria-live="polite" aria-label="${esc(q+' '+tu('ברשימה'))}">${q}</b><button type="button" aria-label="${esc(tu('עוד {x}').replace('{x}',nm))}"${heL(nm)} onclick="${qf}('${id}',1)">+</button></div>`:`<div class="shs ro"><b>${l.items||!P[id]?esc(tu(CaesarSpec.qtyText(l))):unitQty(id,q)}</b></div>`}</div>`}
+  mk=mdlKind(id),sq=site&&!mk&&!!P[id]&&!!(S.add&&S.add[id])&&!l.items&&!l.parts,qf=mk?'modelQty':sq?'siteQty':'handQty'; // (28.12 night, engine) a piece picked from Caesar's site list has − and + too (it went out as one, always); a site table or chair that is the model counts with the tables and chairs
+  return `<div class="shc" data-id="${esc(id)}"><button type="button" class="shp" onclick="shopItem('${esc(id)}')" aria-label="${esc(nm)}"${heL(nm)}>${shPic(id,l.img)}</button><button type="button" class="shn" onclick="shopItem('${esc(id)}')" tabindex="-1" aria-hidden="true"${heL(nm)}>${esc(nm)}</button>${hq||sq||mk?`<div class="shs"><button type="button" aria-label="${esc(tu('פחות {x}').replace('{x}',nm))}"${heL(nm)} onclick="${qf}('${id}',-1)">−</button><b aria-live="polite" aria-label="${esc(q+' '+tu('ברשימה'))}">${q}</b><button type="button" aria-label="${esc(tu('עוד {x}').replace('{x}',nm))}"${heL(nm)} onclick="${qf}('${id}',1)">+</button></div>`:`<div class="shs ro"><b>${l.items||!P[id]?esc(tu(CaesarSpec.qtyText(l))):unitQty(id,q)}</b></div>`}</div>`}
 // A piece with no floor in the photo (a sofa on a full lawn): its + never does nothing. It asks the rep to check, in the order's note, and the card says so (release 14, UX walk 29.12)
 const noRoom=id=>EXTRAS.includes(id)&&!ENG_X.includes(id)&&!fits(id)&&!engQ(id);
 const roomShort=()=>!S.photo&&S.sample?'אין לזה מקום בתמונה לדוגמה, אבל הנציג יכול לבדוק.':'אין לזה מקום בתמונה, אבל הנציג יכול לבדוק.';
 const roomLine=id=>tu('אם יש מקום: {x}').replace('{x}',shNm(id));
 const roomAsked=id=>noteSplit(S.note).own.includes(roomLine(id));
-function askRoom(id){closeSheet();const ln=roomLine(id),own=noteSplit(S.note).own,had=own.includes(ln),
+function askRoom(id,stay){if(!stay)closeSheet();const ln=roomLine(id),own=noteSplit(S.note).own,had=own.includes(ln),
   next=had?own.split(ln).map((x,i,a)=>(i<a.length-1?x.replace(/\.\s*$/,''):x.replace(/^\s*\.\s*/,'')).trim()).filter(Boolean).join(' '):(own?own.replace(/[.\s]*$/,'')+'. ':'')+ln;
   if(!had&&next.length>268){toast('אין מקום לעוד בבקשה המיוחדת. אפשר לכתוב לנציג בסיום ההזמנה.','warn');return}
   S.note=noteJoin(next);S.edited=true;stash();keep();toast(had?'הורדנו את הבקשה לנציג.':'כתבנו לנציג לבדוק אם יש מקום. זה מופיע בבקשה המיוחדת לנציג.')}
@@ -1654,18 +1656,19 @@ function shopBody(){const g=S.guests;
  ${skipped()?'<p class="shgen">'+tu('זו רשימה כללית.')+' <button class="lnk inl" onclick="afterJoin(\'chat\')">'+tu('להתאים לאירוע שלכם')+'</button></p>':''}${largeNote()}
 
  ${typeof overRoom==='function'&&overRoom()?`<p class="vnote shroom">${tu(ROOM_LINE())}</p>`:''}<div class="shgrid">${shopLines().map(shopCard).join('')}</div>
- <h2 class="shadd">${tu('להוסיף עוד')}</h2>${shopRows()}
+ <h2 class="shadd">${tu('להוסיף עוד')}</h2>${shopOff()}${shopRows()}
  <button type="button" class="catopen shall" onclick="openCat()"><span class="t"><b>${tu('לכל הציוד של קיסר')}</b></span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
  <p class="shstart"><button type="button" class="lnk" onclick="askReset()">${tu(LIVE?'אירוע חדש':'מהתחלה')}</button></p></div>`}
 function shopBar(){const k=shopLines().length||specCount().all||lines().length, /* the number of cards above it */w=tu('לסיום ההזמנה');
   const L=UID(),c=L==='ru'?k+' '+ruN(k,'позиция','позиции','позиций'):L==='ar'&&typeof arN==='function'?arN(k,'بنود','بندًا','بندان'):k+' '+tu(k===1?'פריט':'פריטים'); // Arabic: 3 to 10 بنود, 11 and up بندًا, 2 the dual (release 10 language walk)
   return `<button class="cartbar shbar" aria-label="${esc(w+(L==='ar'?'، ':', ')+c)}" onclick="go('checkout')"><span class="t" aria-hidden="true">${w}</span><span class="n" aria-hidden="true">${c}</span></button>`}
 // a card's sheet: the big picture, why it's on the list, the count, another model and remove
-function shopItem(id){const sp=window.CaesarSpec?specNow():null,l=sp&&(sp.lines||[]).find(x=>x.id===id);if(P[id]&&!l)return openItem(id);if(P[id]&&!/^site-/.test(id)&&!l.items){openItem(id);shopSheetExtra(id,l);return}
+function shopItem(id){const sp=window.CaesarSpec?specNow():null,l=sp&&(sp.lines||[]).find(x=>x.id===id);if(mdlKind(id))return modelItem(id,l);if(P[id]&&!l)return openItem(id);if(P[id]&&!/^site-/.test(id)&&!l.items){openItem(id);shopSheetExtra(id,l);return}
   const sb=$('sheetBody');sb.innerHTML=`<div class="grab"></div><div class="big">${shPic(id,l&&l.img)}</div><h4${heL(shName(l||{id}))}>${esc(shName(l||{id}))}</h4>${l&&(l.optional||l.origin==='auto')?`<p class="shtag"><span class="spec-badge${l.optional?' spec-opt':''}">${tu(l.optional?'לאישורכם':'הוספנו')}</span></p>`:''}${l&&l.reason?`<p>${esc(l.reason)}</p>`:''}<p class="kind">${l?(l.items?esc(tu(CaesarSpec.qtyText(l))):unitQty(id,l.q)):''}</p>${l?shRmLink(id):ENG_X.includes(id)?`<button type="button" class="btn ghost shmdl" onclick="engToggle('${id}')">${esc(uiAct('להוסיף',shNm(id)))}</button>`:''}`;$('sheet').classList.add('open')}
 // "להסיר מהאירוע" in every card's sheet, with "להחזיר" after (UX walk 28.12): a seat goes to 0, an app piece the usual way, a piece the engine added goes off
 const barNm=()=>{const o=engOut(),b=o&&([...(o.lines||[]),...(o.removed||[])]).find(l=>isDrinksBar(l.id)&&l.id!=='bar');return b?(uiLn(b.id,b.name)||b.name):''}; // the style's model (bar-white...), listed or taken off at the customer's word (engine's removed[], 28.12)
 function shRemove(id){const nm=id==='bar'?barNm():shNm(id);closeSheet();
+  const mk=mdlKind(id);if(mk){const a=mdlApp(mk);S.hq=Object.assign({},S.hq,{[a]:0});S.edited=true;keep();undoToast(id,()=>{delete S.hq[a];keep()},nm);return}
   if(CHAIRS.includes(id)||TABLES.includes(id)){S.hq=Object.assign({},S.hq,{[id]:0});S.edited=true;keep();undoToast(id,k=>{delete S.hq[k];keep()},nm);return}
   if(P[id]&&isOn(id)){choose(id);return}
   engToggle(id);undoToast(id,k=>engToggle(k),nm)}
@@ -1674,6 +1677,27 @@ function shopSheetExtra(id,l){const b=$('sheetBody');if(!b||!l)return;const r=l.
   const tg=l.optional?`<span class="spec-badge spec-opt">${tu('לאישורכם')}</span>`:l.origin==='auto'?`<span class="spec-badge">${tu('הוספנו')}</span>`:'';const h=b.querySelector('h4');if(h&&(r||tg)&&!b.querySelector('.shwhy,.shtag'))h.insertAdjacentHTML('afterend',(tg?`<p class="shtag">${tg}</p>`:'')+r); // what the engine added, or what waits for their yes, sits in the sheet and not on the card (UX 28.12)
   if(k){const x=document.createElement('button');x.type='button';x.className='btn ghost shmdl';x.textContent=tu('דגם אחר');x.onclick=()=>{closeSheet();openCat('',k)};b.appendChild(x)}
   if(!b.querySelector('.shrm'))b.insertAdjacentHTML('beforeend',shRmLink(id))}
+// (release 14, UX list walk 29.12) a chair or table model from Caesar's site ("דגם אחר") is the chairs or the tables: its count is the
+// customer's count for the chairs or tables, kept under the app piece's id (S.hq[S.pick.chair]), so it follows a change of model and back,
+// and the engine never reads a count for a piece that is off (it read it as "no chairs", and the model left the list and the order)
+const mdlKind=id=>id&&modelOn('chs')===id?'chs':id&&modelOn('tbs')===id?'tbs':'',mdlApp=k=>k==='chs'?S.pick.chair:S.pick.table;
+function modelQty(id,d){const k=mdlKind(id);if(!k)return;const a=mdlApp(k),sp=window.CaesarSpec?specNow():null,l=sp&&(sp.lines||[]).find(x=>x.id===id),cur=Number.isInteger(S.hq&&S.hq[a])?S.hq[a]:l?l.q:0,n=Math.max(0,Math.min(5000,cur+d));
+  S.hq=Object.assign({},S.hq,{[a]:n});S.edited=true;keep();if(!n)undoToast(id,()=>{delete S.hq[a];keep()},shNm(id))}
+function modelItem(id,l){const k=mdlKind(id),a=mdlApp(k),sb=$('sheetBody');
+  sb.innerHTML=`<div class="grab"></div><div class="big">${shPic(id,l&&l.img)}</div><h4${heL(shNm(id))}>${esc(shNm(id))}</h4>${l&&l.reason?`<p class="shwhy">${esc(l.reason)}</p>`:''}<p class="kind">${l?unitQty(id,l.q):''}</p><p class="vnote">${tu(k==='tbs'?'בציור מופיע שולחן דומה.':'בציור מופיע כיסא דומה.')}</p>`;
+  const x=document.createElement('button');x.type='button';x.className='btn ghost shmdl';x.textContent=tu('דגם אחר');x.onclick=()=>{closeSheet();openCat('',k)};sb.appendChild(x);
+  const b=document.createElement('button');b.type='button';b.className='lnk shback';b.textContent=tu('לחזור ל{x}').replace('{x}',shNm(a));b.onclick=()=>modelSet(k,'');sb.appendChild(b);
+  sb.insertAdjacentHTML('beforeend',shRmLink(id));$('sheet').classList.add('open')}
+// (release 14) what the customer took off stays one tap away after its toast: the chairs or tables at 0, and a piece the engine
+// added (the reception stand) that is not in the add rows. Before, "להחזיר" in the toast was the only way back.
+function shopOffIds(){const out=[],x=S.pick.x||{},rows=new Set(addIds());
+  for(const k of ['chs','tbs']){const a=mdlApp(k);if(a&&S.hq&&S.hq[a]===0&&S.layout!=='bar')out.push(modelOn(k)||a)}
+  for(const id of Object.keys(x))if(x[id]===false&&!rows.has(id)&&!P[id]&&engCat(id).name&&!engQ(id))out.push(id);
+  return out}
+function offBack(id){const k=mdlKind(id)||(CHAIRS.includes(id)?'chs':TABLES.includes(id)?'tbs':''),nm=shNm(id);
+  if(k){const a=mdlApp(k);if(S.hq)delete S.hq[a];S.edited=true;keep()}else engToggle(id);toast(tu('החזרנו לרשימה:')+' '+nm)}
+function shopOff(){const L=shopOffIds();if(!L.length)return'';
+  return `<h3 class="shr">${tu('פריטים שהוצאתם')}</h3><div class="shrow">${L.map(id=>{const nm=shNm(id);return `<div class="shm"><button type="button" class="shp" onclick="offBack('${esc(id)}')" aria-label="${esc(uiAct('להחזיר',nm))}"${heL(nm)}>${shPic(id)}</button><button type="button" class="sha" aria-label="${esc(uiAct('להחזיר',nm))}"${heL(nm)} onclick="offBack('${esc(id)}')">+</button><span class="shn"${heL(nm)}>${esc(nm)}</span></div>`}).join('')}</div>`}
 // the customer's own count: the engine takes it and gives the line back (0 takes a piece off; a chair or a table stays at least one)
 function handQty(id,d){const sp=window.CaesarSpec?specNow():null,l=sp&&(sp.lines||[]).find(x=>x.id===id),cur=S.hq&&S.hq[id]!=null?S.hq[id]:l?l.q:qtyOf(id),n=Math.max(0,Math.min(5000,cur+d)),seat=CHAIRS.includes(id)||TABLES.includes(id);
   S.hq=Object.assign({},S.hq,{[id]:n});S.edited=true;if(!n&&seat){keep();undoToast(id,k=>{delete S.hq[k];keep()});return} // the last chair or table off: a 0 to the engine and the picture, and "להחזיר" hands the count back to us
@@ -1750,10 +1774,10 @@ const isOn=id=>CHAIRS.includes(id)?S.pick.chair===id&&!modelOn('chs'):TABLES.inc
 const thumb=(id,big)=>id==='bar'&&barPic()?`<img src="${esc(barPic())}" data-fb="${tsrc(P.bar.q)}" alt="" loading="lazy" decoding="async" style="border-radius:10px">`:P[id].img?`<img src="${esc(big?P[id].img:P[id].th||P[id].img)}" data-fb="" data-lg="${lgOf(id)}" alt="" loading="lazy" decoding="async" style="border-radius:10px">`:P[id].q?`<img src="${tsrc(P[id].q)}" alt="" loading="lazy" decoding="async">`:GLYPH[id]?`<span class="gl" aria-hidden="true">${GLYPH[id]}</span>`:lgGl(lgOf(id)); // a piece with no picture yet shows its group's icon (design 22.12)
 function choose(id){ // one tap on the plus: chairs and tables are a single choice, everything else is on or off
   const back=CAT.back;closeSheet();if(CHAIRS.includes(id)||TABLES.includes(id))PK_OPEN={}; // design 27.12: after a pick the group closes back to the one chosen piece
-  if(back){if(EXTRAS.includes(id))setPick('x',id);else setAdd(id);openCat();return}
+  if(back){if(EXTRAS.includes(id))setPick('x',id);else setAdd(id);if(isOn(id)&&typeof undoOff==='function')undoOff(id);openCat();return}
   if(CHAIRS.includes(id)){const m=!!modelOn('chs');S.pick.chs='';if(S.pick.chair!==id)setPick('chair',id);else if(m)keep()} // the app's chair again: the site model goes
   else if(TABLES.includes(id)){const m=!!modelOn('tbs');S.pick.tbs='';if(S.pick.table!==id)setPick('table',id);else if(m)keep()}
-  else{const was=isOn(id),nm=id==='bar'&&typeof barNm==='function'?barNm():'';if(EXTRAS.includes(id))setPick('x',id);else setAdd(id);if(was&&!isOn(id))undoToast(id,null,nm)}
+  else{const was=isOn(id),nm=id==='bar'&&typeof barNm==='function'?barNm():'';if(EXTRAS.includes(id))setPick('x',id);else setAdd(id);if(was&&!isOn(id))undoToast(id,null,nm);else if(isOn(id)&&typeof undoOff==='function')undoOff(id)}
   justRow(id);
 }
 // 3D and "see it in your place": Google's model-viewer, loaded only when someone asks for it.
@@ -1821,9 +1845,12 @@ function openGuests(){
    ${MAXG<=100&&cap()>=MAXG?`<button id="g2big" class="lnk gbig${S.big?' on':''}" onclick="openBig()" ${S.guests<MAXG?'hidden':''}>${S.big?`יגיעו בערך ${S.big} אורחים. לשנות?`:'יותר מ-100 אורחים?'}</button>`:''}
    ${guestChips('bumpGuests')}
    <button class="btn" onclick="guestsDone()">סיימתי</button>`;
-  typeof uiSweep==='function'&&uiSweep($('sheetBody'),1);GS0=S.guests;$('sheet').classList.add('open');
+  typeof uiSweep==='function'&&uiSweep($('sheetBody'),1);GS0=S.guests;GL0=glIds();$('sheet').classList.add('open');
 }
-let GS0=0;function guestsDone(){closeSheet();if(GS0&&S.guests!==GS0)toast('הרשימה עודכנה ל־'+S.guests+' אורחים.')} // UX 13.12 personas: a count changed in the sheet says that the list behind it changed
+let GS0=0,GL0=null;const glIds=()=>{try{return shopLines().map(l=>[l.id,shName(l)])}catch(e){return null}};
+function guestsDone(){closeSheet();if(!GS0||S.guests===GS0)return;const a=GL0&&glIds(),o=new Map(GL0||[]),n=new Map(a||[]),add=a?a.filter(([k])=>!o.has(k)).map(x=>x[1]):[],gone=a?GL0.filter(([k])=>!n.has(k)).map(x=>x[1]):[],ls=x=>x.slice(0,3).join(', ')+(x.length>3?' '+tu('ועוד {n}').replace('{n}',x.length-3):'');
+  const own=Object.keys(S.hq||{}).filter(k=>Number.isInteger(S.hq[k])).map(k=>{const mo=typeof modelOn==='function'?(k===S.pick.chair&&modelOn('chs'))||(k===S.pick.table&&modelOn('tbs')):'',id=mo||k,m=n.get(id)||shNm(id);return m?m+' ('+S.hq[k]+')':''}).filter(Boolean);
+  toast(tuAll('הרשימה עודכנה ל־'+S.guests+' אורחים.')+(own.length?' '+tu('הכמויות ששיניתם בעצמכם נשארו כמו שהן:')+' '+ls(own)+'.':'')+(add.length?' '+tu('נוספו בגלל מספר האורחים:')+' '+ls(add)+'.':'')+(gone.length?' '+tu('ירדו בגלל מספר האורחים:')+' '+ls(gone)+'.':''))} // UX 13.12 personas: a count changed in the sheet says that the list behind it changed; (UX list walk 29.12) and names what the new count added or took off, as 30 to 40 brought a lounge corner and a bar table with no word
 function openBig(){
   $('sheetBody').innerHTML=`<div class="grab"></div><h4>כמה אורחים יגיעו בערך?</h4><p>האפליקציה בונה רשימה עד 100 אורחים. נבנה לכם רשימה ל-100, ונציג של קיסר יחזור אליכם וישלים את השאר.</p>
    <div class="f"><label for="bign">מספר אורחים</label><input id="bign" type="number" inputmode="numeric" min="101" max="2000" placeholder="למשל 150" value="${S.big||''}" onkeydown="if(event.key==='Enter')setBig()"></div>
