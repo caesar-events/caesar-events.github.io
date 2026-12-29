@@ -76,7 +76,7 @@ t('the back office shows no price: no price column or box in the catalog, none o
 t('the costs tab (shekel amounts of the app\'s own AI spend) is hidden from the back office and won\'t open', () => {
   const a = read('admin.html');
   assert.match(a, /const SHOW_COSTS=false;/, 'the costs switch is off');
-  assert.match(a, /<button[^>]*onclick="show\('costs',this\)"[^>]*\bhidden\b[^>]*>עלויות<\/button>/, 'the costs tab button is hidden');
+  assert.match(a, /<button[^>]*onclick="show\('costs',this\)"[^>]*\bhidden\b[^>]*>(?:<svg[^>]*>[\s\S]*?<\/svg>)?(?:<span>)?עלויות(?:<\/span>)?<\/button>/, 'the costs tab button is hidden');
   assert.match(a, /function show\(id,btn\)\{if\(id==='costs'&&!SHOW_COSTS\)return;/, 'show() refuses the costs tab');
   // the same in a page: show('costs') leaves the costs section hidden and calls nothing
   const vm = require('vm'), calls: string[] = [];
