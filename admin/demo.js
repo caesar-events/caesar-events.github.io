@@ -7,7 +7,7 @@ const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Jerusalem" }).f
 const dAgo = (n) => new Date(Date.now() - n * 864e5).toISOString();
 const P = ["דנה כהן", "יואב לוי", "מיכל אברהם", "רון שמעוני", "נועה פרץ", "איתי ברק", "שירה גולן", "עמית רוזן"], K = ["חתונה", "בר מצווה", "אירוע חברה", "יום הולדת", "ברית"];
 const leads = P.map((name, i) => ({ id: `0000000${i}-aaaa-4bbb-8ccc-00000000000${i}`, user: `1111111${i}-aaaa-4bbb-8ccc-00000000000${i}`, at: dAgo([0.1, 0.4, 1.2, 2.5, 3.1, 4, 6, 9][i]), name, phone: "050000000" + (i + 1), email: `test${i}@example.com`, kind: K[i % 5],
-  event_date: `2027-0${(i % 8) + 2}-1${i}`, guests: [120, 80, 250, 40, 60, 300, 150, 90][i], area: ["מרכז", "צפון", "שרון", "דרום"][i % 4],
+  event_date: `2027-0${(i % 8) + 2}-1${i}`, guests: [100, 80, 60, 40, 30, 90, 70, 50][i], area: ["מרכז", "צפון", "שרון", "דרום"][i % 4],
   state: ["new", "new", "today", "late", "open", "open", "done", "done"][i], crm: ["new", "new", "in_talk", "no_answer", "in_talk", "in_talk", "won", "lost"][i],
   status: i === 6 ? "confirmed" : i === 7 ? "cancelled" : "new", handler: ["", "", "יוסי", "מירב", "יוסי", "מירב", "יוסי", ""][i], follow_up: "", callback_on: i === 2 ? today : i === 3 ? "2026-12-27" : "", note: i === 4 ? "מחכה לתשובה על תאריך" : "", v: i > 1 ? dAgo(i) : "",
   // the stored fields agree with the shown status (UX's walk 29.12: the log read "חדש ← לא ענו" for a lead in handling)
@@ -23,7 +23,7 @@ const now = () => new Date().toISOString(), who = (b) => String(b.by || "נוע�
 const logs = Object.fromEntries(leads.map((l, i) => [l.id, i === 2 ? [{ at: dAgo(0.2), act: "call", by: "יוסי", role: "staff" }, { at: dAgo(1), before: { status: "new", follow_up: null }, after: { status: "new", follow_up: "in_talk", handler: "יוסי" }, by: "יוסי", role: "staff" }, { at: dAgo(1.1), act: "wa", by: "מירב", role: "staff" }] : []]));
 function setLead(id, crm, fields, by) {
   const l = leads.find((x) => x.id === id); if (!l) return { code: 404, error: "not found" };
-  const before = { status: l.status, follow_up: l.follow_up || null, handler: l.handler || null, callback_on: l.callback_on || null };
+  const before = { status: l.status, follow_up: l.follow_up || null, handler: l.handler || null, callback_on: l.callback_on || null, rep_note: l.note || null };
   if (crm) { l.crm = crm; l.status = STATUS[crm]; l.follow_up = FOLLOW[crm] || ""; }
   const f = fields || {};
   if ("handler" in f) l.handler = String(f.handler || "").slice(0, 40);
@@ -31,7 +31,7 @@ function setLead(id, crm, fields, by) {
   if ("rep_note" in f) l.note = String(f.rep_note || "").slice(0, 300);
   if ("follow_up" in f) l.follow_up = f.follow_up || "";
   l.v = now(); l.idle = 0; l.stuck = false; l.state = stateOf(l);
-  logs[id].unshift({ at: l.v, before, after: { status: l.status, follow_up: l.follow_up || null, handler: l.handler || null, callback_on: l.callback_on || null }, by, role: "manager" });
+  logs[id].unshift({ at: l.v, before, after: { status: l.status, follow_up: l.follow_up || null, handler: l.handler || null, callback_on: l.callback_on || null, ...("rep_note" in f ? { rep_note: l.note || null } : {}) }, by, role: "manager" });
   return { code: 200, ok: true, track: { handler: l.handler, follow_up: l.follow_up, callback_on: l.callback_on, rep_note: l.note, updated_at: l.v }, status: l.status };
 }
 // the items: the same shape as the server's file (supabase/functions/admin/catalog.ts), kept in the page

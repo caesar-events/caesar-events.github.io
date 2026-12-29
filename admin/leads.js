@@ -141,7 +141,8 @@ function logLine(x){const who=esc(x.by||'')+(x.role==='manager'?' (מנהל)':''
   if('status' in a||'follow_up' in a){const f=crm(b),t=crm({...b,...a});if(f!==t)ch.push(`מצב: ${f} ← ${t}`)} /* "מצב", the word on the screen (UX's walk 29.12) */
   if('handler' in a&&(a.handler||'')!==(b.handler||''))ch.push(`מטפל: ${esc(a.handler||'אף אחד')}`);
   if('callback_on' in a&&(a.callback_on||'')!==(b.callback_on||''))ch.push(a.callback_on?`לחזור ב-${dmy(a.callback_on)}`:'בלי תאריך חזרה');
-  if('rep_note' in a&&(a.rep_note||'')!==(b.rep_note||''))ch.push('הערה: '+esc(a.rep_note||''));
+  if('rep_note' in a&&(a.rep_note||'')!==(b.rep_note||'')){const ra=reasonOf(a.rep_note),rb=reasonOf(b.rep_note),na=String(a.rep_note||'').replace(REASON_RE,''),nb=String(b.rep_note||'').replace(REASON_RE,'');
+    if(ra!==rb&&ra)ch.push('סיבה: '+esc(ra));if(na!==nb)ch.push('הערה: '+esc(na))} /* a lost lead's reason reads as its own fact (spec 29.12) */
   return ch.length?`<li><time>${ago(x.at)}</time> ${ch.join(' · ')} <small>${who}</small></li>`:''}
 async function openLead(id){LS.open=id;LS.allLog=false;const r=LS.rows.find(x=>x.id===id);if(!r)return;const keep=undoShown();if(!keep)say('טוענים…');
   try{const[o,lg,all]=await Promise.all([call('orders',{id}),call('lead_log',{id}),r.user?call('orders',{user:r.user}):Promise.resolve({orders:[]})]);
@@ -273,7 +274,7 @@ window.Leads = {
   async undoLast(id, log) { const m = this.lastMine(log); if (!m) throw new Error('too_late');
     if (m.kind === 'act') { await call('lead_act', { by: WHO, id, act: 'undo', ref: m.at }); await loadLeads(false); return { ok: [id], stale: [], failed: [] } }
     const b = m.e.before || {}, crm = b.status === 'confirmed' || b.status === 'paid' ? 'won' : b.status === 'cancelled' ? 'lost' : b.follow_up || 'new';
-    return this.save([{ id, crm, fields: { handler: b.handler || '', callback_on: b.callback_on || null } }]) },
+    return this.save([{ id, crm, fields: { handler: b.handler || '', callback_on: b.callback_on || null, ...('rep_note' in (m.e.after || {}) ? { rep_note: b.rep_note || '' } : {}) } }]) },
   // the log as it reads: an undone press and its "בוטל" both leave it
   visibleLog: l => visibleLog(l),
   // delete a customer from the lead card (manager only, the same confirm: their mail typed in); the server refuses the staff code

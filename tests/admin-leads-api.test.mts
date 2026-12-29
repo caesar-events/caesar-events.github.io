@@ -48,12 +48,14 @@ assert.deepEqual([card.links.tel, card.links.wa], ["tel:0500000003", "https://wa
   assert.ok(row(id).note.startsWith("סיבה: אחר. החליטו לדחות"), row(id).note); assert.equal((L.reasonOf as (n: string) => string)(row(id).note), "אחר");
   const kept = row(id).note; await fn("lostSave")(id, ""); await (L.load as () => Promise<void>)(); assert.equal(row(id).note, kept, "skip keeps the note");
   assert.equal((fn("whyHtml") as unknown as (r: object) => string)(row(id)), "", "the step closes once answered");
+  await fn("lostSave")(id, "תאריך תפוס"); await (L.load as () => Promise<void>)(); await fn("undoNow")(id); await (L.load as () => Promise<void>)();
+  assert.equal((L.reasonOf as (n: string) => string)(row(id).note), "אחר", "undo puts the note back too, not only the status");
 }
 { // the preview's specs fit their guests: a seat at a table for each guest (Noam 29.12), tables for 10, heaters by the CEO's ratio
   for (const r of L.rows) {
     const o = (await (ctx.call as (a: string, b: object) => Promise<{ orders: { guests: number; lines: { name: string; q: number }[] }[] }>)("orders", { id: r.id })).orders[0];
     const q = (w: string) => o.lines.find((x) => x.name.includes(w))!.q;
-    assert.equal(o.guests, (r as unknown as { guests: number }).guests); assert.equal(q("כיסא"), o.guests); assert.ok(q("שולחן") * 10 >= o.guests); assert.equal(q("חימום"), Math.round(o.guests / 5));
+    assert.equal(o.guests, (r as unknown as { guests: number }).guests); assert.ok(o.guests <= 100, "the app is for up to 100 guests (Noam 29.12)"); assert.equal(q("כיסא"), o.guests); assert.ok(q("שולחן") * 10 >= o.guests); assert.equal(q("חימום"), Math.round(o.guests / 5));
   }
 }
 // a change stays in the page: saved, and the list shows it (coordinator 29.12)
