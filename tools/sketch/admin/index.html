@@ -39,7 +39,7 @@ h1{font-size:28px;line-height:1.15;margin:0 0 4px;letter-spacing:-.01em}.lede{co
 .fld{display:flex;flex-direction:column;gap:6px;margin-top:16px}.fld label{font-weight:600;font-size:15px}.fld .in{height:56px;display:flex;align-items:center;padding:0 16px;border-radius:14px;background:var(--surface);box-shadow:inset 0 0 0 1.5px var(--line2)}
 .fld .in.sel{justify-content:space-between}.fld .in.sel::after{content:"";width:10px;height:10px;border-inline-start:2px solid var(--ink3);border-bottom:2px solid var(--ink3);transform:rotate(-45deg) translateY(-2px)}
 .fld .hint{color:var(--ink3);font-size:13px}.trio{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.trio .in{justify-content:space-between}.trio .in i{font-style:normal;color:var(--ink3);font-size:13px}
-.sw{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:18px;padding:14px 16px;border-radius:14px;background:var(--surface);box-shadow:inset 0 0 0 1px var(--line)}
+.sw{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 16px;border-radius:14px;background:var(--surface);box-shadow:inset 0 0 0 1px var(--line)}
 .sw b{display:block}.sw small{color:var(--ink3);font-size:13px}.tog{flex:none;width:52px;height:32px;border-radius:999px;background:var(--ok);position:relative}.tog::after{content:"";position:absolute;top:3px;inset-inline-start:3px;width:26px;height:26px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.2)}
 .dock{position:fixed;inset-inline:0;bottom:0;padding:12px 20px calc(12px + env(safe-area-inset-bottom));background:linear-gradient(to top,var(--paper) 70%,transparent)}
 .btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;height:58px;border:0;border-radius:var(--r);background:var(--gold);color:#1C150D;font-weight:700;font-size:17px;box-shadow:0 14px 30px -12px rgba(134,103,63,.65)}
@@ -111,15 +111,14 @@ if(v==='list'){M.innerHTML=`<div class="head"><div><h1>פריטים</h1><p class
  <div class="chips">${[['כיסאות',110,1],['שולחנות',71],['פינות ישיבה',229],['בר',67],['עיצוב ואווירה',176],['כלי אוכל',163],['מזנונים',32],['מטבח',27],['שירות',24],['נוחות',20],['טקסטיל',11],['מבנים',42]].map(([n,c,p])=>`<span class="chip" aria-pressed="${!!p}">${n} <small>${c}</small></span>`).join('')}</div>
  <p class="count">110 כיסאות · 2 מוסתרים מהלקוחות</p>
  <div class="list">${IT.map(([n,id,off])=>`<div class="row${off?' off':''}"><img src="${A+id}.webp" alt=""><span class="t"><b>${n}</b><small>כיסאות</small></span><span class="state${off?' off':''}">${off?'מוסתר':'מוצג'}</span></div>`).join('')}</div>`}
-if(v==='edit'){document.body.classList.add('edit');M.innerHTML=`<a class="back" href="?v=list">→ כל הפריטים</a><h1>כיסא אופרה לבן</h1><p class="lede">מה שתשנו כאן מופיע אצל הלקוחות בפעם הבאה שהם נכנסים.</p>
- <div class="ed"><div class="drop"><img src="${A}10110.webp" alt=""><span>להחליף תמונה</span><small>תמונה על רקע לבן נראית הכי טוב</small></div>
- <div><div class="fld" style="margin-top:0"><label>שם הפריט</label><div class="in">כיסא אופרה לבן</div></div>
+if(v==='edit'){document.body.classList.add('edit');M.innerHTML=`<a class="back" href="?v=list">→ כל הפריטים</a><h1>כיסא שבלי לבן</h1><p class="lede">מה שתשנו כאן מופיע אצל הלקוחות בפעם הבאה שהם נכנסים.</p>
+ <div class="ed"><div class="drop"><img src="${A}10113.webp" alt=""><span>להחליף תמונה</span><small>תמונה על רקע לבן נראית הכי טוב</small></div>
+ <div><div class="sw"><span><b>מוצג ללקוחות</b><small>אפשר להסתיר זמנית ולהחזיר מתי שרוצים</small></span><span class="tog" aria-hidden="true"></span></div><div class="fld"><label>שם הפריט</label><div class="in">כיסא שבלי לבן</div></div>
  <div class="fld"><label>קבוצה</label><div class="in sel">כיסאות</div></div>
  <div class="fld"><label>מידות</label><div class="trio"><div class="in">45 <i>רוחב</i></div><div class="in">50 <i>עומק</i></div><div class="in">90 <i>גובה</i></div></div><span class="hint">בסנטימטרים. אפשר להשאיר ריק.</span></div>
- <div class="sw"><span><b>מוצג ללקוחות</b><small>אפשר להסתיר זמנית ולהחזיר מתי שרוצים</small></span><span class="tog" aria-hidden="true"></span></div>
  <div class="dock"><button class="btn">לשמור</button></div>
  <p class="note">סקיצה: השדות לפי עמוד הניהול של היום, צוות המפרט עוד מאשר אותם.</p></div>
- <aside class="prev"><h3>כך זה ייראה ללקוח</h3><div class="pc"><img src="${A}10110.webp" alt=""><b>כיסא אופרה לבן</b><small>45/50/90 ס"מ</small></div></aside></div>`}
+ <aside class="prev"><h3>כך זה ייראה ללקוח</h3><div class="pc"><img src="${A}10113.webp" alt=""><b>כיסא שבלי לבן</b><small>45/50/90 ס"מ</small></div></aside></div>`}
 if(v==='cost'){const B=[3.1,4.2,2.8,5.6,6.1,4.4,3.9,7.2,5.1,4.8,6.6,8.3,5.9,7.4];M.innerHTML=`<h1>עלויות</h1><p class="lede">כמה עולות ההדמיות שהלקוחות מקבלים.</p><span class="ex">דוגמה: המספרים כאן לא אמיתיים</span>
  <div class="big"><div class="card hero"><small>היום</small><div class="n">₪27 <span>· 41 הדמיות</span></div><div class="s">בערך 66 אגורות להדמיה</div></div>
  <div class="card"><small>החודש</small><div class="n">₪412</div><div class="s">638 הדמיות</div></div>
