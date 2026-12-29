@@ -68,6 +68,11 @@ function catUndo(b) {
 // ?demo&staff walks the page as the staff code: the server's refusals as the real one gives them (admin/roles.ts)
 const STAFF = typeof location !== "undefined" && /[?&]staff\b/.test(location.search);
 const MANAGER_ONLY = new Set(["catalog_reset", "costs", "costs_days", "customer_forget", "customers_expire", "health_report", "lead_limits_set", "pictures_sweep", "product_delete", "products_import"]);
+// one lead's made-up spec, by Noam's rule of 29.12: a seat at a table for every guest, no fewer; bars and sofas only ever add to it.
+// Tables for 10, a cloth each, and heaters by the CEO's ratio (12 for 60 guests)
+const specOf = (l) => { const t = Math.ceil(l.guests / 10);
+  return { id: l.id, created_at: l.at, kind: l.kind, guests: l.guests, no: leads.indexOf(l) === 5 ? "K-1A2B3C" : "K-00000" + leads.indexOf(l), picture: "assets/venue.jpg", thumb: "assets/venue-thumb.webp", note: "חשוב לנו שיהיה מקום לרחבת ריקודים גדולה ליד הים",
+    lines: [{ id: "site-10113", name: "כיסא שבלי לבן", q: l.guests }, { id: "site-1509", name: "שולחן עגול ל-10", q: t }, { id: "site-3030", name: "מפה לבנה", q: t }, { id: "site-6562", name: "פטריית חימום", q: Math.round(l.guests / 5) }] }; };
 const answer = (b) => {
   switch (b.action) {
     // the overview's made-up numbers agree with each other (coordinator 29.12): 8 specs sent, the funnel ends at 8, the days add up to 8
@@ -81,7 +86,7 @@ const answer = (b) => {
       by_day: [6, 5, 3, 2, 1].map((k, x) => ({ d: new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Jerusalem" }).format(new Date(Date.now() - k * 864e5)), n: [1, 2, 1, 3, 1][x] })) } };
     case "products": return { ok: true, products: [{ id: "ch-napgold", name: "כיסא נפוליאון זהב" }, { id: "tb-round", name: "שולחן עגול 1.6 מ׳ עם מפה" }, { id: "heater", name: "פטריית חימום" }, { id: "bar-white", name: "בר משקאות לבן" }] };
     case "leads": return { ok: true, today, limits, leads, counts: countsOf(), tracking: true, export: true };
-    case "orders": return { ok: true, tracking: true, today, orders: b.id ? [{ id: b.id, created_at: dAgo(1), kind: "חתונה", guests: 120, no: "K-1A2B3C", lines: [{ id: "site-10113", name: "כיסא שבלי לבן", q: 132 }, { id: "site-1509", name: "שולחן עגול", q: 12 }, { id: "site-3030", name: "מפה לבנה", q: 12 }, { id: "site-6562", name: "פטריית חימום", q: 24 }], picture: "assets/venue.jpg", thumb: "assets/venue-thumb.webp", note: "חשוב לנו שיהיה מקום לרחבת ריקודים גדולה ליד הים" }] : b.user ? [{ id: "x", created_at: dAgo(40), kind: "יום הולדת", guests: 50 }] : leads.map((l, i) => ({ id: l.id, no: i === 5 ? "K-1A2B3C" : "K-00000" + i, created_at: l.at, name: l.name, phone: l.phone, email: l.email, kind: l.kind, event_date: l.event_date, guests: l.guests, status: l.status, lang: "he", lines: [{ id: "site-10113", name: "כיסא שבלי לבן", q: Math.round(l.guests * 1.1) }, { id: "site-1509", name: "שולחן עגול", q: Math.ceil(l.guests / 10) }], picture: i === 5 ? "assets/venue.jpg" : "", track: { handler: l.handler, callback_on: l.callback_on, follow_up: l.crm } })) };
+    case "orders": return { ok: true, tracking: true, today, orders: b.id ? [specOf(leads.find((l) => l.id === b.id) || leads[0])] : b.user ? [{ id: "x", created_at: dAgo(40), kind: "יום הולדת", guests: 50 }] : leads.map((l, i) => ({ id: l.id, no: i === 5 ? "K-1A2B3C" : "K-00000" + i, created_at: l.at, name: l.name, phone: l.phone, email: l.email, kind: l.kind, event_date: l.event_date, guests: l.guests, status: l.status, lang: "he", lines: specOf(l).lines, picture: i === 5 ? "assets/venue.jpg" : "", track: { handler: l.handler, callback_on: l.callback_on, follow_up: l.crm } })) };
     case "lead_log": return { ok: true, log: logs[b.id] || [] };
     case "leads_set": return { ok: true, results: (b.items || []).map((x) => { const r = setLead(x.id, x.crm, x.fields, who(b)); return { id: x.id, ...r }; }) };
     case "order_track": { const r = setLead(b.id, null, b.fields, who(b)); return r; }
