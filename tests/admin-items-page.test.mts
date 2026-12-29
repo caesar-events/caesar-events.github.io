@@ -11,7 +11,7 @@ ctx.globalThis = ctx; ctx.window = ctx; vm.createContext(ctx);
 vm.runInContext(R("engine/catalog-source.js"), ctx);
 const site = JSON.parse(R("engine/site-catalog.json")), cat = JSON.parse(R("engine/catalog.json")), rules = JSON.parse(R("engine/rules.json"));
 ctx.fetch = async (u: string) => ({ json: async () => (u.includes("site-catalog") ? site : u.includes("rules") ? rules : cat) });
-const pic = "https://kizbawgcjjyhyvwvudgg.supabase.co/storage/v1/object/public/products/catalog/123e4567-e89b-12d3-a456-426614174000.jpg";
+const pic = "catalog/img/123e4567-e89b-12d3-a456-426614174000.jpg";
 let overlay = { v: 3, at: "", hide: ["site-5533"], edit: { "site-10113": { name: "כיסא שבלי לבן חדש" } }, add: [{ id: "c-0000abcd", name: "בר עץ מלא", group: "bar", img: pic }] };
 ctx.call = async (a: string) => (a === "catalog_list" ? { ok: true, overlay, broken: false, log: [{ id: "site-10113", by: "יוסי", role: "staff", at: "2026-12-29T10:00:00Z", v: 3 }] } : {});
 vm.runInContext(R("admin/catalog.js").replace("const CATALOG_EDIT", "var CATALOG_EDIT").replace("const CG =", "var CG ="), ctx);

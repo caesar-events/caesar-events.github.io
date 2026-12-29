@@ -16,7 +16,7 @@ import { planImport, templateCsv, type Product } from "./import.ts";
 import { oldPictures, specsFor, type SpecRef, type StoredFile } from "./sweep.ts";
 import { isTestCopy, isTestNote, testCopyRefusal, TEST_NOTE } from "./testcopy.ts";
 import { callerNet, cleanErr, fnError, health, isHealth, readBody } from "./health.ts";
-import { isPicture } from "./picture.ts";
+import { isPicture, pictureSize } from "./picture.ts";
 import { bounceCheck, neverTried, sentId, undelivered } from "./deliveries.ts";
 import { withCors } from "./cors.ts";
 import { CHAT_EVENTS, dailyCosts } from "./costs.ts";
@@ -45,7 +45,9 @@ async function leadRows(r: { from: string; to: string }, max: number, test: bool
   const who = new Map(((p.data ?? []) as { id: string; email: string | null; phone: string | null }[]).map((x) => [x.id, x]));
   const props = new Map(((ev.data ?? []) as { props: Record<string, unknown> }[]).map((e) => [String(e.props?.order_id), e.props]));
   const tr = new Map(((fu.data ?? []) as unknown as (Track & { order_id: string })[]).map((x) => [String(x.order_id), x]));
-  const names = new Map(await Promise.all(ids.map(async (id) => [id, await db.auth.admin.getUserById(id).then((u: { data?: { user?: { user_metadata?: { name?: unknown } } | null } }) => String(u.data?.user?.user_metadata?.name ?? "")).catch(() => "")] as const)));
+  // the names, ten accounts at a time (code 29.12: "everything" can be thousands of rows)
+  const names = new Map<string, string>();
+  for (let i = 0; i < ids.length; i += 10) for (const [id, nm] of await Promise.all(ids.slice(i, i + 10).map(async (id) => [id, await db.auth.admin.getUserById(id).then((u: { data?: { user?: { user_metadata?: { name?: unknown } } | null } }) => String(u.data?.user?.user_metadata?.name ?? "")).catch(() => "")] as const))) names.set(id, nm);
   return rows.map((x) => {
     const e = extrasOf(props.get(x.id), names.get(x.user_id)), w = who.get(x.user_id);
     const li: LeadIn = { ...x, name: e.name || "", phone: String(w?.phone ?? ""), email: String(w?.email ?? ""), kind: e.kind || e.kind_said || "", track: tr.get(x.id) ?? null };
@@ -97,9 +99,10 @@ async function catalogLog(n = 400): Promise<LogRow[]> {
   const r = await db.from("events").select("at,props").eq("name", "catalog_change").order("id", { ascending: false }).limit(n);
   return ((r.data ?? []) as { at: string; props: unknown }[]).map((x) => ({ ...(x.props as LogRow), at: x.at } as LogRow));
 }
-// the pieces that can't be taken down are engine's (its guard over rules.json); an app piece is never in the overlay at all, so
-// only a site piece can be guarded here, and none is until engine's protect list names one
-const catalogGuard = (id: string) => (LOADER.isId(id) ? null : "בחישוב");
+// the pieces that can't be taken down: engine's protect list (guard over rules.json, 35 app ids, admin/engine/protect.json). An app
+// piece is never in the overlay at all (hide takes only site-N and c-…), so it is refused here with its reason
+import PROTECT from "./engine/protect.json" with { type: "json" };
+const catalogGuard = (id: string) => (LOADER.isId(id) ? null : (PROTECT as Record<string, string>)[id] || "פריט של האפליקציה, שהמחשבון סופר");
 async function writeOverlay(next: Overlay, log: LogRow[], role: string, test: boolean): Promise<"ok" | "stale" | "error"> {
   const body = JSON.stringify(next), blob = new Blob([body], { type: "application/json" });
   const v = await db.storage.from("products").upload(`${versionsOf(test)}/${next.v}.json`, blob, { contentType: "application/json", upsert: false });
@@ -436,7 +439,7 @@ Deno.serve(withCors(async (req: Request) => {
   const code = Deno.env.get("ADMIN_CODE") || "";
   // staff_code: true when no staff code is set (only the manager's opens) or when it is long enough; false is "weak" (code 29.12)
   const staffCode = Deno.env.get("STAFF_CODE") || "";
-  if (isHealth(req)) return await health(req, db, { code: code.length >= 8, staff_code: !staffCode || (staffCode.length >= CODE_MIN && staffCode !== code) }, ["code", "staff_code"], cors); // docs/monitoring.md
+  if (isHealth(req)) return await health(req, db, { code: code.length >= 8, code_strong: code.length >= CODE_MIN, staff_code: !staffCode || (staffCode.length >= CODE_MIN && staffCode !== code) }, ["code", "staff_code"], cors); // docs/monitoring.md
   if (req.method === "GET") return json({ enabled: code.length >= 8 });
   if (req.method !== "POST") return json({ error: "method" }, 405);
   if (code.length < 8) return json({ error: "disabled" }, 503);
@@ -589,16 +592,20 @@ Deno.serve(withCors(async (req: Request) => {
       if (!big || !small || photoType(big) !== "jpg" || photoType(small) !== "jpg") return json({ error: "image" }, 400);
       const a = stripJpeg(big), t = stripJpeg(small);
       if (a.length < 500 || t.length < 200) return json({ error: "image" }, 400);
-      // engine's loader takes a picture only as products/catalog/<name>.jpg in our bucket, by its full public address
-      const name = crypto.randomUUID(), path = `catalog/${name}.jpg`, tpath = `catalog/${name}-t.jpg`;
+      // viz 29.12: the picture model copies the piece from this photo; below 400 px on the short side it comes out soft, and a
+      // strip longer than 3:1 is a panorama, not a piece (the page's photo-prep makes the long side 1600 px)
+      const sz = pictureSize(b.photo as string);
+      if (!sz || Math.min(sz.w, sz.h) < 400) return json({ error: "small" }, 400);
+      if (Math.max(sz.w, sz.h) > 3 * Math.min(sz.w, sz.h)) return json({ error: "shape" }, 400);
+      // engine's loader takes a picture only as catalog/img/<uuid>(-t).jpg, relative (CaesarCatalog.src makes it full)
+      const name = crypto.randomUUID(), path = `catalog/img/${name}.jpg`, tpath = `catalog/img/${name}-t.jpg`;
+      if (!LOADER.isImg(path) || !LOADER.isThumb(tpath)) return json({ error: "server" }, 500);
       for (const [p, data] of [[path, a], [tpath, t]] as const) {
         const up = await db.storage.from("products").upload(p, new Blob([data as Uint8Array<ArrayBuffer>], { type: "image/jpeg" }), { contentType: "image/jpeg", upsert: false });
         if (up.error) return json({ error: "server" }, 500);
       }
-      const img = db.storage.from("products").getPublicUrl(path).data.publicUrl, thumb = db.storage.from("products").getPublicUrl(tpath).data.publicUrl;
-      if (!LOADER.isImg(img)) return json({ error: "server" }, 500);
       await db.from("events").insert({ session: "-", name: "catalog_photo", source: "admin:" + role, props: { path } });
-      return json({ ok: true, img, thumb: LOADER.check({ id: "c-00000000", name: "xx", group: "bar", img, thumb }, { fresh: true }) ? "" : thumb });
+      return json({ ok: true, img: path, thumb: tpath });
     }
     if (b.action === "costs_days") {
       const since = new Date(Date.now() - 62 * 864e5).toISOString();

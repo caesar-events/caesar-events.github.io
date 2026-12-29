@@ -15,7 +15,7 @@ const GHE = { seating: 'ישיבה', tables: 'שולחנות', lounge: 'לאונ
 const CAT_ERR = { stale: 'מישהו אחר שמר שינוי בינתיים. הרשימה עודכנה, אפשר לנסות שוב.', broken: 'קובץ השינויים לא נקרא. האפליקציה מציגה ללקוחות את הקטלוג המקורי. רק מנהל יכול להחזיר אותו לקטלוג המקורי.',
   guard: 'את הפריט הזה המחשבון צריך, ולכן אי אפשר להוריד אותו. צריך קודם לבחור לו מחליף.', name: 'חסר שם (לפחות 2 אותיות).', group: 'צריך לבחור קבוצה.', image: 'צריך תמונה, מהמצלמה או מהגלריה.',
   seats: 'כמה יושבים ליד השולחן: מספר שלם בין 2 ל-20.', price: 'אין מחירים בקטלוג.', photos_cap: 'הגעתם ל-100 תמונות היום. אפשר שוב מחר.', by: 'צריך להקליד את השם שלך קודם (בלשונית הלידים).',
-  demo: 'זו תצוגה עם פריטים לדוגמה, ושום דבר לא נשמר.', manager: 'רק מנהל יכול לעשות את זה.', nothing: 'אין מה לבטל.' };
+  demo: 'זו תצוגה עם פריטים לדוגמה, ושום דבר לא נשמר.', small: 'התמונה קטנה מדי. צלמו מקרוב יותר.', shape: 'התמונה צרה וארוכה מדי. צלמו את הפריט כולו, לא פנורמה.', manager: 'רק מנהל יכול לעשות את זה.', nothing: 'אין מה לבטל.' };
 const catErr = e => CAT_ERR[e.message] || why(e);
 
 async function loadItems() {
@@ -36,7 +36,7 @@ function itemsShown(all) {
   const q = CG.q.trim().toLowerCase();
   return all.filter(i => (!CG.g || i.group === CG.g) && (!CG.hid || i.off) && (!q || [i.name, i.site_category, i.size].some(x => String(x || '').toLowerCase().includes(q))));
 }
-const thumbOf = i => i.thumb || i.img || '';
+const thumbOf = i => CaesarCatalog.src(i.thumb || i.img || ''), imgOf = i => CaesarCatalog.src(i.img || i.thumb || '');
 function drawItems() {
   const all = itemsAll(), shown = itemsShown(all), groups = [...new Set(all.map(i => i.group))].filter(g => GHE[g]), nOff = all.filter(i => i.off).length;
   const edit = CATALOG_EDIT && !CG.broken;
@@ -61,8 +61,8 @@ function itemOpen(id) {
   const edit = CATALOG_EDIT && !CG.broken && !i.app, last = (CG.log || []).find(r => r.id === id), model = i.group === 'tables' && i.model;
   $('catalog').innerHTML = `<p><button type="button" class="link" onclick="CG.open='';drawItems()">← לכל הפריטים</button></p>
   <form class="iform" onsubmit="event.preventDefault();itemSave(this,'${esc(id)}')"><h2>${id ? esc(i.name) : 'פריט חדש'}</h2>
-   <div class="idrop">${thumbOf(i) ? `<img src="${esc(i.img || thumbOf(i))}" alt="" id="iimg">` : '<span class="img0" id="iimg"></span>'}
-    ${edit ? `<div class="two"><label class="fbtn">לצלם<input type="file" accept="image/*" capture="environment" hidden onchange="itemPhoto(this)"></label><label class="fbtn">מהגלריה<input type="file" accept="image/*" hidden onchange="itemPhoto(this)"></label></div><span class="hint" id="iph">תמונה על רקע לבן ונקי נותנת את התוצאה הטובה ביותר.</span>` : ''}</div>
+   <div class="idrop">${thumbOf(i) ? `<img src="${esc(imgOf(i))}" alt="" id="iimg">` : '<span class="img0" id="iimg"></span>'}
+    ${edit ? `<div class="two"><label class="fbtn">לצלם<input type="file" accept="image/*" capture="environment" hidden onchange="itemPhoto(this)"></label><label class="fbtn">מהגלריה<input type="file" accept="image/*" hidden onchange="itemPhoto(this)"></label></div><span class="hint" id="iph">${esc(window.CaesarPhoto ? CaesarPhoto.LINE : 'תמונה על רקע לבן ונקי נותנת את התוצאה הטובה ביותר.')}</span>` : ''}</div>
    <div class="fld"><label for="in">שם</label><input id="in" name="name" required minlength="2" maxlength="80" value="${esc(i.name || '')}" ${edit ? '' : 'disabled'}></div>
    <div class="fld"><label for="ig">קבוצה</label><select id="ig" name="group" ${edit ? '' : 'disabled'}>${Object.entries(GHE).map(([k, v]) => `<option value="${k}" ${i.group === k ? 'selected' : ''}>${v}</option>`).join('')}</select></div>
    <div class="fld"><label for="isc">תת-קבוצה</label><input id="isc" name="site_category" maxlength="80" value="${esc(i.site_category || '')}" ${edit ? '' : 'disabled'}><span class="hint">למשל "כיסאות · כיסא גובה רגיל"</span></div>
@@ -81,12 +81,14 @@ async function itemPhoto(inp) {
   if (!whoOk()) { say(CAT_ERR.by, 'bad'); return }
   $('iph').textContent = 'מעלים את התמונה…';
   try {
-    const big = await shrinkTo(f, 1000), small = await shrinkTo(f, 160);
-    const d = await call('catalog_photo', { photo: big, thumb: small });
+    // viz's helper (ui/photo-prep.js): upright by the phone's turn, JPEG, long side 1600 px, a 160 px thumb; HEIC, too small,
+    // a strip or a file the browser can't open gets its own line; a dark one only a warning
+    const r = window.CaesarPhoto ? await CaesarPhoto.preparePhoto(f) : { photo: await shrinkTo(f, 1600), thumb: await shrinkTo(f, 160) };
+    const d = await call('catalog_photo', { photo: r.photo, thumb: r.thumb });
     form.img.value = d.img; form.thumb.value = d.thumb || '';
-    const im = $('iimg'); if (im && im.tagName === 'IMG') im.src = d.img; else if (im) im.outerHTML = `<img src="${esc(d.img)}" alt="" id="iimg">`;
-    $('iph').textContent = 'התמונה עלתה. היא תישמר עם הפריט.';
-  } catch (e) { $('iph').textContent = catErr(e); }
+    const url = CaesarCatalog.src(d.img), im = $('iimg'); if (im && im.tagName === 'IMG') im.src = url; else if (im) im.outerHTML = `<img src="${esc(url)}" alt="" id="iimg">`;
+    $('iph').textContent = r.warn ? r.warn : 'התמונה עלתה. היא תישמר עם הפריט.';
+  } catch (e) { $('iph').textContent = e && e.say ? e.say : catErr(e); }
 }
 async function shrinkTo(file, px) {
   const u = URL.createObjectURL(file), im = new Image(); im.src = u; await im.decode();

@@ -7,7 +7,7 @@
 // No price field exists anywhere in it (Noam 22.12). Code's conditions: caesar/day-29-12/catalog-admin-conditions.md.
 
 import "./engine/catalog-source.js"; // engine's one loader (a copy of engine/catalog-source.js; tests keep them equal)
-type Loader = { GROUPS: string[]; isId: (id: unknown) => boolean; isImg: (v: unknown) => boolean; check: (i: unknown, opt?: { fresh?: boolean }) => string;
+type Loader = { GROUPS: string[]; isId: (id: unknown) => boolean; isImg: (v: unknown) => boolean; isThumb: (v: unknown) => boolean; src: (v: unknown) => string; check: (i: unknown, opt?: { fresh?: boolean }) => string;
   merge: (base: Item[], overlay: unknown, opt?: { protect?: string[] }) => { items: Item[]; v: number; skipped: { id: string; why: string }[] }; unslim: (s: unknown) => Item[] };
 export const LOADER = (globalThis as unknown as { CaesarCatalog: Loader }).CaesarCatalog;
 export const GROUPS = LOADER.GROUPS;
@@ -37,7 +37,7 @@ export function cleanItem(f: Record<string, unknown>, adding: boolean): Item | s
   const out: Item = {};
   if (adding || "name" in f) { const n = plain(f.name, 80); if (n.length < 2) return "name"; out.name = n; }
   if (adding || "group" in f) { const g = String(f.group ?? ""); if (!GROUPS.includes(g)) return "group"; out.group = g; }
-  if ("site_category" in f) out.site_category = plain(f.site_category, 80);
+  if ("site_category" in f) out.site_category = plain(f.site_category, 60); // the loader's caps: name 120, size 80, site_category 60
   if ("size" in f) out.size = plain(f.size, 80);
   for (const k of ["img", "thumb"] as const) if (k in f && f[k] !== "" && f[k] != null) out[k] = String(f[k]);
   if ("per_table" in f && f.per_table !== "" && f.per_table != null) { const p = Number(f.per_table); if (!Number.isInteger(p) || p < 2 || p > 20) return "seats"; out.per_table = p; }

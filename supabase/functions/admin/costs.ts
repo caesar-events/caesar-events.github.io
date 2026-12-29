@@ -31,13 +31,14 @@ type Day = { d: string; pictures: number; calls: number; usd: number; chats: num
 const STEP_PROVIDER: Record<string, string> = { clear: "gemini:clear", styled: "gemini:styled", second: "gemini:styled", guide: "gemini:styled", update: "gemini:update", floor: "gemini:floor" };
 export function dailyCosts(viz: Viz[], ev: Ev[], now = Date.now(), exactName = "viz_cost") {
   const days = new Map<string, Day>(), get = (d: string) => days.get(d) ?? (days.set(d, { d, pictures: 0, calls: 0, usd: 0, chats: 0, chat_usd: 0, exact: 0 }), days.get(d)!);
-  const exactDays = new Map<string, { usd: number; calls: number; reqs: Set<string> }>();
+  const exactDays = new Map<string, { usd: number; calls: number; nulls: number; reqs: Set<string> }>();
   for (const e of ev) {
     if (e.name === exactName) {
       const p = (e.props ?? {}) as { usd?: unknown; step?: unknown; req?: unknown }, d = ilDay(e.at), step = String(p.step ?? "");
-      const x = exactDays.get(d) ?? (exactDays.set(d, { usd: 0, calls: 0, reqs: new Set() }), exactDays.get(d)!);
+      const x = exactDays.get(d) ?? (exactDays.set(d, { usd: 0, calls: 0, nulls: 0, reqs: new Set() }), exactDays.get(d)!);
       const u = p.usd === null || p.usd === undefined ? NaN : Number(p.usd);
-      x.usd += u >= 0 && u < 5 ? u : step === "check" ? 0.002 : PRICE_USD[STEP_PROVIDER[step] ?? "gemini:styled"] ?? 0;
+      // a row with no price (null, or nonsense) is priced as its step's estimate, and the day is then not exact (viz 29.12)
+      if (u >= 0 && u < 5) x.usd += u; else { x.nulls++; x.usd += step === "check" ? 0.002 : PRICE_USD[STEP_PROVIDER[step] ?? "gemini:styled"] ?? 0; }
       x.calls++;
       if ((step === "styled" || step === "update") && typeof p.req === "string") x.reqs.add(p.req.slice(0, 16));
     } else if (CHAT_EVENTS.includes(e.name)) { const x = get(ilDay(e.at)); x.chats++; x.chat_usd += CHAT_USD; }
@@ -51,8 +52,8 @@ export function dailyCosts(viz: Viz[], ev: Ev[], now = Date.now(), exactName = "
     if (isPicture(p, v)) x.pictures++;
     x.usd += price;
   }
-  for (const [d, e] of exactDays) { const x = get(d); x.usd = e.usd; x.calls = e.calls; x.exact = e.calls; x.pictures = e.reqs.size; }
-  const list = [...days.values()].sort((a, b) => (a.d < b.d ? 1 : -1)).map((x) => ({ ...x, usd: r3(x.usd), chat_usd: r3(x.chat_usd), ils: r2(x.usd * USD_ILS), chat_ils: r2(x.chat_usd * USD_ILS), estimate: !x.exact }));
+  for (const [d, e] of exactDays) { const x = get(d); x.usd = e.usd; x.calls = e.calls; x.exact = e.calls - e.nulls; x.pictures = e.reqs.size; }
+  const list = [...days.values()].sort((a, b) => (a.d < b.d ? 1 : -1)).map((x) => ({ ...x, usd: r3(x.usd), chat_usd: r3(x.chat_usd), ils: r2(x.usd * USD_ILS), chat_ils: r2(x.chat_usd * USD_ILS), estimate: x.exact < x.calls || !x.calls }));
   const today = ilDay(now), yday = ilDay(now - 864e5), month = today.slice(0, 7);
   const sum = (f: (x: (typeof list)[number]) => boolean) => { const s = list.filter(f); const pictures = s.reduce((a, x) => a + x.pictures, 0), usd = s.reduce((a, x) => a + x.usd, 0), chat = s.reduce((a, x) => a + x.chat_usd, 0);
     return { pictures, usd: r3(usd), ils: r2(usd * USD_ILS), chat_ils: r2(chat * USD_ILS) }; };
