@@ -15,13 +15,15 @@ new Function('g', 'E', `const S=g.S,P=g.P,SITE_TB=['site-t'],SITE_CH=['site-c'],
   P: { 'site-t': { n: 'שולחן זהב', pt: 10 }, 'site-c': { n: 'כיסא שבלי לבן' } },
 }), E);
 // the engine never gets a count for the app's chair while a site model stands in for it (it read that as no chairs at all)
-assert.deepStrictEqual(g.handIn(), { bin: 25 }, 'the app chair\'s count stays out of the engine while the model is on');
+// and the customer's count travels under the model's own id, so the rep and both mails get it (#1094 on the server; the engine ignores a site id)
+assert.deepStrictEqual(g.handIn(), { bin: 25, 'site-c': 90 }, 'the app chair\'s count goes to the server under the model\'s id, not the app chair\'s');
 const inp = { guests: 100, event: { layout: 'rows' }, table: 'tb-oak', chair: 'ch-byron', off: g.modelOff(), hand_qty: g.handIn() };
 const o = E.compute(inp), m = g.modelLines(inp, o), c = m.find((l) => l.id === 'site-c');
 assert.ok(o.chairs > 0, 'the engine still counts the chairs');
 assert.ok(c && c.qty === 90, 'the model takes the customer\'s 90, as the app chair had it');
 assert.strictEqual(c.reason, `90 כמו שקבעתם (לפי החישוב שלנו: ${o.chairs})`, 'the rep reads that the customer set it, with our number beside it');
 g.S.hq['ch-byron'] = 0; assert.ok(!g.modelLines(inp, o).some((l) => l.id === 'site-c'), 'a 0 takes the model\'s chairs off');
+assert.deepStrictEqual(g.handIn(), { bin: 25, 'site-c': 0 }, 'a 0 on the model reaches the server too, so its line comes off there');
 delete g.S.hq['ch-byron']; assert.strictEqual(g.modelLines(inp, o).find((l) => l.id === 'site-c').qty, o.chairs, 'with no count of theirs, the engine\'s');
 g.S.pick.chs = ''; g.S.hq['ch-byron'] = 80; assert.deepStrictEqual(g.handIn(), { 'ch-byron': 80, bin: 25 }, 'with the app\'s own chair, its count goes to the engine as before');
 // the screen
