@@ -301,9 +301,9 @@ t('no customer copy speaks to one person ("ראה אצלך", "צור הדמיה"
     const fn = line(/const firstName=.*?;(?= \/\/)/), home = cut('home:()=>', ',\njoin:'), route = "const FROM={from:'',place:''};" + line(/const ROUTE=[^]*?\};/);
     const draw = (name, signed, back) => new Function('S', 'signedUp', 'BACK', 'SENT', 'evLine', 'esc', 'tu', fn + '\nreturn ({' + home + '}).home;')({ name }, () => signed, back, null, () => 'האירוע שלכם ל־40 אורחים שמור במכשיר הזה.', x => String(x), x => x)();
     const both = draw('דנה כהן', true, { guests: 40 });
-    assert.equal(both.split('class="hi"').length - 1, 1, 'one greeting line');
-    assert.ok(both.includes('<p class="hi">שמחים לראות אתכם שוב, <bdi>דנה</bdi>. האירוע שלכם ל־40 אורחים שמור במכשיר הזה.</p>'));
-    assert.ok(draw('', false, { guests: 40 }).includes('<p class="hi">האירוע שלכם ל־40 אורחים שמור במכשיר הזה.</p>'));
+    assert.equal(both.split(/class="hi[ "]/).length - 1, 1, 'one greeting line');
+    assert.ok(both.includes('<p class="hi st">שמחים לראות אתכם שוב, <bdi>דנה</bdi>. האירוע שלכם ל־40 אורחים שמור במכשיר הזה.</p>'));
+    assert.ok(draw('', false, { guests: 40 }).includes('<p class="hi st">האירוע שלכם ל־40 אורחים שמור במכשיר הזה.</p>'));
     assert.ok(both.includes('onclick="openPrivacy()">פרטיות</button>'), 'the privacy link is on the resume screen too');
     assert.ok(html.includes("'פרטי האירוע והתשובות בשיחה, 7 ימים, כדי שתוכלו לחזור לאירוע ביום אחר. בלי הכתובת.") && html.includes("'התמונה נשמרת רק עד שסוגרים את הלשונית, ולא נשמרת עם האירוע ל-7 ימים.'"), 'the notice says what the phone keeps and for how long');
   });
