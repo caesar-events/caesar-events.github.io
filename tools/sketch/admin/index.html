@@ -46,6 +46,7 @@ h1{font-size:28px;line-height:1.15;margin:0 0 4px;letter-spacing:-.01em}.lede{co
 .btn.ghost{background:var(--surface);box-shadow:inset 0 0 0 1.5px var(--line2);color:var(--ink)}
 .note{margin-top:14px;color:var(--ink3);font-size:13px}
 .prev{display:none}
+.ed{display:grid;gap:18px}body.edit .tabs{display:none}body.edit main{padding-bottom:120px}
 /* costs */
 .big{display:grid;gap:12px}
 .card{background:var(--surface);border-radius:var(--r);box-shadow:inset 0 0 0 1px var(--line);padding:18px}
@@ -110,14 +111,13 @@ if(v==='list'){M.innerHTML=`<div class="head"><div><h1>פריטים</h1><p class
  <div class="chips">${[['כיסאות',110,1],['שולחנות',71],['פינות ישיבה',229],['בר',67],['עיצוב ואווירה',176],['כלי אוכל',163],['מזנונים',32],['מטבח',27],['שירות',24],['נוחות',20],['טקסטיל',11],['מבנים',42]].map(([n,c,p])=>`<span class="chip" aria-pressed="${!!p}">${n} <small>${c}</small></span>`).join('')}</div>
  <p class="count">110 כיסאות · 2 מוסתרים מהלקוחות</p>
  <div class="list">${IT.map(([n,id,off])=>`<div class="row${off?' off':''}"><img src="${A+id}.webp" alt=""><span class="t"><b>${n}</b><small>כיסאות</small></span><span class="state${off?' off':''}">${off?'מוסתר':'מוצג'}</span></div>`).join('')}</div>`}
-if(v==='edit'){M.innerHTML=`<a class="back" href="?v=list">→ כל הפריטים</a><h1>כיסא אופרה לבן</h1><p class="lede">מה שתשנו כאן מופיע אצל הלקוחות בפעם הבאה שהם נכנסים.</p>
+if(v==='edit'){document.body.classList.add('edit');M.innerHTML=`<a class="back" href="?v=list">→ כל הפריטים</a><h1>כיסא אופרה לבן</h1><p class="lede">מה שתשנו כאן מופיע אצל הלקוחות בפעם הבאה שהם נכנסים.</p>
  <div class="ed"><div class="drop"><img src="${A}10110.webp" alt=""><span>להחליף תמונה</span><small>תמונה על רקע לבן נראית הכי טוב</small></div>
  <div><div class="fld" style="margin-top:0"><label>שם הפריט</label><div class="in">כיסא אופרה לבן</div></div>
  <div class="fld"><label>קבוצה</label><div class="in sel">כיסאות</div></div>
  <div class="fld"><label>מידות</label><div class="trio"><div class="in">45 <i>רוחב</i></div><div class="in">50 <i>עומק</i></div><div class="in">90 <i>גובה</i></div></div><span class="hint">בסנטימטרים. אפשר להשאיר ריק.</span></div>
- <div class="fld"><label>כמה סועדים ליד שולחן</label><div class="in">—</div><span class="hint">רק לשולחנות.</span></div>
  <div class="sw"><span><b>מוצג ללקוחות</b><small>אפשר להסתיר זמנית ולהחזיר מתי שרוצים</small></span><span class="tog" aria-hidden="true"></span></div>
- <div class="dock"><button class="btn">לשמור</button><button class="btn ghost" style="display:none"></button></div>
+ <div class="dock"><button class="btn">לשמור</button></div>
  <p class="note">סקיצה: השדות לפי עמוד הניהול של היום, צוות המפרט עוד מאשר אותם.</p></div>
  <aside class="prev"><h3>כך זה ייראה ללקוח</h3><div class="pc"><img src="${A}10110.webp" alt=""><b>כיסא אופרה לבן</b><small>45/50/90 ס"מ</small></div></aside></div>`}
 if(v==='cost'){const B=[3.1,4.2,2.8,5.6,6.1,4.4,3.9,7.2,5.1,4.8,6.6,8.3,5.9,7.4];M.innerHTML=`<h1>עלויות</h1><p class="lede">כמה עולות ההדמיות שהלקוחות מקבלים.</p><span class="ex">דוגמה: המספרים כאן לא אמיתיים</span>
