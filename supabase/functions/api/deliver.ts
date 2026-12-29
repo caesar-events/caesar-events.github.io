@@ -406,13 +406,14 @@ export function crmPayload(s: Spec, now = Date.now()) {
   });
 }
 
-// A few warm words that fit the event style the customer chose.
+// A few warm words that fit the event style the customer chose. Each line fits every kind of event that can get it (a child's
+// birthday, a brit, a bar mitzvah, a company evening, a memorial): no toast, no holiday, no meal or company the order may not have (29.12).
 export function warm(style: string, guests: number) {
   const s = style || "";
-  if (/לבן|יווני/.test(s)) return `לבן, נקי והרבה אור: אירוע ל-${guests} אורחים שמרגיש כמו חופשה. נשאר רק להרים כוסית.`; // the white set (once "יווני": Noam 21.12, the customer reads "לבן")
+  if (/לבן|יווני/.test(s)) return `לבן, נקי והרבה אור: אירוע ל-${guests} אורחים שמרגיש פתוח, קליל ונעים לכולם.`; // the white set (once "יווני": Noam 21.12, the customer reads "לבן")
   if (/בוהו/.test(s)) return `בוהו שיק במיטבו: עץ טבעי, בדים רכים ופינות ישיבה שמזמינות את ${guests} האורחים שלכם להישאר עוד קצת.`;
-  if (/כפרי/.test(s)) return `אווירה כפרית וחמה: שולחנות עץ ארוכים, אור רך ו-${guests} אורחים סביב ארוחה אחת טובה.`;
-  if (/עסקי/.test(s)) return `נקי ומסודר: אירוע חברה ל-${guests} אורחים שבו הכול עובד, ונשאר זמן לשיחות הטובות.`;
+  if (/כפרי/.test(s)) return `אווירה כפרית וחמה: שולחנות עץ ארוכים, אור רך ו-${guests} אורחים שמרגישים בבית.`;
+  if (/עסקי/.test(s)) return `נקי ומסודר: אירוע ל-${guests} אורחים שבו הכול עובד, ונשאר זמן לשיחות הטובות.`;
   if (/מודרני/.test(s)) return `מודרני ונקי: שחור, עץ ופינת לאונג׳ שבה ${guests} האורחים שלכם ירצו להישאר.`;
   if (/קלאסי/.test(s)) return `קלאסי ואלגנטי: אירוע שבו כל פרט במקום, ו-${guests} האורחים שלכם מרגישים שחשבתם עליהם.`;
   return `האירוע שלכם מתחיל לקבל צורה: ${guests} אורחים, מקום אחד, ואירוע שכולם יזכרו.`;
