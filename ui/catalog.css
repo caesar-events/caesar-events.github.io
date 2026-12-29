@@ -21,8 +21,9 @@
   :root .phone:not(.home) .sheet>#sheetBody.full:has(>.cath){width:100%;max-width:none;padding-inline:max(48px,(100% - 1240px) / 2);border-inline-end:0;display:flex;flex-direction:column}
   #sheetBody.full:has(>.cath)>.cath{padding-top:var(--v2-5,32px);margin-bottom:var(--v2-3,16px)}
   #sheetBody.full:has(>.cath)>.cath h4{font-size:var(--v2-t-h2,28px);letter-spacing:-.01em}
-  #sheetBody.full:has(>.cath)>.catnow{display:flex;align-items:center;gap:12px;width:fit-content;max-width:100%;margin:0 0 var(--v2-3,16px);padding:8px 16px 8px 8px;border-radius:999px;background:var(--v2-surface,#fff);box-shadow:inset 0 0 0 1.5px var(--v2-gold,#b38d62);font-size:15px}
+  #sheetBody.full:has(>.cath)>.catnow{display:flex;align-items:center;gap:12px;width:fit-content;max-width:100%;margin:0 0 var(--v2-3,16px);padding:8px 16px 8px 8px;border-radius:999px;background:var(--v2-surface,#fff);box-shadow:inset 0 0 0 1px var(--v2-line,#e8e2d8);font-size:15px;cursor:default} /* a status line, not a button: a hairline, no gold, no hover */
   #sheetBody.full:has(>.cath)>.catnow img,#sheetBody.full:has(>.cath)>.catnow .gl{width:40px;height:40px;border-radius:50%;object-fit:contain;background:var(--v2-paper,#faf8f4)}
+  #sheetBody.full:has(>.cath)>.catnow .catk{color:var(--v2-ink-3,#888);font-size:13px;font-weight:500;margin-inline-end:-4px}
   #sheetBody.full:has(>.cath)>.catnow .catn{color:var(--v2-ink-2,#555);font-weight:600;font-variant-numeric:tabular-nums}
   #sheetBody.full:has(>.cath)>.lfind{max-width:560px}
   #sheetBody.full:has(>.cath) .catl .list{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:16px;padding:4px 2px 24px}

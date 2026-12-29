@@ -152,7 +152,7 @@ function catDraw(more){const b=$('sheetBody'),a=document.activeElement,fid=a&&b.
   else if(CAT.from){const r=l.querySelector(`.it[data-id="${CAT.from}"] .itm`);if(r)r.focus({preventScroll:true})}CAT.st=0;CAT.from=''} // back from a piece's own sheet: the same place in the list, on the same piece (UX catalog walk 24.12)
 // on a computer the model sheet keeps in view what is in the list now: its picture, its name and its count, shown only from 1024px (design 29.12)
 function catNow(){const k=CAT.kind;if(k!=='tbs'&&k!=='chs')return '';const base=k==='tbs'?S.pick.table:S.pick.chair,id=modelOn(k)||base;if(!id||!P[id])return '';const n=typeof engQ==='function'?engQ(base):0,nm=(typeof uiNm==='function'&&uiNm(id))||pn(id);
-  return `<p class="catnow">${thumb(id)}<b${heL(nm)}>${esc(unitNb(nm))}</b>${n?`<bdi class="catn">× ${n}</bdi>`:''}</p>`}
+  return `<p class="catnow">${thumb(id)}<span class="catk">${tu('עכשיו ברשימה:')}</span><b${heL(nm)}>${esc(unitNb(nm))}</b>${n?`<bdi class="catn">× ${n}</bdi>`:''}</p>`}
 function catGo(k){CAT.g=k;const l=$('catl');if(l)l.scrollTop=0;catDraw();const f=$('catl')&&$('catl').querySelector('.itm');if(f)f.focus({preventScroll:true})}
 function catFind(v){CAT.q=String(v||'');catDraw()}
 function catPick(id){if(typeof noRoom==='function'&&noRoom(id)){askRoom(id,1);catDraw();return}if(EXTRAS.includes(id))setPick('x',id);else setAdd(id);catDraw()}
