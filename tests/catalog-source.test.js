@@ -59,7 +59,7 @@ let n = 0; const t = async (name, f) => { await f(); n++; console.log('ok ' + na
   });
   await t('wired in: the page loads the loader before ui/catalog.js, siteFill and the api read through it', () => {
     const H = fs.readFileSync(path.join(R, 'index.html'), 'utf8'), U = fs.readFileSync(path.join(R, 'ui/catalog.js'), 'utf8'), A = fs.readFileSync(path.join(R, 'supabase/functions/api/index.ts'), 'utf8');
-    assert.ok(/add\('engine\/catalog-source\.js',\(\)=>add\('ui\/catalog\.js',ok\)\)/.test(H));
+    assert.ok(/el\.async=false/.test(H) && /add\('engine\/catalog-source\.js',\(\)=>\{\},\(\)=>\{\}\);add\('ui\/catalog\.js',ok,/.test(H), 'both files at once, the loader runs first');
     assert.ok(U.includes('CC.merge(it0,ov).items') && U.includes('CC.isId(i.id)'));
     assert.ok(A.includes('import { liveCatalog } from "./catalog-live.ts";') && A.includes('const catalogNow = async') && A.includes('catalog_v: catalogV || undefined'));
   });
