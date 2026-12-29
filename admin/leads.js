@@ -14,8 +14,8 @@ let WHO=(()=>{try{return localStorage.getItem('caesar_who')||''}catch(e){return'
 const whoOk=()=>WHO.trim().length>=2;
 function setWho(v){WHO=String(v||'').replace(/[<>]/g,'').trim().slice(0,40);try{localStorage.setItem('caesar_who',WHO)}catch(e){}}
 // in the preview (admin/demo.js) no button calls, writes or opens WhatsApp: the links are empty, whoever draws them
-const waOf=p=>{if(window.CAESAR_DEMO)return'';const n=String(p||'').replace(/\D/g,'');return n?'https://wa.me/'+(n.startsWith('0')?'972'+n.slice(1):n):''};
-const telOf=p=>{if(window.CAESAR_DEMO)return'';const n=String(p||'').replace(/[^\d+]/g,'');return n?'tel:'+n:''};
+const waOf=p=>{const n=String(p||'').replace(/\D/g,'');return n?'https://wa.me/'+(n.startsWith('0')?'972'+n.slice(1):n):''};
+const telOf=p=>{const n=String(p||'').replace(/[^\d+]/g,'');return n?'tel:'+n:''};
 const dmy=d=>{const m=/^(\d{4})-(\d\d)-(\d\d)/.exec(String(d||''));return m?`${+m[3]}.${+m[2]}.${m[1]}`:''};
 const ago=iso=>{const t=Date.parse(iso);if(!t)return'';const m=Math.round((Date.now()-t)/6e4);return m<60?`לפני ${Math.max(1,m)} דק׳`:m<1440?`לפני ${Math.round(m/60)} שע׳`:dmy(new Date(t).toISOString())};
 const idleText=r=>r.state==='done'?'':r.idle===0?'היום':r.idle===1?'יום אחד':`${r.idle} ימים`;
@@ -108,10 +108,10 @@ async function setLimits(f){try{await call('lead_limits_set',{by:WHO,limits:{new
 // the Excel files: built by the server in its answer (no stored link), saved here as a file
 function saveFile(name,b64){const bin=atob(b64),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([u],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500)}
-const FILE_ERR={demo:'זו תצוגה עם לקוחות מומצאים, ושום דבר לא נשמר או יורד.',files_cap:'הגעתם ל-10 קבצים היום. אפשר שוב מחר.',range:'אפשר להוריד עד 90 ימים בכל פעם. בחרו טווח תאריכים קצר יותר.',export_off:'הורדת קבצים כבויה לקוד הזה.',by:'צריך להקליד את השם שלך קודם.'};
+const FILE_ERR={demo:'בתצוגה עם לקוחות לדוגמה לא מורידים קבצים. בעמוד האמיתי הקובץ יורד מיד.',files_cap:'הגעתם ל-10 קבצים היום. אפשר שוב מחר.',range:'אפשר להוריד עד 90 ימים בכל פעם. בחרו טווח תאריכים קצר יותר.',export_off:'הורדת קבצים כבויה לקוד הזה.',by:'צריך להקליד את השם שלך קודם.'};
 async function leadsFile(btn){if(!whoOk()){say(FILE_ERR.by,'bad');return}btn.disabled=true;say('מכינים את הקובץ…');
-  try{const d=await call('leads_xlsx',{by:WHO,from:LS.from||undefined,to:LS.to||undefined});saveFile(d.name,d.b64);say('הקובץ ירד.','ok');const n=$('lfnote');if(n)n.hidden=false}catch(e){say(FILE_ERR[e.message]||why(e),'bad')}finally{btn.disabled=false}}
-async function leadFile(id,btn){if(!whoOk()){say(FILE_ERR.by,'bad');return}btn.disabled=true;try{const d=await call('lead_xlsx',{by:WHO,id});saveFile(d.name,d.b64)}catch(e){say(FILE_ERR[e.message]||why(e),'bad')}finally{btn.disabled=false}}
+  try{const d=await call('leads_xlsx',{by:WHO,from:LS.from||undefined,to:LS.to||undefined});saveFile(d.name,d.b64);say('הקובץ ירד.','ok');const n=$('lfnote');if(n)n.hidden=false}catch(e){say(FILE_ERR[e.message]||why(e),e.message==='demo'?'':'bad')}finally{btn.disabled=false}}
+async function leadFile(id,btn){if(!whoOk()){say(FILE_ERR.by,'bad');return}btn.disabled=true;try{const d=await call('lead_xlsx',{by:WHO,id});saveFile(d.name,d.b64)}catch(e){say(FILE_ERR[e.message]||why(e),e.message==='demo'?'':'bad')}finally{btn.disabled=false}}
 
 // the customer card: who, the event, handling (status, handler, call back, note), the log, the spec, and their other requests
 const ACT_HE={call:'התקשרתי',wa:'נשלח וואטסאפ',note:'הערה'};
@@ -162,7 +162,7 @@ function printLead(b){const a=b.closest('.lcard');a.classList.add('pick');docume
 function cardSave(f,id){const r=LS.rows.find(x=>x.id===id);if(!r)return;
   leadsSave([{id,seen:r.v,crm:f.crm.value,fields:{handler:f.handler.value,callback_on:f.cb.value||null,rep_note:f.note.value}}],f.querySelector('button')).then(d=>{if(d)openLead(id)})}
 // "התקשרתי", "נשלח וואטסאפ" or a note: written to the lead's log; a tap on the call or WhatsApp link writes it too
-async function leadAct(id,act,redraw,text){if(!whoOk())return;if(window.CAESAR_DEMO){say(FILE_ERR.demo);return}try{await call('lead_act',{by:WHO,id,act,...(text?{text}:{})});if(redraw){await loadLeads(false);openLead(id)}else loadLeads(false)}catch(e){if(redraw)say(why(e),'bad')}}
+async function leadAct(id,act,redraw,text){if(!whoOk())return;try{await call('lead_act',{by:WHO,id,act,...(text?{text}:{})});if(redraw){await loadLeads(false);openLead(id)}else loadLeads(false)}catch(e){if(redraw)say(why(e),'bad')}}
 
 // ---- the data and actions, for design's markup (coordinator 29.12: design owns the leads screens' markup, spec the data). Every
 // function returns data or a promise; none draws. The drawing above is a stand-in until design's markup replaces it.
@@ -194,22 +194,22 @@ window.Leads = {
     return { ok: d.results.filter(x => x.code === 200).map(x => x.id), stale: d.results.filter(x => x.error === 'stale').map(x => x.id), failed: d.results.filter(x => x.code !== 200 && x.error !== 'stale').map(x => x.id) };
   },
   // "התקשרתי" (call), "נשלח וואטסאפ" (wa) or a note (note, text); written to the lead's log
-  async act(id, act, text) { if (window.CAESAR_DEMO) throw new Error('demo'); if (!whoOk()) throw new Error('by'); await call('lead_act', { by: WHO, id, act, ...(text ? { text } : {}) }); await loadLeads(false) },
+  async act(id, act, text) { if (!whoOk()) throw new Error('by'); await call('lead_act', { by: WHO, id, act, ...(text ? { text } : {}) }); await loadLeads(false) },
   // the card's data: the lead's line, the full spec (the desk's order: lines, picture, chat answers, place photo, plan), the
   // log (newest first) and the customer's other requests
   async card(id) {
     const r = LS.rows.find(x => x.id === id); if (!r) return null;
     const [o, lg, all] = await Promise.all([call('orders', { id }), call('lead_log', { id }), r.user ? call('orders', { user: r.user }) : Promise.resolve({ orders: [] })]);
-    const demo = !!window.CAESAR_DEMO;
+    // in the preview (admin/demo.js) these links show, and a tap opens nothing there
     return { lead: r, spec: (o.orders || [])[0] || null, log: lg.log || [], others: (all.orders || []).filter(x => x.id !== id),
-      links: { tel: demo ? '' : telOf(r.phone), wa: demo ? '' : waOf(r.phone), mail: demo || !r.email ? '' : 'mailto:' + r.email } };
+      links: { tel: telOf(r.phone), wa: waOf(r.phone), mail: !r.email ? '' : 'mailto:' + r.email } };
   },
   logText: logLine, // one log entry as an <li> (escaped)
   // the files: the list by the dates on screen, and one customer's spec; both save a real .xlsx
   async file({ from = '', to = '' } = {}) { if (!whoOk()) throw new Error('by'); const d = await call('leads_xlsx', { by: WHO, from: from || undefined, to: to || undefined }); saveFile(d.name, d.b64) },
   async specFile(id) { if (!whoOk()) throw new Error('by'); const d = await call('lead_xlsx', { by: WHO, id }); saveFile(d.name, d.b64) },
   // sends the spec to the rep again (the desk's "לשלוח שוב לנציג"), or to the customer with ch 'customer_mail'
-  async resend(id, ch = 'rep_mail') { if (window.CAESAR_DEMO) throw new Error('demo'); return appCall('admin_redeliver', { id, channels: [ch] }) },
+  async resend(id, ch = 'rep_mail') { return appCall('admin_redeliver', { id, channels: [ch] }) },
   // prints one card: el is the card's element; the page's print rules show only it (body.one .pick, as the desk does)
   print(el) { el.classList.add('pick'); document.body.classList.add('one'); addEventListener('afterprint', () => { el.classList.remove('pick'); document.body.classList.remove('one') }, { once: true }); print() },
   errorText: e => FILE_ERR[e && e.message] || CAT_ERR_LEADS[e && e.message] || why(e),
