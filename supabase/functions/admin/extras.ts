@@ -27,10 +27,12 @@ const word = (d: Record<string, unknown>, k: string) => (Object.hasOwn(DETAIL_NA
 // e.g. "קיץ, בערב · בחוץ · מזנון · חלק יושבים וחלק עומדים", as in the rep's email; then the chat's language, when it was not Hebrew
 // the chat's language as a code, for the WhatsApp opening line in the customer's language (admin.html waTo, 26.12)
 export const chatLang = (d: unknown): Extras["lang"] => (d && typeof d === "object" ? own({ en: "en", ru: "ru", ar: "ar" }, str((d as Record<string, unknown>).lang, 4)) as Extras["lang"] : "");
-export function detailsText(d: unknown): string {
+// (29.12) as the rep's mail (api/deliver.ts): with a real event date the season word stays out, so a mid-April evening never reads "חורף"
+const hasDay = (iso: unknown) => /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/.test(typeof iso === "string" ? iso : "");
+export function detailsText(d: unknown, date?: unknown): string {
   if (!d || typeof d !== "object") return "";
   const o = d as Record<string, unknown>;
-  const when = [word(o, "season"), word(o, "time")].filter(Boolean).join(", ");
+  const when = [hasDay(date) ? "" : word(o, "season"), word(o, "time")].filter(Boolean).join(", ");
   const lang = own({ en: "השיחה באנגלית", ru: "השיחה ברוסית", ar: "השיחה בערבית" }, str(o.lang, 4));
   const fell = own({ slow: "הצ'אט החכם לא ענה", down: "הצ'אט החכם לא ענה", cap: "הצ'אט החכם לא ענה", offline: "הצ'אט החכם לא ענה", cut: "הצ'אט החכם לא ענה" }, str(o.fallback, 8)); // fallback, 13.12
   // a call-back request is not here: the desk names its reason at the top of the card (callbackOf, UX rep audit 13.12)
@@ -101,10 +103,10 @@ function goneOf(p: Record<string, unknown>): { gone?: string[]; zero?: string[] 
   const asks = [...guessAsks(p.details), ...zero]; // the desk shows each as "• …" under the questions for the call
   return { ...(gone.length ? { gone } : {}), ...(asks.length ? { zero: asks } : {}) };
 }
-export function extrasOf(props: unknown, name: unknown, nameOf?: (id: string) => string): Extras {
+export function extrasOf(props: unknown, name: unknown, nameOf?: (id: string) => string, date?: unknown): Extras {
   const p = props && typeof props === "object" ? props as Record<string, unknown> : {};
   const f = own(FROM_NAMES, str(p.from, 8)), pl = f && str(p.from, 8) === "site" ? own(PLACE_NAMES, str(p.place, 10)) : "";
-  return { kind: str(p.kind, 40), kind_said: str(p.kind, 40) ? "" : str(p.kind_said, 60).replace(/["`]/g, ""), holiday: str(p.holiday, 40), details: detailsText(p.details), lang: chatLang(p.details), name: txt(name, 60), from: f ? f + (pl ? ", " + pl : "") : "", callback: callbackOf(p.details), app: appOf(p, (id) => nameOf?.(id) || savedName(p, id)), ...chatOf(p), ...goneOf(p) };
+  return { kind: str(p.kind, 40), kind_said: str(p.kind, 40) ? "" : str(p.kind_said, 60).replace(/["`]/g, ""), holiday: str(p.holiday, 40), details: detailsText(p.details, date), lang: chatLang(p.details), name: txt(name, 60), from: f ? f + (pl ? ", " + pl : "") : "", callback: callbackOf(p.details), app: appOf(p, (id) => nameOf?.(id) || savedName(p, id)), ...chatOf(p), ...goneOf(p) };
 }
 
 // Specs sent in the stats period by where the customer came from (UX 14.12). Orders sent before the app kept it, and visits

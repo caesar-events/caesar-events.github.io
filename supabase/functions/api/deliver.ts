@@ -65,8 +65,11 @@ const DETAIL_NAMES: Record<Exclude<keyof Details, "lang" | "callback" | "fallbac
 // own(map, key): a name only for a key the map itself holds, so "constructor" or "__proto__" never reach a text (code review 13.12)
 const own = (m: Record<string, string>, k: unknown) => (typeof k === "string" && Object.hasOwn(m, k) ? m[k] : "");
 const detailName = (d: Details | undefined, k: keyof typeof DETAIL_NAMES) => (d ? own(DETAIL_NAMES[k], d[k]) : "");
-export function detailsText(d?: Details) { // e.g. "קיץ, בערב · בחוץ · מזנון · חלק יושבים וחלק עומדים"
-  const when = [detailName(d, "season"), detailName(d, "time")].filter(Boolean).join(", ");
+// (29.12) with a real event date the season word stays out: the date line already says when, and a month-based season can
+// read wrong next to it (a mid-April evening read "חורף, בערב"). Without a date the chat's season still shows.
+export const hasDay = (iso?: string) => /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/.test(String(iso || ""));
+export function detailsText(d?: Details, date?: string) { // e.g. "קיץ, בערב · בחוץ · מזנון · חלק יושבים וחלק עומדים"
+  const when = [hasDay(date) ? "" : detailName(d, "season"), detailName(d, "time")].filter(Boolean).join(", ");
   const g = guessedOf(d), own = (k: "setting" | "seating") => (g.includes(k) ? "" : detailName(d, k));
   return [when, own("setting"), detailName(d, "food"), own("seating")].filter(Boolean).join(" · ");
 }
@@ -227,7 +230,7 @@ export function callbackText(d?: Details) {
 export function repSummary(s: Spec) {
   s = whiteStyle(s);
   const n = noteParts(noSoft(s.note));
-  const how = [detailsText(s.details), LAYOUT_NAMES[s.layout] || ""].filter(Boolean).join(" · ");
+  const how = [detailsText(s.details, s.date), LAYOUT_NAMES[s.layout] || ""].filter(Boolean).join(" · ");
   const asks = n.asks.map((q) => `"${q.replace(/\s+/g, " ")}"`);
   if (n.few > 0 && n.few < s.guests) asks.push(`בשיחה נכתב שיגיעו ${n.few} אורחים. המפרט בנוי ל-${s.guests}.`);
   if (openDate(s)) asks.unshift("התאריך עוד פתוח: לשאול את הלקוח מתי האירוע, כדי לבדוק שהציוד פנוי.");
