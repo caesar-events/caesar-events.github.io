@@ -1639,12 +1639,12 @@ function shopCard(l){const id=l.id,nm=shName(l),q=l.q||0,site=/^site-/.test(id),
   return `<div class="shc" data-id="${esc(id)}"><button type="button" class="shp" onclick="shopItem('${esc(id)}')" aria-label="${esc(nm)}"${heL(nm)}>${shPic(id,l.img)}</button><button type="button" class="shn" onclick="shopItem('${esc(id)}')" tabindex="-1" aria-hidden="true"${heL(nm)}>${esc(nm)}</button>${hq||sq?`<div class="shs"><button type="button" aria-label="${esc(tu('פחות {x}').replace('{x}',nm))}"${heL(nm)} onclick="${qf}('${id}',-1)">−</button><b aria-live="polite" aria-label="${esc(q+' '+tu('ברשימה'))}">${q}</b><button type="button" aria-label="${esc(tu('עוד {x}').replace('{x}',nm))}"${heL(nm)} onclick="${qf}('${id}',1)">+</button></div>`:`<div class="shs ro"><b>${l.items||!P[id]?esc(tu(CaesarSpec.qtyText(l))):unitQty(id,q)}</b></div>`}</div>`}
 // A piece with no floor in the photo (a sofa on a full lawn): its + never does nothing. It asks the rep to check, in the order's note, and the card says so (release 14, UX walk 29.12)
 const noRoom=id=>EXTRAS.includes(id)&&!ENG_X.includes(id)&&!fits(id)&&!engQ(id);
-const roomShort=()=>!S.photo&&S.sample?'אין לזה מקום בתמונה לדוגמה. הנציג יכול לבדוק.':'אין לזה מקום בתמונה. הנציג יכול לבדוק.';
+const roomShort=()=>!S.photo&&S.sample?'אין לזה מקום בתמונה לדוגמה, אבל הנציג יכול לבדוק.':'אין לזה מקום בתמונה, אבל הנציג יכול לבדוק.';
 const roomLine=id=>tu('אם יש מקום: {x}').replace('{x}',shNm(id));
 const roomAsked=id=>noteSplit(S.note).own.includes(roomLine(id));
 function askRoom(id){closeSheet();const ln=roomLine(id),own=noteSplit(S.note).own,had=own.includes(ln),
   next=had?own.split(ln).map((x,i,a)=>(i<a.length-1?x.replace(/\.\s*$/,''):x.replace(/^\s*\.\s*/,'')).trim()).filter(Boolean).join(' '):(own?own.replace(/[.\s]*$/,'')+'. ':'')+ln;
-  if(!had&&next.length>268){toast('הבקשה המיוחדת לנציג מלאה. אפשר לכתוב לנציג בסיום ההזמנה.','warn');return}
+  if(!had&&next.length>268){toast('אין מקום לעוד בבקשה המיוחדת. אפשר לכתוב לנציג בסיום ההזמנה.','warn');return}
   S.note=noteJoin(next);S.edited=true;stash();keep();toast(had?'הורדנו את הבקשה לנציג.':'כתבנו לנציג לבדוק אם יש מקום. זה מופיע בבקשה המיוחדת לנציג.')}
 function shopRows(){const by={};for(const id of addIds()){if(id==='crew')continue;const g=lgOf(id);(by[g]=by[g]||[]).push(id)}
   const onX=id=>ENG_X.includes(id)?engQ(id)>0:isOn(id);for(const g in by){const L=by[g];by[g]=[...L.filter(onX),...L.filter(id=>!onX(id))];by[g].more=Math.max(0,L.length-SH_ROW);by[g].length=Math.min(L.length,SH_ROW)} // a row holds a few pieces, the picked ones first; the rest of the group is one tap away in the catalog

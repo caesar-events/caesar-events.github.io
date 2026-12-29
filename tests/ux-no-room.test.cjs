@@ -24,13 +24,13 @@ assert.strictEqual(c.S.note, 'שולחן לעוגה שאלה מהשיחה: יש 
 assert.ok(!c.roomAsked('sofa') && /הורדנו/.test(said.pop()), 'and says so');
 c.S.note = 'א'.repeat(260); c.askRoom('sofa');
 assert.strictEqual(c.S.note, 'א'.repeat(260), 'a full note is never cut');
-assert.ok(/מלאה/.test(said.pop()), 'the customer hears that the note is full');
+assert.ok(/אין מקום לעוד/.test(said.pop()), 'the customer hears that the note has no room for more');
 // the row card and the sheet use it: no + that does nothing
 assert.ok(/no=!on&&noRoom\(id\)/.test(app) && /onclick="askRoom\('\$\{id\}'\)"/.test(app) && /class="shno"/.test(app), "the row card's + asks the rep, with the line under the name");
 assert.ok(!/<button class="btn" disabled>'\+tu\('לא נכנס '\+shotPlace\(\)\)/.test(app), "the item's sheet has no dead 'לא נכנס' button any more");
 assert.ok(/id==='bar'&&typeof barPic==='function'&&barPic\(\)/.test(app), "the bar's row card shows the style's own bar, as in the list");
 // the words in the other three languages
 const lang = fs.readFileSync(path.join(__dirname, '../chat/lang.js'), 'utf8');
-for (const k of ['אין לזה מקום בתמונה. הנציג יכול לבדוק.', 'אין לזה מקום בתמונה לדוגמה. הנציג יכול לבדוק.', 'ביקשתם מהנציג לבדוק', 'לבקש מהנציג לבדוק את {x}', 'לבקש מהנציג לבדוק', 'לבטל את הבקשה', 'אם יש מקום: {x}', 'כתבנו לנציג לבדוק אם יש מקום. זה מופיע בבקשה המיוחדת לנציג.', 'הורדנו את הבקשה לנציג.', 'הבקשה המיוחדת לנציג מלאה. אפשר לכתוב לנציג בסיום ההזמנה.'])
+for (const k of ['אין לזה מקום בתמונה, אבל הנציג יכול לבדוק.', 'אין לזה מקום בתמונה לדוגמה, אבל הנציג יכול לבדוק.', 'ביקשתם מהנציג לבדוק', 'לבקש מהנציג לבדוק את {x}', 'לבקש מהנציג לבדוק', 'לבטל את הבקשה', 'אם יש מקום: {x}', 'כתבנו לנציג לבדוק אם יש מקום. זה מופיע בבקשה המיוחדת לנציג.', 'הורדנו את הבקשה לנציג.', 'אין מקום לעוד בבקשה המיוחדת. אפשר לכתוב לנציג בסיום ההזמנה.'])
   assert.ok(lang.includes(`'${k}':[`), k + ': en, ru and ar');
 console.log('ok no-room piece: its + asks the rep, never does nothing (release 14)');
