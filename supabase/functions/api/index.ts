@@ -489,6 +489,9 @@ async function order(b: Record<string, unknown>, source: string) {
   if (every.error || tests.error || ownCount >= (isNext ? ORDERS_ALL_DAY_NEXT : ORDERS_ALL_DAY)) { console.error("orders: daily cap for everyone reached"); return json({ error: "limit" }, 429); }
   const o = (b.order && typeof b.order === "object" ? b.order : {}) as Record<string, unknown>;
   const guests = Math.round(Number(o.guests));
+  // (29.12, Noam: "אני רוצה שיהיה אופציה רק עד 100 אורחים") a new order above MAX_GUESTS is refused with its own key, so the page can say so.
+  // Orders already stored keep working: the back office, the re-send and the sweep read the stored order and never come here.
+  if (guests > MAX_GUESTS) return json({ error: "guests_max", max: MAX_GUESTS }, 400);
   if (!(guests >= MIN_GUESTS && guests <= (o.engine === 1 ? ENGINE_MAX_GUESTS : MAX_GUESTS))) return json({ error: "guests" }, 400);
   const overMax = guests > MAX_GUESTS; // Caesar's own limit: such a request needs a rep, so the rep email says so first
   const area = text(o.area, 12);
