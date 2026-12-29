@@ -65,6 +65,9 @@ const db = createClient(Deno.env.get("SUPABASE_URL")!, SERVICE, { auth: { persis
 const APP_GUARD = CATALOG_SRC.guard(RULES, CATALOG);
 const siteCatalog = (next: boolean) => liveCatalog(SITE, async () => {
   const r = await db.storage.from("products").download(next ? "catalog/next.json" : "catalog/live.json");
+  // no file yet is the normal case before the first save; any other storage error is logged, so it never reads as "no changes" (code 29.12)
+  const em = r.error ? String((r.error as { message?: string }).message || r.error) : "";
+  if (em && !/not.?found|404/i.test(em)) console.warn("catalog overlay: storage error", em.slice(0, 200));
   return r.error || !r.data ? null : await r.data.text();
 }, { app: (CATALOG as { items: Record<string, Record<string, unknown>> }).items, appGuard: APP_GUARD });
 const CATALOG_LIVE = siteCatalog(false), CATALOG_NEXT = siteCatalog(true);
@@ -648,12 +651,18 @@ async function track(b: Record<string, unknown>, req: Request) {
 }
 
 // Back office: wrong codes are counted per caller (8 an hour) and for all callers together (30 an hour). Past the caller's 8 that caller is locked for the hour; past the shared 30 only a long code (ADMIN_STRONG) still gets in.
-async function adminOk(req: Request) {
-  const code = Deno.env.get("ADMIN_CODE") || "";
+// Two codes (release 17, spec's admin/roles.ts): ADMIN_CODE is the manager's; STAFF_CODE (24+ characters, never the manager's) is
+// Caesar's staff's, and may read the delivery log and send a spec again, never run the sweep. Both count toward the same caps.
+const STAFF_OK = new Set(["admin_deliveries", "admin_redeliver"]);
+async function adminOk(req: Request, action = "") {
+  const code = Deno.env.get("ADMIN_CODE") || "", staff = Deno.env.get("STAFF_CODE") || "";
   if (code.length < 8) return json({ error: "disabled" }, 503);
   const source = "d:" + (await hmac("ip:" + clientIp(req))).slice(0, 16);
   const hourAgo = new Date(Date.now() - 3600 * 1000).toISOString();
-  const right = (await hmac("code:" + (req.headers.get("x-admin-code") || ""))) === (await hmac("code:" + code));
+  const sent = await hmac("code:" + (req.headers.get("x-admin-code") || ""));
+  const isManager = sent === (await hmac("code:" + code));
+  const isStaff = !isManager && staff.length >= ADMIN_STRONG && staff !== code && sent === (await hmac("code:" + staff));
+  const right = isManager || isStaff;
   // A wrong code is written down first and then counted, its own row left out of the count, so wrong codes sent
   // together are held to the same caps as codes sent one by one. A try that is locked out takes its row back.
   let mine = "";
@@ -674,10 +683,13 @@ async function adminOk(req: Request) {
   // back office when that shared cap is full: a stranger's wrong guesses can't lock Caesar's staff out (review item 10).
   const all = await db.from("events").select("id", { count: "exact", head: true }).eq("name", "admin_fail").like("source", "d:%").gte("at", hourAgo);
   if (all.error || (all.count ?? 0) - own >= ADMIN_FAILS_ALL) {
-    if (right && code.length >= ADMIN_STRONG) return null;
+    if (isManager && code.length >= ADMIN_STRONG) return null;
+    if (isStaff) return STAFF_OK.has(action) ? null : json({ error: "role" }, 403); // a staff code is always 24+ characters
     return await locked();
   }
   if (!right) return json({ error: "code" }, 401);
+  // a staff code is a right code (not counted as a wrong try), but opens only the staff's actions
+  if (isStaff && !STAFF_OK.has(action)) return json({ error: "role" }, 403);
   return null;
 }
 // Which of these orders are test specs (their note starts with TEST_NOTE). null: the read failed.
@@ -776,7 +788,7 @@ Deno.serve(withCors(async (req: Request) => {
     // server does (code's condition 7). Read only, no prices (the loader never carries a price field), and the base when there are none.
     if (b?.action === "catalog") { const c = await catalogNow(); return json({ ok: true, v: c.v, overlay: c.overlay }); }
     if (b?.action === "admin_deliveries" || b?.action === "admin_redeliver" || b?.action === "admin_sweep") {
-      const no = await adminOk(req);
+      const no = await adminOk(req, b.action);
       if (no) return no;
       // admin_sweep: the monitor's 15-minute run sends specs that never reached the rep (rep mail only, never the customer)
       if (b.action === "admin_sweep") return json({ ok: true, ...(await sendStuck("", 10 * 60e3)) });

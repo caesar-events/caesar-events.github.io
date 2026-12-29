@@ -38,7 +38,7 @@ for (const f of ['visualize/index.ts', 'pano/index.ts']) {
 {
   const g = /async function adminOk[\s\S]*?\n}\n/.exec(api)?.[0] || '';
   assert.ok(/const ADMIN_STRONG = (2[4-9]|[3-9]\d)\b/.test(api), 'api: ADMIN_STRONG must be 24 or more');
-  assert.ok(/>= ADMIN_FAILS_ALL\) \{\s*if \(right && code\.length >= ADMIN_STRONG\) return null;\s*return await locked\(\);/.test(g), 'api: shared admin lock lets only a long right code through');
+  assert.ok(/>= ADMIN_FAILS_ALL\) \{\s*if \(isManager && code\.length >= ADMIN_STRONG\) return null;\s*if \(isStaff\) return STAFF_OK\.has\(action\) \? null : json\(\{ error: "role" \}, 403\);[^\n]*\s*return await locked\(\);/.test(g) && /isStaff = !isManager && staff\.length >= ADMIN_STRONG && staff !== code/.test(g), 'api: shared admin lock lets only a long right code through');
   const perCaller = g.indexOf('- own >= 8) return await locked()');
   assert.ok(perCaller > 0 && perCaller < g.indexOf('>= ADMIN_FAILS_ALL'), 'api: the per-caller lock comes before the shared one');
 }

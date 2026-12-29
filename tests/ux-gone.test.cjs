@@ -11,7 +11,7 @@ const ctx={APP_GONE:new Set(['umb','ch-rio']),CAT_GONE:[{id:'site-77',name:'כו
   P:{umb:{n:'שמשייה',g:'comfort'},'ch-rio':{n:'כיסא ריו'},'ch-byron':{n:'כיסא ביירון'},sofa:{n:'ספה',g:'lounge'},pouf:{n:'פוף',g:'lounge'},'site-12':{n:'ספה לבנה',g:'lounge'}},
   LG:[['lounge'],['comfort'],['custom'],['more']],lgOf:id=>(ctx.P[id]&&ctx.P[id].g)||'more',shNm:id=>ctx.P[id].n,shPic:()=>'<img>',lgGl:g=>'<gl '+g+'>',heL:()=>'',esc:s=>String(s),tu:s=>s,uiAct:(v,n)=>v+' '+n,
   keep:()=>kept++,openCat:(...a)=>{opened=a},S:null};
-vm.createContext(ctx);vm.runInContext('const APP_SWAP={};'+line('const goneCat=')+'\n'+fns+';this.APP_SWAP=APP_SWAP;this.f={goneList,goneSeats,goneRm,goneSeatOk,shopGone}',ctx);
+vm.createContext(ctx);vm.runInContext('const APP_SWAP=[];'+line('const goneCat=')+'\n'+fns+';this.APP_SWAP=APP_SWAP;this.f={goneList,goneSeats,goneRm,goneSeatOk,shopGone}',ctx);
 const {f}=ctx;
 // a saved event: umbrellas turned on, a velvet armchair and a pergola from Caesar's site, the Rio chair as the chair
 ctx.S={pick:{chair:'ch-rio',table:'tb-oak',x:{umb:true,sofa:true}},xMine:{},xWish:{},add:{'site-77':2,'site-88':1,'site-12':1},hq:{}};

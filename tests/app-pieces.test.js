@@ -74,15 +74,16 @@ t('a taken-down piece the customer had picked leaves their picks, and every othe
 t('the page: appApply renames, re-photographs and takes down through the same loader, and the engine input drops a taken-down piece', () => {
   const H = fs.readFileSync(path.join(R, 'index.html'), 'utf8');
   const grab = re => { const m = re.exec(H); assert.ok(m, String(re)); return m[0]; };
-  const code = [grab(/^const src=[^\n]*/m), grab(/^let APP_OV=null;const APP_GONE=new Set\(\);[\s\S]*?^const appDrop=[^\n]*/m)].join('\n');
+  const code = [grab(/^const src=[^\n]*/m), grab(/^let APP_OV=null;const APP_GONE=new Set\(\),APP_SWAP=\[\];[\s\S]*?^const appDrop=[^\n]*/m)].join('\n');
   const E = fresh(); E.use(RULES, CAT);
   const P = Object.fromEntries(IDS.map(id => [id, { n: CAT.items[id].name, s: 'x', q: id + '-q', f: id + '-f' }]));
   const g = { CaesarCatalog: C, CaesarEngine: E }, S = { pick: { chair: 'ch-zigi', table: 'tb-oak' } };
   const CHAIRS = ['ch-byron', 'ch-zigi'], TABLES = ['tb-oak'], EXTRAS = ['counter', 'bed'], ADDS = ['counter', 'bed', 'cloth'];
-  const out = new Function('window', 'P', 'S', 'CHAIRS', 'TABLES', 'EXTRAS', 'ADDS', code + ';APP_OV={"ch-zigi":{"hide":true},"counter":{"hide":true,"name":"קאונטר"},"tb-oak":{"name":"שולחן אלון","img":"' + PIC + '","hide":true}};appApply();return {src,appDrop,APP_GONE}')(g, P, S, CHAIRS, TABLES, EXTRAS, ADDS);
+  const out = new Function('window', 'P', 'S', 'CHAIRS', 'TABLES', 'EXTRAS', 'ADDS', code + ';APP_OV={"ch-zigi":{"hide":true},"counter":{"hide":true,"name":"קאונטר"},"tb-oak":{"name":"שולחן אלון","img":"' + PIC + '","hide":true}};appApply();return {src,appDrop,APP_GONE,APP_SWAP}')(g, P, S, CHAIRS, TABLES, EXTRAS, ADDS);
   assert.deepEqual([...out.APP_GONE].sort(), ['ch-zigi', 'counter'], 'tb-oak is the default table: renamed, never taken down');
   assert.deepEqual([CHAIRS, EXTRAS, ADDS], [['ch-byron'], ['bed'], ['bed', 'cloth']]);
   assert.equal(S.pick.chair, 'ch-byron', 'a taken-down chair goes back to the first one');
+  assert.deepEqual(out.APP_SWAP, [{ kind: 'chair', was: 'ch-zigi', was_name: CAT.items['ch-zigi'].name, now: 'ch-byron' }], 'for UX\'s one line');
   assert.equal(P['tb-oak'].n, 'שולחן אלון'); assert.equal(out.src(P['tb-oak'].q + '-cwhite', 'far'), C.src(PIC), 'one photo for every view and colour');
   assert.equal(out.src('oak'), 'assets/products/f-oak-sun.webp');
   assert.equal(E.catalog['tb-oak'].name, 'שולחן אלון', 'the engine names the line the same way');
