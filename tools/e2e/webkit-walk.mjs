@@ -205,7 +205,7 @@ async function twoEvents(engine, how) {
   const chips = chat.getByRole("group", { name: "תשובות מוכנות" }).getByRole("button");
   const bar = page.locator("#scr .cartbar"), specH = page.getByRole("heading", { name: "סיום ההזמנה" });
   // what belongs to one event: its answers, hand counts, own extras, wishes, address and date, and the spec's lines
-  const state = () => page.evaluate(() => ({ guests: S.guests, date: S.date || "", addr: S.addr || "", hq: JSON.stringify(S.hq || {}), xMine: JSON.stringify(S.xMine || {}), xWish: JSON.stringify(S.xWish || {}) }));
+  const state = () => page.evaluate(() => ({ guests: S.guests, date: S.date || "", addr: S.addr || "", hq: JSON.stringify(S.hq || {}), xMine: JSON.stringify(Object.assign({}, S.xMine || {}, Object.fromEntries(Object.entries(S.add || {}).filter(([k, v]) => v && !["cloth", "dish", "crew"].includes(k))))), /* own extras: an app piece (S.xMine) or a piece from Caesar's list (S.add); release 14: a piece with no room asks the rep instead, so the first "להוסיף" can be either */ xWish: JSON.stringify(S.xWish || {}) }));
   const specRows = async () => (await page.locator("#scr .row").allTextContents()).map((t) => t.replace(/\s+/g, " ").trim()).join(" | ");
   const toList = async () => {
     if (await specH.isVisible().catch(() => false)) await page.getByRole("button", { name: "חזרה לאירוע" }).tap();
