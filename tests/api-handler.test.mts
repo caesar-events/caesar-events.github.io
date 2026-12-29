@@ -39,7 +39,7 @@ function reset(env: Record<string, string> = {}) {
   Object.assign(ENV, { SUPABASE_URL: 'https://fake.supabase.co', SUPABASE_SERVICE_ROLE_KEY: 'test-service-key-for-hmac', RESEND_API_KEY: 're_test', REP_EMAIL: 'rep@caesar.test', ADMIN_CODE: 'right-admin-code' }, env);
 }
 reset();
-await import('../supabase/functions/api/index.ts');
+const API = await import('../supabase/functions/api/index.ts');
 assert.ok(handler!, 'index.ts registered its handler');
 
 const call = async (body: unknown, o: { ip?: string; next?: boolean; admin?: string; raw?: string } = {}) => {
@@ -412,6 +412,14 @@ await t('two codes (release 17): the staff code reads the delivery log and sends
   for (let i = 0; i < 8; i++) await call({ action: 'admin_deliveries' }, { admin: 'wrong', ip: '10.9.0.4' });
   assert.equal((await call({ action: 'admin_deliveries' }, { admin: STAFF, ip: '10.9.0.4' })).status, 429, 'the same lock: after 8 wrong tries the staff code waits too');
   delete ENV.STAFF_CODE;
+});
+await t('release 17: dropHidden takes a taken-down piece out of what the customer picked and tells the rep what went', async () => {
+  const dropped: any[] = [];
+  const out = API.dropHidden({ want: ['counter', 'bed'], mine: ['counter'], asked: ['counter'], chair: 'ch-zigi', table: 'tb-oak', hand_qty: { counter: 2, bed: 1 } }, ['counter', 'ch-zigi'], dropped);
+  assert.deepEqual(out, { want: ['bed'], mine: [], asked: [], table: 'tb-oak', hand_qty: { bed: 1 } });
+  assert.deepEqual(dropped.map((d) => [d.id, d.to]), [['counter', undefined], ['ch-zigi', 'ch-byron']]);
+  assert.ok(dropped.every((d) => typeof d.name === 'string' && d.name.length > 1 && d.name !== d.id), 'named from the catalog');
+  const same = { want: ['bed'] }; assert.equal(API.dropHidden(same, []), same, 'nothing taken down: the input as it was');
 });
 await t('sending a spec again from the back office reaches the rep and logs it', async () => {
   const tk = await signUp('a@b.co');

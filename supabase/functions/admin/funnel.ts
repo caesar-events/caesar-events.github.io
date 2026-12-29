@@ -1,7 +1,8 @@
 // The customer funnel for the stats tab (UX 14.12). The app sends one "funnel_<step>" event per visit for each step it reaches
 // (index.html fstep), with the route (from=) only, nothing about the customer. The test copy stores them as funnel_<step>_next.
 // Main chain in the app's own order; the questions are optional (a customer can skip them), so they are a side line.
-export const FUNNEL_STEPS = ["open", "photo", "join", "list", "sent"] as const;
+// since release 11 the brown button asks for the sign-up first, then the photo (startFlow in index.html), so join comes before photo
+export const FUNNEL_STEPS = ["open", "join", "photo", "list", "sent"] as const;
 export const FUNNEL_SIDE = ["qs", "qs_done"] as const;
 export const FUNNEL_ROUTES = ["ad", "site", "rep", "none"] as const;
 type Step = typeof FUNNEL_STEPS[number] | typeof FUNNEL_SIDE[number];
