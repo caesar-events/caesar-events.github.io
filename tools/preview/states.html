@@ -41,6 +41,7 @@ const STATES = {
   'הדמיה: תמונה לאורך (טלפון)': `S.made=true;VZ.on=true;VZ.busy=false;VZ.img='tools/preview/tall-viz.jpg';VZ.key=vizKey();go('result');setTimeout(()=>{VZ.on=true;VZ.busy=false;render()},1800)`,
   'הדמיה: צילום 3:4 (טלפון)': `S.made=true;VZ.on=true;VZ.busy=false;VZ.img='tools/preview/portrait-viz.jpg';VZ.key=vizKey();go('result');setTimeout(()=>{VZ.on=true;VZ.busy=false;render()},1800)`,
   'הדמיה: צילום לרוחב': `S.made=true;VZ.on=true;VZ.busy=false;VZ.img='tools/preview/wide-viz.jpg';VZ.key=vizKey();go('result');setTimeout(()=>{VZ.on=true;VZ.busy=false;render()},1800)`,
+  'הדמיה: נוסף פריט מהאתר שלא מצויר': `S.guests=60;S.made=true;VZ.on=true;VZ.busy=false;VZ.img='tools/preview/portrait-viz.jpg';VZ.key=vizKey();VZ.siteDrawn=0;go('result');setTimeout(()=>{siteIn=()=>[{id:'site-10113',q:1}];VZ.on=true;VZ.busy=false;VZ.siteDrawn=0;render()},1800)`,
   'הדמיה: אירוע גדול, אזור אחד (120 אורחים)': `S.guests=120;S.made=true;VZ.on=true;VZ.busy=false;VZ.img='tools/preview/portrait-viz.jpg';VZ.key=vizKey();VZ.area={shown:6,of:12};go('result');setTimeout(()=>{VZ.on=true;VZ.busy=false;VZ.area={shown:6,of:12};render()},1800)`,
   'הדמיה: לא נוצרה': `S.made=true;VZ.on=true;VZ.busy=false;VZ.code=500;VZ.fails=1;VZ.err='ההדמיה לא נוצרה הפעם. נסו שוב, ואם זה חוזר, אפשר לשלוח את המפרט גם בלי הדמיה.';go('result')`,
   'הדמיה: לא נוצרה פעמיים': `S.made=true;VZ.on=true;VZ.busy=false;VZ.code=500;VZ.fails=2;VZ.err='ההדמיה לא נוצרה הפעם. נסו שוב, ואם זה חוזר, אפשר לשלוח את המפרט גם בלי הדמיה.';go('result')`,
