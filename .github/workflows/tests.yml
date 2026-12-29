@@ -90,6 +90,8 @@ jobs:
           # the customer flow on the iPhone engine (WebKit) at 375 and 390 px, beside Chromium, and once on a slow connection:
           # fields that make Safari zoom in, fixed bars, scroll jumps, the date field; a picture of every screen (UX 29.12)
           node tools/e2e/webkit-walk.mjs http://localhost:8080
+          # the back office's item photo (admin.html?demo): a sideways phone photo upright, a very large one kept at 1600 px, small, strip, dark and a non-picture file each say their line, a new item's photo in the preview, at 390 and 1440
+          node tools/e2e/admin-photo.mjs http://localhost:8080
       - if: failure()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:

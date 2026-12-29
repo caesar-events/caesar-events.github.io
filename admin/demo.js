@@ -129,13 +129,13 @@ const answer = (b) => {
   const isOut = (h) => /^(tel:|mailto:|https:\/\/wa\.me\/)/.test(String(h || ''));
   // coordinator 29.12: the press still writes its log line (the link's own onclick runs), and a WhatsApp press shows the ready
   // message in a small box under the buttons, a call the number, so Noam sees what the live button does without leaving the page
-  const box = (a, html) => { if (!a.closest || !a.parentNode) return; const at = a.closest('.lacts') || a.parentNode; let el = at.parentNode.querySelector('.ldemo'); if (!el) { el = document.createElement('div'); el.className = 'ldemo'; el.setAttribute('role', 'status'); at.after(el); }
-    el.innerHTML = html + '<button type="button" class="link" onclick="this.parentNode.remove()">לסגור</button>'; };
+  const box = (a, html) => { if (!a.closest || !a.parentNode) return false; const at = a.closest('.lacts') || a.parentNode; let el = at.parentNode.querySelector('.ldemo'); if (!el) { el = document.createElement('div'); el.className = 'ldemo'; el.setAttribute('role', 'status'); at.after(el); }
+    el.innerHTML = html + '<button type="button" class="link" onclick="this.parentNode.remove()">לסגור</button>'; return true; };
   const E = (t) => String(t).replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
-  document.addEventListener('click', (e) => { const a = e.target && e.target.closest && e.target.closest('a[href]'); const h = a && a.getAttribute('href'); if (!a || !isOut(h)) return; e.preventDefault(); tell();
-    if (/^https:\/\/wa\.me\//.test(h)) { const m = /^https:\/\/wa\.me\/972(\d+)(?:\?text=(.*))?$/.exec(h) || [], t = m[2] ? decodeURIComponent(m[2]) : '', n = '0' + (m[1] || ''); box(a, `<b>ההודעה שתיפתח בוואטסאפ אל <bdi dir="ltr">${E(n)}</bdi></b><p>${E(t)}</p><small>באתר החי הכפתור פותח את וואטסאפ עם ההודעה הזאת, ושולחים משם.</small>`); }
-    else if (/^tel:/.test(h)) box(a, `<b>באתר החי הכפתור מחייג אל <bdi dir="ltr">${E(h.slice(4))}</bdi></b><small>כאן זו תצוגה, אז לא מתקשרים. השיחה נרשמת ביומן כמו באמת.</small>`);
-    }, true);
+  document.addEventListener('click', (e) => { const a = e.target && e.target.closest && e.target.closest('a[href]'); const h = a && a.getAttribute('href'); if (!a || !isOut(h)) return; e.preventDefault(); let shown = false; // one notice a press (UX 29.12): the box under the buttons when there is one, else the short line
+    if (/^https:\/\/wa\.me\//.test(h)) { const m = /^https:\/\/wa\.me\/972(\d+)(?:\?text=(.*))?$/.exec(h) || [], t = m[2] ? decodeURIComponent(m[2]) : '', n = '0' + (m[1] || ''); shown = box(a, `<b>ההודעה שתיפתח בוואטסאפ אל <bdi dir="ltr">${E(n)}</bdi></b><p>${E(t)}</p><small>באתר החי הכפתור פותח את וואטסאפ עם ההודעה הזאת, ושולחים משם.</small>`); }
+    else if (/^tel:/.test(h)) shown = box(a, `<b>באתר החי הכפתור מחייג אל <bdi dir="ltr">${E(h.slice(4))}</bdi></b><small>כאן זו תצוגה, אז לא מתקשרים. השיחה נרשמת ביומן כמו באמת.</small>`);
+    if (!shown) tell(); }, true);
   const open0 = window.open; window.open = (u, ...r) => { if (isOut(u)) { tell(); return null; } return open0.call(window, u, ...r); };
   try { if (!localStorage.getItem('caesar_who')) localStorage.setItem('caesar_who', 'נועם'); } catch (e) { /* none */ }
   // leads.js read the name before this file ran: give it the made-up one too, so a clean browser opens straight on the list
