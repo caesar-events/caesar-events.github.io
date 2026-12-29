@@ -10,6 +10,7 @@ export const MANAGER_ONLY = new Set([
   "pictures_sweep", // deleting old pictures from storage
   "products_import", // replacing names and pictures from a file, many at once
   "health_report", // the monitor's view, with failed sign-ins and caps
+  "catalog_reset", // the whole catalog back to the repo's in one step
 ]);
 export async function roleOf(sent: string, manager: string, staff: string, digest: (s: string) => Promise<string>): Promise<Role | null> {
   const d = await digest("code:" + sent);
