@@ -33,7 +33,7 @@ const isDue=r=>!isDone(r)&&!!r.callback_on&&r.callback_on<=LS.today;
 const short=d=>{const m=/^(\d{4})-(\d\d)-(\d\d)/.exec(String(d||''));return m?`${+m[3]}.${+m[2]}`:''};
 const dayAdd=n=>{const t=Date.parse((LS.today||new Date().toISOString().slice(0,10))+'T12:00:00Z')+n*864e5;return new Date(t).toISOString().slice(0,10)};
 const cbText=r=>!r.callback_on?'—':r.callback_on===LS.today?'היום':r.callback_on===dayAdd(1)?'מחר':short(r.callback_on);
-const waitText=r=>isDone(r)?'':r.crm==='new'?`חדש, ${ago(r.at)}`:isDue(r)?(r.callback_on<LS.today?`לחזור, עבר ${short(r.callback_on)}`:'לחזור היום'):(r.idle?`${r.idle===1?'יום':r.idle+' ימים'} בלי עדכון`:'עודכן היום');
+const waitText=r=>isDone(r)?'':r.crm==='new'?ago(r.at):isDue(r)?(r.callback_on<LS.today?`לחזור, עבר ${short(r.callback_on)}`:'לחזור היום'):(r.idle?`${r.idle===1?'יום':r.idle+' ימים'} בלי עדכון`:'עודכן היום');
 const waitKind=r=>r.stuck||(isDue(r)&&r.callback_on<LS.today)?'late':isDue(r)?'soon':'';
 LS.sort=LS.sort||{k:'wait',dir:-1};
 // the order of "מי מחכה" (coordinator 29.12, from UX's walk): new ones nobody took, oldest first; then a call-back whose time has
@@ -68,7 +68,7 @@ function cbMenu(r){return`<details class="lcbm"${LS.tr?'':' inert'}><summary ari
 // the phone's or computer's own calendar, opened from a button: the page never shows a typed date box (mm/dd/yyyy)
 function pickDate(b){const i=b.parentNode.querySelector('input');try{i.showPicker()}catch(e){i.focus();i.click()}}
 function setCb(id,d,el){const m=el.closest('details');if(m)m.open=false;rowSave(id,{fields:{callback_on:d||null}})}
-function drawLeads(){const open=LS.open&&LS.card,card=open?cardHtml():'',onlyCard=open&&!lwide();
+function drawLeads(){const open=LS.open&&LS.card,card=open?cardHtml():'',onlyCard=!!open; // the card has the whole screen, on the computer too (two columns, crm-card-1440)
   const dv0=open&&$('dv-'+LS.card.id),dvKeep=dv0&&!dv0.querySelector('.dv-wait')?dv0.innerHTML:'';
   const who=whoOk()?'':`<form class="card who" onsubmit="event.preventDefault();setWho(this.w.value);drawLeads()"><label>השם שלך<input name="w" required minlength="2" maxlength="40" autocomplete="name"></label><span class="hint">נרשם ליד כל שינוי, כדי שכולם יראו מי טיפל.</span><button>להמשיך</button></form>`;
   if(onlyCard){$('leads').innerHTML=`<div class="crm">${who}${card}</div>`;dvBack(dvKeep);return}
@@ -179,12 +179,12 @@ function cardHtml(){const C=LS.card,r=LS.rows.find(x=>x.id===C.id);if(!r)return'
     <div class="lhow" hidden><b>איך הלך?</b><div class="lqk"><button type="button" class="b sm" onclick="callDone('${esc(id)}','in_talk')">ענו</button><button type="button" class="b sm" onclick="callDone('${esc(id)}','no_answer')">לא ענו</button><button type="button" class="link" onclick="this.closest('.lhow').hidden=true">לא התקשרתי</button></div>
      <div class="lnoans" hidden><b>מתי לחזור?</b><div class="lqk"><button type="button" class="b sm" onclick="callDone('${esc(id)}','no_answer',0)">היום</button><button type="button" class="b sm pri" onclick="callDone('${esc(id)}','no_answer',1)">מחר</button><button type="button" class="b sm" onclick="callDone('${esc(id)}','no_answer',7)">בעוד שבוע</button></div></div></div>
     ${wish?`<p class="lwish">"${esc(wish)}"</p>`:''}${s.details?`<p class="lwish">${esc(s.details)}</p>`:''}${C.others.length?`<p class="lprev">פניות קודמות: ${C.others.map(x=>`${dmy(String(x.created_at).slice(0,10))} · ${esc(x.kind||'')}${x.guests?' · '+x.guests+' אורחים':''}`).join(' | ')}</p>`:''}</section>
-   <section class="lpane"><div class="lsec">הערות ומה נעשה</div>
+   <section class="lpane lnotes"><div class="lsec">הערות ומה נעשה</div>
     <form class="ladd" onsubmit="event.preventDefault();leadAct('${esc(id)}','note',true,this.t.value)"><input name="t" maxlength="300" placeholder="להוסיף הערה…" aria-label="הערה"><button class="b pri">לשמור</button></form>
     <ol class="llog">${log.slice(0,nLog).join('')+'<li class="k"><b>הפנייה התקבלה מהאפליקציה</b><small>'+esc(ago(r.at))+'</small></li>'}</ol>
     ${log.length>nLog?`<button type="button" class="link lmorelog" onclick="LS.allLog=true;drawLeads()">עוד ${log.length-nLog}</button>`:''}</section>
    <section class="lpane lspec"><div class="lsec">המפרט <span><button type="button" class="b sm" onclick="printLead(this)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 9V4h10v5M7 17H5v-6h14v6h-2M7 14h10v6H7z"/></svg>להדפיס</button></span></div>
-    ${s.picture?`<a class="lpic" href="${esc(s.picture)}" target="_blank" rel="noopener" aria-label="ההדמיה בגודל מלא"><img src="${esc(s.thumb||s.picture)}" alt="" loading="lazy"><span>ההדמיה שהלקוח ראה. להמחשה בלבד. לחיצה מגדילה.</span></a>`:''}
+    ${s.picture?`<a class="lpic" href="${esc(s.picture)}" target="_blank" rel="noopener" aria-label="ההדמיה בגודל מלא"><img src="${esc(s.thumb||s.picture)}" alt="ההדמיה שהלקוח ראה" loading="lazy"></a>`:''}
     <table class="lits">${lines.map(l=>{const t=leadThumb(l);return`<tr><td>${t?`<img src="${t}" alt="" loading="lazy" onerror="this.remove()">`:''}${esc(typeof wn==='function'?wn(l.name||l.id||''):(l.name||l.id||''))}</td><td>× ${esc(l.qty??l.q??'')}</td></tr>`}).join('')||'<tr><td class="hint">אין שורות במפרט.</td></tr>'}</table>
     <p class="dv" id="dv-${esc(id)}"><small class="dv-wait">בודק אם המפרט הגיע לנציג…</small></p>
     ${more.trim()?`<details class="lall"><summary>כל פרטי המפרט והשיחה</summary><div class="lallb">${more}</div></details>`:''}</section>

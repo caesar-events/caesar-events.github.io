@@ -85,7 +85,7 @@ const answer = (b) => {
     case "order_status": { const l = leads.find((x) => x.id === b.id); if (l) { l.status = b.status; l.crm = b.status === "confirmed" || b.status === "paid" ? "won" : b.status === "cancelled" ? "lost" : l.crm; l.state = stateOf(l); } return { ok: true }; }
     case "lead_act": { const l = leads.find((x) => x.id === b.id); if (!l) return { error: "not found" }; l.v = now(); l.idle = 0; l.stuck = false; logs[b.id].unshift({ at: l.v, act: b.act, text: b.text || null, by: who(b), role: "manager" }); return { ok: true, v: l.v }; }
     case "lead_limits_set": limits = { new_days: +b.limits.new_days || 1, open_days: +b.limits.open_days || 3 }; return { ok: true, limits };
-    case "admin_deliveries": return { ok: true, setup: { mail: true, rep: true }, deliveries: Object.fromEntries((b.ids || []).map((id) => [id, { rep_mail: { ok: !id.endsWith("5") }, customer_mail: { ok: true } }])) };
+    case "admin_deliveries": return { ok: true, setup: { mail: true, rep: true }, deliveries: Object.fromEntries((b.ids || []).map((id) => [id, { rep_mail: { ok: !id.endsWith("1") } /* the same lead as rep_fail above: the row and the card agree */, customer_mail: { ok: true } }])) };
     case "admin_redeliver": return { ok: true, results: [{ channel: "rep_mail", ok: true }] };
     case "catalog_list": return { ok: true, overlay: JSON.parse(JSON.stringify(ov)), broken: false, missing: !ov.v, log: clog.slice(0, 200) };
     case "catalog_save": return catSave(b);

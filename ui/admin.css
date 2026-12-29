@@ -283,7 +283,7 @@
 @media screen and (max-width:1099.98px){.crm .lmenu{inset-inline-end:auto;inset-inline-start:0}}
 /* print: the open lead alone, one clean A4 page, right to left, no buttons */
 @media print{
- body.one #app>*:not(#leads),body.one .crm>*:not(.lsplit),body.one .crm .lsplit>*:not(.lcard),body.one .lcard>*:not(.lc-top):not(.lpane){display:none!important}
+ body.one #app>*:not(#leads),body.one .crm>*:not(.lsplit):not(.lcard),body.one .crm .lsplit>*:not(.lcard),body.one .lcard>*:not(.lc-top):not(.lpane){display:none!important}
  body.one .lcard{display:block}body.one .lpane{box-shadow:none;border:0;padding:6px 0;break-inside:avoid}
  body.one .lcard button,body.one .lcard .lacts,body.one .lcard .lctl,body.one .lcard .lqk,body.one .lcard .ladd,body.one .lcard .lcbm,body.one .lcard .lmore,body.one .lcard .dv{display:none!important}
  body.one .lits img{width:28px;height:28px}
@@ -376,3 +376,13 @@
 #stats .stoolsb{display:grid;gap:22px;padding-bottom:20px}#stats .stoolsb h3{margin:0 0 4px;font-size:15px}#stats .stoolsb form{display:grid;gap:10px;max-width:420px}
 #stats .stoolsb .lrow{display:flex;align-items:center;justify-content:space-between;gap:12px;max-width:420px;min-height:52px}
 #stats .stoolsb .lnum{display:inline-flex;align-items:center;gap:6px}#stats .stoolsb .lnum button{width:40px;height:40px}#stats .stoolsb .lnum input{width:56px;text-align:center}
+/* the card on the computer (coordinator 29.12, the approved crm-card-1440): two columns, nothing stretched. Right: the customer,
+   status and notes; left: the picture and the spec. All a lead needs is in view without scrolling. */
+@media(min-width:1100px){
+ .crm>.lcard{grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-areas:"back back" "top spec" "notes spec" "foot spec" "fg spec";align-items:start;column-gap:20px;max-width:1180px}
+ .crm>.lcard>.lback{grid-area:back;justify-self:start}.crm>.lcard>.lc-top{grid-area:top}.crm>.lcard>.lnotes{grid-area:notes}.crm>.lcard>.lspec{grid-area:spec;position:sticky;top:16px}
+ .crm>.lcard>.lfoot{grid-area:foot}.crm>.lcard>.fg{grid-area:fg}
+ .crm>.lcard .lctl{grid-template-columns:repeat(2,minmax(0,220px))}.crm>.lcard .lacts .b{min-height:44px}
+}
+/* a delivery line shows only what didn't arrive: the ones that did, and the dots between, stay out */
+.crm .lcard .dv{font-size:0}.crm .lcard .dv>*{font-size:14px;margin-inline-end:8px}.crm .lcard .dv .dv-ok{display:none}
