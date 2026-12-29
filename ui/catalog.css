@@ -14,3 +14,23 @@
 .mdl{display:flex;align-items:center;gap:var(--s-3);margin:var(--s-2) 0 var(--s-3);padding:12px 14px;border-radius:var(--r-card,16px);background:var(--c-paper);box-shadow:inset 0 0 0 2px var(--c-gold)}
 .mdl .tx{flex:1;display:flex;flex-direction:column;gap:2px;min-width:0}.mdl small{color:var(--c-mute);font-size:var(--t-sm)}.mdl .mdlp{font-size:var(--t-xs,12px)}
 .mdl .mdlb{display:flex;flex-direction:column;align-items:center;gap:4px}
+/* On a computer the catalog sheet (other model, or all of Caesar's equipment) was a phone panel on one side with the rest of the window white and empty (UX walk 29.12, release 14). From 1024px it is the whole window: a wide grid of cards under a header that stays in view, and for a model, what is in the list now beside the title. The phone is untouched. */
+.catnow{display:none}
+@media (min-width:1024px){
+  :root .phone:not(.home):has(.sheet.open>#sheetBody.full>.cath) .scr{visibility:hidden}
+  :root .phone:not(.home) .sheet>#sheetBody.full:has(>.cath){width:100%;max-width:none;padding-inline:max(48px,(100% - 1240px) / 2);border-inline-end:0;display:flex;flex-direction:column}
+  #sheetBody.full:has(>.cath)>.cath{padding-top:var(--v2-5,32px);margin-bottom:var(--v2-3,16px)}
+  #sheetBody.full:has(>.cath)>.cath h4{font-size:var(--v2-t-h2,28px);letter-spacing:-.01em}
+  #sheetBody.full:has(>.cath)>.catnow{display:flex;align-items:center;gap:12px;width:fit-content;max-width:100%;margin:0 0 var(--v2-3,16px);padding:8px 16px 8px 8px;border-radius:999px;background:var(--v2-surface,#fff);box-shadow:inset 0 0 0 1.5px var(--v2-gold,#b38d62);font-size:15px}
+  #sheetBody.full:has(>.cath)>.catnow img,#sheetBody.full:has(>.cath)>.catnow .gl{width:40px;height:40px;border-radius:50%;object-fit:contain;background:var(--v2-paper,#faf8f4)}
+  #sheetBody.full:has(>.cath)>.catnow .catn{color:var(--v2-ink-2,#555);font-weight:600;font-variant-numeric:tabular-nums}
+  #sheetBody.full:has(>.cath)>.lfind{max-width:560px}
+  #sheetBody.full:has(>.cath) .catl .list{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:16px;padding:4px 2px 24px}
+  #sheetBody.full:has(>.cath) .catl .list .it{position:relative;display:block;padding:0;border:0;border-radius:var(--v2-r-m,16px);background:var(--v2-surface,#fff);box-shadow:inset 0 0 0 1px var(--v2-line,#e8e2d8);overflow:hidden}
+  #sheetBody.full:has(>.cath) .catl .list .it.on{box-shadow:inset 0 0 0 2px var(--v2-gold,#b38d62)}
+  #sheetBody.full:has(>.cath) .catl .list .itm{display:flex;flex-direction:column;align-items:stretch;flex-wrap:nowrap;gap:10px;width:100%;padding:12px 12px 16px;text-align:start}
+  #sheetBody.full:has(>.cath) .catl .list .itm img,#sheetBody.full:has(>.cath) .catl .list .itm .gl{width:100%;height:auto;aspect-ratio:1;object-fit:contain;border-radius:calc(var(--v2-r-m,16px) - 6px)}
+  #sheetBody.full:has(>.cath) .catl .list .itm .tx{flex:none;padding-inline-end:44px}
+  #sheetBody.full:has(>.cath) .catl .list .it .pk{position:absolute;inset-block-end:12px;inset-inline-end:12px}
+  #sheetBody.full:has(>.cath) .catl .lgs{margin-top:var(--v2-5,32px)}
+}
