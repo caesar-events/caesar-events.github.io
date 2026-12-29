@@ -32,6 +32,6 @@ t('the desk card takes the order\'s event date', () => {
 });
 function require_desk_passes_date() {
   const fs = (globalThis as any).process.getBuiltinModule('node:fs');
-  return /extrasOf\([^;]*event_date\)/.test(fs.readFileSync(new URL('../supabase/functions/admin/index.ts', import.meta.url), 'utf8'));
+  return /extrasOf\([^;]*event_date(?:, \(x as \{ lines\?: unknown \}\)\.lines)?\)/.test(fs.readFileSync(new URL('../supabase/functions/admin/index.ts', import.meta.url), 'utf8'));
 }
 console.log(n + ' when-with-date tests passed');

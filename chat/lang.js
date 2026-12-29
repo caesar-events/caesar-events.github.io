@@ -532,6 +532,8 @@ function uiReason(s,i){let pre='',suf='',m;
  // a number of bars the customer named (engine asked_qty, next release)
  if(s==='בר משקאות אחד, כמו שביקשתם')return ['One drinks bar, as you asked','Один бар, как вы просили','بار مشروبات واحد، كما طلبتم'][i];
  if((m=s.match(/^(\d+) ברי משקאות, כמו שביקשתם$/)))return [`${m[1]} drinks bars, as you asked`,`${m[1]} ${ruN(+m[1],'бар','бара','баров')}, как вы просили`,`${m[1]} بارات مشروبات، كما طلبتم`][i];
+ // (29.12, release 16) an offered piece the customer took (engine TOOK): its own sentence, then the rule's reason as it reads alone
+ if(s.startsWith('הוספתם בעצמכם. ')){const t=uiReason(s.slice(15),i);return t?['You added this yourself. ','Вы добавили это сами. ','أضفتم هذا بأنفسكم. '][i]+t:''}
  if(s.startsWith('לפי מה שביקשתם: ')){pre=['As you asked: ','Как вы просили: ','كما طلبتم: '][i];s=s.slice(16)}
  if((m=s.match(/, לפי מה שביקשתם$/))){suf=[', as you asked',', как вы просили','، كما طلبتم'][i];s=s.slice(0,-m[0].length)}else if((m=s.match(/, כמו שבחרתם$/))){suf=[', as you chose',', как вы выбрали','، كما اخترتم'][i];s=s.slice(0,-m[0].length)}else if((m=s.match(/(, בדגם שבחרתם|, כמו שבחרתם, בדגם שמתאים לסגנון)$/))){suf=(m[1]===', בדגם שבחרתם'?[', in the model you chose',', в выбранной вами модели','، بالطراز الذي اخترتموه']:[', as you chose, in a model that fits the style',', как вы выбрали, в модели под стиль','، كما اخترتم، بطراز يناسب الأسلوب'])[i];s=s.slice(0,-m[1].length)}
  const parts=s.split('; ').map(p=>uiReasonPart(p,i));if(parts.some(p=>!p))return '';
