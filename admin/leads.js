@@ -151,7 +151,7 @@ async function openLead(id){LS.open=id;LS.allLog=false;const r=LS.rows.find(x=>x
 const leadThumb=l=>{if(l.thumb)return String(l.thumb);const m=/^site-(\d+)$/.exec(String(l.id||''));return m?`assets/products/site/t/${m[1]}.webp`:''};
 function nextLine(r){if(isDone(r))return{t:r.crm==='won'?'נסגר. אין צעד הבא.':'לא נסגר.',calm:1};
   if(!r.handler)return{t:`הצעד הבא: לקחת לטיפול · ${waitText(r)}`};
-  if(isDue(r))return{t:`הצעד הבא: ${r.callback_on<LS.today?'לחזור, היה אמור להיות ב-'+short(r.callback_on):'לחזור היום'}${r.idle?` · ${r.idle===1?'יום':r.idle+' ימים'} בלי עדכון`:''}`};
+  if(isDue(r))return{t:`הצעד הבא: ${r.callback_on<LS.today?'לחזור. היה אמור להיות ב-'+short(r.callback_on):'לחזור היום'}`};
   if(r.callback_on)return{t:`הצעד הבא: לחזור ${cbText(r)}`,calm:!r.stuck};
   return{t:`הצעד הבא: לקבוע מתי לחזור · ${waitText(r)}`,calm:!r.stuck}}
 // UX's two WhatsApp messages (caesar/day-29-12/leads-flow.md): the first, and the one after "לא ענו"; signed with the handler
@@ -189,7 +189,7 @@ function cardHtml(){const C=LS.card,r=LS.rows.find(x=>x.id===C.id);if(!r)return'
     <p class="dv" id="dv-${esc(id)}"><small class="dv-wait">בודק אם המפרט הגיע לנציג…</small></p>
     ${more.trim()?`<details class="lall"><summary>כל פרטי המפרט והשיחה</summary><div class="lallb">${more}</div></details>`:''}</section>
    <p class="lfoot">${s.no?'בקשה '+esc(s.no)+' · ':''}הגיעה ${esc(dmy(ilDay(r.at)))}</p>
-   ${mgr&&s.id?`<details class="lpane fg" data-mgr><summary>הלקוח ביקש למחוק את הפרטים שלו</summary><form onsubmit="const f=this;forget(event,'${esc(id)}').then(()=>{if(f.querySelector('button').disabled){LS.open='';LS.card=null;loadLeads()}})"><p><small>זה מוחק את כל המפרטים של הלקוח הזה, ההדמיות, הטלפון, המייל והחשבון שלו באפליקציה. אי אפשר לבטל את זה. המיילים שכבר נשלחו לנציג וללקוח וה-CRM לא נמחקים מכאן.</small></p><label>כדי לאשר, הקלידו את המייל של הלקוח<input name="email" type="email" autocomplete="off" dir="ltr" required maxlength="200"></label><button class="danger sm">למחוק את הלקוח</button></form></details>`:''}
+   ${mgr&&s.id?`<details class="fg" data-mgr><summary>הלקוח ביקש למחוק את הפרטים שלו</summary><form onsubmit="const f=this;forget(event,'${esc(id)}').then(()=>{if(f.querySelector('button').disabled){LS.open='';LS.card=null;loadLeads()}})"><p><small>זה מוחק את כל המפרטים של הלקוח הזה, ההדמיות, הטלפון, המייל והחשבון שלו באפליקציה. אי אפשר לבטל את זה. המיילים שכבר נשלחו לנציג וללקוח וה-CRM לא נמחקים מכאן.</small></p><label>כדי לאשר, הקלידו את המייל של הלקוח<input name="email" type="email" autocomplete="off" dir="ltr" required maxlength="200"></label><button class="danger sm">למחוק את הלקוח</button></form></details>`:''}
   </article>`}
 function copyPhone(b,p){try{navigator.clipboard.writeText(p);b.textContent='הועתק';setTimeout(()=>{b.textContent='להעתיק'},1500)}catch(e){}}
 // the whole spec as the reps' desk shows it (the chat, the brief, every send, the customer's deletion): one tap from the card

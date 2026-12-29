@@ -365,3 +365,4 @@
 .crm .lcard .dv:not(:has(.dv-no,.dv-err,button)){display:none}
 .crm .lcard .fg>summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-size:14px;color:var(--c-mute)}
 .crm .lcard .fg form{display:grid;gap:10px}
+.crm .lcard>.fg{margin:0 2px 16px;border-top:1px solid var(--c-line)}
