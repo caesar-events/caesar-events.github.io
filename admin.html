@@ -664,7 +664,7 @@ const SHOW_COSTS=true; // 29.12 Noam asked to see the daily cost of the pictures
 // who is in (the server says, by the code typed): the manager sees everything; Caesar's staff never see the costs tab or the
 // manager-only buttons ([data-mgr]), and the server refuses those actions to their code anyway (admin/roles.ts)
 let ROLE='staff';function roleIs(r){ROLE=r==='manager'?'manager':'staff';document.body.dataset.role=ROLE;const b=document.querySelector('[data-costs]');if(b)b.hidden=true}
-function show(id,btn){if((id==='costs'||id==='stats')&&ROLE!=='manager')return;if(id==='costs'&&!SHOW_COSTS)return;/* the figures and the costs are the manager's */for(const s of['leads','stats','orders','catalog','costs'])$(s).hidden=s!==id;
+function show(id,btn){if((id==='costs'||id==='stats')&&ROLE!=='manager')return;if(id!=='catalog'&&window.CG&&CG.dirty&&!$('catalog').hidden&&typeof itemLeave==='function'){CG.after=()=>show(id,btn);itemLeave();return} /* an item with an unsaved change asks first, here too (coordinator 29.12) */if(id==='costs'&&!SHOW_COSTS)return;/* the figures and the costs are the manager's */for(const s of['leads','stats','orders','catalog','costs'])$(s).hidden=s!==id;
   for(const b of document.querySelectorAll('.tabs button')){const on=b===btn;b.setAttribute('aria-pressed',on);b.className=on?'':'q'}
   // design 13.12: a tab's first load shows grey cards in its place; if that load fails, the tab says so and offers to try again
   // (a red toast that went away left an empty page). Refreshing a tab that already shows content keeps the short toast.
