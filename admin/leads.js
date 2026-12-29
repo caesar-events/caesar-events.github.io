@@ -145,7 +145,7 @@ function logLine(x){const who=esc(x.by||'')+(x.role==='manager'?' (מנהל)':''
   const b=x.before||{},a=x.after||{},ch=[];
   const crm=o=>CRM_HE[o.status==='confirmed'||o.status==='paid'?'won':o.status==='cancelled'?'lost':o.follow_up||'new'];
   if('status' in a||'follow_up' in a){const f=crm(b),t=crm({...b,...a});if(f!==t)ch.push(`מצב: ${f} ← ${t}`)} /* "מצב", the word on the screen (UX's walk 29.12) */
-  if('handler' in a&&a.handler&&!b.handler){ch.length=0;ch.push(`<b>${esc(a.handler)} לקח/ה לטיפול</b>`)} /* taking a lead reads as one act, not a status and a name */
+  if('handler' in a&&a.handler&&!b.handler){ch.length=0;ch.push(`<b>עבר לטיפול של ${esc(a.handler)}</b>`)} /* taking a lead reads as one act, not a status and a name */
   else if('handler' in a&&(a.handler||'')!==(b.handler||''))ch.push(`מטפל: ${esc(a.handler||'אף אחד')}`);
   if('callback_on' in a&&(a.callback_on||'')!==(b.callback_on||''))ch.push(a.callback_on?`לחזור ב-${dmy(a.callback_on)}`:'בלי תאריך חזרה');
   if('rep_note' in a&&(a.rep_note||'')!==(b.rep_note||''))ch.push('הערה: '+esc(a.rep_note||''));
