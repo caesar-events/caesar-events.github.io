@@ -18,6 +18,7 @@ const STATES = {
   'הרשמה: קוד לא מתאים': `S.verify='dana@example.com';go('join');setTimeout(()=>{const c=$('code');if(c){c.value='123456';c.dataset.tried='123456';c.setAttribute('aria-invalid','true')}toast('הקוד לא מתאים, או שעברו 10 דקות. בדקו את המייל האחרון מאיתנו, או בקשו קוד חדש.','warn')},400)`,
   'רשימה: קטלוג ארוך (דוגמה)': `S.made=true;siteDemo(0)`,
   'מפרט: קטלוג ארוך (דוגמה)': `S.made=true;siteDemo(1)`,
+  'דגם אחר: כיסאות': `S.made=true;VZ.on=true;VZ.busy=false;VZ.img='tools/preview/wide-viz.jpg';VZ.key=vizKey();go('result');setTimeout(()=>openCat('','chs'),1200)`,
   'מסך: התוצאה לדוגמה (ציור)': `S.made=true;VZ.on=false;go('result')`,
   'מסך: סיכום והזמנה': `S.made=true;go('checkout')`,
   'בלי חיבור (הפס העליון)': `go('guests');offbar(false)`,
