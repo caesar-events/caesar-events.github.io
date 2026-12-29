@@ -1105,4 +1105,33 @@ await t('a new item with only a name, a group, a size and a phone photo: its own
   assert.ok(at > 0, JSON.stringify(parts.map((x: any) => x.text && x.text.slice(0, 60))));
   assert.deepEqual(parts[at + 1], { inline_data: { mime_type: 'image/jpeg', data: Buffer.from(new Uint8Array(3000).fill(9)).toString('base64') } }, 'its photo follows its line');
 });
+// ---- the customer's own site pieces (viz 29.12, SITE_DRAW, off unless "on") ----
+await t('SITE_DRAW off (live and test copy): pieces marked extra are dropped before any fetch, and the request is word for word today\'s', async () => {
+  const extra = { name: 'פינת ישיבה ראטן', desc: '', qty: 1, url: OUR + U1 + '.jpg', extra: true };
+  for (const [env, next] of [[{}, false], [{}, true], [{ SITE_DRAW_NEXT: 'on' }, false], [{ SITE_DRAW: 'on' }, true]] as const) {
+    reset(env as any); const c = await customer();
+    await call(scene(c.ticket), { next }); const plainBody = JSON.stringify(pictureCalls()[0].body);
+    reset(env as any); const d = await customer();
+    const r = await call(scene(d.ticket, { refs: [REF('שולחן', 1), REF('כיסא', 4), extra], items_site: 'שולחן וכיסאות Also from the customer\'s own list: 1×פינת ישיבה ראטן.' }), { next });
+    assert.equal(r.status, 200); assert.equal(r.body.site, undefined, JSON.stringify(env));
+    assert.equal(ourCalls().length, 0, 'its photo is never fetched');
+    assert.equal(JSON.stringify(pictureCalls()[0].body), plainBody, JSON.stringify(env) + (next ? ' -next' : ' live'));
+  }
+});
+await t('SITE_DRAW on: each piece gets its own line and photo after the order\'s, the order text names them, and the reply says so', async () => {
+  for (const [env, next] of [[{ SITE_DRAW: 'on' }, false], [{ SITE_DRAW_NEXT: 'on' }, true]] as const) {
+    reset(env as any); const c = await customer();
+    const r = await call(scene(c.ticket, { refs: [REF('שולחן', 1), REF('כיסא', 4), { name: 'פינת ישיבה ראטן', desc: 'ספה ושתי כורסאות', qty: 1, url: OUR + U1 + '.jpg', extra: true }],
+      items_site: 'שולחן וכיסאות Also from the customer\'s own list, each looking exactly like its catalog photo: 1×פינת ישיבה ראטן.' }), { next });
+    assert.equal(r.status, 200); assert.equal(r.body.site, true); assert.equal(r.body.photos, 3);
+    const body = JSON.stringify(pictureCalls()[0].body);
+    assert.match(body, /PRODUCT 3: \\"פינת ישיבה ראטן\\" \(ספה ושתי כורסאות\)/);
+    assert.match(body, /Also from the customer's own list, each looking exactly like its catalog photo: 1×פינת ישיבה ראטן/);
+    assert.equal(ourCalls().length, 1);
+  }
+  reset({ SITE_DRAW: 'on' }); const d = await customer();
+  const r = await call(scene(d.ticket, { items_site: 'never read' }));
+  assert.equal(r.body.site, undefined, 'no piece marked extra: the order text is today\'s');
+  assert.ok(!JSON.stringify(pictureCalls()[0].body).includes('never read'));
+});
 console.log('visualize-handler: ' + n + ' passed');
