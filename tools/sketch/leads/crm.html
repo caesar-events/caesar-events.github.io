@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="he" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>סקיצה: פניות, סיבוב שני (CRM)</title>
+<!-- Design sketch only (29.12, round 2 after Noam's "יותר לכיוון ה-CRM ... פחות מצועצע ויותר מקצועי"). Made-up customers, no prices.
+     ?v=list|card|limits|items  &w=390 phone frame  &y= scroll -->
+<style>
+:root{--paper:#FBF9F5;--surface:#fff;--sunk:#F4F1EB;--ink:#161513;--ink2:#4A4640;--ink3:#77716A;--line:rgba(22,21,19,.10);--line2:rgba(22,21,19,.18);--gold:#B18E66;--goldink:#7A5B35;--wash:#F3ECE1;--ok:#2C7A54;--warn:#A8432B;--warnw:#FBEFEA;--amb:#8A5A00;--ambw:#FFF4DE;--blue:#3C5A78;--font:"Heebo","Rubik",Arial,sans-serif}
+*{box-sizing:border-box}html,body{margin:0;height:100%}body{font:15px/1.45 var(--font);color:var(--ink);background:var(--paper);-webkit-font-smoothing:antialiased}
+.app{min-height:100%;display:flex;flex-direction:column}
+.top{display:flex;align-items:center;gap:10px;height:52px;padding:0 16px;border-bottom:1px solid var(--line);background:var(--surface)}
+.logo{font:700 17px/1 Georgia,serif;letter-spacing:.06em}.top .sep{width:1px;height:16px;background:var(--line2)}.top .sub{color:var(--goldink);font-weight:700;font-size:14px}.top .who{margin-inline-start:auto;font-size:13px;color:var(--ink3)}
+.side{display:none}
+main{flex:1;min-height:0;padding:14px 14px 90px;width:100%}
+svg.i{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.tabs{position:fixed;inset-inline:0;bottom:0;display:grid;grid-template-columns:repeat(3,1fr);background:var(--surface);border-top:1px solid var(--line);padding:4px 8px}
+.tabs a{display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 0;min-height:52px;border-radius:10px;color:var(--ink3);text-decoration:none;font-size:12px;font-weight:600}.tabs a svg.i{width:22px;height:22px}
+.tabs a[aria-current]{color:var(--ink);background:var(--wash)}
+/* buttons: small, even, thin lines */
+.b{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:44px;padding:0 14px;border-radius:10px;background:var(--surface);box-shadow:inset 0 0 0 1px var(--line2);color:var(--ink);font:600 14px var(--font);white-space:nowrap;text-decoration:none}
+.b.pri{background:var(--ink);color:#fff;box-shadow:none}.b.ic{width:44px;padding:0}.b.sm{height:36px;padding:0 10px;font-size:13px}
+.ex{display:inline-block;padding:2px 8px;border-radius:6px;background:#FFF4D6;color:#7A5B00;font-size:12px;font-weight:700}
+.h1{display:flex;align-items:center;gap:8px;margin-bottom:10px}.h1 h1{font-size:20px;margin:0}.h1 .n{color:var(--ink3);font-size:14px}.h1 .sp{flex:1}
+/* filter tabs: text with counts and an underline */
+.ft{display:flex;gap:2px;overflow-x:auto;scrollbar-width:none;border-bottom:1px solid var(--line);margin:0 -14px;padding:0 14px}
+.ft a{flex:none;display:inline-flex;align-items:center;gap:5px;height:42px;padding:0 10px;color:var(--ink2);text-decoration:none;font-weight:600;font-size:14px;border-bottom:2px solid transparent}
+.ft a small{font-weight:600;color:var(--ink3);font-size:12px;background:var(--sunk);border-radius:6px;padding:0 6px}
+.ft a.on{color:var(--ink);border-bottom-color:var(--ink)}.ft a.warn small{background:var(--warnw);color:var(--warn)}
+.bar{display:flex;gap:8px;align-items:center;margin:10px 0}
+.find{flex:1;display:flex;align-items:center;gap:8px;height:44px;padding:0 12px;border-radius:10px;background:var(--surface);box-shadow:inset 0 0 0 1px var(--line2);color:var(--ink3);font-size:14px}
+.rule{font-size:12px;color:var(--ink3);margin:0 0 8px}.rule a{color:var(--goldink);font-weight:600}
+/* status pill (a small select) */
+.st{display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 8px 0 10px;border-radius:8px;box-shadow:inset 0 0 0 1px var(--line2);background:var(--surface);font-size:13px;font-weight:600;white-space:nowrap}
+.st::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--c,#999)}
+.st::after{content:"";width:6px;height:6px;border-inline-start:1.5px solid var(--ink3);border-bottom:1.5px solid var(--ink3);transform:rotate(-45deg) translateY(-1px);margin-inline-start:2px}
+.st.new{--c:var(--gold)}.st.work{--c:var(--blue)}.st.noans{--c:var(--amb)}.st.won{--c:var(--ok)}.st.lost{--c:#9A948C}
+.age{font-size:12px;color:var(--ink3);white-space:nowrap}.age.late{color:var(--warn);font-weight:700}.age.soon{color:var(--amb);font-weight:700}
+/* phone list: dense rows */
+.rows{background:var(--surface);border-radius:12px;box-shadow:inset 0 0 0 1px var(--line);overflow:hidden}
+.r{display:grid;grid-template-columns:1fr auto;gap:2px 10px;align-items:center;padding:10px 12px;min-height:64px;border-top:1px solid var(--line);color:inherit;text-decoration:none;position:relative}
+.r:first-child{border-top:0}.r.late{box-shadow:inset -3px 0 0 var(--warn)}
+.r b{font-size:15px;font-weight:700}.r .ev{grid-column:1;color:var(--ink2);font-size:13px}.r .st{grid-row:1/3;grid-column:2}
+.r .meta{grid-column:1;display:flex;gap:8px;font-size:12px;color:var(--ink3)}
+/* computer table */
+.tbl{width:100%;border-collapse:separate;border-spacing:0;background:var(--surface);border-radius:12px;box-shadow:inset 0 0 0 1px var(--line);overflow:hidden;font-size:14px}
+.tbl th{height:40px;padding:0 10px;text-align:start;font-size:12px;font-weight:700;color:var(--ink3);background:var(--sunk);border-bottom:1px solid var(--line);white-space:nowrap}
+.tbl th.s::after{content:" ↕";color:#bbb}.tbl th.sd::after{content:" ↓";color:var(--ink)}
+.tbl td{height:52px;padding:0 10px;border-bottom:1px solid var(--line);white-space:nowrap}
+.tbl tr:last-child td{border-bottom:0}.tbl tr.late td:first-child{box-shadow:inset -3px 0 0 var(--warn)}.tbl tr.sel td{background:#F7F3EC}
+.tbl td b{font-weight:700}.tbl .m{color:var(--ink3);font-size:13px}
+.cb{width:18px;height:18px;border-radius:5px;box-shadow:inset 0 0 0 1.5px var(--line2);display:inline-block;vertical-align:middle;background:var(--surface)}.cb.on{background:var(--ink);box-shadow:none;position:relative}.cb.on::after{content:"";position:absolute;inset:4px 6px 6px;border:solid #fff;border-width:0 2px 2px 0;transform:rotate(45deg)}
+.dd{display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 8px;border-radius:8px;box-shadow:inset 0 0 0 1px var(--line);font-size:13px;color:var(--ink2)}.dd::after{content:"";width:6px;height:6px;border-inline-start:1.5px solid var(--ink3);border-bottom:1.5px solid var(--ink3);transform:rotate(-45deg) translateY(-1px)}
+.dd.ph{color:var(--ink3)}
+.bulk{display:flex;align-items:center;gap:8px;padding:8px 12px;margin-bottom:8px;border-radius:10px;background:var(--ink);color:#fff;font-size:14px;font-weight:600}.bulk .b{height:34px;background:transparent;color:#fff;box-shadow:inset 0 0 0 1px rgba(255,255,255,.35)}
+/* card */
+.back{display:inline-flex;align-items:center;gap:4px;height:40px;color:var(--ink2);font-weight:600;text-decoration:none;font-size:14px}
+.pane{background:var(--surface);border-radius:12px;box-shadow:inset 0 0 0 1px var(--line);padding:14px}
+.chead h2{margin:0;font-size:20px}.chead .sub{color:var(--ink3);font-size:13px}
+.ctl{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+.ctl label{display:block;font-size:12px;color:var(--ink3);font-weight:600;margin-bottom:4px}
+.ctl .f{display:flex;align-items:center;justify-content:space-between;height:44px;padding:0 10px;border-radius:10px;box-shadow:inset 0 0 0 1px var(--line2);font-weight:600;font-size:14px}
+.ctl .f::after{content:"";width:7px;height:7px;border-inline-start:1.5px solid var(--ink3);border-bottom:1.5px solid var(--ink3);transform:rotate(-45deg) translateY(-2px)}
+.ctl .f .st{box-shadow:none;padding:0;height:auto}.ctl .f .st::after{display:none}
+.next{margin-top:10px;padding:10px 12px;border-radius:10px;background:var(--ambw);color:var(--amb);font-size:14px;font-weight:600;display:flex;justify-content:space-between;align-items:center}
+.acts{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
+.det{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;margin:0;font-size:14px}.det dt{color:var(--ink3);font-size:13px}.det dd{margin:0}.det bdi{direction:ltr}
+.sec{font-size:13px;font-weight:700;color:var(--ink3);margin:14px 0 8px;display:flex;justify-content:space-between;align-items:center}
+.log{list-style:none;margin:0;padding:0;position:relative}
+.log li{display:grid;grid-template-columns:14px 1fr;gap:10px;padding:0 0 12px;position:relative}
+.log li::before{content:"";width:9px;height:9px;margin-top:5px;border-radius:50%;background:var(--surface);box-shadow:inset 0 0 0 2px var(--line2)}
+.log li:not(:last-child)::after{content:"";position:absolute;top:16px;bottom:0;inset-inline-start:4px;width:1px;background:var(--line)}
+.log li.k::before{box-shadow:inset 0 0 0 2px var(--ink2)}
+.log b{font-weight:600;font-size:14px}.log small{display:block;color:var(--ink3);font-size:12px}.log q{display:block;color:var(--ink2);font-size:14px;quotes:none;margin-top:2px}
+.add{display:flex;gap:8px;margin-bottom:12px}.add .in{flex:1;display:flex;align-items:center;height:44px;padding:0 12px;border-radius:10px;box-shadow:inset 0 0 0 1px var(--line2);color:var(--ink3);font-size:14px}
+.qk{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+.its{width:100%;border-collapse:collapse;font-size:14px}.its td{padding:6px 0;border-top:1px solid var(--line)}.its tr:first-child td{border-top:0}
+.its img{width:34px;height:34px;border-radius:8px;object-fit:contain;background:var(--paper);vertical-align:middle;margin-inline-end:8px}.its td:last-child{text-align:end;font-weight:700;color:var(--ink2);white-space:nowrap}
+.its .g td{padding-top:12px;color:var(--ink3);font-size:12px;font-weight:700;border:0}
+.pic{display:flex;gap:10px;align-items:center;margin-bottom:8px}.pic img{width:96px;height:64px;border-radius:8px;object-fit:cover}.pic span{font-size:13px;color:var(--ink3)}
+.wish{margin:10px 0 0;padding:8px 10px;border-inline-start:2px solid var(--gold);color:var(--ink2);font-size:14px;background:var(--paper)}
+.stack{display:grid;gap:10px;min-width:0}
+/* limits */
+.lim{max-width:560px}.lim .row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 0;border-top:1px solid var(--line)}.lim .row:first-of-type{border-top:0}
+.num{display:inline-flex;align-items:center;gap:0;border-radius:10px;box-shadow:inset 0 0 0 1px var(--line2)}.num span{width:44px;height:44px;display:grid;place-items:center;color:var(--ink2)}.num b{min-width:56px;text-align:center}
+/* items in the same style */
+.irows .ir{display:flex;align-items:center;gap:12px;padding:8px 12px;min-height:60px;border-top:1px solid var(--line)}.irows .ir:first-child{border-top:0}
+.irows img{width:44px;height:44px;border-radius:8px;object-fit:contain;background:var(--paper)}.irows .t{flex:1;min-width:0}.irows b{display:block;font-weight:600}.irows small{color:var(--ink3);font-size:12px}
+.tg{font-size:12px;font-weight:600;padding:2px 8px;border-radius:6px;background:var(--sunk);color:var(--ink2)}.tg.calc{background:var(--wash);color:var(--goldink)}
+@media (min-width:1024px){
+ .app{display:grid;grid-template-columns:200px minmax(0,1fr);grid-template-rows:auto 1fr}
+ .top{grid-column:1/-1;padding:0 24px}.tabs{display:none}
+ .side{display:flex;flex-direction:column;gap:2px;padding:14px 10px;border-inline-end:1px solid var(--line);background:var(--surface)}
+ .side a{display:flex;align-items:center;gap:10px;height:40px;padding:0 12px;border-radius:8px;color:var(--ink2);text-decoration:none;font-weight:600;font-size:14px}.side a[aria-current]{background:var(--wash);color:var(--ink)}
+ .side a small{margin-inline-start:auto;font-size:12px;color:var(--warn);font-weight:700}
+ main{padding:18px 24px 32px}
+ .ft{margin:0;padding:0}.bar .find{max-width:360px;flex:none;width:360px}
+ .split{display:grid;grid-template-columns:minmax(0,1fr) 520px;gap:16px;align-items:start}
+ .split .tbl td{height:48px}
+ .cardw{display:grid;grid-template-columns:minmax(0,1fr);gap:10px}
+}
+</style></head><body>
+<div class="app">
+ <header class="top"><span class="logo">CAESAR</span><span class="sep"></span><span class="sub">ניהול</span><span class="who">נועם · מנהל</span></header>
+ <nav class="side"></nav><main id="m"></main><nav class="tabs"></nav>
+</div>
+<script>
+const A='../../../assets/products/site/t/',Q=new URLSearchParams(location.search),v=Q.get('v')||'list',M=document.getElementById('m'),W=Q.get('w')?+Q.get('w'):innerWidth,wide=W>=1024;
+if(Q.get('w')){const ap=document.querySelector('.app');ap.style.cssText=`width:${W}px;height:100vh;overflow:hidden;transform:translateZ(0);box-shadow:0 0 0 1px var(--line2)`;M.style.overflow='auto';M.style.scrollbarWidth='none'}
+const I={leads:'<path d="M4 6h16M4 12h16M4 18h10"/>',items:'<rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/><rect x="13" y="13" width="7" height="7" rx="2"/>',cost:'<path d="M5 19V11M12 19V5M19 19v-6"/>',find:'<circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/>',xl:'<path d="M12 4v11M7 10l5 5 5-5M5 20h14"/>',wa:'<path d="M5 19l1.2-3.6A7.5 7.5 0 1 1 9 18z"/>',ph:'<path d="M6 4h3l2 5-2 1a11 11 0 0 0 5 5l1-2 5 2v3a2 2 0 0 1-2 2A16 16 0 0 1 4 6a2 2 0 0 1 2-2z"/>',ml:'<rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 8l9 6 9-6"/>',flt:'<path d="M4 6h16M7 12h10M10 18h4"/>',set:'<circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3"/>',pr:'<path d="M6 9V3h12v6M6 18H4v-7h16v7h-2M8 14h8v7H8z"/>'};
+const ic=k=>`<svg class="i" viewBox="0 0 24 24">${I[k]}</svg>`;
+const cur=v==='items'?'items':'leads';
+const NAV=[['leads','פניות','4'],['items','פריטים',''],['cost','עלויות','']],nv=n=>`<a href="#"${n[0]===cur?' aria-current="page"':''}>${ic(n[0])}${n[1]}${n[2]&&wide?`<small>${n[2]} מחכים</small>`:''}</a>`;
+document.querySelector('.side').innerHTML=NAV.map(nv).join('');document.querySelector('.tabs').innerHTML=NAV.map(nv).join('');
+const S={new:['new','חדש'],work:['work','בטיפול'],noans:['noans','לא ענו'],won:['won','נסגר'],lost:['lost','לא נסגר']};
+// name, event, date, guests, came, handler, status, age text, age class, callback
+const L=[['אבי ושירן','אירוסין','א׳ 10.1','60','27.12','יוסי','work','5 ימים בלי עדכון','late','—'],
+ ['משפחת לוי','חתונה','ש׳ 9.1','180','היום 11:25','—','new','לא טופל 2 שעות','soon','—'],
+ ['גיל ומאיה','חתונה','ה׳ 21.1','220','28.12','—','new','לא טופל יום וחצי','late','—'],
+ ['רונית כהן','בר מצווה','ה׳ 14.1','90','אתמול','דנה','noans','לחזור היום','soon','היום'],
+ ['חברת אורנים','אירוע חברה','ב׳ 18.1','250','26.12','דנה','work','עודכן אתמול','','2.1'],
+ ['משפחת מזרחי','ברית','ג׳ 5.1','40','24.12','יוסי','work','עודכן היום','','30.12'],
+ ['תמר אלון','יום הולדת','ו׳ 16.1','45','23.12','דנה','noans','לחזור מחר','','30.12'],
+ ['נועה ברק','יום הולדת','ו׳ 2.1','35','22.12','דנה','won','נסגר 27.12','',''],
+ ['עידו פרץ','חינה','ד׳ 7.1','120','20.12','יוסי','lost','תאריך תפוס','','']];
+const st=k=>`<span class="st ${S[k][0]}">${S[k][1]}</span>`;
+const tabs=`<nav class="ft"><a class="on" href="#">הכל <small>34</small></a><a href="#">חדש <small>4</small></a><a href="#" class="warn">מחכים מעבר לזמן <small>2</small></a><a href="#">בטיפול <small>9</small></a><a href="#">לא ענו <small>3</small></a><a href="#">לחזור היום <small>3</small></a><a href="#">נסגר <small>12</small></a><a href="#">לא נסגר <small>3</small></a></nav>`;
+const head=`<div class="h1"><h1>פניות</h1><span class="n">34</span><span class="ex">דוגמה</span><span class="sp"></span><span class="b">${ic('xl')}${wide?'אקסל':''}</span></div>${tabs}
+ <div class="bar"><div class="find">${ic('find')}שם, טלפון או מספר בקשה</div><span class="b">${ic('flt')}${wide?'מטפל, תאריך':'סינון'}</span></div>
+ <p class="rule">בראש: מה שמחכה הכי הרבה זמן. באדום: חדש יותר מיום, או בטיפול 3 ימים בלי עדכון. <a href="?v=limits">לשנות</a></p>`;
+const prow=l=>`<a class="r${l[8]==='late'?' late':''}" href="?v=card"><b>${l[0]}</b>${st(l[6])}<span class="ev">${l[1]} · ${l[2]} · ${l[3]} אורחים</span><span class="meta"><span class="age ${l[8]}">${l[7]}</span><span>${l[5]==='—'?'אין מטפל':l[5]}</span></span></a>`;
+const trow=(l,i,narrow)=>`<tr class="${l[8]==='late'?'late':''}${i===1||i===2?' sel':''}"><td><span class="cb${i===1||i===2?' on':''}"></span></td><td><b>${l[0]}</b>${narrow?'':`<div class="m">${l[1]} · ${l[2]} · ${l[3]}</div>`}</td>${narrow?`<td>${st(l[6])}</td><td><span class="age ${l[8]}">${l[7]}</span></td>`:`<td>${st(l[6])}</td><td><span class="age ${l[8]}">${l[7]}</span></td><td><span class="dd${l[5]==='—'?' ph':''}">${l[5]==='—'?'לבחור':l[5]}</span></td><td><span class="dd${l[9]&&l[9]!=='—'?'':' ph'}">${l[9]&&l[9]!=='—'?l[9]:'—'}</span></td><td class="m">${l[4]}</td>`}</tr>`;
+const table=(narrow)=>`${narrow?'':`<div class="bulk">2 נבחרו<span style="flex:1"></span><span class="b sm">להעביר למטפל</span><span class="b sm">לשנות מצב</span><span class="b sm">לבטל בחירה</span></div>`}<table class="tbl"><tr><th><span class="cb"></span></th><th class="s">לקוח</th>${narrow?'<th>מצב</th><th class="sd">ותק</th>':'<th class="s">מצב</th><th class="sd">ותק</th><th class="s">מטפל</th><th class="s">לחזור</th><th class="s">הגיעה</th>'}</tr>${L.map((l,i)=>trow(l,i,narrow)).join('')}</table>`;
+const its=[['שולחנות',[['שולחן עגול לבן',655,'18'],['שולחן מלבני עץ אלון',340,'2']]],['ישיבה',[['כיסא שבלי לבן',10113,'180']]],['בר ומזנונים',[['מזנון וואש לבן',1565,'3'],['כיסא בר נפוליאון שחור',10101,'8']]],['נוחות',[['פטריית חימום',2940,'6'],['שמשיה שמנת עם פרנזים',8642,'4']]],['טקסטיל',[['מפות ומפיות כותנה',3029,'18']]]];
+const card=()=>`<div class="stack">
+ <div class="pane"><div class="chead"><h2>אבי ושירן</h2><div class="sub">אירוסין · א׳ 10.1.2027 · 60 אורחים · בקשה K-2035 · הגיעה 27.12 09:42</div></div>
+  <div class="ctl"><div><label>מצב</label><div class="f">${st('work')}</div></div><div><label>מטפל</label><div class="f">יוסי</div></div></div>
+  <div class="next"><span>הצעד הבא: לחזור היום · 5 ימים בלי עדכון</span><span class="b sm">לשנות</span></div>
+  <div class="acts"><span class="b">${ic('ph')}להתקשר</span><span class="b">${ic('wa')}וואטסאפ</span><span class="b">${ic('ml')}מייל</span></div></div>
+ <div class="pane"><dl class="det"><dt>טלפון</dt><dd><bdi>054-000-0000</bdi></dd><dt>מייל</dt><dd><bdi>avi@example.com</bdi></dd><dt>איפה</dt><dd>חצר פרטית, מודיעין</dd><dt>פניות קודמות</dt><dd>אין</dd></dl>
+  <p class="wish">"אפשר משהו בגוונים של חול? וגם שמשיות."</p></div>
+ <div class="pane"><div class="sec" style="margin-top:0">מה נעשה</div>
+  <div class="qk"><span class="b sm">התקשרתי, דיברנו</span><span class="b sm">לא ענו</span><span class="b sm">שלחתי וואטסאפ</span></div>
+  <div class="add"><div class="in">להוסיף הערה…</div><span class="b pri">לשמור</span></div>
+  <ul class="log"><li class="k"><span></span><div><b>יוסי שינה מצב: חדש ← בטיפול</b><small>24.12 · 10:15</small></div></li>
+  <li><span></span><div><b>יוסי: שיחה, דיברנו</b><small>24.12 · 10:12</small><q>רוצים לראות גם בלי שמשיות. יחזרו אחרי שיבדקו עם ההורים.</q></div></li>
+  <li><span></span><div><b>דנה העבירה ליוסי</b><small>23.12 · 18:40</small></div></li>
+  <li><span></span><div><b>הפנייה התקבלה מהאפליקציה</b><small>23.12 · 17:02 · עם הדמיה</small></div></li></ul></div>
+ <div class="pane"><div class="sec" style="margin-top:0">המפרט <span class="b sm">${ic('pr')}להדפיס</span></div>
+  <div class="pic"><img src="../../preview/wide-viz.jpg" alt=""><span>ההדמיה שהלקוח ראה. להמחשה בלבד.</span></div>
+  <table class="its">${its.map(([g,xs])=>`<tr class="g"><td colspan="2">${g}</td></tr>`+xs.map(([n,id,q])=>`<tr><td><img src="${A+id}.webp" alt="">${n}</td><td>× ${q}</td></tr>`).join('')).join('')}</table></div></div>`;
+const V={};
+V.list=()=>wide?`${head}<div class="split"><div>${table(false)}</div></div>`:`${head}<div class="rows">${L.map(prow).join('')}</div>`;
+V.card=()=>wide?`${head}<div class="split"><div>${table(true)}</div><div class="cardw">${card()}</div></div>`:`<a class="back" href="?v=list">→ פניות</a> <span class="ex">דוגמה</span>${card()}`;
+V.limits=()=>`<a class="back" href="?v=list">→ פניות</a><div class="pane lim"><h2 style="margin:0 0 4px;font-size:18px">מתי פנייה מסומנת באדום</h2><p style="margin:0 0 10px;color:var(--ink3);font-size:14px">הגדרה אחת לכל הצוות. רק מנהל משנה.</p>
+ <div class="row"><span>פנייה חדשה שאף אחד לא לקח</span><span class="num"><span>−</span><b>יום</b><span>+</span></span></div>
+ <div class="row"><span>בטיפול, בלי עדכון</span><span class="num"><span>−</span><b>3 ימים</b><span>+</span></span></div>
+ <div class="row"><span>לא ענו, אחרי התאריך לחזרה</span><span class="num"><span>−</span><b>יום</b><span>+</span></span></div>
+ <div style="margin-top:12px"><span class="b pri">לשמור</span></div></div>`;
+V.items=()=>`<div class="h1"><h1>פריטים</h1><span class="n">972</span><span class="sp"></span><span class="b pri">+ פריט חדש</span></div>
+ <nav class="ft"><a class="on" href="#">הכל <small>972</small></a><a href="#">ישיבה <small>110</small></a><a href="#">שולחנות <small>71</small></a><a href="#">לאונג׳ <small>229</small></a><a href="#">בר <small>67</small></a><a href="#">מוסתרים <small>2</small></a></nav>
+ <div class="bar"><div class="find">${ic('find')}לחפש בכל 972 הפריטים</div></div>
+ <div class="rows irows">${[['כיסא שבלי לבן',10113,'שונה על ידי דנה · 29.12',''],['כיסא נפוליאון שחור',8296,'ישיבה','calc'],['כיסא אופרה לבן',10110,'הוסתר על ידי יוסי · 28.12','off'],['שולחן עגול לבן',655,'שולחנות',''],['פטריית חימום',2940,'נוחות','calc'],['מזנון וואש לבן',1565,'מזנונים','']].map(([n,id,s,k])=>`<div class="ir"><img src="${A+id}.webp" alt=""${k==='off'?' style="opacity:.4"':''}><span class="t"><b>${n}</b><small>${s}</small></span>${k==='calc'?'<span class="tg calc">בחישוב</span>':k==='off'?'<span class="tg">מוסתר</span>':''}</div>`).join('')}</div>`;
+M.innerHTML=(V[v]||V.list)();if(Q.get('y'))setTimeout(()=>{M.scrollTop=+Q.get('y')},300);
+</script></body></html>
