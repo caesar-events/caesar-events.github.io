@@ -8,7 +8,7 @@ const page = readFileSync(new URL("../admin.html", import.meta.url), "utf8"), de
 await t("the page loads it only on a preview address with ?demo", () => {
   const m = page.match(/<script>\/\* pictures with made-up customers[\s\S]*?<\/script>/);
   assert.ok(m, "the loader"); const code = m![0].replace(/^<script>|<\/script>$/g, "");
-  for (const [host, search, want] of [["caesar-events.github.io", "?demo", false], ["caesarevents.co.il", "?demo", false], ["raw.githack.com", "", false], ["raw.githack.com", "?demo", true], ["localhost", "?x=1&demo", true], ["raw.githack.com.evil.example", "?demo", false]] as const) {
+  for (const [host, search, want] of [["caesar-events.github.io", "?demo", false], ["caesarevents.co.il", "?demo", false], ["raw.githack.com", "", false], ["raw.githack.com", "?demo", true], ["rawcdn.githack.com", "?demo", true], ["rawcdn.githack.com", "", false], ["localhost", "?x=1&demo", true], ["raw.githack.com.evil.example", "?demo", false]] as const) {
     let added = false; const ctx = { location: { hostname: host, search }, document: { createElement: () => ({}), head: { appendChild: () => { added = true; } } } };
     vm.runInNewContext(code, ctx); assert.equal(added, want, host + search);
   }

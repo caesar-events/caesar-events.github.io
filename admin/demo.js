@@ -1,5 +1,5 @@
 // Made-up customers for pictures of the back office, never real data. admin.html loads this only on a preview address
-// (raw.githack.com or localhost) with ?demo in it, never on the live site; it answers the admin calls here, so no code is
+// (raw.githack.com, rawcdn.githack.com or localhost) with ?demo in it, never on the live site; it answers the admin calls here, so no code is
 // needed and nothing reaches the server. Everyone below is invented.
 'use strict';
 (function () {
