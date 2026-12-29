@@ -287,7 +287,10 @@ const GUESS_NOTE = "לא נשאל אם האירוע בפנים או בחוץ, ל
 const OVER_RE = /עד 100 אורחים/;
 const repAssumptions = (s: Pick<Spec, "assumptions" | "overMax">) => (s.assumptions || []).filter((a) => !ZERO_RE.some(([re]) => re.test(a)) && a !== GUESS_NOTE && !(s.overMax && OVER_RE.test(a)));
 const zeroLines = (s: Pick<Spec, "assumptions">) => (s.assumptions || []).filter((a) => ZERO_RE.some(([re]) => re.test(a))).map(assumeForRep);
-const handForRep = (r: string) => r.replace(HAND_RE, (_, n, m) => `הלקוח קבע ${n}${m ? ` (לפי החישוב שלנו: ${m})` : ""}`);
+// (29.12, release 16) a heater or umbrella the list only offered (the place was guessed) that the customer took: the engine's
+// reason speaks to the customer ("הוספתם בעצמכם: "); the rep reads plainly that the customer added it (TOOK_REP, admin.html too)
+export const TOOK_RE = /^הוספתם בעצמכם: /, TOOK_REP = "הלקוח הוסיף בעצמו: ";
+const handForRep = (r: string) => r.replace(HAND_RE, (_, n, m) => `הלקוח קבע ${n}${m ? ` (לפי החישוב שלנו: ${m})` : ""}`).replace(TOOK_RE, TOOK_REP);
 const whyFor = (r: string, forRep: boolean, w: (t: string) => string) => whiteName(forRep ? handForRep(r) : custWord(r) ? w(custWord(r)) : r.replace(/, לבקשת הלקוח$/, ""));
 
 function b64(u: Uint8Array) {

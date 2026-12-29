@@ -1,0 +1,35 @@
+// Run: node --experimental-strip-types --no-warnings tests/rep-took-offer.test.mts
+// Release 16 (29.12): a heater or umbrella the list only offered (the place was only guessed) that the customer took with +.
+// The engine's reason speaks to the customer ("הוספתם בעצמכם: ..."), and the rep's mail and the rep's page showed it as is.
+// The rep now reads plainly that the customer added it ("הלקוח הוסיף בעצמו: ..."), the same in both. The customer's own copy
+// keeps "הוספתם בעצמכם".
+import assert from 'node:assert/strict'; import fs from 'node:fs'; import { createRequire } from 'node:module';
+import '../tools/fake-supabase.mts';
+import { repText, repEmail, customerText, TOOK_REP } from '../supabase/functions/api/deliver.ts';
+const require = createRequire(import.meta.url);
+const E = require('../engine/engine.js'); E.use(require('../engine/rules.json'), require('../engine/catalog.json'));
+let n = 0; const t = (name: string, f: () => void) => { try { f(); n++; } catch (e) { console.error('✗ ' + name); throw e; } };
+// the engine's own taken offer: a guessed outdoor place, the customer took the heaters with +
+const o = E.compute({ guests: 60, table: 'tb-oak', chair: 'ch-nap', off: [], want: [], mine: ['heater'], tableware: 'no', date: '2027-01-20',
+  event: { kind: 'wedding', setting: 'outdoor', food: 'buffet', time: 'evening', guessed: ['setting'] } });
+const h = o.lines.find((l: any) => l.id === 'heater');
+const spec = (lines: any[]): any => ({ orderId: '[REDACTED-PAN]', no: 'K-111111', createdAt: '2026-12-29T12:00:00Z', guests: 60, date: '2027-01-20',
+  address: 'x 5', area: 'center', areaName: 'גוש דן', style: 'לבן', layout: '', note: '', viz: '', details: { lang: 'he' },
+  customer: { email: 'a@example.com', phone: '0500000000', verified: true }, userId: 'u1', lines });
+t('the engine marks a taken offer in the customer\'s voice', () => {
+  assert.ok(h && /^הוספתם בעצמכם: /.test(h.reason) && h.origin === 'picked', JSON.stringify(h));
+});
+const s = spec([{ id: 'heater', name: 'פטריית חימום', q: h.qty, reason: h.reason, origin: 'picked' }]);
+t('the rep\'s mail says the customer added it, in text and HTML', () => {
+  const txt = repText(s), html = repEmail(s, '').html;
+  assert.ok(txt.includes(TOOK_REP) && !txt.includes('הוספתם בעצמכם'), txt);
+  assert.ok(html.includes(TOOK_REP) && !html.includes('הוספתם בעצמכם'));
+});
+t('the customer\'s own mail keeps their voice', () => {
+  assert.ok(customerText(s).includes('הוספתם בעצמכם'));
+});
+t('the rep\'s page turns it the same way (admin.html)', () => {
+  const page = fs.readFileSync(new URL('../admin.html', import.meta.url), 'utf8');
+  assert.ok(page.includes(`String(l.reason).replace(/^הוספתם בעצמכם: /,'${TOOK_REP}')`));
+});
+console.log(`rep took offer: ${n} checks passed`);
