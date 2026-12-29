@@ -42,6 +42,13 @@ await t("every call is answered here; changes stay in the page until a reload (c
   const ph = (await ask("catalog_photo", { photo: "AAAA", thumb: "BBBB" })).b; assert.match(ph.img, /^catalog\/img\/[0-9a-f-]{36}\.jpg$/);
   for (const a of ["leads_xlsx", "lead_xlsx", "customer_forget", "product_delete", "pictures_sweep"]) assert.deepEqual(await ask(a), { s: 400, b: { error: "demo" } }, a);
   assert.ok((await ask("costs_days")).b.costs.days.length >= 7, "made-up days for the costs' day list");
+  // the overview's numbers agree (coordinator 29.12: 8 specs at the top, and 0 in the funnel)
+  const st = (await ask("stats")).b.stats, f = st.funnel, sum = (o: Record<string, number>) => Object.values(o).reduce((x, y) => x + y, 0);
+  assert.equal(f.screen_done, st.orders); assert.equal(sum(st.from), st.orders); assert.equal(st.by_day.reduce((x: number, d: { n: number }) => x + d.n, 0), st.orders);
+  const steps = ["screen_photo", "screen_guests", "screen_join", "screen_result", "screen_checkout", "screen_done"].map((k) => f[k]);
+  assert.ok(steps.every((v, k) => k === 0 || v <= steps[k - 1]) && steps[0] <= st.sessions && st.joins <= st.sessions && st.realistic <= st.orders);
+  const names = new Set((await ask("products")).b.products.map((x: { id: string }) => x.id));
+  assert.ok(st.top.every((x: { id: string; n: number }) => names.has(x.id) && x.n <= st.orders), "each top piece has its name");
   assert.equal(win.CAESAR_DEMO, true); assert.deepEqual(seen, [], "no call left the page");
 });
 await t("made-up people only: example.com mails; the call, WhatsApp and mail buttons show and a tap opens nothing", async () => {

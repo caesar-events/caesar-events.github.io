@@ -63,8 +63,13 @@ function catUndo(b) {
 }
 const answer = (b) => {
   switch (b.action) {
-    case "stats": return { ok: true, role: "manager", stats: { days: 30, sessions: 40, joins: 12, orders: 8, realistic: 6, by_day: [], top: [], funnel: {}, from: {}, by_from: {} } };
-    case "products": return { ok: true, products: [] };
+    // the overview's made-up numbers agree with each other (coordinator 29.12): 8 specs sent, the funnel ends at 8, the days add up to 8
+    case "stats": return { ok: true, role: "manager", stats: { days: +b.days || 30, sessions: 40, joins: 12, orders: 8, realistic: 6,
+      funnel: { screen_photo: 34, screen_guests: 28, screen_join: 18, screen_result: 14, screen_checkout: 11, screen_done: 8 },
+      from: { ad: 3, site: 3, rep: 1, none: 1 }, by_from: {},
+      top: [{ id: "ch-napgold", n: 5 }, { id: "tb-round", n: 4 }, { id: "heater", n: 3 }, { id: "bar-white", n: 2 }],
+      by_day: [6, 5, 3, 2, 1].map((k, x) => ({ d: new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Jerusalem" }).format(new Date(Date.now() - k * 864e5)), n: [1, 2, 1, 3, 1][x] })) } };
+    case "products": return { ok: true, products: [{ id: "ch-napgold", name: "כיסא נפוליאון זהב" }, { id: "tb-round", name: "שולחן עגול 1.6 מ׳ עם מפה" }, { id: "heater", name: "פטריית חימום" }, { id: "bar-white", name: "בר משקאות לבן" }] };
     case "leads": return { ok: true, today, limits, leads, counts: countsOf(), tracking: true, export: true };
     case "orders": return { ok: true, tracking: true, today, orders: b.id ? [{ id: b.id, created_at: dAgo(1), kind: "חתונה", guests: 120, no: "K-1A2B3C", lines: [{ id: "site-10113", name: "כיסא שבלי לבן", q: 132 }, { id: "site-1509", name: "שולחן עגול", q: 12 }, { id: "site-3030", name: "מפה לבנה", q: 12 }, { id: "site-6562", name: "פטריית חימום", q: 24 }], picture: "assets/venue.jpg", thumb: "assets/venue-thumb.webp", note: "חשוב לנו שיהיה מקום לרחבת ריקודים גדולה ליד הים" }] : b.user ? [{ id: "x", created_at: dAgo(40), kind: "יום הולדת", guests: 50 }] : leads.map((l, i) => ({ id: l.id, no: i === 5 ? "K-1A2B3C" : "K-00000" + i, created_at: l.at, name: l.name, phone: l.phone, email: l.email, kind: l.kind, event_date: l.event_date, guests: l.guests, status: l.status, lang: "he", lines: [{ id: "site-10113", name: "כיסא שבלי לבן", q: Math.round(l.guests * 1.1) }, { id: "site-1509", name: "שולחן עגול", q: Math.ceil(l.guests / 10) }], picture: i === 5 ? "assets/venue.jpg" : "", track: { handler: l.handler, callback_on: l.callback_on, follow_up: l.crm } })) };
     case "lead_log": return { ok: true, log: logs[b.id] || [] };
