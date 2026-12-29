@@ -104,7 +104,13 @@ async function catalogLog(n = 400): Promise<LogRow[]> {
 // the pieces that can't be taken down: engine's protect list (guard over rules.json, 35 app ids, admin/engine/protect.json). An app
 // piece is never in the overlay at all (hide takes only site-N and c-…), so it is refused here with its reason
 import PROTECT from "./engine/protect.json" with { type: "json" };
-const catalogGuard = (id: string) => (LOADER.isId(id) ? null : (PROTECT as Record<string, string>)[id] || "פריט של האפליקציה, שהמחשבון סופר");
+// a site piece linked to an app piece (app_ids) is shown to customers as that app piece, so the app's piece is what to change, and
+// it is locked here too (71 of the 972: hiding or renaming it would change nothing the customer sees)
+const LINKED = "מוצג באפליקציה כפריט שהמחשבון סופר";
+const catalogGuard = (id: string) => {
+  if (!LOADER.isId(id)) return (PROTECT as Record<string, string>)[id] || LINKED;
+  const a = BASE.get(id)?.app_ids; return Array.isArray(a) && a.length ? ((PROTECT as Record<string, string>)[a[0]] || LINKED) : null;
+};
 async function writeOverlay(next: Overlay, log: LogRow[], role: string, test: boolean): Promise<"ok" | "stale" | "error"> {
   const body = JSON.stringify(next), blob = new Blob([body], { type: "application/json" });
   const v = await db.storage.from("products").upload(`${versionsOf(test)}/${next.v}.json`, blob, { contentType: "application/json", upsert: false });

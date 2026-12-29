@@ -79,6 +79,7 @@ export function applyChanges(cur: Overlay, changes: Change[], ctx: Ctx, by: stri
     const id = String(c?.id ?? ""), mine = next.add.find((x) => x.id === id), base = mine ? null : ctx.base(id);
     if (!LOADER.isId(id) || (!mine && !base)) return { error: ctx.guard(id) ? "guard" : "id", id }; // an app piece is engine's, not the overlay's
     const before = stateOf(next, id);
+    if ((op === "edit" || op === "hide") && !mine && ctx.guard(id)) return { error: "guard", id }; // a locked piece is the app's
     if (op === "edit") {
       const f = cleanItem((c.fields ?? {}) as Record<string, unknown>, false); if (typeof f === "string") return { error: f, id };
       if (!Object.keys(f).length) continue;

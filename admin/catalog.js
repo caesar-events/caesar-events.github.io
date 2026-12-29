@@ -30,7 +30,11 @@ async function loadItems() {
 // the list as the customer sees it, plus the hidden pieces (marked), plus the app's own pieces (locked)
 function itemsAll() {
   const o = CG.overlay || { v: 0, hide: [], edit: {}, add: [] }, m = CaesarCatalog.merge(CG.base, { ...o, hide: [] }).items, hid = new Set(o.hide || []);
-  return [...m.map(i => ({ ...i, off: hid.has(i.id), mine: /^c-/.test(i.id) })), ...CG.app.map(i => ({ ...i, lock: CG.guard[i.id] || 'פריט של האפליקציה, שהמחשבון סופר' }))];
+  // a site piece linked to an app piece (71 of them) is the same piece the customer sees as the app's: one row, locked, and the app
+  // piece it stands for is not listed again (coordinator 29.12: staff must not see the same chair twice)
+  const appIds = new Set(CG.app.map(i => i.id)), covered = new Set(), linkOf = i => (Array.isArray(i.app_ids) ? i.app_ids : []).filter(a => appIds.has(a));
+  const site = m.map(i => { const l = linkOf(i); l.forEach(a => covered.add(a)); return { ...i, off: hid.has(i.id), mine: /^c-/.test(i.id), ...(l.length ? { lock: CG.guard[l[0]] || 'מוצג באפליקציה כפריט שהמחשבון סופר' } : {}) }; });
+  return [...site, ...CG.app.filter(i => !covered.has(i.id)).map(i => ({ ...i, lock: CG.guard[i.id] || 'פריט של האפליקציה, שהמחשבון סופר' }))];
 }
 function itemsShown(all) {
   const q = CG.q.trim().toLowerCase();
@@ -58,7 +62,7 @@ function drawItemRows() {
 // one piece: its fields, its picture, shown or hidden, its last change with "לבטל"; a new piece when id is ''
 function itemOpen(id) {
   const all = itemsAll(), i = id ? all.find(x => x.id === id) : { id: '', name: '', group: CG.g || 'decor' }; if (!i) return; CG.open = id;
-  const edit = CATALOG_EDIT && !CG.broken && !i.app, last = (CG.log || []).find(r => r.id === id), model = i.group === 'tables' && i.model;
+  const edit = CATALOG_EDIT && !CG.broken && !i.app && !i.lock, last = (CG.log || []).find(r => r.id === id), model = i.group === 'tables' && i.model;
   $('catalog').innerHTML = `<p><button type="button" class="link" onclick="CG.open='';drawItems()">← לכל הפריטים</button></p>
   <form class="iform" onsubmit="event.preventDefault();itemSave(this,'${esc(id)}')"><h2>${id ? esc(i.name) : 'פריט חדש'}</h2>
    <div class="idrop">${thumbOf(i) ? `<img src="${esc(imgOf(i))}" alt="" id="iimg">` : '<span class="img0" id="iimg"></span>'}

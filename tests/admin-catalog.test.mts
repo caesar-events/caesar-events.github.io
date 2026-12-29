@@ -27,6 +27,7 @@ t("add, edit, hide, show: one version up each save, logged with who and the code
 t("a piece in the calculation can't be hidden; an app piece or an unknown id or op is refused; an empty save does nothing", () => {
   const g: Ctx = { ...ctx(), guard: (id) => (id === "site-5533" ? "ברירת המחדל" : null) };
   assert.deepEqual(applyChanges(emptyOverlay(), [{ id: "site-5533", op: "hide" }], g, "a b", "staff", now), { error: "guard", id: "site-5533" });
+  assert.deepEqual(applyChanges(emptyOverlay(), [{ id: "site-5533", op: "edit", fields: { name: "שם אחר" } }], g, "a b", "staff", now), { error: "guard", id: "site-5533" }, "a piece the app shows as its own is not renamed here");
   assert.equal((applyChanges(emptyOverlay(), [{ id: "ch-byron", op: "hide" }], ctx(), "ab", "staff", now) as { error: string }).error, "id");
   assert.equal((applyChanges(emptyOverlay(), [{ id: "<script>", op: "hide" }], ctx(), "ab", "staff", now) as { error: string }).error, "id");
   assert.equal((applyChanges(emptyOverlay(), [{ id: "site-1", op: "drop" as never }], ctx(), "ab", "staff", now) as { error: string }).error, "op");
