@@ -69,6 +69,25 @@ t('long tables too (UX 29.12, 1440 walk: the back rows ran into one shape, the f
   const o = build(SAMPLE)(10, 0, 'tb-oak'), near = Math.max(...o.map(r => r[1])), front = o.filter(r => r[1] === near);
   assert.ok(front.every(r => r[2] < SAMPLE.rows[0].w * .75), 'the front table is no longer drawn at the near edge, three times the size of the rest');
 });
+t('no table stands on the bar, the sofa, the high bar table or a lounge piece drawn from the plan (viz 29.12, #1137 check)', () => {
+  const WIDE = makePlan({ usable: true, horizon: 40, floor: { farLeft: [0, 50], farRight: [100, 50], nearRight: [100, 100], nearLeft: [0, 100] }, farWidthM: 30 });
+  const KEYS = ['bar', 'sofa', 'hibar', 'sofam', 'arm', 'coffee', 'umb', 'pouf', 'counter', 'bed'];
+  for (const [pl, w] of [[HALL, 'hall'], [WIDE, 'wide']]) {
+    const obs = KEYS.filter(k => pl[k]).map(k => pl[k]);
+    assert.ok(obs.length >= 3, w + ': the floor has room for the pieces');
+    for (const id of ['tb-oak', 'tb-round', 'tb-oval']) for (const n of [4, 7, 10]) {
+      const out = build(pl)(n, 0, id, obs);
+      if (!out) continue; // no room: the old rows, which stand the pieces beside them
+      assert.equal(out.length, n, `${w}, ${id}, ${n}: every table drawn`);
+      // compared on the floor, in meters: a piece and a table side by side, or a meter apart in depth, are both fine
+      const r0 = pl.rows[0], pp = y => r0.w / 2 / (r0.y - pl.h) * (y - pl.h);
+      for (const t of drawn(pl, id, out)) for (const [x, y, ow] of obs) {
+        const side = Math.min(t.x1, x + ow / 2) - Math.max(t.x0, x - ow / 2) > 0, deep = Math.abs(77 / pp(t.y) - 77 / pp(y));
+        assert.ok(!(side && deep < 1), `${w}, ${id}, ${n}: a table stands on a piece at ${x.toFixed(0)},${y.toFixed(0)}`);
+      }
+    }
+  }
+});
 t('a reception with a free front, or a plan saved before this change: the rows as before', () => {
   assert.equal(build(SAMPLE)(5, 1, 'tb-round'), null);
   const old = Object.assign({}, SAMPLE); delete old.e;
@@ -76,7 +95,7 @@ t('a reception with a free front, or a plan saved before this change: the rows a
   assert.equal(build(SAMPLE)(0, 0, 'tb-round'), null);
 });
 t('the page uses it for round and oval tables, and gives their cloths an edge', () => {
-  assert.ok(/const own=FOOT_T\[p\.table\]&&fitSlots\(nT,front,p\.table\)/.test(html));
+  assert.ok(/const own=FOOT_T\[p\.table\]&&pl&&fitSlots\(nT,front,p\.table,\['bar','sofa'/.test(html));
   assert.ok(/\(own\|\|slots\(nT,front\)\)\.forEach/.test(html));
   assert.ok(/\.sp\.tb>img:last-child\{filter:drop-shadow/.test(html));
   assert.ok(/return\{\.\.\.more,usable:true,size,rows,h,yf,yn,e:\{fl,fr,nl,nr\}/.test(html));

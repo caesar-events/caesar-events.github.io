@@ -1195,17 +1195,21 @@ function slots(nT,front=0){ // [cx, y, width, squash] for each table, front to b
 // floor can't take them all at full size, or a nearer table would hide a farther one's top, all of them are drawn smaller together.
 // UX, 1440 walk (29.12): long tables had the same trouble (the back rows ran into one cream shape, the front one covered half the picture), so they use it too.
 const FOOT_T={'tb-round':[2.5,2.5],'tb-oval':[2.9,2.3],'tb-oak':[2.7,2.1],'tb-knight':[2.7,2.1],'tb-x':[2.7,2.2]};
-function fitSlots(nT,front,id){
+function fitSlots(nT,front,id,obs){ // obs: the bar, sofa and other pieces drawn from the plan, [x, y, width]; no table stands on them (viz 29.12)
   const pl=plan(),fp=FOOT_T[id];if(front||!pl||!fp||!pl.e||!pl.rows||!pl.rows[0]||!nT)return null;
   const r0=pl.rows[0],h=pl.h,K=r0.w/2/(r0.y-h),pp=y=>K*(y-h),yOf=z=>h+77/z/K,{fl,fr,nl,nr}=pl.e,ar=AR[P[id].q],tk=P[id].k||1,
     ed=(a,b,y)=>a.x+(b.x-a.x)*Math.min(1,Math.max(0,(y-pl.yf)/(pl.yn-pl.yf))),zNear=77/pp(Math.min(99,pl.yn)),zFar=77/pp(pl.yf+1);
   for(let f=1;f>.28;f-=.05){const gw=fp[0]*f,gd=fp[1]*f,gap=.9*f,st=gw+gap,rows=[]; // gap: about two chairs' width between groups (UX 29.12)
-    for(let z=zNear+gd/2;z+gd*.3<=zFar;z+=gd+gap*.6){const y=yOf(z),p=pp(y),L=ed(fl,nl,y),R=ed(fr,nr,y),wm=(R-L)/p-.4*f,n=Math.floor((wm+gap)/st);if(n>=1)rows.push({y,p,cx:(L+R)/2,n,wm})}
+    const O=(obs||[]).map(([x,y,w])=>({X:(x-50)/pp(y),Z:77/pp(y),hw:w/pp(y)/2})); // on the floor, in meters
+    for(let z=zNear+gd/2;z+gd*.3<=zFar;z+=gd+gap*.6){const y=yOf(z),p=pp(y),L=ed(fl,nl,y),R=ed(fr,nr,y),wm=(R-L)/p-.4*f,n=Math.floor((wm+gap)/st);if(n<1)continue;
+      const cx=(L+R)/2,hit=o=>m=>Math.abs((cx-50)/p+m-o.X)<gw/2+o.hw+.3&&Math.abs(z-o.Z)<gd/2+.9,all=Array.from({length:n},(_,i)=>(i-(n-1)/2)*st),free=all.filter(m=>O.every(o=>!hit(o)(m)));
+      if(free.length)rows.push({y,p,cx,n:free.length,wm,free:free.length<n?free:null})}
     if(rows.reduce((a,r)=>a+r.n,0)<nT)continue;
     let R=0,sum=0;while(R<rows.length&&sum<nT)sum+=rows[R++].n;
     const k=rows.slice(0,R).map(r=>Math.min(r.n,Math.floor(nT*r.n/sum)));let left=nT-k.reduce((a,b)=>a+b,0);
     for(let pass=0;left>0&&pass<20;pass++)for(let r=0;r<R&&left>0;r++)if(k[r]<rows[r].n){k[r]++;left--}
-    const out=[];rows.slice(0,R).forEach((r,ri)=>{const n=k[ri],sh=ri%2&&n*st+gw<=r.wm?st/2:0;for(let i=0;i<n;i++)out.push([r.cx+((i-(n-1)/2)*st+sh)*r.p,r.y,2*r.p*f,1])});
+    const out=[];rows.slice(0,R).forEach((r,ri)=>{const n=k[ri];if(r.free){r.free.slice().sort((a,b)=>Math.abs(a)-Math.abs(b)).slice(0,n).forEach(m=>out.push([r.cx+m*r.p,r.y,2*r.p*f,1]));return} // a row with a piece in it: the free places nearest its middle
+      const sh=ri%2&&n*st+gw<=r.wm?st/2:0;for(let i=0;i<n;i++)out.push([r.cx+((i-(n-1)/2)*st+sh)*r.p,r.y,2*r.p*f,1])});
     const bx=out.map(([x,y,w])=>{const tw=w*tk,th=tw/ar;return{x0:x-tw/2,x1:x+tw/2,y,top:y-th,th}}); // the tables themselves, as drawn
     if(bx.every((a,i)=>bx.every((b,j)=>{if(i===j||Math.min(a.x1,b.x1)-Math.max(a.x0,b.x0)<=-.6)return true; // apart side by side, with a gap
       if(Math.abs(a.y-b.y)<.01)return false;const[n,fa]=a.y>b.y?[a,b]:[b,a];return n.top>=fa.top+.35*fa.th})))return out} // the nearer one leaves the farther one's top in view
@@ -1229,7 +1233,7 @@ function sprites(){
     for(let i=0;i<k;i++){const x=r.cx+(i-(k-1)/2)*span/k,key=i?'hibar'+i:'hibar';out.push(grp(key,x,r.y,sp('hibar','hibar',x,r.y,w,w<10.5)))}}
   else if(c.hibar){const[x,y,w]=pl?pl.hibar:[50,46.5,12];out.push(grp('hibar',x,y,sp('hibar','hibar',x,y,w,w<10.5)))}
   for(const k in MORE)if(c[k]){const[x,y,w]=pl?pl[k]:MORE[k][2],dw=pl?w*MORE[k][1]/MORE[k][0]:w;out.push(grp(k,x,y,sp(k,P[k].q,x,y,dw,w<8)))}
-  const own=FOOT_T[p.table]&&fitSlots(nT,front,p.table); // round and oval tables: their own grid, each one apart
+  const own=FOOT_T[p.table]&&pl&&fitSlots(nT,front,p.table,['bar','sofa',...(front?[]:['hibar']),...Object.keys(MORE)].filter(k=>c[k]&&pl[k]).map(k=>pl[k])); // round and oval tables: their own grid, each one apart
   (own||slots(nT,front)).forEach(([cx,y,w0,sy],t)=>{
     const w=w0*(T.k||1),th=w/AR[T.q]*sy,hc=w0*.34,n=at[t]||0,far=far0(w0),pos=seatsFor(p.table,n);let inner='';
     for(let i=0;i<pos.length;i++){const[dx,dy,v,fl,sc,dz]=pos[i];inner+=sp(p.chair,C[v],cx+dx*w,y+dy*th,hc*sc*AR[C[v]],far,{fl,z:dz})}
