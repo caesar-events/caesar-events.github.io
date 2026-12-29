@@ -102,7 +102,7 @@ h1{font-size:28px;line-height:1.15;margin:0 0 4px;letter-spacing:-.01em}.lede{co
 <script>
 const A='../../../assets/products/site/t/';
 const IT=[['כיסא שבלי לבן',10113],['כיסא מרלו בורדו',10112],['כיסא אופרה בורדו',10111],['כיסא אופרה לבן',10110,1],['כיסא שרדונה',10108],['כיסא לואי קטיפה חום / אדמה',8295],['כיסא בר נפוליאון שחור',10101],['כיסא בר זהב דוכס קטיפה כחול',6571],['כיסא בר זהב דוכס קטיפה שמנת',6569],['כיסא בר זהב דוכס קטיפה ורוד',6568,1]];
-const v=new URLSearchParams(location.search).get('v')||'list',M=document.getElementById('m');
+const Q=new URLSearchParams(location.search),v=Q.get('v')||'list';if(Q.get('w')){const ap=document.querySelector('.app');ap.style.cssText=`width:${+Q.get('w')}px;height:100vh;overflow:auto;transform:translateZ(0);box-shadow:0 0 0 1px var(--line2)`},M=document.getElementById('m');
 document.querySelectorAll('[data-v]').forEach(a=>{if(a.dataset.v===(v==='edit'?'list':v))a.setAttribute('aria-current','page')});
 const plus='<svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>';
 if(v==='list'){M.innerHTML=`<div class="head"><div><h1>פריטים</h1><p class="lede">כל הציוד שהלקוחות רואים באפליקציה.</p></div><button class="fab">${plus}פריט חדש</button></div>
