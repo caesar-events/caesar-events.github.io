@@ -350,3 +350,4 @@
 #stats .deskall .link:hover{text-decoration-color:currentColor}
 #stats .deskall .link:focus-visible{outline:2px solid var(--c-gold-deep);outline-offset:3px;border-radius:4px}
 #stats .kpi:first-child{background:var(--c-paper);box-shadow:var(--sh-card)}#stats .kpi:first-child b{color:inherit}
+.crm .lhow[hidden],.crm .lnoans[hidden]{display:none}
