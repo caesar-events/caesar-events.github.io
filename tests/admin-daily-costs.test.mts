@@ -1,6 +1,6 @@
 // The back office's daily cost (costs.ts): Israel days, priced calls, exact prices when kept, chat apart.
 import assert from "node:assert/strict";
-import { CHAT_USD, dailyCosts, ilDay, PRICE_USD, USD_ILS } from "../supabase/functions/admin/costs.ts";
+import { CHAT_USD, costsModeOf, dailyCosts, ilDay, PRICE_USD, USD_ILS } from "../supabase/functions/admin/costs.ts";
 let n = 0; const t = (name: string, f: () => void) => { f(); n++; };
 const now = Date.parse("2026-12-29T10:00:00Z"); // 12:00 in Israel
 t("days are cut by Israel time, not the database's clock", () => {
@@ -48,8 +48,21 @@ import { readFileSync } from "node:fs";
 t("page wiring", () => {
   const page = readFileSync(new URL("../admin.html", import.meta.url), "utf8");
   assert.ok(page.includes("call('costs_days')")); assert.ok(page.includes("const SHOW_COSTS=true"));
-  assert.ok(!/data-costs hidden/.test(page));
+  
   const srv = readFileSync(new URL("../supabase/functions/admin/index.ts", import.meta.url), "utf8");
   assert.ok(srv.includes('b.action === "costs_days"'));
+});
+t("who sees the costs: all, owner with a code of 8 or more, else nobody", () => {
+  assert.equal(costsModeOf("all", ""), "all"); assert.equal(costsModeOf(" ALL ", undefined), "all");
+  assert.equal(costsModeOf(undefined, "12345678"), "owner"); assert.equal(costsModeOf("owner", "12345678"), "owner");
+  assert.equal(costsModeOf(undefined, "short"), "off"); assert.equal(costsModeOf("", undefined), "off");
+});
+t("the server checks the owner code before it reads anything, and counts a wrong one", () => {
+  const srv = readFileSync(new URL("../supabase/functions/admin/index.ts", import.meta.url), "utf8");
+  const a = srv.indexOf('b.action === "costs_days"'), body = srv.slice(a, srv.indexOf("db.from(\"visualizations\")", a));
+  assert.ok(body.includes('mode === "off"') && body.includes('x-owner-code') && body.includes('name: "admin_fail"'));
+  assert.ok(srv.includes("x-admin-code, x-owner-code"));
+  const page = readFileSync(new URL("../admin.html", import.meta.url), "utf8");
+  assert.ok(page.includes("costsTab(d.costs_mode)") && /name="oc" type="password" autocomplete="off"/.test(page));
 });
 console.log(`admin daily costs: ${n} checks passed`);

@@ -76,15 +76,16 @@ t('the back office shows no price: no price column or box in the catalog, none o
 t('the costs tab (the app\'s own AI spend, Noam 29.12) opens, and carries no product price', () => {
   const a = read('admin.html');
   assert.match(a, /const SHOW_COSTS=true;/, 'the costs switch is on');
-  assert.match(a, /<button[^>]*onclick="show\('costs',this\)"[^>]*>עלויות<\/button>/);
-  assert.ok(!/onclick="show\('costs',this\)"[^>]*\bhidden\b/.test(a), 'the costs tab button is hidden');
+  // the button starts hidden and costsTab() shows it by the server's costs_mode ('all', or 'owner' behind the owner code)
+  assert.match(a, /<button[^>]*onclick="show\('costs',this\)"[^>]*data-costs hidden>עלויות<\/button>/);
+  assert.match(a, /function costsTab\(m\)\{COSTS_MODE=m\|\|'off';/);
   const vm = require('vm'), calls: string[] = [];
   const el = () => ({ hidden: true, innerHTML: '', setAttribute() {}, removeAttribute() {}, querySelector: () => null });
   const els: any = { stats: el(), orders: el(), catalog: el(), costs: el() };
   const ctx: any = { $: (k: string) => els[k], document: { querySelectorAll: () => [] }, say() {}, LD: '', failBox: () => '',
     loadStats: async () => calls.push('stats'), loadOrders: async () => calls.push('orders'), loadCatalog: async () => calls.push('catalog'), loadCosts: async () => calls.push('costs') };
   vm.createContext(ctx);
-  const src = a.match(/const SHOW_COSTS=true;[^\n]*\nfunction show\(id,btn\)\{[\s\S]*?\n(?=const LD=)/);
+  const src = a.match(/const SHOW_COSTS=true;[^\n]*\n(?:\/\/[^\n]*\n)*let COSTS_MODE[^\n]*\nfunction show\(id,btn\)\{[\s\S]*?\n(?=const LD=)/);
   assert.ok(src, 'show() found'); vm.runInContext(src![0].replace('const SHOW_COSTS', 'var SHOW_COSTS').replace('function show', 'globalThis.show=function'), ctx);
   ctx.show('costs', null); assert.equal(els.costs.hidden, false); assert.deepEqual(calls, ['costs']);
   const draw = a.match(/function drawCosts\(c\)\{[\s\S]*?\n(?=\S)/)![0];

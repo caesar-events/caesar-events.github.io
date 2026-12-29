@@ -606,7 +606,7 @@ input:focus,select:focus{border-color:var(--c-ink);box-shadow:0 0 0 1px var(--c-
     <button aria-pressed="true" onclick="show('stats',this)">מבט על</button>
     <button class="q" aria-pressed="false" onclick="show('orders',this)">מפרטים</button>
     <button class="q" aria-pressed="false" onclick="show('catalog',this)">קטלוג</button>
-    <button class="q" aria-pressed="false" onclick="show('costs',this)" data-costs>עלויות</button>
+    <button class="q" aria-pressed="false" onclick="show('costs',this)" data-costs hidden>עלויות</button>
   </div>
   <p id="msg" class="msg" role="status"></p>
   <section id="stats"></section>
@@ -632,8 +632,9 @@ let sayT=0;const say=(t,k)=>{const m=$('msg');m.textContent=t||'';if(t){const nb
 // design 27.12 (rep first-day walk 1): a tap anywhere but on the message itself puts the new-specs line at the top and clears a plain
 // message (a problem, or one with its own button, stays until it times out), so nothing at the bottom covers the card's buttons or the call-back date.
 document.addEventListener('pointerdown',e=>{if(e.target&&e.target.closest&&e.target.closest('#onew,#msg'))return;const nb=$('onew');if(nb)nb.classList.add('top');const m=$('msg');if(m&&m.textContent&&!m.classList.contains('bad')&&!m.querySelector('.mback'))say('')},true); // a message with its own button (ביטול, למפרט הבא/הקודם) stays its 8 s, so the rep can still use it (code review)
+let OWNER=''; // the owner code for the costs, typed in the costs tab; kept only in memory, like CODE
 async function call(action,body){
-  const r=await fetch(API,{method:'POST',headers:{'Content-Type':'application/json','x-admin-code':CODE},body:JSON.stringify({action,...body})});
+  const r=await fetch(API,{method:'POST',headers:{'Content-Type':'application/json','x-admin-code':CODE,...(OWNER?{'x-owner-code':OWNER}:{})},body:JSON.stringify({action,...body})});
   const d=await r.json().catch(()=>({}));if(!r.ok)throw Object.assign(new Error(d.error||'server'),{status:r.status});return d;
 }
 // An empty list says so plainly, with what will appear there; inside a card (in) it drops its own frame
@@ -648,11 +649,14 @@ if(HASH&&$('gtxt'))$('gtxt').textContent=`נכנסים עם קוד הניהול,
 // UX 13.12: a rep's day is the specs, so after the code the page opens on מפרטים (מבט על is one tap away)
 if(TEST_COPY){document.title+=' · גרסת בדיקה';const h=document.querySelector('h1 span');if(h)h.textContent+=' · גרסת בדיקה'}
 async function enter(ev){ev.preventDefault();CODE=$('code').value;$('gmsg').textContent='בודקים…';
-  try{const d=await call('stats',{days:30});$('code').value='';try{window.NAMES=Object.fromEntries((await call('products')).products.map(p=>[p.id,p.name]))}catch(e){}$('gate').hidden=true;$('app').hidden=false;drawStats(d.stats);show('orders',document.querySelector("[onclick^=\"show('orders'\"]"))}
+  try{const d=await call('stats',{days:30});$('code').value='';try{window.NAMES=Object.fromEntries((await call('products')).products.map(p=>[p.id,p.name]))}catch(e){}$('gate').hidden=true;$('app').hidden=false;costsTab(d.costs_mode);drawStats(d.stats);show('orders',document.querySelector("[onclick^=\"show('orders'\"]"))}
   catch(e){CODE='';$('gmsg').textContent=why(e);$('gmsg').className='msg bad'}}
 // 22.12 (Noam: no shekel amounts in front of Caesar's staff for now): the costs tab is hidden and won't open. The cost tracking
 // itself (the admin 'costs' action, the data, the monitor) is untouched; set SHOW_COSTS to true and unhide [data-costs] to bring it back.
 const SHOW_COSTS=true; // 29.12 Noam asked to see the daily cost of the pictures here
+// who sees it (COSTS_FOR on the server): 'all' shows the tab to every admin code; 'owner' shows it as locked until the owner code
+// is typed in it; 'off' (no owner code set) leaves the tab out
+let COSTS_MODE='off';function costsTab(m){COSTS_MODE=m||'off';const b=document.querySelector('[data-costs]');if(b)b.hidden=COSTS_MODE==='off'}
 function show(id,btn){if(id==='costs'&&!SHOW_COSTS)return;for(const s of['stats','orders','catalog','costs'])$(s).hidden=s!==id;
   for(const b of document.querySelectorAll('.tabs button')){const on=b===btn;b.setAttribute('aria-pressed',on);b.className=on?'':'q'}
   // design 13.12: a tab's first load shows grey cards in its place; if that load fails, the tab says so and offers to try again
@@ -1043,7 +1047,9 @@ async function importApply(btn){if(!IMP)return;btn.disabled=true;say('מעדכן
 async function delRow(btn){const tr=btn.closest('tr');if(btn.dataset.sure!=='1'){btn.dataset.sure='1';btn.textContent='בטוח? לחצו שוב';setTimeout(()=>{btn.dataset.sure='';btn.textContent='מחיקה'},4000);return}
   btn.disabled=true;try{await call('product_delete',{id:tr.dataset.id});tr.remove();say('המוצר נמחק.','ok')}catch(e){say(oops(e),'bad');btn.disabled=false}}
 // ---- what the AI services cost
-async function loadCosts(){drawCosts((await call('costs_days')).costs)}
+async function loadCosts(){if(COSTS_MODE==='owner'&&!OWNER)return ownerGate('');const tried=OWNER;
+  try{drawCosts((await call('costs_days')).costs)}catch(e){if(e.message!=='owner')throw e;OWNER='';ownerGate(tried?'הקוד לא נכון.':'')}}
+function ownerGate(m){$('costs').innerHTML=`<div class="card"><h2 style="margin-top:0">עלויות</h2><p><small>העלויות מוצגות רק עם קוד הבעלים.</small></p><form onsubmit="event.preventDefault();OWNER=this.oc.value;this.oc.value='';show('costs',document.querySelector('[data-costs]'))" style="display:flex;gap:10px;flex-wrap:wrap;align-items:end"><label>קוד הבעלים<br><input name="oc" type="password" autocomplete="off" required minlength="8" dir="ltr"></label><button>להציג</button></form>${m?`<p class="msg bad" role="alert">${esc(m)}</p>`:''}</div>`}
 const ils=n=>'₪'+(+n||0).toLocaleString('he-IL',{minimumFractionDigits:2,maximumFractionDigits:2}),usd=n=>'$'+(+n||0).toFixed(2);
 // the daily cost (Noam 29.12): today, yesterday, this month, then a row per day; shekels first, dollars small, chat apart and small
 function drawCosts(c){const est=c.days.some(x=>x.estimate),top=Math.max(.01,...c.days.map(x=>+x.ils)),k=(t,x)=>`<div class="kpi"><b>${ils(x.ils)}</b><span>${t} · ${x.pictures} הדמיות</span><small dir="ltr">${usd(x.usd)}</small></div>`;
