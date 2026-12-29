@@ -148,7 +148,7 @@ const card=()=>`<div class="stack">
   <div class="pic"><img src="../../preview/wide-viz.jpg" alt=""><span>ההדמיה שהלקוח ראה. להמחשה בלבד.</span></div>
   <table class="its">${its.map(([g,xs])=>`<tr class="g"><td colspan="2">${g}</td></tr>`+xs.map(([n,id,q])=>`<tr><td><img src="${A+id}.webp" alt="">${n}</td><td>× ${q}</td></tr>`).join('')).join('')}</table></div></div>`;
 const V={};
-V.list=()=>wide?`${head}<div class="split"><div>${table(false)}</div></div>`:`${head}<div class="rows">${L.map(prow).join('')}</div>`;
+V.list=()=>wide?`${head}${table(false)}`:`${head}<div class="rows">${L.map(prow).join('')}</div>`;
 V.card=()=>wide?`${head}<div class="split"><div>${table(true)}</div><div class="cardw">${card()}</div></div>`:`<a class="back" href="?v=list">→ פניות</a> <span class="ex">דוגמה</span>${card()}`;
 V.limits=()=>`<a class="back" href="?v=list">→ פניות</a><div class="pane lim"><h2 style="margin:0 0 4px;font-size:18px">מתי פנייה מסומנת באדום</h2><p style="margin:0 0 10px;color:var(--ink3);font-size:14px">הגדרה אחת לכל הצוות. רק מנהל משנה.</p>
  <div class="row"><span>פנייה חדשה שאף אחד לא לקח</span><span class="num"><span>−</span><b>יום</b><span>+</span></span></div>
