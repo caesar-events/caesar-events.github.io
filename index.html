@@ -668,7 +668,7 @@ const priceOf=()=>0; // no price, delivery fee or crew rate is in anything the b
 const CHAIRS=['ch-byron','ch-zigi','ch-rio','ch-louis','ch-nap','ch-napgold','ch-napwal','ch-napblk'],TABLES=['tb-oak','tb-x','tb-knight','tb-oval','tb-round'],EXTRAS=['sofa','bar','hibar','sofam','arm','coffee','umb','pouf','counter','bed'];
 // The lounge pieces added later: [floor width used for placing in meters, drawn width in meters, where it stands when the photo could not be read]
 const MORE={sofam:[2,2,[70,47,18]],arm:[1.8,1.8,[30,47,15]],coffee:[1.2,1.2,[20,53,9]],umb:[1.4,2.7,[12,60,20]],pouf:[1,1,[60,54,8]],counter:[2,2,[50,44,16]],bed:[1.9,1.9,[82,60,16]]};
-const src=(k,z)=>`assets/products/f-${k}-${z||'sun'}.webp`;
+const src=(k,z)=>/^https:\/\/[\w.-]+\.supabase\.co\/storage\/v1\/object\/public\/products\/catalog\/img\//.test(k)?k.replace(/(\.(?:jpg|png|webp)).*$/,'$1'):`assets/products/f-${k}-${z||'sun'}.webp`; // (release 17) a staff photo of an app piece: one picture for every view and colour
 // a small copy (330x240, about a third of the bytes) for every place a product shows as a thumbnail: lists, rails, spec rows. The drawing and the pictures sent for the event picture keep the full ones (tests/thumbs.test.js checks every product has one)
 const tsrc=k=>`assets/products/t/f-${k}-sun.webp`;
 // The customer's own words about the event choose the starting furniture. In the product the model reads the text; here a few key words stand in for it.
@@ -897,7 +897,17 @@ const ROOM_LINE=()=>!S.photo&&S.sample?'לא בטוח שנכנס במקום לד
 const clampG=n=>Math.min(cap(),Math.max(MING,Math.round(n)));
 const fits=k=>VZ.on||!plan()||!!plan()[k]; // is there floor for this extra in the customer's photo
 // Quantities follow Caesar's rules (engine/engine.js + engine/rules.json, from the CEO's questionnaire). Until they load, the old rule stands.
-let ENG_OK=false;if(window.CaesarEngine)CaesarEngine.load('engine/').then(()=>{ENG_OK=true;if(typeof keep==='function'&&S.scr==='guests')keep()}).catch(()=>{});
+let ENG_OK=false;if(window.CaesarEngine)CaesarEngine.load('engine/').then(()=>{ENG_OK=true;appApply();if(typeof keep==='function'&&S.scr==='guests')keep()}).catch(()=>{});
+/* (release 17) the staff's names, photos and take-downs of the app's own pieces (overlay.app, served by the api with the site's
+   changes; ui/catalog.js siteFill keeps it in APP_OV). Names and photos only: the engine counts with the repo's rules as always. A piece
+   a rule needs is never taken down (the loader's guard). A piece taken down is no longer offered, and leaves what the customer picked. */
+let APP_OV=null;const APP_GONE=new Set(),APP_SWAP=[];
+function appApply(){const CC=window.CaesarCatalog,E=window.CaesarEngine;if(!APP_OV||!CC||!E||!E.catalog||!E.rules)return;const ov=APP_OV;APP_OV=null;
+  const r=CC.mergeApp(E.catalog,ov,CC.guard(E.rules,{items:E.catalog}));if(!Object.keys(r.app).length)return;E.use(E.rules,{items:r.items});
+  for(const id of Object.keys(r.app)){const e=r.app[id],p=P[id];if(!p)continue;if(e.name){p.n=e.name;p.s=e.name.slice(0,40)}if(e.img){const u=CC.src(e.img);for(const k of['q','f','b','r'])if(p[k])p[k]=u}}
+  r.hide.forEach(id=>APP_GONE.add(id));for(const L of[CHAIRS,TABLES,EXTRAS,ADDS])for(let i=L.length-1;i>=0;i--)if(APP_GONE.has(L[i]))L.splice(i,1);
+  for(const[k,L]of[['chair',CHAIRS],['table',TABLES]])if(APP_GONE.has(S.pick[k])){const was=S.pick[k];S.pick[k]=L[0];APP_SWAP.push({kind:k,was,was_name:P[was]?P[was].n:'',now:L[0]})}} // APP_SWAP: for UX's one line "הכיסא שבחרתם, {שם}, כבר לא זמין, אז חזרנו ל..."
+const appDrop=o=>{if(!APP_GONE.size||!o)return o;const g=id=>!APP_GONE.has(id);for(const k of['want','mine','asked','off'])if(Array.isArray(o[k]))o[k]=o[k].filter(g);for(const k of['hand_qty','asked_qty'])if(o[k]&&typeof o[k]==='object')o[k]=Object.fromEntries(Object.entries(o[k]).filter(([k2])=>g(k2)));return o};
 const clothIn=()=>S.add.cloth?(S.clothMine?true:'style'):false; // cloths the customer turned on, or the style's own
 function caesarList(){ // the full list for this event: lines with qty, reason and photo. Contract: contract.md
   if(!ENG_OK)return null;return siteOut(CaesarEngine.compute(engineIn()))}
@@ -915,7 +925,8 @@ function openCat(...a){catLoad().then(()=>catOpen(...a),()=>toast(tu('אין ח�
 const engDate=()=>{let d=/^\d{4}-\d{2}-\d{2}$/.test(S.date||'')?S.date:'';if(!d&&S.event&&!S.event.date_off&&window.CaesarSpec&&CaesarSpec.dateFromAnswers)try{d=CaesarSpec.dateFromAnswers(S.event.answers,today())}catch(e){d=''}return d&&d>=today()?d:''};
 const askedQty=()=>{const o={};for(const [k,v] of Object.entries(S.xWish||{}))if(Number.isInteger(v)&&v>0)o[k]=v;return Object.keys(o).length?o:undefined}; // "שני ברים": the number the customer named in the chat (engine asked_qty, #988)
 const handIn=()=>{if(!S.hq)return undefined;const h=Object.assign({},S.hq);for(const[k,a]of[['chs',S.pick.chair],['tbs',S.pick.table]]){const m=modelOn(k);if(m){if(Number.isInteger(h[a]))h[m]=h[a];delete h[a]}}return Object.keys(h).length?h:undefined};
-function engineIn(){const x=S.pick.x||{},off=Object.keys(x).filter(k=>x[k]===false).concat(modelOff()),want=Object.keys(x).filter(k=>x[k]===true&&fits(k)); // an extra with no floor in the customer's photo shows as 'no room' and stays out of the list too
+function engineIn(){return appDrop(engineIn0())}
+function engineIn0(){const x=S.pick.x||{},off=Object.keys(x).filter(k=>x[k]===false).concat(modelOff()),want=Object.keys(x).filter(k=>x[k]===true&&fits(k)); // an extra with no floor in the customer's photo shows as 'no room' and stays out of the list too
   const dt=engDate(),mo=!dt&&typeof eventMonth==='function'?eventMonth(S.event):0;/* a month said with no date reaches the engine as input.month (#1095) */return{guests:S.guests,date:dt,...(mo?{month:mo}:{}),event:Object.assign({},S.event||{},{layout:S.layout||'rows',style:S.style||(S.event&&S.event.style)||''}),table:S.pick.table,chair:S.pick.chair,cloth:clothIn(),tableware:twMode(),off,want,mine:Object.keys(S.xMine||{}),asked:Object.keys(S.xWish||{}),asked_qty:askedQty(),hand_qty:handIn(),site:siteIn(),bar_pick:siteIn().flatMap(p=>(P[p.id]&&P[p.id].a)||[]).find(a=>/^bar(-(?!stool)|$)/.test(a))||undefined,big:S.big||undefined}} // big: the count typed over 100 (the counter stays at 100), only for the engine's large_note
 function engineInput(){const i=engineIn(),m=modelLines(i);if(m.length)i.site=m.map(l=>({id:l.id,q:l.qty})).concat(i.site).slice(0,60);return i}
 window.caesarList=caesarList;

@@ -61,7 +61,7 @@ let n = 0; const t = async (name, f) => { await f(); n++; console.log('ok ' + na
     const H = fs.readFileSync(path.join(R, 'index.html'), 'utf8'), U = fs.readFileSync(path.join(R, 'ui/catalog.js'), 'utf8'), A = fs.readFileSync(path.join(R, 'supabase/functions/api/index.ts'), 'utf8');
     assert.ok(/el\.async=false/.test(H) && /add\('engine\/catalog-source\.js',\(\)=>\{\},\(\)=>\{\}\);add\('ui\/catalog\.js',ok,/.test(H), 'both files at once, the loader runs first');
     assert.ok(U.includes('CC.merge(it0,ov).items') && U.includes('CC.isId(i.id)'));
-    assert.ok(A.includes('import { liveCatalog } from "./catalog-live.ts";') && A.includes('const catalogNow = async') && A.includes('catalog_v: catalogV || undefined'));
+    assert.ok(A.includes('import { CATALOG_SRC, liveCatalog } from "./catalog-live.ts";') && A.includes('const catalogNow = async') && A.includes('catalog_v: catalogV || undefined'));
   });
   await t('guard: the app pieces a rule counts, each with a plain reason, and only real pieces', () => {
     const rules = require(path.join(R, 'engine', 'rules.json')), cat = require(path.join(R, 'engine', 'catalog.json')), g = C.guard(rules, cat);
