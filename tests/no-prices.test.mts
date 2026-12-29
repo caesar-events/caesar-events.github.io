@@ -65,30 +65,32 @@ t('the back office shows no price: no price column or box in the catalog, none o
   assert.ok(!/value="p0"|בלי מחיר/.test(a), 'a "no price" filter');
   assert.ok(!/l\.price_ils|p\.price_ils/.test(a), 'a line or product price printed');
   assert.ok(!/עדכון מחירים/.test(a), 'the price file card');
-  // ₪ may appear only on the costs tab (the app's own AI spend, not a price for anyone), and that tab is hidden too (22.12)
-  const outside = a.replace(/const ils=[\s\S]*?\n(?=\S)/, '').replace(/עלות (?:להדמיה|לשיחת התאמה) \(₪\)/g, '');
+  // ₪ may appear only on the costs tab (the app's own AI spend, not a price for anyone); 29.12 Noam asked to see it there
+  const outside = a.replace(/const ils=[^\n]*\n/, '').replace(/function drawCosts\(c\)\{[\s\S]*?\n(?=\S)/, '');
   const m = outside.match(/.{0,60}₪.{0,30}/); assert.ok(!m, 'a ₪ outside the costs tab: ' + (m && m[0]));
   // no price words in what the back office prints (comments and code names aside)
   const shown = a.replace(/<!--[\s\S]*?-->/g, '').replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:'"`])\/\/[^\n]*/g, '$1').replace(/price_ils|PRICE_\w+/g, '');
   const w = shown.match(/.{0,50}מחיר.{0,20}/); assert.ok(!w, 'the back office talks about a price: ' + (w && w[0]));
 });
 
-t('the costs tab (shekel amounts of the app\'s own AI spend) is hidden from the back office and won\'t open', () => {
+t('the costs tab (the app\'s own AI spend, Noam 29.12) opens, and carries no product price', () => {
   const a = read('admin.html');
-  assert.match(a, /const SHOW_COSTS=false;/, 'the costs switch is off');
-  assert.match(a, /<button[^>]*onclick="show\('costs',this\)"[^>]*\bhidden\b[^>]*>(?:<svg[^>]*>[\s\S]*?<\/svg>)?(?:<span>)?עלויות(?:<\/span>)?<\/button>/, 'the costs tab button is hidden');
-  assert.match(a, /function show\(id,btn\)\{if\(id==='costs'&&!SHOW_COSTS\)return;/, 'show() refuses the costs tab');
-  // the same in a page: show('costs') leaves the costs section hidden and calls nothing
+  assert.match(a, /const SHOW_COSTS=true;/, 'the costs switch is on');
+  // the button starts hidden and roleIs() shows it only to the manager's code (the server refuses the costs to the staff code)
+  assert.match(a, /<button[^>]*onclick="show\('costs',this\)"[^>]*data-costs hidden>(?:<svg[^>]*>[\s\S]*?<\/svg>)?(?:<span>)?עלויות(?:<\/span>)?<\/button>/);
+  assert.match(a, /function roleIs\(r\)\{ROLE=r==='manager'\?'manager':'staff';/);
   const vm = require('vm'), calls: string[] = [];
   const el = () => ({ hidden: true, innerHTML: '', setAttribute() {}, removeAttribute() {}, querySelector: () => null });
   const els: any = { stats: el(), orders: el(), catalog: el(), costs: el() };
   const ctx: any = { $: (k: string) => els[k], document: { querySelectorAll: () => [] }, say() {}, LD: '', failBox: () => '',
     loadStats: async () => calls.push('stats'), loadOrders: async () => calls.push('orders'), loadCatalog: async () => calls.push('catalog'), loadCosts: async () => calls.push('costs') };
   vm.createContext(ctx);
-  const src = a.match(/const SHOW_COSTS=false;\nfunction show\(id,btn\)\{[\s\S]*?\n(?=const LD=)/);
+  const src = a.match(/const SHOW_COSTS=true;[^\n]*\n(?:\/\/[^\n]*\n)*let ROLE[^\n]*\nfunction show\(id,btn\)\{[\s\S]*?\n(?=const LD=)/);
   assert.ok(src, 'show() found'); vm.runInContext(src![0].replace('const SHOW_COSTS', 'var SHOW_COSTS').replace('function show', 'globalThis.show=function'), ctx);
-  ctx.show('costs', null); assert.equal(els.costs.hidden, true); assert.deepEqual(calls, []);
-  ctx.show('orders', null); assert.equal(els.orders.hidden, false); assert.deepEqual(calls, ['orders']);
+  ctx.show('costs', null); assert.equal(els.costs.hidden, true, 'staff opened the costs'); assert.deepEqual(calls, []);
+  ctx.ROLE = 'manager'; vm.runInContext('ROLE="manager"', ctx); ctx.show('costs', null); assert.equal(els.costs.hidden, false); assert.deepEqual(calls, ['costs']);
+  const draw = a.match(/function drawCosts\(c\)\{[\s\S]*?\n(?=\S)/)![0];
+  assert.ok(!/price_ils|מחיר מוצר/.test(draw), 'a product price on the costs tab');
 });
 
 t('the price file has no price column, and a price column sent anyway changes nothing', () => {
