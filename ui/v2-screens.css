@@ -16,6 +16,8 @@
   :root .phone:not(.home) .scr:has(>.stick){--col:1320px;display:grid;grid-template-columns:minmax(380px,.85fr) minmax(0,1.25fr);column-gap:clamp(32px,4vw,64px);align-content:start}
   :root .phone:not(.home) .scr:has(>.stick)>*{grid-column:1;min-width:0}
   :root .phone:not(.home) .scr>.stick{grid-column:2;grid-row:1 / span 40;align-self:start;position:sticky;top:0;padding-top:8px}
+  /* a wide picture used to sit at the top of its column with the rest of the column empty below it while the list scrolled: the column now keeps the window's height and holds the picture in its middle, so it stays in view and balanced (design walk 29.12) */
+  :root .phone:not(.home) .scr>.stick{display:flex;flex-direction:column;justify-content:center;min-height:calc(100svh - 160px)}
   :root .phone:not(.home) .stick .shot,:root .phone:not(.home) .stick.mini .shot{width:100%;border-radius:var(--v2-r-l);transition:none}
   :root .phone:not(.home) .stick .shot.vz{width:100%}
   :root .phone:not(.home) .stick .shot.vz img{width:100%;max-height:calc(100svh - 120px);object-fit:cover;border-radius:var(--v2-r-l)}
