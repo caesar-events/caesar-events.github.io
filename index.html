@@ -901,12 +901,12 @@ let ENG_OK=false;if(window.CaesarEngine)CaesarEngine.load('engine/').then(()=>{E
 /* (release 17) the staff's names, photos and take-downs of the app's own pieces (overlay.app, served by the api with the site's
    changes; ui/catalog.js siteFill keeps it in APP_OV). Names and photos only: the engine counts with the repo's rules as always. A piece
    a rule needs is never taken down (the loader's guard). A piece taken down is no longer offered, and leaves what the customer picked. */
-let APP_OV=null;const APP_GONE=new Set();
+let APP_OV=null;const APP_GONE=new Set(),APP_SWAP=[];
 function appApply(){const CC=window.CaesarCatalog,E=window.CaesarEngine;if(!APP_OV||!CC||!E||!E.catalog||!E.rules)return;const ov=APP_OV;APP_OV=null;
   const r=CC.mergeApp(E.catalog,ov,CC.guard(E.rules,{items:E.catalog}));if(!Object.keys(r.app).length)return;E.use(E.rules,{items:r.items});
   for(const id of Object.keys(r.app)){const e=r.app[id],p=P[id];if(!p)continue;if(e.name){p.n=e.name;p.s=e.name.slice(0,40)}if(e.img){const u=CC.src(e.img);for(const k of['q','f','b','r'])if(p[k])p[k]=u}}
   r.hide.forEach(id=>APP_GONE.add(id));for(const L of[CHAIRS,TABLES,EXTRAS,ADDS])for(let i=L.length-1;i>=0;i--)if(APP_GONE.has(L[i]))L.splice(i,1);
-  if(APP_GONE.has(S.pick.chair))S.pick.chair=CHAIRS[0];if(APP_GONE.has(S.pick.table))S.pick.table=TABLES[0]}
+  for(const[k,L]of[['chair',CHAIRS],['table',TABLES]])if(APP_GONE.has(S.pick[k])){const was=S.pick[k];S.pick[k]=L[0];APP_SWAP.push({kind:k,was,was_name:P[was]?P[was].n:'',now:L[0]})}} // APP_SWAP: for UX's one line "הכיסא שבחרתם, {שם}, כבר לא זמין, אז חזרנו ל..."
 const appDrop=o=>{if(!APP_GONE.size||!o)return o;const g=id=>!APP_GONE.has(id);for(const k of['want','mine','asked','off'])if(Array.isArray(o[k]))o[k]=o[k].filter(g);for(const k of['hand_qty','asked_qty'])if(o[k]&&typeof o[k]==='object')o[k]=Object.fromEntries(Object.entries(o[k]).filter(([k2])=>g(k2)));return o};
 const clothIn=()=>S.add.cloth?(S.clothMine?true:'style'):false; // cloths the customer turned on, or the style's own
 function caesarList(){ // the full list for this event: lines with qty, reason and photo. Contract: contract.md
