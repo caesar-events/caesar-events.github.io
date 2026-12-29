@@ -14,6 +14,7 @@ const Spec = require('../spec/spec.js');
 const root = new URL('..', import.meta.url).pathname;
 const read = (f: string) => readFileSync(root + f, 'utf8');
 let n = 0; const t = (name: string, f: () => void) => { f(); n++; console.log('ok', name); };
+const later: (() => void)[] = [];
 
 // a price as anyone would write it: a shekel sign, ש"ח, NIS/ILS, or a number with "לפני מע"מ"/VAT beside it
 const MONEY = /₪|ש["״]ח|(?<![a-z])(?:NIS|ILS)(?![a-z])|מע["״]מ|\bVAT\b|\d\s*(?:שקל|shekel)/i;
@@ -84,11 +85,13 @@ t('the costs tab (the app\'s own AI spend, Noam 29.12) opens, and carries no pro
   const els: any = { leads: el(), stats: el(), orders: el(), catalog: el(), costs: el() };
   const ctx: any = { $: (k: string) => els[k], document: { querySelectorAll: () => [] }, say() {}, LD: '', failBox: () => '',
     loadLeads: async () => calls.push('leads'), loadStats: async () => calls.push('stats'), loadOrders: async () => calls.push('orders'), loadCatalog: async () => calls.push('catalog'), loadItems: async () => calls.push('catalog'), loadCosts: async () => calls.push('costs') };
-  vm.createContext(ctx);
+  ctx.window = ctx; ctx.setTimeout = setTimeout; ctx.clearTimeout = clearTimeout; vm.createContext(ctx);
   const src = a.match(/const SHOW_COSTS=true;[^\n]*\n(?:\/\/[^\n]*\n)*let ROLE[^\n]*\nfunction show\(id,btn\)\{[\s\S]*?\n(?=const LD=)/);
   assert.ok(src, 'show() found'); vm.runInContext(src![0].replace('const SHOW_COSTS', 'var SHOW_COSTS').replace('function show', 'globalThis.show=function'), ctx);
-  ctx.show('costs', null); assert.equal(els.costs.hidden, true, 'staff opened the costs'); assert.deepEqual(calls, []);
-  ctx.ROLE = 'manager'; vm.runInContext('ROLE="manager"', ctx); ctx.show('costs', null); assert.equal(els.costs.hidden, false); assert.deepEqual(calls, ['costs']);
+  ctx.show('costs', null); assert.equal(els.costs.hidden, true, 'staff opened the costs');
+  ctx.ROLE = 'manager'; vm.runInContext('ROLE="manager"', ctx); ctx.show('costs', null); assert.equal(els.costs.hidden, false);
+  // the load runs a moment later (show() never stays on "טוענים…": a missing part or a slow answer shows the problem box)
+  later.push(() => assert.deepEqual(calls, ['costs'], 'only the manager loaded the costs'));
   const draw = a.match(/function drawCosts\(c\)\{[\s\S]*?\n(?=\S)/)![0];
   assert.ok(!/price_ils|מחיר מוצר/.test(draw), 'a product price on the costs tab');
 });
@@ -122,4 +125,5 @@ t('the customer screens print no price: per-item prices stay off and the live ca
   assert.match(read('tools/e2e/flow.mjs'), /shows a price/);
 });
 
+await new Promise((r) => setTimeout(r, 20)); for (const f of later) { f(); n++; }
 console.log(`${n} no-price checks passed`);

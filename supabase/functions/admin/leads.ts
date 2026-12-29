@@ -93,11 +93,15 @@ export function idleDays(createdAt: string, updatedAt: string | null | undefined
 // one entry of a lead's log (events "lead_change"): a change of the follow-up, or "התקשרתי", "נשלח וואטסאפ", a note
 export const ACTS = { call: "התקשרתי", wa: "נשלח וואטסאפ", note: "הערה" } as const;
 
-export const FILE_HEAD = ["מספר פנייה", "נכנס", "שם", "טלפון", "מייל", "סוג האירוע", "תאריך האירוע", "אורחים", "אזור", "סטטוס", "מטפל", "לחזור בתאריך", "הערה", "ימים בלי טיפול"];
+// why a lead was lost (UX 29.12): one of five, kept as the start of the rep's note, "סיבה: תאריך תפוס. ..." (no new column)
+export const LOST_REASONS = ["תאריך תפוס", "הזמינו במקום אחר", "לא רלוונטי יותר", "לא ענו", "אחר"] as const;
+const REASON_RE = new RegExp(`^סיבה: (${LOST_REASONS.join("|")})(?:\\. |\\.?$)`);
+export const reasonOf = (note: string | null | undefined): string => REASON_RE.exec(String(note || ""))?.[1] || "";
+export const FILE_HEAD = ["מספר פנייה", "נכנס", "שם", "טלפון", "מייל", "סוג האירוע", "תאריך האירוע", "אורחים", "אזור", "סטטוס", "סיבה (אם לא נסגר)", "מטפל", "לחזור בתאריך", "הערה", "ימים בלי טיפול"];
 const asDate = (v: string | null | undefined): Date | null => (v && !isNaN(Date.parse(v)) ? new Date(/^\d{4}-\d{2}-\d{2}$/.test(v) ? v + "T12:00:00Z" : v) : null);
 export function fileRows(rows: LeadRow[]): Cell[][] {
   return rows.map((r) => [r.id.slice(0, 8), asDate(r.at), r.name, r.phone, r.email, r.kind, asDate(r.event_date), r.guests ?? null, r.area,
-    CRM_HE[r.crm], r.handler, asDate(r.callback_on), r.note, r.state === "done" ? null : r.idle]);
+    CRM_HE[r.crm], r.crm === "lost" ? reasonOf(r.note) : "", r.handler, asDate(r.callback_on), r.note, r.state === "done" ? null : r.idle]);
 }
 // one customer's spec as a file: the event, then a row per line of the list (name, how many, why); never a price
 export const SPEC_HEAD = ["פריט", "כמות", "הערה"];

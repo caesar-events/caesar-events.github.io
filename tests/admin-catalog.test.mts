@@ -92,4 +92,30 @@ t("the server: version check, create-once version files, private log, daily phot
   const roles = readFileSync(new URL("../supabase/functions/admin/roles.ts", import.meta.url), "utf8");
   assert.ok(!roles.slice(roles.indexOf("STAFF_ACTIONS"), roles.indexOf("]);", roles.indexOf("STAFF_ACTIONS"))).includes('"catalog_reset"'), "reset is the manager's");
 });
+t("the app's own pieces (engine's contract 29.12): a name and a photo for all, hiding for those no rule counts; a linked site row writes to the app piece", () => {
+  const now = "2026-12-29T16:00:00Z", app = new Set(["ch-tiffany", "tb-oak", "napkin"]);
+  const g: Ctx = { ...ctx(), app: (id) => app.has(id), guard: (id) => (id === "tb-oak" ? "שולחן ברירת המחדל" : null),
+    base: (id) => (id === "site-8215" ? { id, name: "כיסא טיפאני", group: "seating", app_ids: ["ch-tiffany"] } : /^site-\d+$/.test(id) ? { id, name: "כיסא", group: "seating" } : null) };
+  const r = applyChanges(emptyOverlay(), [{ id: "site-8215", op: "edit", fields: { name: "כיסא טיפאני שקוף" } }, { id: "site-8215", op: "hide" },
+    { id: "tb-oak", op: "edit", fields: { name: "שולחן אלון", img: "catalog/img/0f8fad5b-d9cb-469f-a165-70867728950e.jpg" } }], g, "דנה", "staff", now);
+  assert.ok("next" in r);
+  if (!("next" in r)) return;
+  assert.deepEqual(r.next.app, { "ch-tiffany": { name: "כיסא טיפאני שקוף", hide: true }, "tb-oak": { name: "שולחן אלון", img: "catalog/img/0f8fad5b-d9cb-469f-a165-70867728950e.jpg" } });
+  assert.deepEqual([r.next.hide, r.next.edit], [[], {}], "nothing under the site id");
+  assert.deepEqual(r.log.map((x) => x.id), ["ch-tiffany", "ch-tiffany", "tb-oak"]);
+  assert.deepEqual(applyChanges(r.next, [{ id: "tb-oak", op: "hide" }], g, "דנה", "staff", now), { error: "guard", id: "tb-oak" }, "a piece a rule counts isn't hidden");
+  assert.deepEqual(applyChanges(r.next, [{ id: "napkin", op: "edit", fields: { group: "decor" } }], g, "דנה", "staff", now), { error: "app_field", id: "napkin" });
+  assert.deepEqual(applyChanges(r.next, [{ id: "napkin", op: "edit", fields: { img: "assets/products/x.webp" } }], g, "דנה", "staff", now), { error: "image", id: "napkin" }, "only a new photo from our bucket");
+  assert.deepEqual(applyChanges(r.next, [{ id: "napkin", op: "edit", fields: { price_ils: 3 } }], g, "דנה", "staff", now), { error: "price", id: "napkin" });
+  const shown = applyChanges(r.next, [{ id: "ch-tiffany", op: "show" }], g, "דנה", "staff", now);
+  assert.ok("next" in shown && shown.next.app["ch-tiffany"].hide === undefined && shown.next.app["ch-tiffany"].name === "כיסא טיפאני שקוף");
+  const u = undoItem(r.next, "tb-oak", [...r.log].reverse(), g, "דנה", "staff", now);
+  assert.ok("next" in u && !u.next.app["tb-oak"] && u.next.app["ch-tiffany"], "undo puts the app piece back alone");
+  const z = resetAll(r.next, "נועם", "manager", now); assert.deepEqual(z.next.app, {}); assert.deepEqual(z.log.map((x) => x.id).sort(), ["ch-tiffany", "tb-oak"]);
+  const back = parseOverlay(JSON.stringify(r.next)); assert.deepEqual(back && back.app, r.next.app);
+  assert.deepEqual(parseOverlay(JSON.stringify({ v: 1, hide: [], edit: {}, add: [] }))!.app, {}, "an older file has no app section");
+  assert.equal(parseOverlay(JSON.stringify({ v: 1, hide: [], edit: {}, add: [], app: [] })), null);
+  // the server's copy of the app's ids is engine/catalog.json's
+  assert.deepEqual(JSON.parse(readFileSync(new URL("../supabase/functions/admin/engine/app-ids.json", import.meta.url), "utf8")), Object.keys(JSON.parse(readFileSync(new URL("../engine/catalog.json", import.meta.url), "utf8")).items));
+});
 console.log(`admin catalog: ${n} checks passed`);
