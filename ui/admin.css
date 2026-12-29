@@ -232,7 +232,10 @@
  /* the open card beside the list */
  .crm .lsplit{display:grid;grid-template-columns:minmax(0,1fr) 520px;gap:16px;align-items:start}
  .crm .lsplit .ltbl .lc-hd,.crm .lsplit .ltbl .lc-cb,.crm .lsplit .ltbl .lc-in,.crm .lsplit .ltbl thead .lc-hd,.crm .lsplit .ltbl thead .lc-cb,.crm .lsplit .ltbl thead .lc-in{display:none}
- .crm .lsplit .ltbl td{height:48px}
+ .crm .lsplit .ltbl{table-layout:fixed}
+ .crm .lsplit .ltbl td{height:48px;overflow:hidden;text-overflow:ellipsis}
+ .crm .lsplit .ltbl th.lc-ck{width:40px}.crm .lsplit .ltbl th.lc-st{width:132px}.crm .lsplit .ltbl th.lc-age{width:150px}
+ .crm .lsplit .ltbl .lc-age{white-space:normal;line-height:1.35;padding-block:6px}
  .crm .lsplit .lcard{position:sticky;top:calc(var(--ob,0px) + 16px);max-height:calc(100vh - 32px);overflow-y:auto}
  .crm .lsplit .lback{display:none}
 }
