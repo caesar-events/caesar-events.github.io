@@ -124,7 +124,7 @@ async function walk(engine, how, w, { slow = false } = {}) {
       const df = chat.locator("#chctl:not(.wait) #cdt");
       if (w === 390 && !dated && await df.isVisible().catch(() => false)) {
         await look(page, how, "5-chat-date");
-        await df.fill(chatDate); // a picked date answers at once (onchange), so the field goes away
+        await df.fill(chatDate); // a picked date waits for "זה התאריך" (Noam 29.12: no date without a press)
         if (await df.isVisible().catch(() => false)) await chat.getByRole("button", { name: "זה התאריך", exact: true }).tap().catch(() => {});
         const next = await chat.getByText("מתי ביום?").last().waitFor({ state: "visible", timeout: 6000 }).then(() => true, () => false);
         if (!next && how.startsWith("webkit")) faults.push(`${how}: the chat's date field did not take ${chatDate} (no "מתי ביום?" after it)`);
@@ -375,6 +375,9 @@ async function typedDate(engine, how, half) {
     await page.keyboard.type("1506" + y, { delay: 60 });
     const typed = await df.inputValue().catch(() => "gone");
     if (typed === "") { console.log(`note ${how}: this engine's date field takes no typing here`); return; }
+    await page.waitForTimeout(500);
+    if (!(await df.isVisible().catch(() => false))) { faults.push(`${how}: the whole typed date went in before any press (Noam 29.12: only "זה התאריך" or Enter sends it)`); return; }
+    await page.keyboard.press("Enter"); // the press that sends it
     const ok = await chat.getByText("מתי ביום?").last().waitFor({ state: "visible", timeout: 6000 }).then(() => true, () => false);
     const mine = (await chat.locator("[role=log] .me").allInnerTexts().catch(() => [])).pop() || (await chat.locator("[role=log]").innerText().catch(() => "")).slice(-160);
     if (!ok) faults.push(`${how}: the whole typed date was not taken (the field had "${typed}")`);

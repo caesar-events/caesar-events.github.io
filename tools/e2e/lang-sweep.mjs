@@ -130,7 +130,7 @@ async function customer(browser, lang, i) {
       if (!joined && await vis(join)) throw new Error("mail and phone were asked again after the questions (release 11: sign-up is at the start)");
       if (await vis(goOn)) { await look(page, lang, who, "chat, done"); await goOn.first().click({ timeout: 4000 }).catch(() => {}); continue; }
       if (await vis(bar)) break;
-      if (await vis(page.locator("#chctl:not(.wait) #cdt"))) { // the date step's open field (Noam 28.12; not while the studio types: it then stays faded and inactive). A full date answers on change; the button is the fallback
+      if (await vis(page.locator("#chctl:not(.wait) #cdt"))) { // the date step's open field (Noam 28.12; not while the studio types: it then stays faded and inactive). A date is sent only by the button or Enter (Noam 29.12)
         await page.locator("#cdt").fill(new Date(Date.now() + (30 + i) * 864e5).toISOString().slice(0, 10));
         await page.waitForTimeout(300);
         if (await vis(page.locator("#chctl:not(.wait) #cdt"))) await page.locator("#cdrow button").last().click({ timeout: 5000 }).catch(() => {});
