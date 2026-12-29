@@ -62,8 +62,8 @@ t("page wiring", () => {
 t("one total a day: pictures and chat together, with its parts beside it (coordinator 29.12)", () => {
   const c = dailyCosts(viz, [{ at: "2026-12-29T09:00:00Z", name: "chat_turn", props: {} }], now);
   for (const x of [c.today, c.month, c.days[0]]) assert.equal(x.total_ils, Math.round((x.ils + x.chat_ils) * 100) / 100 || x.total_ils, JSON.stringify(x));
-  const page = readFileSync(new URL("../admin.html", import.meta.url), "utf8"), draw = page.match(/function drawCosts\(c,into\)\{[\s\S]*?\n(?=<\/script>)/)![0];
-  assert.ok(/<b>\$\{ils\(tot\(x\)\)\}<\/b>/.test(draw) && /שיחה \$\{ils\(x\.chat_ils\)\}/.test(draw), "the big figure is the total, the parts under it");
+  const page = readFileSync(new URL("../admin.html", import.meta.url), "utf8"), draw = page.match(/function drawCosts\(c[^)]*\)\{[\s\S]*?\n(?=<\/script>)/)![0];
+  assert.ok(/<b>\$\{ils\(tot\(x\)\)\}<\/b>/.test(draw) && /<em>\$\{ils\(tot\(x\)\)\}<\/em>/.test(draw) && /שיחה \$\{ils\(x\.chat_ils\)\}/.test(draw), "the big figure is the total, the parts under it");
   assert.ok(!/usd\(/.test(draw), "shekels only");
 });
 console.log(`admin daily costs: ${n} checks passed`);
