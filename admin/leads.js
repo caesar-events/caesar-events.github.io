@@ -151,7 +151,7 @@ async function openLead(id){LS.open=id;LS.allLog=false;const r=LS.rows.find(x=>x
   catch(e){say(why(e),'bad')}}
 const leadThumb=l=>{if(l.thumb)return String(l.thumb);const m=/^site-(\d+)$/.exec(String(l.id||''));return m?`assets/products/site/t/${m[1]}.webp`:''};
 function nextLine(r){if(isDone(r))return{t:r.crm==='won'?'נסגר. אין צעד הבא.':'לא נסגר.',calm:1};
-  if(!r.handler)return{t:`הצעד הבא: לקחת לטיפול · ${waitText(r)}`};
+  if(!r.handler)return{t:`אין מטפל עדיין · ${waitText(r)}`};
   if(isDue(r))return{t:`הצעד הבא: ${r.callback_on<LS.today?'לחזור. היה אמור להיות ב-'+short(r.callback_on):'לחזור היום'}`};
   if(r.callback_on)return{t:`הצעד הבא: לחזור ${cbText(r)}`,calm:!r.stuck};
   return{t:`הצעד הבא: לקבוע מתי לחזור · ${waitText(r)}`,calm:!r.stuck}}
@@ -160,6 +160,8 @@ function waMsg(r){const nm=r.name?' '+r.name:'',what=[r.kind?'ל'+r.kind:'',r.ev
   return r.crm==='no_answer'?`שלום${nm}, ניסינו להשיג אתכם לגבי רשימת הציוד${what?' '+what:''}. מתי נוח שנחזור אליכם?`
     :`שלום${nm}, כאן ${r.handler||WHO||'הצוות'} מקיסר אירועים. קיבלנו את רשימת הציוד${what?' '+what:''}${g}. מתי נוח לכם לדבר כמה דקות?`}
 // a WhatsApp sent: written to the log, and a new lead moves to "בטיפול" with the sender as its handler (leads-flow.md step 2)
+// one press takes a lead (coordinator 29.12): it becomes "בטיפול" with the one who pressed as its handler, both in one save
+function takeLead(id){const r=LS.rows.find(x=>x.id===id);if(!r)return;return rowSave(id,{...(r.crm==='new'?{crm:'in_talk'}:{}),fields:{handler:WHO}})}
 function waSent(id){const r=LS.rows.find(x=>x.id===id);leadAct(id,'wa');if(r&&r.crm==='new')rowSave(id,{crm:'in_talk',fields:{handler:r.handler||WHO}})}
 // a call: ענו moves the lead to בטיפול; לא ענו asks when to call back and saves the status and the date in one press
 function callHow(){const w=document.querySelector('#leads .lhow');if(!w)return;w.hidden=false;setTimeout(()=>w.querySelector('button').focus(),300)}
@@ -175,7 +177,7 @@ function cardHtml(){const C=LS.card,r=LS.rows.find(x=>x.id===C.id);if(!r)return'
    <section class="lpane lc-top" data-s="${esc(r.crm)}"><h2>${esc(r.name||'בלי שם')}</h2><p class="sub">${esc([r.kind,r.event_date?dmy(r.event_date):'בלי תאריך',r.guests?r.guests+' אורחים':'',r.area].filter(Boolean).join(' · '))}</p>
     ${r.phone?`<p class="lphone"><bdi dir="ltr">${esc(r.phone)}</bdi><button type="button" class="link" onclick="copyPhone(this,'${esc(r.phone)}')">להעתיק</button></p>`:''}
     <div class="lctl"><label>מצב<select class="lst" onchange="rowSave('${esc(id)}',{crm:this.value})" ${LS.tr?'':'disabled'}>${Object.entries(CRM_HE).map(([v,t])=>`<option value="${v}" ${r.crm===v?'selected':''}>${t}</option>`).join('')}</select></label><label>מטפל${handlerSel(r,'lhd')}</label></div>
-    ${isDone(r)?'':`<div class="lnext${nx.calm?' calm':''}"><span>${esc(nx.t)}</span>${cbMenu(r)}</div>`}
+    ${isDone(r)?'':`<div class="lnext${nx.calm?' calm':''}"><span>${esc(nx.t)}</span>${!r.handler&&LS.tr?`<button type="button" class="b sm pri ltake" onclick="takeLead('${esc(id)}')">לקחת לטיפול</button>`:cbMenu(r)}</div>`}
     <div class="lacts">${tel?`<a class="b" href="${esc(tel)}" onclick="callHow()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/></svg>להתקשר</a>`:'<span class="b" aria-disabled="true">אין טלפון</span>'}${wa?`<a class="b" href="${esc(wa)}?text=${waText}" target="_blank" rel="noopener" onclick="waSent('${esc(id)}')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1.3-4A8 8 0 1 1 8 18.7z"/></svg>וואטסאפ</a>`:''}${r.email?`<a class="b" href="mailto:${esc(r.email)}"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg>מייל</a>`:''}</div>
     <div class="lhow" hidden><b>איך הלך?</b><div class="lqk"><button type="button" class="b sm" onclick="callDone('${esc(id)}','in_talk')">ענו</button><button type="button" class="b sm" onclick="callDone('${esc(id)}','no_answer')">לא ענו</button><button type="button" class="link" onclick="this.closest('.lhow').hidden=true">לא התקשרתי</button></div>
      <div class="lnoans" hidden><b>מתי לחזור?</b><div class="lqk"><button type="button" class="b sm" onclick="callDone('${esc(id)}','no_answer',0)">היום</button><button type="button" class="b sm pri" onclick="callDone('${esc(id)}','no_answer',1)">מחר</button><button type="button" class="b sm" onclick="callDone('${esc(id)}','no_answer',7)">בעוד שבוע</button></div></div></div>

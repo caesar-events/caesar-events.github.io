@@ -57,14 +57,16 @@ await t('the stats tab shows a drop-off line per step, split by route, and the o
   const fh = new Function(line(admin, 'const FSTEPS=') + line(admin, 'function funnelHtml') + ';return funnelHtml')();
   assert.equal(fh(null), ''); assert.equal(fh({ open: { ad: 0, site: 0, rep: 0, none: 0 } }), '');
   const z = { ad: 0, site: 0, rep: 0, none: 0 };
-  const c = { open: { ...z, ad: 100, site: 50 }, photo: { ...z, ad: 60, site: 40 }, join: { ...z, ad: 40, site: 30 }, list: { ...z, ad: 30, site: 20 }, sent: { ...z, ad: 10, site: 8 }, qs: { ...z, ad: 20 }, qs_done: { ...z, ad: 15 } };
+  const c = { open: { ...z, ad: 100, site: 50 }, join: { ...z, ad: 60, site: 40 }, photo: { ...z, ad: 40, site: 30 }, list: { ...z, ad: 30, site: 20 }, sent: { ...z, ad: 10, site: 8 }, qs: { ...z, ad: 20 }, qs_done: { ...z, ad: 15 } };
   const h = fh(c);
   assert.ok(h.includes('<span>בחרו תמונה של המקום</span>') && h.includes('<em>100</em>'));
   assert.ok(h.includes('33% מאלה שהגיעו לשלב הקודם לא המשיכו'), '150 → 100');
   assert.ok(h.includes('<span class="fr">מודעה 60 (40% נשרו)</span><span class="fr">האתר 40 (20% נשרו)</span>'), 'split by route, each route kept whole');
   assert.ok(!h.includes('נציג 0'), 'a route nobody came from stays out');
   assert.ok(h.includes('20 התחילו את השאלות, 15 סיימו אותן'));
-  const one = fh({ ...c, open: { ...z, ad: 100 }, photo: { ...z, ad: 60 } });
+  assert.ok(h.indexOf('נרשמו או כבר היו רשומים') < h.indexOf('בחרו תמונה של המקום'), 'sign-up comes before the photo, as customers walk since release 11');
+  assert.deepEqual([...FUNNEL_STEPS], ['open', 'join', 'photo', 'list', 'sent']);
+  const one = fh({ ...c, open: { ...z, ad: 100 }, join: { ...z, ad: 60 } });
   assert.ok(!one.includes('מודעה 60'), 'with one route there is nothing to split');
   assert.ok(admin.includes('${funnelHtml(s.by_from)||(top?`<h3 class="sh3">איפה נושרים בדרך</h3>'));
 });

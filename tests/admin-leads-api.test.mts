@@ -19,6 +19,14 @@ assert.equal((L.list as (o: object) => unknown[])({ f: "stuck" }).length, 2); as
 const c = (L.counts as () => { new: number; crm: Record<string, number>; all: number })();
 assert.equal(c.new, 2); assert.equal(c.all, 8); assert.equal(c.crm.in_talk, 3); assert.equal(c.crm.won, 1); assert.equal(c.crm.lost, 1);
 assert.equal(JSON.stringify(L.handlers()), JSON.stringify(["יוסי", "מירב"]));
+{ // one press takes a new lead: "בטיפול" with the one who pressed as its handler (coordinator 29.12)
+  const nw = L.rows.find((r) => r.crm === "new" && !(r as unknown as { handler: string }).handler)!;
+  await (vm.runInContext("takeLead", ctx) as (id: string) => Promise<unknown>)(nw.id); await (L.load as () => Promise<void>)();
+  const got = L.rows.find((r) => r.id === nw.id) as unknown as { crm: string; handler: string };
+  assert.equal(got.crm, "in_talk"); assert.equal(got.handler, "דנה");
+  assert.ok(R("admin/leads.js").includes(`onclick="takeLead('${'$'}{esc(id)}')">לקחת לטיפול</button>`), "the card has the one button while nobody handles it");
+  await (vm.runInContext("rowSave", ctx) as (id: string, c: object) => Promise<unknown>)(nw.id, { crm: "new", fields: { handler: "" } }); await (L.load as () => Promise<void>)();
+}
 const card = await (L.card as (id: string) => Promise<{ links: { tel: string; wa: string }; log: unknown[] }>)(L.rows[2].id);
 // the buttons show in the preview (demo.js stops the tap itself, tests/admin-demo)
 assert.deepEqual([card.links.tel, card.links.wa], ["tel:0500000003", "https://wa.me/972500000003"]); assert.equal(card.log.length, 3);
@@ -116,4 +124,4 @@ assert.ok(((await (L.resend as (id: string) => Promise<{ ok: boolean }>)(L.rows[
   vm.runInContext("ROLE='manager'", ctx); calls.length = 0;
   await (L.forget as (id: string, e: string) => Promise<unknown>)("c", "x@example.com"); assert.deepEqual(calls[0], ["customer_forget", { id: "c", email: "x@example.com" }]);
 }
-console.log("admin leads api: 30 checks passed");
+console.log("admin leads api: 31 checks passed");

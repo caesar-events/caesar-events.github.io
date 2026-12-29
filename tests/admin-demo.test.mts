@@ -50,6 +50,8 @@ await t("every call is answered here; changes stay in the page until a reload (c
   assert.equal(f.screen_done, st.orders); assert.equal(sum(st.from), st.orders); assert.equal(st.by_day.reduce((x: number, d: { n: number }) => x + d.n, 0), st.orders);
   const steps = ["screen_photo", "screen_guests", "screen_join", "screen_result", "screen_checkout", "screen_done"].map((k) => f[k]);
   assert.ok(steps.every((v, k) => k === 0 || v <= steps[k - 1]) && steps[0] <= st.sessions && st.joins <= st.sessions && st.realistic <= st.orders);
+  const bf = st.by_from, fs = ["open", "join", "photo", "list", "sent"].map((k) => sum(bf[k]));
+  assert.deepEqual(bf.sent, st.from, "the drop-off ends at the same specs sent"); assert.ok(fs.every((v, k) => k === 0 || v <= fs[k - 1]) && fs[0] <= st.sessions && sum(bf.qs_done) <= sum(bf.qs));
   const names = new Set((await ask("products")).b.products.map((x: { id: string }) => x.id));
   assert.ok(st.top.every((x: { id: string; n: number }) => names.has(x.id) && x.n <= st.orders), "each top piece has its name");
   assert.equal(win.CAESAR_DEMO, true); assert.deepEqual(seen, [], "no call left the page");
