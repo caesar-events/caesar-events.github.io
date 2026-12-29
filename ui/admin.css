@@ -344,3 +344,9 @@
  .crm details[open]>.lmenu button{min-height:48px;font-size:16px}
 }
 .crm .lhow{display:grid;gap:8px;margin:10px 0;padding:12px;border-radius:12px;background:var(--c-sunk)}.crm .lhow b{font-size:14px}.crm .lnoans{display:grid;gap:8px}
+/* נתונים: the specs desk is a quiet link, not the page's main button; the five figures look alike, none is singled out */
+#stats .deskall{margin:-6px 0 14px}
+#stats .deskall .link{all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:6px;min-height:40px;font-size:15px;font-weight:600;color:var(--c-gold-deep);text-decoration:underline;text-underline-offset:3px;text-decoration-color:var(--c-line-strong)}
+#stats .deskall .link:hover{text-decoration-color:currentColor}
+#stats .deskall .link:focus-visible{outline:2px solid var(--c-gold-deep);outline-offset:3px;border-radius:4px}
+#stats .kpi:first-child{background:var(--c-paper);box-shadow:var(--sh-card)}#stats .kpi:first-child b{color:inherit}
