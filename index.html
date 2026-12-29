@@ -1849,7 +1849,7 @@ function openGuests(){
 }
 let GS0=0,GL0=null;const glIds=()=>{try{return shopLines().map(l=>[l.id,shName(l)])}catch(e){return null}};
 function guestsDone(){closeSheet();if(!GS0||S.guests===GS0)return;const a=GL0&&glIds(),o=new Map(GL0||[]),n=new Map(a||[]),add=a?a.filter(([k])=>!o.has(k)).map(x=>x[1]):[],gone=a?GL0.filter(([k])=>!n.has(k)).map(x=>x[1]):[],ls=x=>x.slice(0,3).join(', ')+(x.length>3?' '+tu('ועוד {n}').replace('{n}',x.length-3):'');
-  const own=Object.keys(S.hq||{}).filter(k=>Number.isInteger(S.hq[k])).map(k=>{const m=n.get(k)||(mdlKind(k)?'':shNm(k));return m?m+' ('+S.hq[k]+')':''}).filter(Boolean);
+  const own=Object.keys(S.hq||{}).filter(k=>Number.isInteger(S.hq[k])).map(k=>{const mo=typeof modelOn==='function'?(k===S.pick.chair&&modelOn('chs'))||(k===S.pick.table&&modelOn('tbs')):'',id=mo||k,m=n.get(id)||shNm(id);return m?m+' ('+S.hq[k]+')':''}).filter(Boolean);
   toast(tuAll('הרשימה עודכנה ל־'+S.guests+' אורחים.')+(own.length?' '+tu('הכמויות ששיניתם בעצמכם נשארו כמו שהן:')+' '+ls(own)+'.':'')+(add.length?' '+tu('נוספו בגלל מספר האורחים:')+' '+ls(add)+'.':'')+(gone.length?' '+tu('ירדו בגלל מספר האורחים:')+' '+ls(gone)+'.':''))} // UX 13.12 personas: a count changed in the sheet says that the list behind it changed; (UX list walk 29.12) and names what the new count added or took off, as 30 to 40 brought a lounge corner and a bar table with no word
 function openBig(){
   $('sheetBody').innerHTML=`<div class="grab"></div><h4>כמה אורחים יגיעו בערך?</h4><p>האפליקציה בונה רשימה עד 100 אורחים. נבנה לכם רשימה ל-100, ונציג של קיסר יחזור אליכם וישלים את השאר.</p>

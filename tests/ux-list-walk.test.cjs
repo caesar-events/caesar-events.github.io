@@ -42,12 +42,18 @@ assert.ok(/if\(id\)toast\(tu\('בחרתם \{x\}\.'\)/.test(cat), 'a new model sa
 assert.ok(/t\.dataset\.k='undo';t\.dataset\.id=id;/.test(html), 'the undo toast knows its piece');
 assert.ok(/if\(was&&!isOn\(id\)\)undoToast\(id,null,nm\);else if\(isOn\(id\)&&typeof undoOff==='function'\)undoOff\(id\)/.test(html) && /else\{delete x\[id\];if\(typeof undoOff==='function'\)undoOff\(id\)\}/.test(html) && /setAdd\(id\);if\(isOn\(id\)&&typeof undoOff==='function'\)undoOff\(id\);openCat\(\)/.test(html), 'a + from the add row, the catalog or the engine piece takes the old undo away');
 // walk 3: 30 to 40 guests brought a lounge corner and a bar table onto the list with no word; the toast names them now
-{ let said = ''; const S = { guests: 40, hq: { 'ch-byron': 33 } }, box = { v: [{ id: 'ch-byron', n: 'כיסא' }, { id: 'bin', n: 'פח' }] };
+{ let said = ''; const S = { guests: 40, hq: { 'ch-byron': 33 }, pick: { chair: 'ch-byron', table: 'tb-oak' } }, box = { m: '', v: [{ id: 'ch-byron', n: 'כיסא' }, { id: 'bin', n: 'פח' }] };
   const code = pick(html, /let GS0=0,GL0=null;const glIds=[^\n]*\nfunction guestsDone\(\)\{[^\n]*\n[^\n]*\n[^\n]*/, 'guestsDone');
-  new Function('S', 'box', 'shName', 'tu', 'tuAll', 'closeSheet', 'toast', 'const shopLines=()=>box.v,mdlKind=()=>"",shNm=k=>k;' + code +
+  new Function('S', 'box', 'shName', 'tu', 'tuAll', 'closeSheet', 'toast', 'const shopLines=()=>box.v,shNm=k=>k,modelOn=k=>k==="chs"?box.m:"";' + code +
     "\n;GS0=30;GL0=glIds();box.v=[{id:'ch-byron',n:'כיסא'},{id:'sofa',n:'ספה'},{id:'hibar',n:'שולחן בר'}];guestsDone()")(
     S, box, (l) => l.n, (x) => x, (x) => x, () => {}, (m) => { said = m; });
   assert.strictEqual(said, 'הרשימה עודכנה ל־40 אורחים. הכמויות ששיניתם בעצמכם נשארו כמו שהן: כיסא (33). נוספו בגלל מספר האורחים: ספה, שולחן בר. ירדו בגלל מספר האורחים: פח.', said); }
+// with a site model for the chairs the kept count is named as the model the card shows, not the app chair behind it
+{ let said = ''; const S = { guests: 40, hq: { 'ch-byron': 20 }, pick: { chair: 'ch-byron', table: 'tb-oak' } }, box = { m: 'site-c', v: [{ id: 'site-c', n: 'כיסא אופרה' }] };
+  const code = pick(html, /let GS0=0,GL0=null;const glIds=[^\n]*\nfunction guestsDone\(\)\{[^\n]*\n[^\n]*\n[^\n]*/, 'guestsDone');
+  new Function('S', 'box', 'shName', 'tu', 'tuAll', 'closeSheet', 'toast', 'const shopLines=()=>box.v,shNm=k=>k,modelOn=k=>k==="chs"?box.m:"";' + code +
+    "\n;GS0=30;GL0=glIds();guestsDone()")(S, box, (l) => l.n, (x) => x, (x) => x, () => {}, (m) => { said = m; });
+  assert.strictEqual(said, 'הרשימה עודכנה ל־40 אורחים. הכמויות ששיניתם בעצמכם נשארו כמו שהן: כיסא אופרה (20).', said); }
 // every new line in four languages
 global.window = global; require('../chat/lang.js');
 for (const k of ['בחרתם {x}.', 'חזרנו ל{x}.', 'לחזור ל{x}', 'החזרנו לרשימה:', 'הכמויות ששיניתם בעצמכם נשארו כמו שהן.', 'פריטים שהוצאתם', 'ברשימה יופיע הדגם שבחרתם.', 'נוספו בגלל מספר האורחים:', 'ירדו בגלל מספר האורחים:', 'ועוד {n}', 'הכמויות ששיניתם בעצמכם נשארו כמו שהן:', 'בציור מופיע כיסא דומה.', 'בציור מופיע שולחן דומה.'])
