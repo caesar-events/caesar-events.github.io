@@ -2,14 +2,14 @@
 const fs = require('fs'), path = require('path'), vm = require('vm'), assert = require('assert');
 const html = fs.readFileSync(path.join(__dirname, '..', 'admin.html'), 'utf8');
 const idx = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
-// the funnel steps follow the app: photo, guests, then sign-up
+// the funnel steps follow the app: photo, then sign-up (release 11: afterJoin goes to guests), then the event questions
 const sm = html.match(/const SCREENS=(\[[^;]*\]);/);
 assert.ok(sm, 'SCREENS is in admin.html');
 const steps = vm.runInNewContext(sm[1]).map(x => x[0]);
-assert.deepEqual(steps, ['screen_photo', 'screen_guests', 'screen_join', 'screen_result', 'screen_checkout', 'screen_done']);
+assert.deepEqual(steps, ['screen_photo', 'screen_join', 'screen_guests', 'screen_result', 'screen_checkout', 'screen_done']);
+assert.ok(/function afterJoin\(b\)[^\n]*go\('guests'\)/.test(idx), 'sign-up hands over to the event questions');
 assert.ok(!html.includes('נרשמו והגיעו לצילום'), 'no step says the customer signed up before the photo');
 for (const s of steps) assert.ok(idx.includes("'" + s.slice(7) + "'"), 'the app has a screen ' + s.slice(7));
-// the photo screen comes before sign-up in the app: guests hands over to join
 assert.ok(/S\.scr==='guests'/.test(idx), 'the app still has a guests screen');
 // days in the bars read as "יום א' 13.12"
 const dm = html.match(/const DAYS=\[[^\]]*\];/), fm = html.match(/const dShort=d=>\{[^\n]*\};/);

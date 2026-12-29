@@ -48,7 +48,7 @@ await t("every call is answered here; changes stay in the page until a reload (c
   // the overview's numbers agree (coordinator 29.12: 8 specs at the top, and 0 in the funnel)
   const st = (await ask("stats")).b.stats, f = st.funnel, sum = (o: Record<string, number>) => Object.values(o).reduce((x, y) => x + y, 0);
   assert.equal(f.screen_done, st.orders); assert.equal(sum(st.from), st.orders); assert.equal(st.by_day.reduce((x: number, d: { n: number }) => x + d.n, 0), st.orders);
-  const steps = ["screen_photo", "screen_guests", "screen_join", "screen_result", "screen_checkout", "screen_done"].map((k) => f[k]);
+  const steps = ["screen_photo", "screen_join", "screen_guests", "screen_result", "screen_checkout", "screen_done"].map((k) => f[k]);
   assert.ok(steps.every((v, k) => k === 0 || v <= steps[k - 1]) && steps[0] <= st.sessions && st.joins <= st.sessions && st.realistic <= st.orders);
   const names = new Set((await ask("products")).b.products.map((x: { id: string }) => x.id));
   assert.ok(st.top.every((x: { id: string; n: number }) => names.has(x.id) && x.n <= st.orders), "each top piece has its name");

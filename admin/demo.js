@@ -72,7 +72,7 @@ const answer = (b) => {
   switch (b.action) {
     // the overview's made-up numbers agree with each other (coordinator 29.12): 8 specs sent, the funnel ends at 8, the days add up to 8
     case "stats": return { ok: true, role: STAFF ? "staff" : "manager", stats: { days: +b.days || 30, sessions: 40, joins: 12, orders: 8, realistic: 6,
-      funnel: { screen_photo: 34, screen_guests: 28, screen_join: 18, screen_result: 14, screen_checkout: 11, screen_done: 8 },
+      funnel: { screen_photo: 34, screen_join: 24, screen_guests: 18, screen_result: 14, screen_checkout: 11, screen_done: 8 },
       from: { ad: 3, site: 3, rep: 1, none: 1 }, by_from: {},
       top: [{ id: "ch-napgold", n: 5 }, { id: "tb-round", n: 4 }, { id: "heater", n: 3 }, { id: "bar-white", n: 2 }],
       by_day: [6, 5, 3, 2, 1].map((k, x) => ({ d: new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Jerusalem" }).format(new Date(Date.now() - k * 864e5)), n: [1, 2, 1, 3, 1][x] })) } };
