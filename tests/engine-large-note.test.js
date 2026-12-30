@@ -4,7 +4,7 @@
 const path = require('path'), assert = require('assert');
 const E = require(path.join(__dirname, '..', 'engine', 'engine.js'));
 const R = require('../engine/rules.json'), C = require('../engine/catalog.json');
-E.use(R, C);
+E.use(require('./ceo-rules.js')(R), C);
 let n = 0; const t = (name, f) => { f(); n++; };
 const note = (guests, event) => E.compute({ guests, event: Object.assign({ kind: 'company' }, event) }).large_note;
 
@@ -53,8 +53,8 @@ t('the site keeps guests at 100 and sends the typed number as big: the line show
 });
 
 t('no large_note in rules turns the line off', () => {
-  const r = Object.assign({}, R); delete r.large_note; E.use(r, C);
-  try { assert.equal(note(150, { setting: 'outdoor', season: 'summer', time: 'day', food: 'buffet' }), ''); } finally { E.use(R, C); }
+  const r = require('./ceo-rules.js')(R); delete r.large_note; E.use(r, C);
+  try { assert.equal(note(150, { setting: 'outdoor', season: 'summer', time: 'day', food: 'buffet' }), ''); } finally { E.use(require('./ceo-rules.js')(R), C); }
 });
 
 console.log(`all ${n} engine large-note tests passed`);

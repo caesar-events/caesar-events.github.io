@@ -168,6 +168,12 @@
     if (seated > 0) {
       tables = up(seated / per);
       chairs = up(seated * spare);
+      // (30.12, Noam: "תמיד מקום בשולחן וכיסאות ל20 ולא פחות מזה") under seat_all a table or chair count the customer set above 0 that seats
+      // fewer than the guests is raised to seat them all; a 0 (they took the piece off) stays theirs, with the rep's line below
+      if (seatAll) for (const [id, need, what] of [[table, tables, 'שולחנות'], [chair, seated, 'כיסאות']]) {
+        const n = hand.get(id);
+        if (n > 0 && n < need) { hand.delete(id); assumptions.push(`${n} ${what} לא מספיקים ל-${seated} האורחים, אז יש ${id === chair ? chairs : need} ${what}, כדי שלכל אורח יהיה מקום ליד שולחן.`); }
+      }
       add(table, tables, `${seated} אורחים ליד שולחנות, עד ${per} לשולחן`, 'per_table.' + table);
       add(chair, chairs, `כיסא לכל אחד מ-${seated} היושבים ליד שולחן, ועוד ${R.spare_pct}% רזרבה`, 'spare_pct');
       // a count the customer set is what goes out: the cloths follow it, and the rep reads a line when it seats fewer than we would
@@ -224,7 +230,13 @@
     })();
     if (kids) assumptions.push(KR.note);
     if (matches(rt.buffet.when, ev)) add(byStyle(R.buffet_by_style, ev.style), q(rt.buffet), `מזנון לכל ${rt.buffet.per} אורחים`, 'ratios.buffet');
-    else if (ev.food === 'light' && rt.buffet.light) add(byStyle(R.buffet_by_style, ev.style), rt.buffet.light, 'כיבוד קל: מזנון אחד', 'ratios.buffet.light');
+    else if (ev.food === 'light' && rt.buffet.light) {
+      // (30.12, Noam: "תמיד זה הציב לי מזנונים ... לפי מה שצריך ולא אוטומטי") a buffet comes by itself only for a buffet meal; at light food
+      // it is offered under "להוסיף עוד" (rules ratios.buffet.light_offer), and added once the customer takes it or asks for it
+      const bm = byStyle(R.buffet_by_style, ev.style), wantIt = [bm, 'buffet'].some(id => asked.has(id) || (mine && mine.has(id)));
+      if (rt.buffet.light_offer && !wantIt) offers.push({ id: bm, qty: rt.buffet.light, reason: 'כיבוד קל: מזנון אחד' });
+      else add(bm, rt.buffet.light, 'כיבוד קל: מזנון אחד', 'ratios.buffet.light');
+    }
     // a bar on screen is one of the bars the ratio asks for. The model follows the style (bar_by_style): the builder has one generic bar
     // ("bar", the rustic one), and it is on by default, so it must not turn a classic or Greek event's bars rustic (UX night pass, 12.12).
     // Only a specific model the customer picked or asked for (another bar-* id) is kept as is.
@@ -237,7 +249,12 @@
     const barPick = typeof input.bar_pick === 'string' && isDrinksBar(input.bar_pick) && inCat(input.bar_pick) ? input.bar_pick : '';
     const barModel = barPick || (ownBar && wantBar !== 'bar' ? wantBar : byStyle(R.bar_by_style, ev.style));
     if (memorial) assumptions.push(R.memorial.note);
-    if (matches(rt.bar.when, ev) && !(rt.bar.skip_kinds || []).includes(ev.kind) && !(memorial && !ownBar && !barNamed && !barPick)) add(barModel, barNamed || q(rt.bar), barNamed ? `${barNamed === 1 ? 'בר משקאות אחד' : `${barNamed} ברי משקאות`}, כמו שביקשתם` : (kids ? `בר לשתייה קלה בלבד לכל ${rt.bar.per} אורחים` : `בר משקאות לכל ${rt.bar.per} אורחים`) + (barPick ? ', בדגם שבחרתם' : ownBar ? (wantBar === 'bar' ? ', כמו שבחרתם, בדגם שמתאים לסגנון' : ', בדגם שבחרתם') : ''), 'ratios.bar', ownBar || barNamed || barPick ? { origin: 'picked' } : undefined);
+    // (30.12, Noam) a drinks bar comes by itself only when the customer asked for one, picked one or named a count (rules ratios.bar.ask_only);
+    // otherwise the ratio's bars are offered under "להוסיף עוד", in the style's model, and taking one brings the ratio's count
+    const barWanted = ownBar && (asked.has(wantBar) || !!(mine && mine.has(wantBar)));
+    const barRule = matches(rt.bar.when, ev) && !(rt.bar.skip_kinds || []).includes(ev.kind) && !(memorial && !ownBar && !barNamed && !barPick);
+    if (barRule && rt.bar.ask_only && !barWanted && !barNamed && !barPick) offers.push({ id: barModel, qty: q(rt.bar), reason: kids ? `בר לשתייה קלה בלבד לכל ${rt.bar.per} אורחים` : `בר משקאות לכל ${rt.bar.per} אורחים` });
+    else if (barRule) add(barModel, barNamed || q(rt.bar), barNamed ? `${barNamed === 1 ? 'בר משקאות אחד' : `${barNamed} ברי משקאות`}, כמו שביקשתם` : (kids ? `בר לשתייה קלה בלבד לכל ${rt.bar.per} אורחים` : `בר משקאות לכל ${rt.bar.per} אורחים`) + (barPick ? ', בדגם שבחרתם' : ownBar ? (wantBar === 'bar' ? ', כמו שבחרתם, בדגם שמתאים לסגנון' : ', בדגם שבחרתם') : ''), 'ratios.bar', ownBar || barNamed || barPick ? { origin: 'picked' } : undefined);
     add('reception', q(rt.reception), 'שולחן קבלה אחד לכל אירוע', 'ratios.reception');
     const stations = lines.filter(l => (rt.bin.at_least_one_per || []).includes(l.group === 'buffet' ? 'buffet' : inCat(l.id) && /^bar(-|$)/.test(l.id) ? 'bar' : '')).reduce((a, l) => a + l.qty, 0);
     const bins = Math.max(q(rt.bin), stations);

@@ -1991,7 +1991,7 @@ function qsPage(){const dark=S.photo&&S.dark&&!(typeof noFloorG==='function'&&no
  return `${backBtn('חזרה למסך הפתיחה',"go('home')")}<h2>${S.advised?'האירוע שלכם':'ספרו לנו על האירוע'}</h2>
  <div class="gshot">${shot('empty')}</div>${dark}<p class="groom" id="groom" aria-live="polite">${esc(groomText())}</p><div id="gstop" aria-live="polite">${stopBox()}</div>
  ${S.advised?`<div class="sty"><p class="advd"><b>הותאם לכם לפי השיחה:</b> ${esc(UIL()!=='he'&&typeof trWhole=='function'&&trWhole(S.advice,UIL())||S.advice)}</p><button class="advc advb" onclick="redoAsk()"><span class="cav" aria-hidden="true"><img src="assets/icons/icon-192.png" alt=""></span><span class="t"><b>להתאים מחדש</b><small>עוד שיחה קצרה, ונבחר שוב</small></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button></div>
- <div class="stack"><button class="btn" onclick="stopSeen();analyze()">להראות לי את האירוע</button><button class="lnk" onclick="stopSeen();openSkip()">רשימה כללית, בלי התשובות מהשיחה</button><button class="lnk" onclick="go('photo')">תמונה אחרת</button></div>`
+ <div class="stack"><button class="btn" onclick="stopSeen();analyze()">להראות לי את האירוע</button><button class="lnk" onclick="go('photo')">תמונה אחרת</button></div>`
  :`<p class="gwhy" id="gwhy">${gwhyText()}</p>
  <div class="stack"><button class="btn" id="gochat" onclick="stopSeen();openChat()">${goChatText()}</button><button class="lnk" onclick="stopSeen();openSkip()">לדלג ולראות רשימה כללית</button><button class="lnk" onclick="go('photo')">תמונה אחרת</button></div>`}`}
 // on a computer the sign-up and code screens keep the customer's photo beside the form, as the conversation does (design 27.12); hidden on a phone
@@ -2053,7 +2053,10 @@ function ckAdd(k){if(!S.add[k])setAdd(k);toast(k==='crew'?'הוספנו צוות
 function setAdd(k){const b=totals().total;S.edited=true;if(k==='dish'){const on=dishOn();S.dishOff=on;S.add.dish=!on}else S.add[k]=!S.add[k];if(k==='cloth')S.clothMine=true;S.delta=totals().total-b;S.before=false;keep()}
 // Flow length (UX round 66): round counts in one tap instead of dragging the slider; + and − fine-tune. Only counts the place takes are offered.
 function guestChips(fn='setGuests'){const v=[20,40,60,80,100].filter(n=>n>=MING&&n<=cap());return v.length<2?'':`<div class="chipsrow gq" role="group" aria-label="בחירה מהירה של מספר אורחים">${v.map(n=>`<button class="chipb" aria-pressed="${S.guests===n}" onclick="${fn}(${n}-S.guests)">${n}</button>`).join('')}</div>`}
-function setGuests(d){const b=totals().total,was=overRoom();S.guests=clampG(S.guests+d);if(!was&&overRoom()&&S.scr!=='guests')toast(tu(ROOM_LINE()));if(S.big&&S.guests<MAXG)S.big=0;for(const k in S.mv)if(k[0]==='t')delete S.mv[k];if(S.advice)S.advice=describe();S.delta=totals().total-b;S.before=false;keep()} // the toast stays off the guests screen: the line under the count says it there
+// (30.12, Noam: 60 guests went out with 3 tables he had set at 40) a guest change counts the dining tables and chairs again for the new
+// number: a count above 0 the customer set before is dropped; a 0 (they took the piece off) stays theirs. The engine adds the rest (seat_all).
+function seatRecount(){if(!S.hq)return;const t=typeof mdlApp==='function'?[mdlApp('tbs'),mdlApp('chs')]:[];for(const k of Object.keys(S.hq))if(S.hq[k]>0&&(TABLES.includes(k)||CHAIRS.includes(k)||t.includes(k)))delete S.hq[k]}
+function setGuests(d){const b=totals().total,was=overRoom();S.guests=clampG(S.guests+d);if(!was&&overRoom()&&S.scr!=='guests')toast(tu(ROOM_LINE()));if(S.big&&S.guests<MAXG)S.big=0;for(const k in S.mv)if(k[0]==='t')delete S.mv[k];seatRecount();if(S.advice)S.advice=describe();S.delta=totals().total-b;S.before=false;keep()} // the toast stays off the guests screen: the line under the count says it there
 // the customer took no photo on the sample place, so the words name the sample place (UX round 19)
 const shotPlace=()=>!S.photo&&S.sample?'במקום לדוגמה':'במקום שצילמתם';
 function useSample(){if(S.photo)URL.revokeObjectURL(S.photo);S.photo=S.read=null;S.sample=true;S.clr='';S.clrOk=false;stashPhoto();S.blob=null;S.plan=null;S.planFail=false;S.fit=100;go('guests')}
@@ -2122,7 +2125,7 @@ const SCAN_SLOW='עוד רגע. לפעמים קריאת התמונה לוקחת 
 // chat (kept in this tab or on this phone) went into the "general list". A skip now starts from the photo and the guest count alone.
 // The chat's own way on to the picture (chatGoOn) still calls analyze() and keeps what was just answered.
 function skipGeneral(){if(S.busy)return;if(S.dateChat){S.date='';S.dateChat=false}
-  Object.assign(S,{event:null,advised:false,advice:'',note:'',style:'',layout:'',xWish:{},xMine:{},dateTried:false,edited:false,clothMine:false,pick:fresh()});S.add=Object.assign({},S.add,{cloth:false});S.col={cloth:'white'};
+  Object.assign(S,{event:null,advised:false,advice:'',note:'',style:'',layout:'',xWish:{},xMine:{},dateTried:false,edited:false,clothMine:false,pick:fresh(),hq:{}});S.add=Object.assign({},S.add,{cloth:false});S.col={cloth:'white'};
   CHAT_PEND=null;if(typeof CH==='object'){CH.a=[];CH.fin=false;CH.done=null;CH.key=''}stash();analyze()}
 // UX 27.12 night (Noam: he was asked for his details in the middle of the questionnaire): sign-up comes once, after the last
 // question and right before the list and the picture. Every way on to them passes here, so none can skip it or come early.
