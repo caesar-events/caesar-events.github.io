@@ -125,6 +125,12 @@ one of them reads under its own heading, not under "ציוד נוסף". Hebrew h
 them as-is, and the order is this list.
 
 ## Rules in use (rules.json, from the CEO's final answers, questionnaire closed 11.12)
+- (30.12, Noam: "תמיד זה הציב לי מזנונים ... לפי מה שצריך ולא אוטומטי") **Bars and buffets only when wanted.** A drinks bar comes by itself
+  only when the customer asked for one, took one (mine), picked one (bar_pick) or named a count (asked_qty); otherwise the ratio's bars
+  are in `offers` (rules ratios.bar.ask_only). A buffet comes by itself only at a buffet meal; at light food one is offered
+  (ratios.buffet.light_offer). Once wanted, the CEO's ratios give the count. tests/ceo-rules.js turns both off for the ratio tests.
+- (30.12) Under seat_all, a table or chair count set by hand above 0 that seats fewer than the guests is dropped (the rule's count
+  goes out) with a line; a 0 stays the customer's. The page also drops such counts when the guests change (seatRecount).
 - (29.12, Noam, replaces the seat % below for the seats) **A seat at a table for every guest** (rules.seat_all): "כמות המשתתפים זה כמות
   היושבים בשולחן ללא יוצא מן הכלל השולחנות בר והספות זה תמיד בנוסף". Up to max_guests (100), `seated` = guests at every kind, seating,
   layout (bar too) and time; `seat_pct` reads 100 and `alt` 0; tables = ceil(guests / per_table), chairs = guests + 5% spare. The seat %

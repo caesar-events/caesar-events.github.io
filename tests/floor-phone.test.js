@@ -82,7 +82,7 @@ const DO = 'צלמו שוב רק את האזור של האירוע, בלי אנ�
     assert.ok(a.log.gstop.startsWith('[]המקום נראה קטן ל־60 אורחים|' + AREA)); assert.ok(a.log.gstop.includes('onclick="go(\'photo\')">לצלם שוב</button>'));
     a.stopSeen(); await a.analyze(); assert.equal(a.log.went.at(-1), 'result');
     a.S.guests = 12; assert.equal(a.stopBox(), '', 'the box follows the count');
-    const g = cut('function qsPage(){', '\nfunction openSkip'); assert.ok(g.includes('<div id="gstop" aria-live="polite">${stopBox()}</div>'), 'the conversation page shows the photo warning'); assert.equal(g.split('stopSeen();').length - 1, 4, 'every way on from the page: the questions, the general list, and after the chat the event or the list without its answers');
+    const g = cut('function qsPage(){', '\nfunction openSkip'); assert.ok(g.includes('<div id="gstop" aria-live="polite">${stopBox()}</div>'), 'the conversation page shows the photo warning'); assert.equal(g.split('stopSeen();').length - 1, 3, 'every way on from the page: the questions, the general list, and after the chat the event (30.12: no list without its answers after a chat)');
   });
   await t('the picture is not asked for: checked after the emptying was waited for, before anything is sent', () => {
     const rz = html.match(/async function realistic\(again\)\{[\s\S]*?\n\}\n/)[0];

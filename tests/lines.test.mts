@@ -244,7 +244,9 @@ t('asked_qty: the named bar count is kept on the server, everything else is drop
   const one: any = checkLines(E, cleanInput(input({ guests: 60, event: ev, want: ['bar'], asked: ['bar'], asked_qty: { bar: 1 } }), 60)!, []);
   assert.equal(bars(one), 1);
   assert.ok(one.lines.some((l: any) => /כמו שביקשתם/.test(l.reason || '')));
-  const ratio: any = checkLines(E, cleanInput(input({ guests: 60, event: ev }), 60)!, []);
+  // (30.12, Noam) no bar by itself: the ratio's 3 come once the customer asks for a bar or takes it
+  assert.equal(bars(checkLines(E, cleanInput(input({ guests: 60, event: ev }), 60)!, []) as any), 0);
+  const ratio: any = checkLines(E, cleanInput(input({ guests: 60, event: ev, want: ['bar'], asked: ['bar'] }), 60)!, []);
   assert.equal(bars(ratio), 3);
   assert.deepEqual(cleanInput(input({ asked_qty: { bar: 2, 'barstool-cross': 5, hibar: 3, 'tb-oak': 9, '<b>': 1, 'bar-white': 2.5, 'bar-greek': '4', 'bar-black': 1000 } }), 40)!.asked_qty, { bar: 2 });
   for (const bad of [null, [], 'bar', 7, { bar: -1 }]) assert.deepEqual(cleanInput(input({ asked_qty: bad }), 40)!.asked_qty, {});
@@ -259,8 +261,11 @@ t('asked_qty: the named bar count is kept on the server, everything else is drop
 t('hand_qty: whole numbers 0 to 5000 on catalog-shaped ids are kept, the rest dropped', () => {
   assert.deepEqual(cleanInput(input({ hand_qty: { 'tb-oak': 4, umb: 0, '<b>': 2, fan: 2.5, heater: '3', 'ch-byron': 5001, x: -1, plate: 1105 } }), 40)!.hand_qty, { 'tb-oak': 4, umb: 0, plate: 1105 });
   for (const bad of [null, [], 'tb-oak', 7]) assert.deepEqual(cleanInput(input({ hand_qty: bad }), 40)!.hand_qty, {});
-  const c: any = checkLines(E, cleanInput(input({ table: 'tb-oak', hand_qty: { 'tb-oak': 2 } }), 40)!, []);
-  assert.equal(c.lines.find((l: any) => l.id === 'tb-oak').q, 2);
+  const c: any = checkLines(E, cleanInput(input({ table: 'tb-oak', hand_qty: { 'tb-oak': 6 } }), 40)!, []);
+  assert.equal(c.lines.find((l: any) => l.id === 'tb-oak').q, 6);
+  // (30.12, Noam) a count that seats fewer than the guests is raised so everyone has a place (rules seat_all)
+  const few: any = checkLines(E, cleanInput(input({ table: 'tb-oak', hand_qty: { 'tb-oak': 2 } }), 40)!, []);
+  assert.equal(few.lines.find((l: any) => l.id === 'tb-oak').q, 4);
 });
 
 t('event.guessed: only setting and seating, once each, reach the engine (release 12)', () => {
@@ -278,7 +283,7 @@ t('a drinks bar picked from the site list is one of the ratio\'s bars, not a sec
   assert.deepEqual(bars.map((l: any) => `${l.id}x${l.q}`), ['bar-whitex3'], 'the white bar at the ratio count, no rustic bar and no site line on top');
 });
 t('over 100 guests: the number the customer typed reaches the server\'s run, so the rep reads the same large-pieces note the page showed', () => {
-  const page = { ...input({ guests: 100 }), guests: 100, big: 250 };
+  const page = { ...input({ guests: 100, want: ['bar'], asked: ['bar'] }), guests: 100, big: 250 }; // a bar they asked for: a large piece the note names (bars come only when asked, 30.12)
   const inp: any = cleanInput(page, 100)!;
   assert.equal(inp.big, 250);
   assert.equal(E.compute(inp).large_note, E.compute(page).large_note); assert.ok(E.compute(inp).large_note, 'a note at 250');

@@ -8,7 +8,7 @@ const assert = require('assert');
 const path = require('path');
 const E = require(path.join(__dirname, '..', 'engine', 'engine.js'));
 const CAT = require('../engine/catalog.json');
-E.use(require('../engine/rules.json'), CAT);
+E.use(require('./ceo-rules.js')(require('../engine/rules.json')), CAT);
 const ids = new Set(Object.keys(CAT.items));
 const KINDS = ['brit', 'henna', 'enlist', 'birthday', 'family', 'mitzvah', 'mimouna', 'bachelorette', 'toast', 'wedding', 'company', 'holiday', 'other'];
 const GUESTS = [20, 40, 60, 100, 200, 400];
