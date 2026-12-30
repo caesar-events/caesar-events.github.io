@@ -161,7 +161,15 @@ export function readSameAs(text) {
 // a round top 75 cm or less 4, 120 cm 6, 140 to 180 cm 8, 200 cm and more 10; a square 80 cm or less 4, 120 cm 8, 160 cm 10;
 // a long top 60 to 70 cm wide 6, 80 cm wide or more and 200 cm long or more 10. Pieces that are not for eating at
 // (a DJ stand, a pergola, a catering worktop, a low lounge top) get none.
+// (30.12, Noam: "הכלל אצבע החדש זה 10 בשולחן תמיד") rules.per_table_all: a site table that can be a dining model seats that many. A small
+// top whose own count is under rules.per_table_all_from (a 75 cm round for 4, a 120 cm for 6) cannot sit 10, so it is no "another model":
+// the rep sizes it as an add-on, as with a bar-height table. Which pieces count as dining tables still follows the rules below.
 export function seatsOf(item, rules = {}) {
+  const r = seatsBy(item, rules);
+  if (!r.per_table || !rules.per_table_all || item.group !== "tables") return r; // a bar table keeps its own count (bar seats are on top)
+  return r.per_table_from === "rules" || r.per_table >= (rules.per_table_all_from || 0) ? { per_table: rules.per_table_all, per_table_from: "rules" } : {};
+}
+function seatsBy(item, rules = {}) {
   const per = rules.per_table || {};
   for (const a of item.app_ids || []) if (per[a]) return { per_table: per[a], per_table_from: "rules" };
   if (!(item.group === "tables" || (item.group === "bar" && /^שולחן/.test(item.name)))) return {};

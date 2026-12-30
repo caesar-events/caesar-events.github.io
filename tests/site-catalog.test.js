@@ -93,18 +93,27 @@ t('the rest of the site (23.12): sofas, low seating, decor, stages, each piece o
   assert.equal(by.get(3244).group, 'service'); assert.equal(by.get(937).group, 'lounge'); assert.equal(by.get(3444).group, 'textile'); assert.equal(by.get(1077).group, 'bar'); assert.equal(by.get(1072).group, 'tables');
   for (const i of site.items) assert.ok(!/(?:גדול|גדולה)(?:קטן|קטנה|בינוני|ביינוני)/.test(i.name), 'run-together sizes split: ' + i.name);
 });
-t('how many sit at each site table (23.12): the CEO first, then the page, then the size', () => {
+t('how many sit at each site table (23.12): the CEO first, then the page, then the size; (30.12) Noam\'s 10 a table on top', () => {
   const by = (id) => site.items.find((i) => i.site_id === id);
-  assert.deepEqual([by(4791).per_table, by(4791).per_table_from], [12, 'rules']); // tb-x
-  assert.deepEqual([by(1287).per_table, by(1287).per_table_from], [6, 'rules']);  // tb-louis-120, page says 5-7
-  assert.deepEqual([by(850).per_table, by(850).per_table_from], [10, 'page']);    // page 10-12: the low end
-  assert.deepEqual([by(5533).per_table, by(5533).per_table_from], [10, 'size']);  // 240/120
-  assert.deepEqual([by(2208).per_table, by(2208).per_table_from], [8, 'size']);   // 150/150
-  assert.deepEqual([by(710).per_table, by(710).per_table_from], [4, 'size']);     // round 75
+  const R = require('../engine/rules.json');
+  let SC = {}; try { SC = require('../tools/site-catalog.mjs'); } catch (e) { /* an older node without require of ES modules: the seatsOf part is skipped */ }
+  assert.equal(R.per_table_all, 10); // "הכלל אצבע החדש זה 10 בשולחן תמיד" (Noam, 30.12)
+  for (const id of [4791, 1287, 850, 5533, 2208]) assert.deepEqual([by(id).per_table, by(id).per_table_from], [10, 'rules'], 'a model seats 10: ' + id); // tb-x, tb-louis-120, page 10-12, 240/120, 150/150
+  assert.equal(by(710).per_table, undefined, 'a 75 cm round top is no dining model');
   for (const id of [1492, 1474, 1111, 1477]) assert.equal(by(id).per_table, undefined, 'not for eating at: ' + id);
   assert.equal(by(1077).with_chairs, true);
+  for (const i of site.items) if (i.per_table && i.group === 'tables') assert.equal(i.per_table, 10, i.id);
   for (const i of site.items) if (i.per_table) assert.ok(Number.isInteger(i.per_table) && i.per_table >= 2 && i.per_table <= 36, i.id);
-  assert.ok(site.items.filter((i) => i.per_table).length >= 60);
+  assert.ok(site.items.filter((i) => i.per_table && i.group === 'tables').length >= 20);
+  // the order before the rule still works: seatsOf without per_table_all
+  const { seatsOf } = SC;
+  if (seatsOf) {
+    const old = Object.assign({}, R, { per_table_all: undefined, per_table: Object.assign({}, R.per_table, { 'tb-x': 12 }) });
+    assert.deepEqual(seatsOf({ group: 'tables', name: 'שולחן', size: 'קוטר 75 ס״מ' }, old), { per_table: 4, per_table_from: 'size' });
+    assert.deepEqual(seatsOf({ group: 'tables', name: 'שולחן', size: 'קוטר 75 ס״מ' }, R), {});
+    assert.deepEqual(seatsOf({ group: 'tables', name: 'שולחן', seats: '10-12' }, R), { per_table: 10, per_table_from: 'rules' });
+    assert.deepEqual(seatsOf({ group: 'bar', name: 'שולחן בר', size: 'קוטר 60 ס״מ' }, R), { per_table: 4, per_table_from: 'size' });
+  }
 });
 t('which site pieces can be "another model" (23.12, the screen\'s rule, UX #708)', () => {
   const m = site.items.filter((i) => i.model);

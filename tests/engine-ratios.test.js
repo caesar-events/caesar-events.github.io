@@ -55,7 +55,7 @@ t('small events: everyone sits up to the limit, the share applies one guest abov
 });
 
 t('every table type: tables follow its seats per table, round tables bring their own cloth, the rest only when needed', () => {
-  for (const [table, per] of Object.entries(R.per_table)) for (const g of [6, 30, 47, 100]) {
+  for (const [table, per] of Object.entries(require('./ceo-rules.js')(R).per_table)) for (const g of [6, 30, 47, 100]) {
     const o = E.compute({ guests: g, table, event: { kind: 'wedding' } });     // a wedding seats everyone
     assert.equal(o.seated, g);
     assert.equal(qty(o, new RegExp('^' + table + '$')), up(g / per), `${table} for ${g}`);

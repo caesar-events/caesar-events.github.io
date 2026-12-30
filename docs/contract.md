@@ -70,6 +70,9 @@ The chat's `S.event` object (see chat-output.md) is passed as-is in `input.event
                               // (5%), whatever the model; bar tables as bar_table in rules.json (one per 10 standing guests, 2 stools with
                               // each, a stool per 2.5 beyond). A site table picked as the model goes in site[] with its count of tables
                               // worked out by the screen (guests at tables / per_table, rounded up) until the engine takes site tables itself.
+                              // (30.12, Noam "הכלל אצבע החדש זה 10 בשולחן תמיד") rules per_table_all 10: every table model, ours and the site's,
+                              // seats 10, so tables = guests / 10 rounded up (45 guests 5 tables, 40 guests 4). A site table whose own count is
+                              // under per_table_all_from (8: a 75 cm round for 4, a 120 cm top for 6) gets no per_table and is no model. Bar tables keep theirs.
                               // When site[] holds a table (or a chair) and the screen puts the app's table (chair) in off, the api leaves the
                               // app's one out of removed[]: it was swapped for the site model, not taken away (23.12, UX #704). The model is the first site piece in site[] marked
                               // model: true in engine/site-catalog.json (a table with per_table up to 40 and no chairs of its own, or a
