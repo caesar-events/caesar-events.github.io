@@ -1473,6 +1473,8 @@ function vzChanges(){const a=VZ.snap&&VZ.snap.c;if(!a)return'';const b=vzPieces(
   const c0=VZ.snap.col||{};for(const k of Object.keys(S.col||{}))if(c0[k]!==S.col[k]&&(k!=='cloth'||S.add.cloth))out.push(`${k==='cloth'?'tablecloth':k} colour now ${(COLORS[S.col[k]]||[S.col[k]])[0]}`);
   if(!!VZ.snap.dish!==dishOn())out.push(dishOn()?'tableware set on the tables':'no tableware on the tables');
   return out.join('; ').slice(0,400)}
+// for design's "שונה" tag on the cards: the ids whose count changed since the picture on screen ([] with no picture)
+const vizChanged=()=>{const a=VZ.snap&&VZ.snap.c;if(!a||!VZ.img)return[];const b=vzPieces();return[...new Set([...Object.keys(a),...Object.keys(b)])].filter(k=>(a[k]||0)!==(b[k]||0))};
 const vzSnap=()=>({c:vzPieces(),col:{...S.col},dish:dishOn(),st:JSON.parse(JSON.stringify({pick:S.pick,add:S.add,col:S.col,dishOff:!!S.dishOff,mv:S.mv||{},hq:S.hq||null}))});
 // The one way to update the picture: the result screen's button and the chat after the picture both call it.
 async function updatePicture(o){o=o||{};const left=vzLeft;if(VZ.busy)return{ok:false,mode:'none',left:left(),error:'busy'};

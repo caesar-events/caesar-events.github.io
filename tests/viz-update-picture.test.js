@@ -55,4 +55,9 @@ t('the short request: heaters and fans with their photo on Caesar\'s site, and s
 t('the picture draws one chair per guest at the tables; the list keeps its spare chairs', () => {
   assert.ok(html.includes("c=ar?ar.c:{...c0,...(c0[p.chair]>S.guests?{[p.chair]:S.guests}:{})}"));
 });
+t('vizChanged lists the ids whose count changed since the picture', () => {
+  const f = new Function('VZ', 'vzPieces', fn('vizChanged') + '\nreturn vizChanged')({ img: 'x', snap: { c: { 'ch-nap': 42, 'tb-oak': 4 } } }, () => ({ 'ch-byron': 42, 'tb-oak': 4 }));
+  assert.deepEqual(f().sort(), ['ch-byron', 'ch-nap']);
+  assert.deepEqual(new Function('VZ', 'vzPieces', fn('vizChanged') + '\nreturn vizChanged')({ img: '' }, () => ({}))(), []);
+});
 console.log(`viz update picture: ${n} checks passed`);
