@@ -38,16 +38,16 @@ assert.ok(line(/^function evsResume\(i,now\)\{.*$/m).startsWith("function evsRes
 assert.ok(line(/^function go\(s\)\{.*$/m).includes("if(s!=='join')RESUME=null;"), 'leaving the details screen any other way forgets the wait');
 assert.ok(html.includes("S.scr==='join'&&!(typeof RESUME==='object'&&RESUME)?'join':''"), 'a reload on that screen lands on the opening screen, where the event is still offered');
 // the screen: "הפרטים שלכם", filled in, and it says it goes on with the saved event; all four languages
-const draw = (known, resume) => { const ctx = { S: { back: 'start', lang: '', user: known ? 'a@b.co' : null, mail: known ? 'a@b.co' : '', phone: known ? '0501234567' : '' }, LIVE: true, RESUME: resume, esc: (x) => x, backBtn: () => '', joinBackName: () => '', knownMe: () => known, window: {}, JOIN_T: null };
+const draw = (known, resume) => { const ctx = { S: { back: 'start', lang: '', user: known ? 'a@b.co' : null, mail: '', phone: '' /* startFlow and askResume clear what was typed (Noam 30.12) */ }, LIVE: true, RESUME: resume, esc: (x) => x, backBtn: () => '', joinBackName: () => '', knownMe: () => known, window: {}, JOIN_T: null };
   vm.createContext(ctx); vm.runInContext(J, ctx); return ctx.JOIN_T(); };
 let h = draw(true, { big: 1 });
-assert.ok(h.includes('>הפרטים שלכם<') && h.includes('value="a@b.co"') && h.includes('value="0501234567"') && h.includes('onclick="join()">להמשיך<'), 'known: filled in, one press');
+assert.ok(h.includes('>הפרטים שלכם<') && !h.includes('value="a@b.co"') && h.includes('onclick="join()">להמשיך<'), 'known: empty boxes (Noam 30.12), one press');
 assert.ok(h.includes('ממשיכים באירוע ששמרתם.') && !h.includes('ממשיכים לתמונה של המקום'), 'says it goes on with the saved event');
 h = draw(false, { big: 1 });
 assert.ok(h.includes('>רגע לפני שממשיכים<') && h.includes('מייל וטלפון, ומיד ממשיכים באירוע ששמרתם.'), 'signed out: a sign-up that goes on with the event');
 h = draw(true, null); assert.ok(h.includes('ממשיכים לתמונה של המקום.'), 'a new event as before');
 const lang = fs.readFileSync(path.join(__dirname, '..', 'chat', 'lang.js'), 'utf8');
-for (const k of ['כדי שהנציג יחזור אליכם למייל ולטלפון הנכונים. אם הכול נכון, ממשיכים באירוע ששמרתם.', 'מייל וטלפון, ומיד ממשיכים באירוע ששמרתם.', 'מייל וטלפון, ומיד ממשיכים לתמונה של המקום.', 'מייל וטלפון, ומיד ממשיכים.'])
+for (const k of ['כדי שהנציג יחזור אליכם למייל ולטלפון הנכונים, ומיד ממשיכים באירוע ששמרתם.', 'מייל וטלפון, ומיד ממשיכים באירוע ששמרתם.', 'מייל וטלפון, ומיד ממשיכים לתמונה של המקום.', 'מייל וטלפון, ומיד ממשיכים.'])
   assert.ok(new RegExp("'" + k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + "':\\['[^']+','[^']+','[^']+'\\]").test(lang), 'en, ru, ar: ' + k);
 // no line says the details are asked only once any more (every entry asks)
 for (const f of [html, J, lang]) assert.ok(!f.includes('פעם אחת, ומיד') && !f.includes("'מייל וטלפון, פעם אחת.'") && !f.includes('כדי שלא תצטרכו להירשם שוב'), 'no "once" and no "not sign up again"');

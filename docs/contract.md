@@ -70,6 +70,11 @@ The chat's `S.event` object (see chat-output.md) is passed as-is in `input.event
                               // (5%), whatever the model; bar tables as bar_table in rules.json (one per 10 standing guests, 2 stools with
                               // each, a stool per 2.5 beyond). A site table picked as the model goes in site[] with its count of tables
                               // worked out by the screen (guests at tables / per_table, rounded up) until the engine takes site tables itself.
+                              // (30.12, Noam "הכלל אצבע החדש זה 10 בשולחן תמיד") rules per_table_all 10: every table model, ours and the site's,
+                              // seats 10, so tables = guests / 10 rounded up (45 guests 5 tables, 40 guests 4). A site table whose own count is
+                              // under per_table_all_from (8: a 75 cm round for 4, a 120 cm top for 6) gets no per_table and is no model. Bar tables keep theirs.
+                              // rules no_model (30.12): the Louis 120 seats under 10, so it is no model; an input table: 'tb-louis-120' (a saved event,
+                              // a chat pick) is counted as the Louis 160, its hand count moves along, and an assumption says so. It stays an extra.
                               // When site[] holds a table (or a chair) and the screen puts the app's table (chair) in off, the api leaves the
                               // app's one out of removed[]: it was swapped for the site model, not taken away (23.12, UX #704). The model is the first site piece in site[] marked
                               // model: true in engine/site-catalog.json (a table with per_table up to 40 and no chairs of its own, or a
@@ -125,6 +130,12 @@ one of them reads under its own heading, not under "ציוד נוסף". Hebrew h
 them as-is, and the order is this list.
 
 ## Rules in use (rules.json, from the CEO's final answers, questionnaire closed 11.12)
+- (30.12, Noam: "תמיד זה הציב לי מזנונים ... לפי מה שצריך ולא אוטומטי") **Bars and buffets only when wanted.** A drinks bar comes by itself
+  only when the customer asked for one, took one (mine), picked one (bar_pick) or named a count (asked_qty); otherwise the ratio's bars
+  are in `offers` (rules ratios.bar.ask_only). A buffet comes by itself only at a buffet meal; at light food one is offered
+  (ratios.buffet.light_offer). Once wanted, the CEO's ratios give the count. tests/ceo-rules.js turns both off for the ratio tests.
+- (30.12) Under seat_all, a table or chair count set by hand above 0 that seats fewer than the guests is dropped (the rule's count
+  goes out) with a line; a 0 stays the customer's. The page also drops such counts when the guests change (seatRecount).
 - (29.12, Noam, replaces the seat % below for the seats) **A seat at a table for every guest** (rules.seat_all): "כמות המשתתפים זה כמות
   היושבים בשולחן ללא יוצא מן הכלל השולחנות בר והספות זה תמיד בנוסף". Up to max_guests (100), `seated` = guests at every kind, seating,
   layout (bar too) and time; `seat_pct` reads 100 and `alt` 0; tables = ceil(guests / per_table), chairs = guests + 5% spare. The seat %

@@ -36,7 +36,7 @@ t('seats per table follow Caesar: 10 at the oak table, 12 at the X table', () =>
   assert.match(v.items, /4 chairs on each long side and 1 at each end/);
   const x = E.compute({ guests: 60, event: ev('wedding', { seating: 'full' }), table: 'tb-x', chair: 'ch-byron' });
   const vx = V.plan(x, { guests: 60 });
-  assert.equal(vx.tables, 5); assert.deepStrictEqual(vx.at, [12, 12, 12, 12, 12]);
+  assert.equal(vx.tables, 6); assert.deepStrictEqual(vx.at, Array(6).fill(10)); // (30.12) 10 a table, the X table too
 });
 t('9 and 10 at a table: the 9-chair tables leave one end empty; a long table has no chairs at the ends of each table', () => {
   const o = E.compute({ guests: 80, event: ev('bar_mitzvah'), table: 'tb-oak', chair: 'ch-byron' });

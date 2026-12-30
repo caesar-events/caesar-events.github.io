@@ -1,3 +1,3 @@
 // Written by tools/engine-stamp.mjs (run tools/sync-engine.sh): the fingerprint of engine.js, rules.json and catalog.json
 // in this folder. tests/engine-stamp.test.mjs checks it; the api's plain GET answers it as "engine".
-export const ENGINE_STAMP = "bcf36e859f4d";
+export const ENGINE_STAMP = "ec8e312744f7";

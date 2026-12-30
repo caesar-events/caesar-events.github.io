@@ -128,7 +128,7 @@ async function toGuests(page, see, upload = false) {
   const photoH = page.getByRole("heading", { name: /צלמו את המקום|בחרו תמונה של המקום/ });
   await photoH.or(firstJoinOf(page)).or(knownJoinOf(page)).first().waitFor({ state: "visible", timeout: 15000 }).catch(() => {});
   if (await knownJoinOf(page).isVisible()) {
-    if ((await page.getByRole("textbox", { name: "מייל" }).inputValue()) !== "test@example.com") await fail(page, "a known customer's mail is not filled in");
+    if ((await page.getByRole("textbox", { name: "מייל" }).inputValue()) !== "") await fail(page, "a known customer's details came filled in (Noam 30.12)"); await page.getByRole("textbox", { name: "מייל" }).fill("test@example.com"); await page.getByRole("textbox", { name: "טלפון" }).fill("050-0000000");
     await page.getByRole("button", { name: "להמשיך" }).click();
   } else if (await firstJoinOf(page).isVisible()) {
     await page.getByRole("textbox", { name: "מייל" }).fill("test@example.com");
@@ -280,7 +280,7 @@ async function resume(browser) {
   await page2.getByRole("button", { name: /^להמשיך(:| באירוע שלכם)/ }).click();
   // Noam 29.12: going on with a saved event asks mail and phone first, filled in; the same two go on without a code
   await see2("details before the kept event", knownJoinOf(page2));
-  if ((await page2.getByRole("textbox", { name: "מייל" }).inputValue()) !== "test@example.com") await fail(page2, `${later}: the kept event's details lost the mail`);
+  if ((await page2.getByRole("textbox", { name: "מייל" }).inputValue()) !== "") await fail(page2, `${later}: the details came filled in (Noam 30.12: customers fill in their own)`); await page2.getByRole("textbox", { name: "מייל" }).fill("test@example.com"); await page2.getByRole("textbox", { name: "טלפון" }).fill("050-0000000");
   await page2.getByRole("button", { name: "להמשיך", exact: true }).click();
   // the event was on the sample place, and that is kept with it: no photo step, straight back to the event (UX 28.12, #1037)
   await see2("conversation page", page2.getByRole("heading", { name: "ספרו לנו על האירוע" }), 30000);

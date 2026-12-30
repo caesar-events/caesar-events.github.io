@@ -25,7 +25,7 @@ g.run().then(() => {
   new Function('t', 'P', 'esc', `const barPic=()=>'',tsrc=q=>q,lgOf=()=>'x',GLYPH={},lgGl=()=>'<span class="gl" aria-hidden="true">BOX</span>';
     ${pick(app, /^const thumb=\(id,big\)=>[^\n]*/m)}
     t.thumb=thumb`)(t, g.P, esc);
-  assert.ok(g.TB.length > 20 && g.CH.length > 20, 'the site tables and chairs are models');
+  assert.ok(g.TB.length > 15 && g.CH.length > 20, 'the site tables and chairs are models'); // (30.12) 10 a table: the small tops are no models
   let shown = 0;
   for (const i of items) {
     if (!/^site-\d+$/.test(i.id) || !g.P[i.id]) continue;

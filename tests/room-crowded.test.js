@@ -43,7 +43,7 @@ t('ordinary halls are not flagged: the room around each piece is already counted
   assert.equal(V.crowded(hall(400, 'wedding'), 600, FS), false, '400 guests in 600 m²');
   assert.equal(V.crowded(hall(40, 'birthday'), 80, FS), false, '40 guests in 80 m²');
   assert.equal(V.crowded(noam(), 35, FS), true, "Noam's living room");
-  assert.equal(V.crowded(hall(150, 'wedding'), 150, FS), true, '150 guests in 150 m²');
+  assert.equal(V.crowded(hall(150, 'wedding'), 130, FS), true, '150 guests in 130 m²'); // (30.12) 10 at a round table: fewer tables, less floor
 });
 t('need(): the m² when crowded, else 0, with rough sizes before the file comes', () => {
   const o = noam(); assert.ok(V.need(o, 35) > 35); assert.equal(V.need(o, 300), 0); assert.equal(V.need(o, 0), 0);

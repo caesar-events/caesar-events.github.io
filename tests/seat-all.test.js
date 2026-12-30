@@ -20,7 +20,7 @@ const seatsOk = (o, g, table, chair, what) => {
 const GUESTS = [8, 20, 21, 40, 60, 99, 100];
 const KINDS = Object.keys(R.kind_profile);
 const TIMES = ['morning', 'noon', 'evening', undefined];
-const TABLES = Object.keys(R.per_table).filter(k => /^tb-/.test(k));
+const TABLES = Object.keys(R.per_table).filter(k => /^tb-/.test(k) && !(R.no_model && R.no_model[k])); // (30.12) a table that is no model: tests/ten-a-table.test.mts
 const CHAIRS = Object.keys(CAT.items || CAT).filter(k => /^ch-/.test(k));
 
 t('the rule is on, and only up to max_guests', () => { assert.equal(R.seat_all, true); assert.equal(R.max_guests, 100); });
@@ -76,12 +76,17 @@ t('no line says that some guests stand', () => {
   }
 });
 
-t('a count the customer set by hand still wins', () => {
-  const o = E.compute({ guests: 40, hand_qty: { [R.defaults.chair]: 30 }, event: { kind: 'wedding' } });
-  assert.equal(qty(o, R.defaults.chair), 30);
-  assert.ok(o.assumptions.some(a => /הנציג יעבור/.test(a)));
+t('a 0 the customer set by hand still wins', () => {
   const z = E.compute({ guests: 40, hand_qty: { [R.defaults.table]: 0 }, event: { kind: 'wedding' } });
   assert.equal(qty(z, R.defaults.table), 0);
+});
+
+t('(30.12) a table or chair count above 0 that seats fewer than the guests is raised, with a line; a 0 stays', () => {
+  const o = E.compute({ guests: 60, hand_qty: { [R.defaults.table]: 3, [R.defaults.chair]: 54 }, event: { kind: 'birthday', food: 'served' } });
+  seatsOk(o, 60, R.defaults.table, R.defaults.chair, 'raised');
+  assert.equal(o.assumptions.filter(a => /לא מספיקים ל-60 האורחים/.test(a)).length, 2);
+  const big = E.compute({ guests: 40, hand_qty: { [R.defaults.table]: 6, [R.defaults.chair]: 50 }, event: { kind: 'wedding' } });
+  assert.equal(qty(big, R.defaults.table), 6); assert.equal(qty(big, R.defaults.chair), 50);
 });
 
 t('spare chairs stay', () => {

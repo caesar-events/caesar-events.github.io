@@ -4,7 +4,7 @@ const path = require('path');
 const E = require(path.join(__dirname, '..', 'engine', 'engine.js'));
 // (29.12) these checks pin the CEO's seat share, which now only sizes the bar tables and lounge corners on top of a seat for
 // every guest (rules seat_all, Noam). They run with seat_all off; tests/seat-all.test.js checks the rule that is on.
-E.use(Object.assign({}, require('../engine/rules.json'), { seat_all: false }), require('../engine/catalog.json'));
+E.use(require('./ceo-rules.js')(require('../engine/rules.json'), { seat_all: false }), require('../engine/catalog.json'));
 const qty = (o, id) => (o.lines.find(l => l.id === id) || { qty: 0 }).qty;
 let n = 0; const t = (name, f) => { f(); n++; console.log('ok', name); };
 
@@ -332,7 +332,7 @@ t('rules not covered before (12.12 morning): max guests, served meal seats all, 
 });
 
 t('every table type seats its own number, and the CEO kit numbers hold (12.12)', () => {
-  const R = require('../engine/rules.json');
+  const R = require('./ceo-rules.js')(require('../engine/rules.json'));
   for (const [t, per] of Object.entries(R.per_table)) {
     const o = E.compute({ guests: 80, event: { kind: 'company', food: 'served' }, table: t });
     assert.equal(o.per_table, per, t);

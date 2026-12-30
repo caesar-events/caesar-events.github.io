@@ -26,7 +26,6 @@
    "type": "brit",
    "unknown": 0,
    "lines": [
-    "bar:2",
     "barstool-cross:2",
     "bin:8",
     "buffet-wash-white:4",
@@ -79,7 +78,6 @@
    "type": "brit",
    "unknown": 0,
    "lines": [
-    "bar:3",
     "barstool-cross:4",
     "bin:10",
     "buffet-wash-white:5",
@@ -128,7 +126,6 @@
    "type": "brit",
    "unknown": 0,
    "lines": [
-    "bar:2",
     "bin:6",
     "ch-byron:32",
     "cup:64",
@@ -170,7 +167,6 @@
    "type": "mitzvah",
    "unknown": 0,
    "lines": [
-    "bar:4",
     "bin:16",
     "buffet-wash-white:8",
     "ch-byron:84",
@@ -216,7 +212,6 @@
    "type": "mitzvah",
    "unknown": 0,
    "lines": [
-    "bar:3",
     "bin:12",
     "ch-byron:63",
     "cup:126",
@@ -258,10 +253,8 @@
    "type": "birthday",
    "unknown": 0,
    "lines": [
-    "bar:2",
     "barstool-cross:2",
     "bin:7",
-    "buffet-wash-white:1",
     "ch-byron:37",
     "coffee:1",
     "cup:74",
@@ -310,9 +303,7 @@
    "type": "birthday",
    "unknown": 0,
    "lines": [
-    "bar:2",
     "bin:5",
-    "buffet-wash-white:1",
     "ch-byron:27",
     "cup:54",
     "fan:5",
@@ -443,7 +434,6 @@
    "unknown": 0,
    "lines": [
     "arm:1",
-    "bar-white:5",
     "barstool-cross:6",
     "bin:18",
     "buffet-classic-white:9",
@@ -496,7 +486,6 @@
    "type": "company",
    "unknown": 0,
    "lines": [
-    "bar-white:4",
     "bin:14",
     "ch-byron:74",
     "cup:148",
@@ -546,7 +535,6 @@
    "unknown": 0,
    "lines": [
     "arm:2",
-    "bar-white:5",
     "barstool-cross:6",
     "bin:20",
     "buffet-classic-white:10",
@@ -596,10 +584,8 @@
    "unknown": 0,
    "lines": [
     "arm:1",
-    "bar-white:2",
     "barstool-cross:2",
     "bin:8",
-    "buffet-classic-white:1",
     "ch-byron:42",
     "coffee:1",
     "cup:84",
@@ -643,7 +629,6 @@
    "type": "wedding",
    "unknown": 0,
    "lines": [
-    "bar-white:5",
     "bin:20",
     "ch-byron:105",
     "cup:210",
@@ -687,7 +672,6 @@
    "unknown": 0,
    "lines": [
     "arm:1",
-    "bar:4",
     "barstool-cross:6",
     "bin:14",
     "buffet-wash-white:7",
@@ -736,7 +720,6 @@
    "type": "holiday",
    "unknown": 0,
    "lines": [
-    "bar:2",
     "bin:6",
     "ch-byron:32",
     "cup:64",
@@ -780,7 +763,6 @@
    "type": "holiday",
    "unknown": 0,
    "lines": [
-    "bar:2",
     "bin:8",
     "ch-byron:42",
     "cup:84",
@@ -827,7 +809,6 @@
    "type": "holiday",
    "unknown": 0,
    "lines": [
-    "bar:2",
     "bin:5",
     "ch-byron:27",
     "cup:54",
@@ -873,7 +854,6 @@
    "type": "holiday",
    "unknown": 0,
    "lines": [
-    "bar:3",
     "bin:10",
     "buffet-wash-white:5",
     "ch-byron:53",
@@ -919,7 +899,6 @@
    "type": "holiday",
    "unknown": 0,
    "lines": [
-    "bar:2",
     "bin:6",
     "ch-byron:32",
     "cup:64",
@@ -966,7 +945,6 @@
    "unknown": 0,
    "lines": [
     "arm:1",
-    "bar:3",
     "barstool-cross:4",
     "bin:12",
     "buffet-wash-white:6",
@@ -1014,10 +992,8 @@
    "unknown": 0,
    "lines": [
     "arm:1",
-    "bar:3",
     "barstool-cross:4",
     "bin:9",
-    "buffet-wash-white:1",
     "ch-byron:48",
     "coffee:1",
     "cup:96",
@@ -1061,9 +1037,7 @@
    "type": "bachelorette",
    "unknown": 0,
    "lines": [
-    "bar:1",
     "bin:4",
-    "buffet-wash-white:1",
     "ch-byron:21",
     "cup:42",
     "fan:4",
@@ -1103,7 +1077,6 @@
    "type": "other",
    "unknown": 0,
    "lines": [
-    "bar:2",
     "bin:6",
     "buffet-wash-white:3",
     "ch-byron:32",
@@ -1148,7 +1121,6 @@
    "type": "birthday",
    "unknown": 0,
    "lines": [
-    "bar:2",
     "barstool-cross:2",
     "bin:8",
     "buffet-wash-white:4",
@@ -1199,7 +1171,6 @@
    "type": "brit",
    "unknown": 0,
    "lines": [
-    "bar-white:2",
     "bin:8",
     "buffet-classic-white:4",
     "ch-nap:42",
@@ -1248,7 +1219,6 @@
    "unknown": 0,
    "lines": [
     "arm:1",
-    "bar-white:2",
     "barstool-cross:4",
     "bin:8",
     "buffet-classic-white:4",
@@ -1299,10 +1269,8 @@
    "unknown": 0,
    "lines": [
     "arm:1",
-    "bar-white:4",
     "barstool-cross:6",
     "bin:16",
-    "buffet-classic-white:1",
     "ch-napblk:84",
     "coffee:1",
     "cup:168",
@@ -1313,7 +1281,7 @@
     "plate:84",
     "reception:1",
     "sofa:1",
-    "tb-round:10"
+    "tb-round:8"
    ],
    "assume": [
     "אירועים עד 100 אורחים. מעל זה הבקשה עוברת לנציג."
@@ -1353,7 +1321,6 @@
    "type": "holiday",
    "unknown": 0,
    "lines": [
-    "bar-white:2",
     "bin:6",
     "ch-nap:32",
     "cup:64",
@@ -1398,9 +1365,7 @@
    "type": "birthday",
    "unknown": 0,
    "lines": [
-    "bar-white:1",
     "bin:3",
-    "buffet-classic-white:1",
     "ch-nap:13",
     "cup:26",
     "fan:3",
@@ -1445,7 +1410,6 @@
    "type": "birthday",
    "unknown": 0,
    "lines": [
-    "bar-white:2",
     "bin:6",
     "buffet-classic-white:3",
     "ch-nap:32",
@@ -1590,7 +1554,6 @@
    "type": "birthday",
    "unknown": 0,
    "lines": [
-    "bar:2",
     "bin:6",
     "buffet-wash-white:3",
     "ch-byron:32",
@@ -1733,7 +1696,6 @@
    "type": "company",
    "unknown": 0,
    "lines": [
-    "bar-white:5",
     "bin:18",
     "ch-napblk:95",
     "cup:190",
@@ -1742,7 +1704,7 @@
     "napkin:95",
     "plate:285",
     "reception:1",
-    "tb-round:12"
+    "tb-round:9"
    ],
    "assume": [
     "אירועים עד 100 אורחים. מעל זה הבקשה עוברת לנציג."
@@ -1780,10 +1742,8 @@
    "unknown": 0,
    "lines": [
     "arm:1",
-    "bar-white:3",
     "barstool-cross:4",
     "bin:12",
-    "buffet-classic-white:1",
     "ch-byron:63",
     "coffee:1",
     "cup:126",
@@ -1834,7 +1794,6 @@
    "unknown": 0,
    "lines": [
     "arm:1",
-    "bar-white:4",
     "barstool-cross:6",
     "bin:16",
     "buffet-classic-white:8",
@@ -1883,7 +1842,6 @@
    "type": "mitzvah",
    "unknown": 0,
    "lines": [
-    "bar:3",
     "bin:12",
     "buffet-wash-white:6",
     "ch-byron:63",
@@ -1933,7 +1891,6 @@
    "type": "mitzvah",
    "unknown": 0,
    "lines": [
-    "bar-white:3",
     "bin:12",
     "buffet-classic-white:6",
     "ch-nap:63",
@@ -1979,9 +1936,7 @@
    "type": "bachelorette",
    "unknown": 0,
    "lines": [
-    "bar-white:2",
     "bin:5",
-    "buffet-classic-white:1",
     "ch-byron:27",
     "cup:54",
     "fan:5",
@@ -2032,9 +1987,7 @@
    "type": "bachelorette",
    "unknown": 0,
    "lines": [
-    "bar-white:1",
     "bin:4",
-    "buffet-classic-white:1",
     "ch-nap:21",
     "cup:42",
     "fan:4",
@@ -2077,7 +2030,6 @@
    "unknown": 0,
    "lines": [
     "arm:1",
-    "bar:2",
     "barstool-cross:2",
     "bin:8",
     "buffet-wash-white:4",
@@ -2131,7 +2083,6 @@
    "type": "mimouna",
    "unknown": 0,
    "lines": [
-    "bar-white:3",
     "bin:12",
     "buffet-classic-white:6",
     "ch-nap:63",
@@ -2178,10 +2129,8 @@
    "unknown": 0,
    "lines": [
     "arm:1",
-    "bar:3",
     "barstool-cross:4",
     "bin:10",
-    "buffet-wash-white:1",
     "ch-byron:53",
     "coffee:1",
     "cup:106",
@@ -2272,7 +2221,6 @@
    "type": "holiday",
    "unknown": 0,
    "lines": [
-    "bar:3",
     "bin:9",
     "buffet-wash-white:5",
     "ch-byron:48",
@@ -2323,7 +2271,6 @@
    "type": "holiday",
    "unknown": 0,
    "lines": [
-    "bar-white:2",
     "bin:5",
     "ch-nap:26",
     "cup:52",
@@ -2371,7 +2318,6 @@
    "type": "brit",
    "unknown": 0,
    "lines": [
-    "bar:2",
     "barstool-cross:2",
     "bin:7",
     "buffet-wash-white:4",
@@ -2421,7 +2367,6 @@
    "type": "wedding",
    "unknown": 0,
    "lines": [
-    "bar-white:5",
     "bin:18",
     "ch-byron:95",
     "cup:190",
@@ -2521,10 +2466,8 @@
    "unknown": 0,
    "lines": [
     "arm:1",
-    "bar-white:3",
     "barstool-cross:4",
     "bin:10",
-    "buffet-classic-white:1",
     "ch-napblk:53",
     "coffee:1",
     "cup:106",
@@ -2535,7 +2478,7 @@
     "plate:53",
     "reception:1",
     "sofa:1",
-    "tb-round:7"
+    "tb-round:5"
    ],
    "assume": [
     "אירועים עד 100 אורחים. מעל זה הבקשה עוברת לנציג."
@@ -2573,7 +2516,6 @@
    "type": "holiday",
    "unknown": 0,
    "lines": [
-    "bar:2",
     "bin:6",
     "buffet-wash-white:3",
     "ch-byron:32",
@@ -2620,9 +2562,7 @@
    "type": "holiday",
    "unknown": 0,
    "lines": [
-    "bar:2",
     "bin:8",
-    "buffet-wash-white:1",
     "ch-byron:42",
     "cup:84",
     "fork:42",
@@ -2669,7 +2609,6 @@
    "type": "holiday",
    "unknown": 0,
    "lines": [
-    "bar:3",
     "bin:10",
     "buffet-wash-white:5",
     "ch-byron:53",
@@ -2715,7 +2654,6 @@
    "type": "holiday",
    "unknown": 0,
    "lines": [
-    "bar:2",
     "bin:5",
     "buffet-wash-white:3",
     "ch-byron:27",
@@ -2764,7 +2702,6 @@
    "type": "holiday",
    "unknown": 0,
    "lines": [
-    "bar-white:2",
     "bin:6",
     "ch-nap:32",
     "cup:64",
@@ -2811,7 +2748,6 @@
    "type": "holiday",
    "unknown": 0,
    "lines": [
-    "bar-white:2",
     "bin:5",
     "ch-nap:26",
     "cup:52",
@@ -2856,7 +2792,6 @@
    "type": "mitzvah",
    "unknown": 0,
    "lines": [
-    "bar-white:4",
     "barstool-cross:6",
     "bin:14",
     "buffet-classic-white:7",
@@ -2913,7 +2848,6 @@
    "type": "brit",
    "unknown": 0,
    "lines": [
-    "bar:2",
     "barstool-cross:2",
     "bin:8",
     "buffet-wash-white:4",
@@ -2963,7 +2897,6 @@
    "unknown": 0,
    "lines": [
     "arm:1",
-    "bar:2",
     "barstool-cross:2",
     "bin:7",
     "buffet-wash-white:4",
@@ -3013,7 +2946,6 @@
    "type": "wedding",
    "unknown": 0,
    "lines": [
-    "bar-white:5",
     "bin:18",
     "ch-byron:95",
     "cup:190",
@@ -3059,7 +2991,6 @@
    "type": "wedding",
    "unknown": 0,
    "lines": [
-    "bar-white:4",
     "bin:16",
     "buffet-classic-white:8",
     "ch-byron:84",
@@ -3105,7 +3036,6 @@
    "type": "birthday",
    "unknown": 0,
    "lines": [
-    "bar-white:2",
     "bin:8",
     "buffet-classic-white:4",
     "ch-nap:42",
@@ -3152,10 +3082,8 @@
    "type": "birthday",
    "unknown": 0,
    "lines": [
-    "bar:2",
     "barstool-cross:2",
     "bin:7",
-    "buffet-wash-white:1",
     "ch-byron:37",
     "coffee:1",
     "cup-soft:74",
@@ -3203,7 +3131,6 @@
    "unknown": 0,
    "lines": [
     "arm:1",
-    "bar:3",
     "barstool-cross:4",
     "bin:9",
     "buffet-wash-white:5",
@@ -3252,7 +3179,6 @@
    "type": "birthday",
    "unknown": 0,
    "lines": [
-    "bar:2",
     "bin:8",
     "ch-byron:42",
     "cup-soft:84",
@@ -3295,7 +3221,6 @@
    "type": "birthday",
    "unknown": 0,
    "lines": [
-    "bar:2",
     "barstool-cross:2",
     "bin:8",
     "buffet-wash-white:4",
@@ -3390,7 +3315,6 @@
    "unknown": 0,
    "lines": [
     "arm:1",
-    "bar-white:5",
     "barstool-cross:6",
     "bin:18",
     "buffet-classic-white:9",
@@ -3441,7 +3365,6 @@
    "unknown": 0,
    "lines": [
     "arm:1",
-    "bar-white:5",
     "barstool-cross:6",
     "bin:18",
     "buffet-classic-white:9",
@@ -3456,7 +3379,7 @@
     "plate:285",
     "reception:1",
     "sofa:1",
-    "tb-round:12"
+    "tb-round:9"
    ],
    "assume": [
     "אירועים עד 100 אורחים. מעל זה הבקשה עוברת לנציג."
@@ -3492,7 +3415,6 @@
    "unknown": 0,
    "lines": [
     "arm:1",
-    "bar-white:4",
     "barstool-cross:6",
     "bin:14",
     "buffet-classic-white:7",
@@ -3545,7 +3467,6 @@
     "arm:1",
     "barstool-cross:2",
     "bin:5",
-    "buffet-classic-white:1",
     "ch-nap:27",
     "coffee:1",
     "cup:54",
@@ -3595,7 +3516,6 @@
    "type": "wedding",
    "unknown": 0,
    "lines": [
-    "bar-white:5",
     "bin:20",
     "buffet-classic-white:10",
     "ch-byron:105",
@@ -3645,7 +3565,6 @@
    "type": "company",
    "unknown": 0,
    "lines": [
-    "bar-white:5",
     "bin:20",
     "buffet-classic-white:10",
     "ch-napblk:105",
@@ -3656,7 +3575,7 @@
     "napkin:105",
     "plate:315",
     "reception:1",
-    "tb-round:13"
+    "tb-round:10"
    ],
    "assume": [
     "אירועים עד 100 אורחים. מעל זה הבקשה עוברת לנציג."
@@ -3692,10 +3611,8 @@
    "unknown": 0,
    "lines": [
     "arm:1",
-    "bar-white:2",
     "barstool-cross:4",
     "bin:8",
-    "buffet-classic-white:1",
     "ch-napblk:42",
     "coffee:1",
     "cup:84",
@@ -3705,7 +3622,7 @@
     "plate:42",
     "reception:1",
     "sofa:1",
-    "tb-round:5"
+    "tb-round:4"
    ],
    "assume": [
     "אירועים עד 100 אורחים. מעל זה הבקשה עוברת לנציג."
@@ -3739,10 +3656,8 @@
    "unknown": 0,
    "lines": [
     "arm:1",
-    "bar:3",
     "barstool-cross:4",
     "bin:12",
-    "buffet-wash-white:1",
     "ch-byron:63",
     "coffee:1",
     "cup:126",
@@ -3788,7 +3703,6 @@
    "type": "brit",
    "unknown": 0,
    "lines": [
-    "bar:2",
     "barstool-cross:2",
     "bin:8",
     "buffet-wash-white:4",
@@ -3841,7 +3755,6 @@
    "type": "mitzvah",
    "unknown": 0,
    "lines": [
-    "bar-white:3",
     "bin:12",
     "ch-nap:63",
     "cup:126",
@@ -3887,7 +3800,6 @@
    "type": "holiday",
    "unknown": 0,
    "lines": [
-    "bar:2",
     "bin:6",
     "buffet-wash-white:3",
     "ch-byron:32",
@@ -3933,7 +3845,6 @@
    "unknown": 0,
    "lines": [
     "arm:1",
-    "bar-white:3",
     "barstool-cross:4",
     "bin:12",
     "buffet-classic-white:6",
@@ -3983,10 +3894,8 @@
    "unknown": 0,
    "lines": [
     "arm:1",
-    "bar-white:3",
     "barstool-cross:4",
     "bin:10",
-    "buffet-classic-white:1",
     "ch-napblk:53",
     "coffee:1",
     "cup:106",
@@ -4071,7 +3980,6 @@
    "type": "brit",
    "unknown": 0,
    "lines": [
-    "bar:2",
     "barstool-cross:2",
     "bin:8",
     "buffet-wash-white:4",
@@ -4120,7 +4028,6 @@
    "type": "mitzvah",
    "unknown": 0,
    "lines": [
-    "bar:3",
     "bin:10",
     "ch-nap:53",
     "cup:106",
@@ -4164,7 +4071,6 @@
    "unknown": 0,
    "lines": [
     "arm:1",
-    "bar:2",
     "barstool-cross:2",
     "bin:8",
     "buffet-wash-white:4",
@@ -4179,7 +4085,7 @@
     "plate:126",
     "reception:1",
     "sofam:1",
-    "tb-louis-160:5"
+    "tb-louis-160:4"
    ],
    "assume": [
     "אירועים עד 100 אורחים. מעל זה הבקשה עוברת לנציג."
@@ -4214,7 +4120,6 @@
    "type": "wedding",
    "unknown": 0,
    "lines": [
-    "bar-white:2",
     "bin:8",
     "ch-nap:38",
     "cup:76",
@@ -4223,9 +4128,10 @@
     "napkin:38",
     "plate:114",
     "reception:1",
-    "tb-louis-120:6"
+    "tb-louis-160:4"
    ],
    "assume": [
+    "שולחן לואי עגול 1.2 מ׳ לא מושיב 10, אז במקומו שולחן לואי עגול 1.6 מ׳, 10 לשולחן.",
     "אירועים עד 100 אורחים. מעל זה הבקשה עוברת לנציג."
    ]
   }
@@ -4351,7 +4257,6 @@
    "unknown": 0,
    "lines": [
     "arm:1",
-    "bar:4",
     "bin:16",
     "buffet-wash-white:8",
     "ch-byron:84",
@@ -4399,7 +4304,6 @@
    "unknown": 0,
    "lines": [
     "arm:1",
-    "bar-white:3",
     "barstool-cross:4",
     "bin:12",
     "buffet-classic-white:6",
@@ -4498,7 +4402,6 @@
    "type": "birthday",
    "unknown": 0,
    "lines": [
-    "bar-white:2",
     "bin:6",
     "buffet-classic-white:3",
     "ch-nap:32",
@@ -4548,7 +4451,6 @@
    "type": "holiday",
    "unknown": 0,
    "lines": [
-    "bar-white:2",
     "bin:5",
     "ch-nap:27",
     "cup:54",
@@ -4600,7 +4502,6 @@
    "type": "holiday",
    "unknown": 0,
    "lines": [
-    "bar-white:2",
     "bin:8",
     "buffet-classic-white:4",
     "ch-nap:42",
@@ -4649,7 +4550,6 @@
    "unknown": 0,
    "lines": [
     "arm:1",
-    "bar-white:5",
     "barstool-cross:6",
     "bin:18",
     "ch-nap:95",
@@ -4662,7 +4562,7 @@
     "plate:285",
     "reception:1",
     "sofam:1",
-    "tb-round:12"
+    "tb-round:9"
    ],
    "assume": [
     "אירועים עד 100 אורחים. מעל זה הבקשה עוברת לנציג."
@@ -4702,7 +4602,6 @@
    "type": "birthday",
    "unknown": 0,
    "lines": [
-    "bar-white:2",
     "bin:6",
     "buffet-classic-white:3",
     "ch-nap:32",
@@ -4753,7 +4652,6 @@
    "type": "birthday",
    "unknown": 0,
    "lines": [
-    "bar:2",
     "barstool-cross:2",
     "bin:8",
     "buffet-wash-white:4",
@@ -4808,7 +4706,6 @@
    "type": "wedding",
    "unknown": 0,
    "lines": [
-    "bar-white:3",
     "bin:10",
     "ch-nap:53",
     "cup:106",
@@ -4818,7 +4715,7 @@
     "napkin:53",
     "plate:159",
     "reception:1",
-    "tb-round:7"
+    "tb-round:5"
    ],
    "assume": [
     "אירועים עד 100 אורחים. מעל זה הבקשה עוברת לנציג."
@@ -4860,7 +4757,6 @@
    "type": "birthday",
    "unknown": 0,
    "lines": [
-    "bar-white:2",
     "bin:6",
     "buffet-classic-white:3",
     "ch-nap:32",
@@ -4911,7 +4807,6 @@
    "type": "mitzvah",
    "unknown": 0,
    "lines": [
-    "bar-white:4",
     "bin:14",
     "ch-nap:74",
     "cup:148",
@@ -4961,7 +4856,6 @@
    "type": "birthday",
    "unknown": 0,
    "lines": [
-    "bar-white:2",
     "bin:6",
     "buffet-classic-white:3",
     "ch-nap:32",
@@ -5011,7 +4905,6 @@
    "type": "mitzvah",
    "unknown": 0,
    "lines": [
-    "bar-white:3",
     "bin:12",
     "buffet-classic-white:6",
     "ch-nap:63",
@@ -5060,9 +4953,7 @@
    "type": "brit",
    "unknown": 0,
    "lines": [
-    "bar-white:2",
     "bin:6",
-    "buffet-classic-white:1",
     "ch-nap:32",
     "cup:64",
     "fork:32",
@@ -5110,7 +5001,6 @@
    "type": "birthday",
    "unknown": 0,
    "lines": [
-    "bar-white:2",
     "bin:8",
     "buffet-classic-white:4",
     "ch-nap:42",
@@ -5160,10 +5050,8 @@
    "type": "birthday",
    "unknown": 0,
    "lines": [
-    "bar-white:3",
     "barstool-cross:4",
     "bin:9",
-    "buffet-classic-white:1",
     "ch-nap:48",
     "coffee:1",
     "cup-soft:96",
@@ -5264,7 +5152,6 @@
    "type": "mitzvah",
    "unknown": 0,
    "lines": [
-    "bar-white:4",
     "bin:14",
     "buffet-classic-white:7",
     "ch-nap:74",
@@ -5318,7 +5205,6 @@
    "type": "holiday",
    "unknown": 0,
    "lines": [
-    "bar-white:2",
     "bin:6",
     "ch-nap:32",
     "cup:64",
@@ -5369,7 +5255,6 @@
    "type": "birthday",
    "unknown": 0,
    "lines": [
-    "bar-white:2",
     "bin:6",
     "buffet-classic-white:3",
     "ch-nap:32",
@@ -5421,7 +5306,6 @@
    "type": "birthday",
    "unknown": 0,
    "lines": [
-    "bar-white:2",
     "bin:6",
     "buffet-classic-white:3",
     "ch-nap:32",
@@ -5473,7 +5357,6 @@
    "type": "birthday",
    "unknown": 0,
    "lines": [
-    "bar-white:2",
     "bin:8",
     "buffet-classic-white:4",
     "ch-nap:42",
@@ -5525,7 +5408,6 @@
     "arm:1",
     "barstool-cross:2",
     "bin:6",
-    "buffet-classic-white:1",
     "ch-nap:32",
     "coffee:1",
     "cup:64",
@@ -5579,7 +5461,6 @@
    "type": "mitzvah",
    "unknown": 0,
    "lines": [
-    "bar-white:3",
     "bin:10",
     "buffet-classic-white:5",
     "ch-nap:53",
@@ -5629,7 +5510,6 @@
    "type": "birthday",
    "unknown": 0,
    "lines": [
-    "bar-white:2",
     "bin:7",
     "buffet-classic-white:4",
     "ch-nap:37",
@@ -5677,7 +5557,6 @@
    "type": "brit",
    "unknown": 0,
    "lines": [
-    "bar:2",
     "barstool-cross:2",
     "bin:7",
     "buffet-wash-white:4",
@@ -5731,7 +5610,6 @@
    "type": "birthday",
    "unknown": 1,
    "lines": [
-    "bar-white:2",
     "bin:6",
     "buffet-classic-white:3",
     "ch-nap:32",
@@ -5780,7 +5658,6 @@
    "type": "birthday",
    "unknown": 1,
    "lines": [
-    "bar-white:2",
     "bin:6",
     "ch-nap:32",
     "cup:64",
@@ -5828,7 +5705,6 @@
    "type": "birthday",
    "unknown": 1,
    "lines": [
-    "bar-white:2",
     "bin:6",
     "ch-nap:32",
     "cup:64",
@@ -5870,7 +5746,6 @@
    "type": "birthday",
    "unknown": 2,
    "lines": [
-    "bar:2",
     "bin:6",
     "ch-byron:32",
     "cup:64",
@@ -5920,7 +5795,6 @@
    "type": "birthday",
    "unknown": 1,
    "lines": [
-    "bar-white:2",
     "bin:6",
     "buffet-classic-white:3",
     "ch-nap:32",
@@ -5968,7 +5842,6 @@
    "type": "wedding",
    "unknown": 0,
    "lines": [
-    "bar-white:2",
     "bin:6",
     "buffet-classic-white:3",
     "ch-nap:32",
@@ -5979,7 +5852,7 @@
     "napkin:32",
     "plate:96",
     "reception:1",
-    "tb-round:4"
+    "tb-round:3"
    ],
    "assume": [
     "אירועים עד 100 אורחים. מעל זה הבקשה עוברת לנציג."
@@ -6013,7 +5886,6 @@
    "type": "brit",
    "unknown": 0,
    "lines": [
-    "bar-white:2",
     "bin:6",
     "buffet-classic-white:3",
     "ch-nap:32",
@@ -6069,7 +5941,6 @@
    "type": "birthday",
    "unknown": 0,
    "lines": [
-    "bar-white:2",
     "bin:6",
     "buffet-classic-white:3",
     "ch-nap:32",
@@ -6123,7 +5994,6 @@
    "type": "birthday",
    "unknown": 0,
    "lines": [
-    "bar-white:2",
     "bin:6",
     "buffet-classic-white:3",
     "ch-nap:32",
@@ -6177,7 +6047,6 @@
    "type": "birthday",
    "unknown": 0,
    "lines": [
-    "bar-white:2",
     "bin:6",
     "buffet-classic-white:3",
     "ch-nap:32",
@@ -6231,7 +6100,6 @@
    "type": "birthday",
    "unknown": 0,
    "lines": [
-    "bar-white:2",
     "bin:6",
     "buffet-classic-white:3",
     "ch-nap:32",
@@ -6286,7 +6154,6 @@
    "type": "birthday",
    "unknown": 0,
    "lines": [
-    "bar-white:2",
     "bin:6",
     "buffet-classic-white:3",
     "ch-nap:32",
@@ -6340,7 +6207,6 @@
    "type": "birthday",
    "unknown": 0,
    "lines": [
-    "bar-white:2",
     "bin:6",
     "buffet-classic-white:3",
     "ch-nap:32",
@@ -6395,7 +6261,6 @@
    "type": "birthday",
    "unknown": 0,
    "lines": [
-    "bar-white:2",
     "bin:6",
     "buffet-classic-white:3",
     "ch-nap:32",
@@ -6449,7 +6314,6 @@
    "type": "birthday",
    "unknown": 0,
    "lines": [
-    "bar-white:2",
     "bin:6",
     "buffet-classic-white:3",
     "ch-nap:32",
@@ -6502,7 +6366,6 @@
    "type": "birthday",
    "unknown": 0,
    "lines": [
-    "bar-white:2",
     "bin:6",
     "buffet-classic-white:3",
     "ch-nap:32",
@@ -6554,7 +6417,6 @@
    "type": "birthday",
    "unknown": 0,
    "lines": [
-    "bar-white:2",
     "bin:6",
     "buffet-classic-white:3",
     "ch-nap:32",
@@ -6608,7 +6470,6 @@
    "type": "birthday",
    "unknown": 0,
    "lines": [
-    "bar-white:2",
     "bin:6",
     "buffet-classic-white:3",
     "ch-nap:32",
@@ -6663,7 +6524,6 @@
    "type": "birthday",
    "unknown": 0,
    "lines": [
-    "bar-white:2",
     "bin:6",
     "buffet-classic-white:3",
     "ch-nap:32",
@@ -6717,7 +6577,6 @@
    "type": "wedding",
    "unknown": 0,
    "lines": [
-    "bar-white:3",
     "bin:12",
     "buffet-classic-white:6",
     "ch-nap:63",
@@ -6728,7 +6587,7 @@
     "napkin:63",
     "plate:189",
     "reception:1",
-    "tb-round:8"
+    "tb-round:6"
    ],
    "assume": [
     "אירועים עד 100 אורחים. מעל זה הבקשה עוברת לנציג."
@@ -6772,7 +6631,6 @@
    "type": "birthday",
    "unknown": 0,
    "lines": [
-    "bar-white:2",
     "bin:6",
     "buffet-classic-white:3",
     "ch-nap:32",
@@ -6825,7 +6683,6 @@
    "type": "birthday",
    "unknown": 0,
    "lines": [
-    "bar-white:2",
     "bin:6",
     "buffet-classic-white:3",
     "ch-nap:32",
@@ -6878,7 +6735,6 @@
    "type": "birthday",
    "unknown": 0,
    "lines": [
-    "bar-white:2",
     "bin:6",
     "buffet-classic-white:3",
     "ch-nap:32",
@@ -6928,7 +6784,6 @@
    "type": "wedding",
    "unknown": 0,
    "lines": [
-    "bar-white:2",
     "bin:6",
     "ch-nap:32",
     "cup:64",
@@ -6938,7 +6793,7 @@
     "napkin:32",
     "plate:96",
     "reception:1",
-    "tb-round:4"
+    "tb-round:3"
    ],
    "assume": [
     "אירועים עד 100 אורחים. מעל זה הבקשה עוברת לנציג."
@@ -6974,10 +6829,8 @@
    "unknown": 0,
    "lines": [
     "arm:1",
-    "bar-white:2",
     "barstool-cross:2",
     "bin:7",
-    "buffet-classic-white:1",
     "ch-nap:37",
     "coffee:1",
     "cup:74",
@@ -7029,7 +6882,6 @@
     "bar-white:3",
     "barstool-cross:4",
     "bin:12",
-    "buffet-classic-white:1",
     "ch-nap:63",
     "coffee:1",
     "cup:126",
@@ -7079,7 +6931,6 @@
    "type": "birthday",
    "unknown": 0,
    "lines": [
-    "bar-white:4",
     "bin:16",
     "ch-nap:84",
     "cup:168",
@@ -7124,16 +6975,14 @@
    "type": "company",
    "unknown": 0,
    "lines": [
-    "bar-white:5",
     "bin:20",
-    "buffet-classic-white:1",
     "ch-napblk:105",
     "cup:210",
     "fork:105",
     "napkin:105",
     "plate:105",
     "reception:1",
-    "tb-round:13"
+    "tb-round:10"
    ],
    "assume": [
     "אירועים עד 100 אורחים. מעל זה הבקשה עוברת לנציג."
@@ -7167,7 +7016,6 @@
    "unknown": 0,
    "lines": [
     "bin:10",
-    "buffet-classic-white:1",
     "ch-nap:53",
     "cup:106",
     "fork:53",
@@ -7211,7 +7059,6 @@
    "unknown": 0,
    "lines": [
     "arm:1",
-    "bar-white:2",
     "barstool-cross:2",
     "bin:6",
     "ch-nap:32",
@@ -7263,10 +7110,8 @@
    "unknown": 0,
    "lines": [
     "arm:1",
-    "bar-white:3",
     "barstool-cross:4",
     "bin:12",
-    "buffet-classic-white:1",
     "ch-nap:63",
     "coffee:1",
     "cup:126",
@@ -7365,7 +7210,6 @@
    "type": "birthday",
    "unknown": 0,
    "lines": [
-    "bar-white:3",
     "bin:10",
     "buffet-classic-white:5",
     "ch-nap:53",
@@ -7413,7 +7257,6 @@
    "type": "birthday",
    "unknown": 0,
    "lines": [
-    "bar-white:2",
     "bin:6",
     "buffet-classic-white:3",
     "ch-nap:32",
@@ -7463,7 +7306,6 @@
    "type": "wedding",
    "unknown": 0,
    "lines": [
-    "bar-white:2",
     "bin:8",
     "buffet-classic-white:4",
     "ch-nap:42",
@@ -7474,7 +7316,7 @@
     "napkin:42",
     "plate:126",
     "reception:1",
-    "tb-round:5"
+    "tb-round:4"
    ],
    "assume": [
     "אירועים עד 100 אורחים. מעל זה הבקשה עוברת לנציג."
@@ -7513,7 +7355,6 @@
    "unknown": 0,
    "lines": [
     "arm:1",
-    "bar-white:3",
     "barstool-cross:4",
     "bin:12",
     "buffet-classic-white:6",
@@ -7571,9 +7412,7 @@
    "type": "birthday",
    "unknown": 0,
    "lines": [
-    "bar-white:1",
     "bin:3",
-    "buffet-classic-white:1",
     "ch-nap:16",
     "cup:32",
     "fan:3",
@@ -7625,9 +7464,7 @@
    "type": "birthday",
    "unknown": 0,
    "lines": [
-    "bar-white:1",
     "bin:3",
-    "buffet-classic-white:1",
     "ch-nap:16",
     "cup:32",
     "fan:3",
@@ -7722,7 +7559,6 @@
    "type": "birthday",
    "unknown": 0,
    "lines": [
-    "bar-white:2",
     "bin:6",
     "buffet-classic-white:3",
     "ch-nap:32",
@@ -7778,7 +7614,6 @@
    "type": "birthday",
    "unknown": 0,
    "lines": [
-    "bar-white:2",
     "bin:6",
     "buffet-classic-white:3",
     "ch-nap:32",
@@ -7831,7 +7666,6 @@
    "type": "birthday",
    "unknown": 0,
    "lines": [
-    "bar-white:2",
     "bin:6",
     "buffet-classic-white:3",
     "ch-nap:32",
@@ -7885,7 +7719,6 @@
    "type": "birthday",
    "unknown": 0,
    "lines": [
-    "bar-white:2",
     "bin:6",
     "buffet-classic-white:3",
     "ch-nap:32",
@@ -7939,7 +7772,6 @@
    "type": "birthday",
    "unknown": 0,
    "lines": [
-    "bar-white:2",
     "bin:6",
     "buffet-classic-white:3",
     "ch-nap:32",
@@ -7993,7 +7825,6 @@
    "type": "birthday",
    "unknown": 0,
    "lines": [
-    "bar-white:2",
     "bin:6",
     "buffet-classic-white:3",
     "ch-nap:32",
@@ -8040,7 +7871,6 @@
    "type": "birthday",
    "unknown": 0,
    "lines": [
-    "bar-white:2",
     "bin:6",
     "buffet-classic-white:3",
     "ch-nap:32",
@@ -8096,7 +7926,6 @@
    "type": "birthday",
    "unknown": 0,
    "lines": [
-    "bar-white:2",
     "bin:6",
     "buffet-classic-white:3",
     "ch-nap:32",
@@ -8145,7 +7974,6 @@
    "type": "birthday",
    "unknown": 0,
    "lines": [
-    "bar:2",
     "bin:6",
     "buffet-wash-white:3",
     "ch-byron:32",
@@ -8199,7 +8027,6 @@
    "type": "birthday",
    "unknown": 0,
    "lines": [
-    "bar-white:2",
     "bin:6",
     "buffet-classic-white:3",
     "ch-nap:32",
@@ -8255,7 +8082,6 @@
    "type": "birthday",
    "unknown": 0,
    "lines": [
-    "bar-white:2",
     "bin:6",
     "buffet-classic-white:3",
     "ch-nap:32",
@@ -8310,7 +8136,6 @@
    "type": "birthday",
    "unknown": 0,
    "lines": [
-    "bar-white:2",
     "bin:6",
     "buffet-classic-white:3",
     "ch-nap:32",
@@ -8362,7 +8187,6 @@
    "type": "birthday",
    "unknown": 0,
    "lines": [
-    "bar-white:2",
     "bin:6",
     "buffet-classic-white:3",
     "ch-nap:32",
@@ -8417,7 +8241,6 @@
    "type": "birthday",
    "unknown": 0,
    "lines": [
-    "bar-white:2",
     "bin:6",
     "buffet-classic-white:3",
     "ch-nap:32",
@@ -8465,7 +8288,6 @@
    "type": "company",
    "unknown": 0,
    "lines": [
-    "bar-white:2",
     "bin:8",
     "buffet-classic-white:4",
     "ch-napblk:42",
@@ -8476,7 +8298,7 @@
     "napkin:42",
     "plate:126",
     "reception:1",
-    "tb-round:5"
+    "tb-round:4"
    ],
    "assume": [
     "אירועים עד 100 אורחים. מעל זה הבקשה עוברת לנציג."
@@ -8517,7 +8339,6 @@
    "type": "birthday",
    "unknown": 0,
    "lines": [
-    "bar-white:2",
     "bin:6",
     "buffet-classic-white:3",
     "ch-nap:32",
@@ -8570,7 +8391,6 @@
    "type": "birthday",
    "unknown": 0,
    "lines": [
-    "bar-white:2",
     "bin:6",
     "buffet-classic-white:3",
     "ch-nap:32",
@@ -8623,7 +8443,6 @@
    "type": "birthday",
    "unknown": 0,
    "lines": [
-    "bar-white:2",
     "bin:6",
     "buffet-classic-white:3",
     "ch-nap:32",
@@ -8674,7 +8493,6 @@
    "type": "birthday",
    "unknown": 0,
    "lines": [
-    "bar-white:2",
     "bin:6",
     "buffet-classic-white:3",
     "ch-nap:32",
@@ -8726,7 +8544,6 @@
    "type": "birthday",
    "unknown": 0,
    "lines": [
-    "bar-white:2",
     "bin:6",
     "buffet-classic-white:3",
     "ch-nap:32",
@@ -8778,7 +8595,6 @@
    "type": "birthday",
    "unknown": 0,
    "lines": [
-    "bar-white:2",
     "bin:6",
     "buffet-classic-white:3",
     "ch-nap:32",
@@ -8833,7 +8649,6 @@
    "type": "birthday",
    "unknown": 0,
    "lines": [
-    "bar-white:2",
     "bin:6",
     "buffet-classic-white:3",
     "ch-nap:32",
@@ -8888,7 +8703,6 @@
    "type": "birthday",
    "unknown": 0,
    "lines": [
-    "bar-white:2",
     "bin:6",
     "buffet-classic-white:3",
     "ch-nap:32",
@@ -8943,7 +8757,6 @@
    "type": "birthday",
    "unknown": 0,
    "lines": [
-    "bar-white:2",
     "bin:6",
     "buffet-classic-white:3",
     "ch-nap:32",
@@ -8997,7 +8810,6 @@
    "type": "birthday",
    "unknown": 0,
    "lines": [
-    "bar-white:2",
     "bin:6",
     "buffet-classic-white:3",
     "ch-nap:32",
@@ -9044,7 +8856,6 @@
    "type": "birthday",
    "unknown": 0,
    "lines": [
-    "bar-white:2",
     "bin:6",
     "buffet-classic-white:3",
     "ch-nap:32",
@@ -9092,7 +8903,6 @@
    "type": "birthday",
    "unknown": 0,
    "lines": [
-    "bar-white:2",
     "bin:6",
     "buffet-classic-white:3",
     "ch-nap:32",
@@ -9140,7 +8950,6 @@
    "type": "birthday",
    "unknown": 0,
    "lines": [
-    "bar-white:2",
     "bin:6",
     "buffet-classic-white:3",
     "ch-nap:32",
@@ -9193,7 +9002,6 @@
    "type": "birthday",
    "unknown": 0,
    "lines": [
-    "bar:2",
     "bin:6",
     "buffet-wash-white:3",
     "ch-byron:32",
@@ -9245,7 +9053,6 @@
    "unknown": 0,
    "lines": [
     "arm:1",
-    "bar-white:2",
     "bin:8",
     "buffet-classic-white:4",
     "ch-nap:42",
@@ -9302,7 +9109,6 @@
    "unknown": 0,
    "lines": [
     "arm:1",
-    "bar-white:2",
     "bin:6",
     "buffet-classic-white:3",
     "ch-nap:32",
@@ -9358,7 +9164,6 @@
    "unknown": 0,
    "lines": [
     "arm:1",
-    "bar-white:3",
     "barstool-cross:4",
     "bin:12",
     "buffet-classic-white:6",
@@ -9373,7 +9178,7 @@
     "plate:189",
     "reception:1",
     "sofa:1",
-    "tb-round:8"
+    "tb-round:6"
    ],
    "assume": [
     "אירועים עד 100 אורחים. מעל זה הבקשה עוברת לנציג."

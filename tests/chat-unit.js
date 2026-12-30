@@ -283,7 +283,7 @@ for(const [t,w] of [['מסיבת רווקה לאחותי','bachelorette'],['מס
   ok('change of mind: latest answer wins');}
  // 6c. A holiday: one question about which holiday (only when the answer did not name it), and it reaches the engine and the spec
  {const R=path.join(__dirname,'..'),hasEng=fs.existsSync(path.join(R,'engine','engine.js'))&&fs.existsSync(path.join(R,'spec','spec.js'));
-  const E=hasEng&&require(path.join(R,'engine','engine.js')),SP=hasEng&&require(path.join(R,'spec','spec.js'));if(hasEng)E.use(require(path.join(R,'engine','rules.json')),require(path.join(R,'engine','catalog.json')));
+  const E=hasEng&&require(path.join(R,'engine','engine.js')),SP=hasEng&&require(path.join(R,'spec','spec.js'));if(hasEng)E.use(require(path.join(R,'tests','ceo-rules.js'))(require(path.join(R,'engine','rules.json'))),require(path.join(R,'engine','catalog.json')));
   const stub=b=>b.chat&&!b.turns.some(t=>t.by==='ai')?{ok:true,ask:'איך תרצו להושיב?',options:['שולחנות רגילים','שולחן ארוך אחד']}:{done:true,chair:'ch-byron',table:'tb-oak',extras:[],cloth:false,layout:'rows',style:'כפרי',wish:'',profile:{},reason:'r'};
   for(const [kind,pick,when,id,name,season,asked] of [
    ['חג','חנוכה','בערב','hanukkah','חנוכה','winter',true],
@@ -394,7 +394,7 @@ for(const [t,w] of [['מסיבת רווקה לאחותי','bachelorette'],['מס
    ok('every answer lands in an engine field: '+[...F].sort().join(', '));}}
 
  // 6h. Styles for a company event: the business styles come first, and they reach the engine (buffet, bar) and the spec
- {const R=path.join(__dirname,'..'),E=require(path.join(R,'engine','engine.js')),SP=require(path.join(R,'spec','spec.js'));E.use(require(path.join(R,'engine','rules.json')),require(path.join(R,'engine','catalog.json')));
+ {const R=path.join(__dirname,'..'),E=require(path.join(R,'engine','engine.js')),SP=require(path.join(R,'spec','spec.js'));E.use(require(path.join(R,'tests','ceo-rules.js'))(require(path.join(R,'engine','rules.json'))),require(path.join(R,'engine','catalog.json')));
   const stub=b=>b.chat&&!b.turns.some(t=>t.by==='ai')?{ok:true,ask:'איך תרצו להושיב?',options:['שולחנות רגילים','שולחן ארוך אחד']}:{done:true,chair:'ch-napblk',table:'tb-round',extras:[],cloth:true,layout:'rows',style:'',wish:'',profile:{},reason:'r'};
   for(const [kind,style] of [['אירוע חברה','עסקי נקי'],['כנס עובדים בחברה','עסקי נקי'],['יום הולדת','']]){ // no style question since 21.12 (Noam): a company event still gets the business set
    const h=run('?live=1&chat=ai&chatfn=advise-next',stub);h.ctx.S.guests=60;h.ctx.openChat();await idle(h);
@@ -865,7 +865,7 @@ for(const [t,w] of [['מסיבת רווקה לאחותי','bachelorette'],['מס
  // 7. What the chat learns always reaches the quantity engine and the spec (every tapped answer, and the photo reading)
  const R=path.join(__dirname,'..');
  if(fs.existsSync(path.join(R,'engine','engine.js'))&&fs.existsSync(path.join(R,'spec','spec.js'))){
-  const E=require(path.join(R,'engine','engine.js'));E.use(require(path.join(R,'engine','rules.json')),require(path.join(R,'engine','catalog.json')));const SP=require(path.join(R,'spec','spec.js'));
+  const E=require(path.join(R,'engine','engine.js'));E.use(require(path.join(R,'tests','ceo-rules.js'))(require(path.join(R,'engine','rules.json'))),require(path.join(R,'engine','catalog.json')));const SP=require(path.join(R,'spec','spec.js'));
   const WHEN={'קיץ, ביום':['summer','day'],'קיץ, בערב':['summer','evening'],'חורף, ביום':['winter','day'],'חורף, בערב':['winter','evening'],'אביב, בבוקר':['mid','morning']};
   const PLACE={'בחוץ, בחצר או בגינה':'outdoor','בפנים':'indoor','גם וגם':'both','photo:outdoor':'outdoor','photo:indoor':'indoor'};
   const FOOD={'מזנון':'buffet','הגשה לשולחנות':'served','רק כיבוד קל':'light'};

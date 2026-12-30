@@ -9,7 +9,7 @@ const fs = require('node:fs'), path = require('node:path'), vm = require('node:v
 const E = require(path.join(__dirname, '..', 'engine', 'engine.js'));
 const S = require(path.join(__dirname, '..', 'viz', 'seatplan.js'));
 const R = require(path.join(__dirname, '..', 'engine', 'rules.json'));
-E.use(R, require(path.join(__dirname, '..', 'engine', 'catalog.json')));
+E.use(require('./ceo-rules.js')(R), require(path.join(__dirname, '..', 'engine', 'catalog.json')));
 const ctx = vm.createContext({});
 for (const f of ['words', 'questions', 'lang']) vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'chat', f + '.js'), 'utf8'), ctx, { filename: f });
 const TR = vm.runInContext('TR', ctx), uiLine = vm.runInContext('uiLine', ctx);

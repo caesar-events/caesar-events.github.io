@@ -194,6 +194,8 @@
 .crm .lpane{background:var(--c-paper);border-radius:var(--l-r);box-shadow:0 0 0 1px var(--c-line);padding:14px;min-width:0}
 .crm .lc-top h2{margin:0;font-size:20px;overflow-wrap:anywhere}.crm .lc-top .sub{margin:2px 0 0;color:var(--c-mute);font-size:13px}
 .crm .lctl{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin-top:12px}
+.crm .lctl.one{grid-template-columns:minmax(0,1fr)}
+.crm .lcopy{display:inline-flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:44px;margin-top:12px}.crm .lcopy svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8}
 .crm .lctl label{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--c-mute);font-weight:600}
 .crm .lctl select,.crm .lctl input{min-height:44px;height:44px;width:100%;font-size:14px}
 .crm .lnext{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:10px;padding:8px 8px 8px 12px;padding-inline-start:12px;border-radius:10px;background:var(--l-ambw);color:var(--l-amb);font-size:14px;font-weight:600}
@@ -360,7 +362,7 @@
 .crm .lxl .lmenu{min-width:220px}.crm .lmenu .lmh{display:block;padding:4px 10px 6px;font-size:13px;color:var(--c-mute);font-weight:600}
 .crm .lmenu button small{margin-inline-start:auto;color:var(--c-mute);font-size:12px;font-weight:500}.crm .lmenu button{display:flex;gap:8px;align-items:center}
 .crm .lphone{display:flex;align-items:center;gap:10px;margin:6px 0 0;font-size:17px;font-weight:600}.crm .lphone .link{min-height:32px;font-size:13px}
-.crm .lprev{margin:8px 0 0;font-size:13px;color:var(--c-mute)}
+
 .crm .lmorelog{min-height:36px;font-size:14px}
 .crm .lall{margin-top:10px;border-top:1px solid var(--c-line)}.crm .lall>summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-weight:600}
 .crm .lallb{display:grid;gap:8px;padding-bottom:8px;font-size:14px}.crm .lallb .nt small{display:block;color:var(--c-mute);font-size:12px}
@@ -404,3 +406,8 @@
 /* the drop-off by source, folded: a step per block, its share that didn't go on, then the sources */
 #stats .fby{margin-top:8px;border-top:1px solid var(--c-line)}#stats .fby .fsrc{margin:10px 0;font-size:14px}#stats .fby .fsrc b{display:block}#stats .fby .fsrc small{display:block;color:var(--c-mute);font-size:13px}
 #stats .fby .frs{display:flex;flex-wrap:wrap;gap:2px 12px;font-size:13px;color:var(--c-mute)}#stats .fby .fr{white-space:nowrap}#stats .fby .bsub{display:block;margin-top:6px}
+/* the picture as a file row in the spec (Noam 30.12); shown again only in print */
+.crm .lfile{display:flex;align-items:center;gap:10px;min-height:48px;padding:0 12px;margin-bottom:8px;border-radius:10px;box-shadow:inset 0 0 0 1px var(--c-line);font-size:14px}
+.crm .lfile svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.6;color:var(--c-mute)}.crm .lfile .sp{flex:1}.crm .lfile a{font-size:13px;font-weight:600}
+.crm .lprint{display:none}
+@media print{body.one .lcard .lfile{display:none!important}body.one .lcard .lprint{display:block!important;width:100%;max-height:none;margin-bottom:8px;border-radius:0}}

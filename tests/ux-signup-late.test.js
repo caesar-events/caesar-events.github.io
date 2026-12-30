@@ -56,7 +56,7 @@ ok('after a refresh on the sign-up, the way back is named by where it lands', ()
 ok('the code screen: a new code and a fix of the address, nothing typed is lost', () => {
   assert.ok(html.includes('onclick="resendCode()">לשלוח קוד חדש</button>') && html.includes('onclick="fixMail()">לתקן את המייל</button>'));
   assert.ok(html.includes("function resendCode(){if(S.busy)return;S.verify=null;keep();join()}"));
-  assert.ok(/value="\$\{esc\(S\.user\|\|S\.mail\|\|''\)\}"/.test(html) && /value="\$\{esc\(S\.phone\|\|''\)\}"/.test(html), 'the form is filled again from what was typed');
+  assert.ok(/value="\$\{esc\(S\.mail\|\|''\)\}"/.test(html) && /value="\$\{esc\(S\.phone\|\|''\)\}"/.test(html), 'the form is filled again from what was typed');
 });
 
 ok('the code field: autofill, numbers, paste, sends itself on the sixth digit, and is ready again after the mail app', () => {

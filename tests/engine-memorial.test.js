@@ -4,7 +4,7 @@
 const assert = require('assert'), path = require('path'), R = path.join(__dirname, '..');
 const E = require(path.join(R, 'engine', 'engine.js'));
 const rules = require(path.join(R, 'engine', 'rules.json')), catalog = require(path.join(R, 'engine', 'catalog.json'));
-E.use(rules, catalog);
+E.use(require('./ceo-rules.js')(rules), catalog);
 let n = 0; const t = (name, f) => { f(); n++; console.log('ok ' + name); };
 const base = { guests: 60, table: 'tb-oak', chair: 'ch-nap', off: [], want: [], mine: [], tableware: 'ask' };
 const run = (ev, o = {}) => E.compute({ ...base, ...o, event: ev });

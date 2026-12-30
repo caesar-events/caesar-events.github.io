@@ -791,7 +791,33 @@ await t('a big event: its count is not trusted, so too few chairs pays for no se
   reset(); const f = await customer(), body4 = scene(f.ticket, { refs: [REF('שולחן', 20), REF('כיסא', 160)] });
   seenNext = [{ tables: 20, chairs: 120, same: true, lm: ['yes', 'yes', 'yes', 'yes'] }];
   await call(body4); await settled();
-  assert.equal(pictureCalls().length, 1, 'three quarters of the chairs is no second picture: a second try rarely fixes a count (28.12 night)');
+  assert.equal(pictureCalls().length, 2, 'release 18 (Noam 30.12, "10 עם תיקון"): three quarters of the chairs gets ONE chairs fix');
+  assert.match(JSON.stringify(pictureCalls()[1].body), /UPDATE the PREVIOUS PICTURE/, 'the fix edits the same picture, not a new one');
+  assert.match(JSON.stringify(pictureCalls()[1].body), /shows only about 120 dining chairs, but 160 are needed: add the 40 missing dining chairs/);
+});
+await t('release 18: the chairs fix is one call at most, kept only when the count is better, and never on top of the second try', async () => {
+  const settled = () => new Promise((r) => setTimeout(r, 20));
+  const order = { refs: [REF('שולחן', 4), REF('כיסא', 40)], items: '40 guests. Exactly 4 dining tables. Each dining table has a long RECTANGULAR top.' };
+  reset(); const a = await customer();
+  seenNext = [{ tables: 4, chairs: 32, same: true, at: [8, 8, 8, 8] }, { tables: 4, chairs: 40, same: true, at: [10, 10, 10, 10] }];
+  const r = await call(scene(a.ticket, order)); await settled();
+  assert.equal(r.status, 200); assert.equal(pictureCalls().length, 2, 'one fix');
+  assert.match(JSON.stringify(pictureCalls()[1].body), /10 chairs at every dining table, the chairs above 8 at a long table standing at its two short ends/);
+  assert.deepEqual(rows().map((x: any) => x.provider).sort(), ['gemini:styled', 'gemini:update'], 'the fix takes a slot of the day, as an edit');
+  reset(); const b = await customer();
+  seenNext = [{ tables: 4, chairs: 32, same: true }, { tables: 4, chairs: 30, same: true }];
+  const r2 = await call(scene(b.ticket, order)); await settled();
+  assert.equal(pictureCalls().length, 2, 'still one fix, no loop');
+  assert.equal(r2.status, 200);
+  reset(); const c = await customer();
+  seenNext = [{ tables: 4, chairs: 39, same: true }];
+  await call(scene(c.ticket, order)); await settled();
+  assert.equal(pictureCalls().length, 1, 'one chair short is a counting slip: no fix');
+  reset(); const d = await customer();
+  seenNext = [{ tables: 2, chairs: 16, same: true }, { tables: 4, chairs: 32, same: true }];
+  await call(scene(d.ticket, order)); await settled();
+  assert.equal(pictureCalls().length, 2, 'a missing table gets the second try only: no third picture');
+  assert.doesNotMatch(JSON.stringify(pictureCalls()[1].body), /UPDATE the PREVIOUS PICTURE/);
 });
 await t('seat check: SEAT_CHECK=off switches off only live, SEAT_CHECK_NEXT=off only the test copy; unset stays on for both', async () => {
   for (const [env, next, on] of [[{}, false, true], [{}, true, true], [{ SEAT_CHECK: 'off' }, false, false], [{ SEAT_CHECK: 'off' }, true, true], [{ SEAT_CHECK_NEXT: 'off' }, true, false], [{ SEAT_CHECK_NEXT: 'off' }, false, true]] as [Record<string, string>, boolean, boolean][]) {
@@ -809,11 +835,12 @@ await t('seat check: SEAT_CHECK=off switches off only live, SEAT_CHECK_NEXT=off 
 {
   const settledQ = () => new Promise((r) => setTimeout(r, 20));
   const one = { refs: [REF('שולחן', 1), REF('כיסא', 11)] };
-  await t('a single table is checked too: 8 seen for 11 is no second picture, 4 seen (under half) makes one more try and the closer picture is kept', async () => {
+  await t('a single table is checked too: 8 seen for 11 gets the chairs fix, 4 seen (under half) makes one more try and the closer picture is kept', async () => {
     reset(); let c = await customer();
     seenNext = [{ tables: 1, chairs: 8, same: true }];
     let r0 = await call(scene(c.ticket, one)); await settledQ();
-    assert.equal(r0.body.tries, 1, 'a second try rarely fixes a count, so 8 of 11 stands (28.12 night)');
+    assert.equal(r0.body.tries, 2, 'release 18 (Noam 30.12): 8 of 11 gets one chairs fix of the same picture');
+    assert.match(JSON.stringify(pictureCalls()[1].body), /UPDATE the PREVIOUS PICTURE/);
     reset(); c = await customer();
     seenNext = [{ tables: 1, chairs: 4, same: true }, { tables: 1, chairs: 11, same: true }];
     const r = await call(scene(c.ticket, one)); await settledQ();

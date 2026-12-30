@@ -125,7 +125,7 @@ t('standing: the reception share sits, whatever the kind, and alt_min still roun
 t('a long-table request with round tables keeps rows', () => {
   for (const table of R.round_tables) {
     const o = E.compute({ guests: 40, event: { kind: 'holiday', food: 'served', layout: 'long' }, table });
-    const tl = o.lines.find(l => l.id === table);
+    const tl = o.lines.find(l => l.id === ((R.no_model && R.no_model[table]) || table)); // (30.12) the Louis 120 opens on its stand-in
     assert.ok(tl && !/ארוך/.test(tl.reason), `${table}: ${tl && tl.reason}`);
     assert.ok(o.assumptions.some(a => /עגולים/.test(a)), table);
   }

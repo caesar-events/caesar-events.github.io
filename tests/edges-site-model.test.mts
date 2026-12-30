@@ -12,7 +12,7 @@ const R = JSON.parse(fs.readFileSync('engine/rules.json','utf8')), C = JSON.pars
 E.use(R, C);
 const SITE = JSON.parse(fs.readFileSync('supabase/functions/api/engine/site.json','utf8'));
 const ES = Object.assign(Object.create(E), { site: SITE });
-const tables = Object.keys(C.items||C).filter(k=>(C.items||C)[k].group==='tables');
+const tables = Object.keys(C.items||C).filter(k=>(C.items||C)[k].group==='tables'&&!(R.no_model&&R.no_model[k])); // (30.12) no model: tests/ten-a-table.test.mts
 const models = Object.entries(SITE).filter(([k,v]:any)=>v.g==='tables'&&v.m===1&&v.p>0).map(([k])=>k);
 const chairsM = Object.entries(SITE).filter(([k,v]:any)=>v.g==='seating'&&v.m===1).map(([k])=>k);
 let bad: string[] = [], n = 0;

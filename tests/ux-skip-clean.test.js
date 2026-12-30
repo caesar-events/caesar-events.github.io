@@ -45,10 +45,16 @@ ok('every way to a general list goes through skipGeneral(); the chat goes on wit
   assert.ok(!html.includes("needJoin('analyze')||analyze()"), 'no skip straight to analyze()');
   assert.ok(/function chatGoOn\(\)\{[^\n]*analyze\(\)/.test(chat), 'the end of a chat keeps its answers');
 });
-ok('after a chat, the guests screen says the fit is from the chat and offers a list without it, in every language', () => {
+// (30.12, Noam's 60-guest order lost its chat answers through that link) after a chat the guests screen no longer offers a list without them
+ok('after a chat, the guests screen says the fit is from the chat and offers no list without it, in every language', () => {
   assert.ok(html.includes('<b>הותאם לכם לפי השיחה:</b>'));
-  assert.ok(html.includes(`onclick="stopSeen();openSkip()">רשימה כללית, בלי התשובות מהשיחה</button>`));
-  for (const s of ['הותאם לכם לפי השיחה:', 'רשימה כללית, בלי התשובות מהשיחה', 'להראות לי את האירוע', 'להתאים מחדש'])
+  assert.ok(!html.includes(`onclick="stopSeen();openSkip()">רשימה כללית, בלי התשובות מהשיחה</button>`));
+  for (const s of ['הותאם לכם לפי השיחה:', 'להראות לי את האירוע', 'להתאים מחדש'])
     assert.ok(new RegExp(`'${s.replace(/[.,:]/g, (c) => '\\' + c)}':\\['[^']+','[^']+','[^']+'\\]`).test(lang), 'en, ru, ar: ' + s);
+});
+ok('(30.12) a guest change counts the dining tables and chairs again, and the general list starts with no hand counts', () => {
+  assert.ok(/function setGuests\(d\)\{[^\n]*seatRecount\(\)/.test(html), 'setGuests calls seatRecount');
+  assert.ok(/function seatRecount\(\)\{[^\n]*S\.hq\[k\]>0&&\(TABLES\.includes\(k\)\|\|CHAIRS\.includes\(k\)/.test(html), 'only counts above 0 of tables and chairs');
+  assert.ok(/function skipGeneral\(\)[\s\S]{0,400}pick:fresh\(\),hq:\{\}/.test(html), 'skipGeneral clears the hand counts');
 });
 console.log(n + ' passed');

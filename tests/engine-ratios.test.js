@@ -7,7 +7,7 @@ const E = require(path.join(__dirname, '..', 'engine', 'engine.js'));
 const R = require('../engine/rules.json');
 // (29.12) these checks pin the CEO's seat share, which now only sizes the bar tables and lounge corners on top of a seat for
 // every guest (rules seat_all, Noam). They run with seat_all off; tests/seat-all.test.js checks the rule that is on.
-E.use(Object.assign({}, R, { seat_all: false }), require('../engine/catalog.json'));
+E.use(require('./ceo-rules.js')(R, { seat_all: false }), require('../engine/catalog.json'));
 const up = Math.ceil, rt = R.ratios;
 const qty = (o, re) => o.lines.filter(l => re.test(l.id)).reduce((s, l) => s + l.qty, 0);
 let n = 0; const t = (name, f) => { f(); n++; console.log('ok', name); };
@@ -55,7 +55,7 @@ t('small events: everyone sits up to the limit, the share applies one guest abov
 });
 
 t('every table type: tables follow its seats per table, round tables bring their own cloth, the rest only when needed', () => {
-  for (const [table, per] of Object.entries(R.per_table)) for (const g of [6, 30, 47, 100]) {
+  for (const [table, per] of Object.entries(require('./ceo-rules.js')(R).per_table)) for (const g of [6, 30, 47, 100]) {
     const o = E.compute({ guests: g, table, event: { kind: 'wedding' } });     // a wedding seats everyone
     assert.equal(o.seated, g);
     assert.equal(qty(o, new RegExp('^' + table + '$')), up(g / per), `${table} for ${g}`);
@@ -145,7 +145,7 @@ console.log(n, 'tests passed');
 
 // (28.12, spec) a drinks bar the customer picked is the model of the ratio's bars, never a second bar
 {
-  const E = require('../engine/engine.js'); E.use(require('../engine/rules.json'), require('../engine/catalog.json'));
+  const E = require('../engine/engine.js'); E.use(require('./ceo-rules.js')(require('../engine/rules.json'), { seat_all: false }), require('../engine/catalog.json'));
   const bars = o => o.lines.filter(l => /^bar(-(?!stool)|$)/.test(l.id)).map(l => `${l.id}x${l.qty}`).join(',');
   const base = { guests: 60, event: { kind: 'wedding', food: 'buffet', style: 'כפרי' } };
   const plain = bars(E.compute(base));
@@ -164,7 +164,7 @@ console.log(n, 'tests passed');
 // (release 10, design + viz) a whole kind set to 0 on the cards comes out as none, never as missing: tables 0 / chairs 0, no line,
 // no cloth, and a line for the rep, so the picture order and the spec get 0 and nothing falls back to a default count
 {
-  const E = require('../engine/engine.js'); E.use(require('../engine/rules.json'), require('../engine/catalog.json'));
+  const E = require('../engine/engine.js'); E.use(require('./ceo-rules.js')(require('../engine/rules.json'), { seat_all: false }), require('../engine/catalog.json'));
   const b = { guests: 60, event: { kind: 'birthday', food: 'buffet' } };
   const a = E.compute(b), t = a.lines.find(l => l.group === 'tables').id, c = a.lines.find(l => l.group === 'seating').id;
   const o = E.compute({ ...b, hand_qty: { [t]: 0, [c]: 0 } });

@@ -49,11 +49,17 @@ async function texts(env: Record<string, string>, o: any, next = false) {
 }
 const FIX = new URL('./viz-request-today.json', import.meta.url);
 const now: Record<string, string[]> = {};
-for (const [k, o] of Object.entries(ORDERS)) now[k] = await texts({}, o);
+// release 18 (Noam 30.12, 10 at a long table): the seat words are on by default for long tables above 8 a table; SEAT_LABEL=off gives today's request word for word
+for (const [k, o] of Object.entries(ORDERS)) now[k] = await texts({ SEAT_LABEL: 'off' }, o);
 if (process.env.VIZ_SAME_WRITE) { fs.writeFileSync(FIX, JSON.stringify(now, null, 1) + '\n'); console.log('written', FIX.pathname); process.exit(0); }
 const today = JSON.parse(fs.readFileSync(FIX, 'utf8'));
 for (const k of Object.keys(ORDERS)) assert.deepEqual(now[k], today[k], `${k}: with SEAT_LABEL off the request is word for word today's live request`);
-for (const k of Object.keys(ORDERS)) assert.deepEqual(await texts({ SEAT_LABEL_NEXT: 'on' }, ORDERS[k]), today[k], `${k}: the test copy's switch does not reach live`);
+for (const k of Object.keys(ORDERS)) assert.deepEqual(await texts({ SEAT_LABEL: 'off', SEAT_LABEL_NEXT: 'on' }, ORDERS[k]), today[k], `${k}: the test copy's switch does not reach live`);
+const auto: Record<string, string[]> = {};
+for (const [k, o] of Object.entries(ORDERS)) auto[k] = await texts({}, o);
+for (const k of Object.keys(ORDERS)) if (k !== 'long30') assert.deepEqual(auto[k], today[k], `${k}: by default only long tables above 8 get the seat words`);
+assert.deepEqual(auto.long30, await texts({ SEAT_LABEL: 'on' }, ORDERS.long30), 'by default 10 at a long table gets the same words as SEAT_LABEL=on');
+assert.ok(auto.long30.some((x: string) => /one chair at the head and one at the foot/.test(x)), 'by default: the end chairs are named');
 const on = await texts({ SEAT_LABEL: 'on' }, ORDERS.long30);
 assert.notDeepEqual(on, today.long30, 'with SEAT_LABEL on the request changes');
 assert.ok(on.some((x: string) => /one chair at the head and one at the foot/.test(x)), 'on: the end chairs are named');

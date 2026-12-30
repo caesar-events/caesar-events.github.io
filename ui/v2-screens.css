@@ -20,7 +20,8 @@
   :root .phone:not(.home) .scr>.stick{display:flex;flex-direction:column;justify-content:center;min-height:calc(100svh - 160px)}
   :root .phone:not(.home) .stick .shot,:root .phone:not(.home) .stick.mini .shot{width:100%;border-radius:var(--v2-r-l);transition:none}
   :root .phone:not(.home) .stick .shot.vz{width:100%}
-  :root .phone:not(.home) .stick .shot.vz img{width:100%;max-height:calc(100svh - 120px);object-fit:cover;border-radius:var(--v2-r-l)}
+  :root .phone:not(.home) .stick .shot.vz img{width:100%;max-height:max(260px,calc(100svh - 250px));object-fit:cover;border-radius:var(--v2-r-l)}
+  /* Noam 30.12 (his laptop, about 1440 × 700): the picture filled the window, so "לעדכן את ההדמיה", "הדמיה נוספת" and "לשמור או לשתף" fell below the fold. It now leaves room for them (design, release 18) */
   :root .phone:has(>.scr>.stick) .stepbar{width:min(1320px,100% - 64px)}
   /* "What's in the picture" and the table-decor note are about the picture: on the computer they lead the list column together, at its edge, not centred over it */
   :root .phone:not(.home) .scr:has(>.stick)>.vlist{order:-2;justify-self:start;width:auto;margin:0;padding-inline:0}
@@ -565,3 +566,15 @@ h3.cat:has(+.rail:not(.v2-open)) small,h3.cat:has(+.rail:not(.v2-open)) .rnav{di
 
 /* on a phone in Russian (and any language but Hebrew) the sample-place button kept to one line only at a smaller size (design walk 29.12) */
 @media (max-width:480px){html:not(:lang(he)) .alt .lnk:has(.sample-thumb){font-size:14px;gap:6px;padding-inline:5px 10px}html:not(:lang(he)) .alt .lnk .sample-thumb{width:28px;height:28px}}
+
+/* the line for writing a change after the picture (askLine, off until the chat after the picture is ready) */
+.vask{display:flex;align-items:center;gap:var(--v2-2);margin-top:var(--v2-3);min-height:48px;padding:0 6px;padding-inline-start:var(--v2-4);border-radius:999px;background:var(--v2-paper);box-shadow:inset 0 0 0 1.5px var(--v2-line-2)}
+.vask input{flex:1;min-width:0;border:0;background:none;font:inherit;font-size:16px;color:var(--v2-ink);outline:0}
+.vask input::placeholder{color:var(--v2-ink-3)}
+.vask button{flex:none;width:36px;height:36px;border:0;border-radius:50%;display:grid;place-items:center;background:var(--v2-gold);color:var(--v2-on-gold,#1E1710)}
+.vask button svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.vask:focus-within{box-shadow:inset 0 0 0 2px var(--v2-gold)}
+
+/* a card changed since the picture on screen (vizChanged, sketch 30.12): gold outline and a small tag until the picture is updated */
+.shc.chg{position:relative;border-color:var(--v2-gold);box-shadow:inset 0 0 0 1px var(--v2-gold)}
+.shc .shtag{position:absolute;top:8px;inset-inline-start:8px;z-index:1;padding:1px 8px;border-radius:999px;background:var(--v2-gold);color:var(--v2-on-gold,#1E1710);font-size:12px;font-weight:600;line-height:1.5;pointer-events:none}

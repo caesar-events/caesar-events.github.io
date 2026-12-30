@@ -110,7 +110,9 @@ t("the leads file opens on a one-look summary (coordinator 29.12): counts by sta
   const sum = summaryRows(rows, "2026-12-01", "2026-12-29"), get = (k: string) => sum.find((r) => r[0] === k)?.[1];
   assert.ok(get("מתאריך") instanceof Date && get("עד תאריך") instanceof Date);
   assert.deepEqual([get("פניות"), get("חדש"), get("בטיפול"), get("נסגר"), get("לא נסגר"), get("אחוז שנסגרו מתוך מה שהוכרע")], [4, 1, 1, 1, 1, "50%"]);
-  assert.equal(get("  יוסי"), 2); assert.equal(get("  תאריך תפוס"), 1); assert.equal(get("  חתונה"), 4);
+  assert.equal(get("  יוסי"), undefined, "no line by handler (Noam 30.12)"); assert.equal(get("  תאריך תפוס"), 1); assert.equal(get("  חתונה"), 4);
+  assert.ok(!FILE_HEAD.some((h) => /מטפל|לחזור|הערה|ימים בלי/.test(h)), "no handler, call-back, note or days-waiting column");
+  assert.equal(fileRows([{ ...rows[0], area: "sharon" }])[0][8], "השרון וקיסריה", "the area in Hebrew, also on an old lead");
   assert.ok(!sum.flat().some((v) => typeof v === "string" && /₪|מחיר|050/.test(v)), "no price and no customer's details in the summary");
   const f = book([{ name: "סיכום", head: SUM_HEAD, rows: sum, filter: false }, { name: "לידים", head: FILE_HEAD, rows: fileRows(rows) }]);
   const txt = new TextDecoder("latin1").decode(f);

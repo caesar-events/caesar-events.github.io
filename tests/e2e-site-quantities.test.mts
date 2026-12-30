@@ -34,7 +34,7 @@ new Function('g', 'E', 'S', 'P', 'SITE_TB', 'SITE_CH', `const ENG_OK=true,Caesar
 // every model the screen offers is a model on the server too, with the same count of diners
 for (const id of SITE_TB) { assert.equal(SITE[id]?.m, 1, id + ' is no table model on the server'); assert.equal(SITE[id].p, P[id].pt, id + ' diners differ'); }
 for (const id of SITE_CH) assert.equal(SITE[id]?.m, 1, id + ' is no chair model on the server');
-const appTables = Object.keys(C.items || C).filter((k) => (C.items || C)[k].group === 'tables');
+const appTables = Object.keys(C.items || C).filter((k) => (C.items || C)[k].group === 'tables' && !(R.no_model && R.no_model[k])); // (30.12) a table that is no model: tests/ten-a-table.test.mts
 const q = (ls: any[], id: string) => ls.filter((l) => l.id === id).reduce((a, l) => a + (l.q ?? l.qty), 0);
 const rest = (ls: any[], drop: Set<string>) => ls.filter((l) => !drop.has(l.id) && l.id !== 'tablecloth').map((l) => l.id + ':' + (l.q ?? l.qty)).sort().join(' ');
 let n = 0, swapped = 0, tabled = 0; const bad: string[] = [];

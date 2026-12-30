@@ -167,7 +167,7 @@ t('a photo that takes over 0.6 s to open says it is opening; a quick one or a fa
   });
   t('"another email or a new code" keeps the email typed before', () => {
     assert.ok(cut('async function join(){', '\n').includes('S.mail=v;'), 'join() remembers the typed email');
-    assert.ok(cut('<label class="v2-fld" for="em">', '</label>').includes('value="${esc(S.user||S.mail||\'\')}"'), 'the email box shows it again');
+    assert.ok(cut('<label class="v2-fld" for="em">', '</label>').includes('value="${esc(S.mail||\'\')}"'), 'the email box shows it again (only what was typed in this visit)');
     const S = { user: 'a@b.co', mail: 'a@b.co', verify: 'a@b.co', phone: '050', name: 'דנה' };
     new Function('S', 'dropTicket', 'dropEv', 'dropSent', 'stash', 'go', line(/function notMe\(\)\{.*\n/) + '\nnotMe();')(S, () => { S.user = null; }, () => {}, () => {}, () => {}, () => {});
     assert.equal(S.user || S.mail || '', '', '"לא אתם?" leaves the email box empty for the next person'); assert.equal(S.verify, null);
@@ -423,7 +423,7 @@ t('a picture from before a change says so and offers to update it, without compa
   const { h } = result({ VZ: { ...PIC, key: 'old' } });
   assert.ok(has(h, 'ההדמיה מלפני השינוי') && btn(h, 'לעדכן את ההדמיה') && !has(h, 'vcmp'));
   // UX 28.12 (Noam took an outdated picture for the new one): the picture is dimmed and its one update button sits on it
-  assert.ok(has(h, 'class="shot vz stale"') && has(h, '<div class="vold"><p>ההדמיה עוד לא כוללת את השינוי</p><button class="vb vzb go" onclick="realistic()">לעדכן את ההדמיה</button></div>'));
+  assert.ok(has(h, 'class="shot vz stale"') && has(h, '<div class="vold"><p>ההדמיה עוד לא כוללת את השינוי</p><button class="vb vzb go" onclick="updatePicture({from:\'button\'})">לעדכן את ההדמיה</button></div>'));
   assert.equal(h.split('>לעדכן את ההדמיה</button>').length - 1, 1, 'one update button, on the picture');
   assert.ok(!has(result({ VZ: PIC }).h, 'stale'), 'a current picture is not dimmed');
 });

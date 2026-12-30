@@ -24,7 +24,7 @@ assert.equal(JSON.stringify(L.handlers()), JSON.stringify(["יוסי", "מירב
   await (vm.runInContext("takeLead", ctx) as (id: string) => Promise<unknown>)(nw.id); await (L.load as () => Promise<void>)();
   const got = L.rows.find((r) => r.id === nw.id) as unknown as { crm: string; handler: string };
   assert.equal(got.crm, "in_talk"); assert.equal(got.handler, "דנה");
-  assert.ok(R("admin/leads.js").includes(`onclick="takeLead('${'$'}{esc(id)}')">לקחת לטיפול</button>`), "the card has the one button while nobody handles it");
+  assert.ok(!R("admin/leads.js").includes(">לקחת לטיפול</button>"), "no 'take it' button on the card (Noam 30.12: no handler)");
   await (vm.runInContext("rowSave", ctx) as (id: string, c: object) => Promise<unknown>)(nw.id, { crm: "new", fields: { handler: "" } }); await (L.load as () => Promise<void>)();
 }
 const card = await (L.card as (id: string) => Promise<{ links: { tel: string; wa: string }; log: unknown[] }>)(L.rows[2].id);
@@ -39,17 +39,9 @@ assert.deepEqual([card.links.tel, card.links.wa], ["tel:0500000003", "https://wa
   const leadsJs = R("admin/leads.js");
   assert.ok(leadsJs.includes("else if(items.length===1)sayUndo('נשמר.',items[0].id)") && !/class="[^"]*\bundo\b[^"]*"[^>]*>לבטל<\/button>`\}?\s*<\/div>/.test(leadsJs.split("function cardHtml")[1] || ""), "the offer sits in the message line, not on the card");
   const id = L.rows.find((r) => r.crm === "in_talk")!.id;
-  await fn("crmPick")(id, "lost"); assert.equal(row(id).crm, "in_talk", "choosing לא נסגר saves nothing until a reason or a skip");
-  const asked = (fn("whyHtml") as unknown as (r: object) => string)(row(id));
-  assert.ok(asked.includes("למה לא נסגר?") && asked.includes("לדלג") && asked.includes("תאריך תפוס") && !asked.includes(">אחר<"), "a few taps, own words, skip");
-  await fn("lostSave")(id, "תאריך תפוס"); await (L.load as () => Promise<void>)();
-  assert.equal(row(id).crm, "lost"); assert.equal((L.reasonOf as (n: string) => string)(row(id).note), "תאריך תפוס");
-  await fn("lostSave")(id, "אחר", "  החליטו  לדחות "); await (L.load as () => Promise<void>)();
-  assert.ok(row(id).note.startsWith("סיבה: אחר. החליטו לדחות"), row(id).note); assert.equal((L.reasonOf as (n: string) => string)(row(id).note), "אחר");
-  const kept = row(id).note; await fn("lostSave")(id, ""); await (L.load as () => Promise<void>)(); assert.equal(row(id).note, kept, "skip keeps the note");
-  assert.equal((fn("whyHtml") as unknown as (r: object) => string)(row(id)), "", "the step closes once answered");
-  await fn("lostSave")(id, "תאריך תפוס"); await (L.load as () => Promise<void>)(); await fn("undoNow")(id); await (L.load as () => Promise<void>)();
-  assert.equal((L.reasonOf as (n: string) => string)(row(id).note), "אחר", "undo puts the note back too, not only the status");
+  await fn("crmPick")(id, "lost"); await (L.load as () => Promise<void>)(); assert.equal(row(id).crm, "lost", "a status saves on change, no reason step (Noam 30.12)");
+  await fn("undoNow")(id); await (L.load as () => Promise<void>)(); assert.equal(row(id).crm, "in_talk", "and the undo line still takes it back");
+
 }
 { // the preview's specs fit their guests: a seat at a table for each guest (Noam 29.12), tables for 10, heaters by the CEO's ratio
   for (const r of L.rows) {
@@ -91,7 +83,7 @@ assert.ok(((await (L.resend as (id: string) => Promise<{ ok: boolean }>)(L.rows[
 // the card's history (UX's walk 29.12): the arrival line stays under the log, the old status is read from both stored fields, one word
 {
   const src = R("admin/leads.js");
-  assert.ok(src.includes("log.slice(0,nLog).join('')+'<li class=\"k\"><b>הפנייה התקבלה מהאפליקציה"), "the arrival line is always there");
+  assert.ok(!src.includes('class="lpane lnotes"') && !src.includes('השם שלך<input'), "no notes and history block, no name box (Noam 30.12)");
   const li = (ctx.window as { Leads: { logText: (x: unknown) => string } }).Leads.logText({ at: new Date().toISOString(), by: "יוסי", before: { status: "new", follow_up: "in_talk" }, after: { status: "new", follow_up: "no_answer" } });
   assert.ok(li.includes("מצב: בטיפול ← לא ענו"), li);
 }
@@ -152,4 +144,20 @@ assert.ok(((await (L.resend as (id: string) => Promise<{ ok: boolean }>)(L.rows[
   vm.runInContext("ROLE='manager'", ctx); calls.length = 0;
   await (L.forget as (id: string, e: string) => Promise<unknown>)("c", "x@example.com"); assert.deepEqual(calls[0], ["customer_forget", { id: "c", email: "x@example.com" }]);
 }
-console.log("admin leads api: 33 checks passed");
+{ // "פניות קודמות" is off the card (Noam 30.12: "מיותר"); "לקוח חוזר" on the row and in the rep's mail stays
+  const js = R("admin/leads.js"); assert.ok(!js.includes("פניות קודמות:") && !js.includes("call('orders',{user:r.user})"), "no block, no extra call");
+}
+{ // Noam 30.12: "הכי פשוט מקום לעדכון סטטוס ליד וזהו בלי מי מטפל": no name, handler, call-back or days-waiting on the page; copy-all
+  const js = R("admin/leads.js"), card = js.split("function cardHtml")[1].split("\nfunction ")[0], row = js.split("function rowHtml")[1].split("\nfunction ")[0];
+  for (const w of ["handlerSel", "cbMenu", "takeLead", "lhow", "nextLine", "lnotes"]) assert.ok(!card.includes(w), "card: " + w);
+  for (const w of ["handlerSel", "cbMenu", "waitText", "type=\"checkbox\""]) assert.ok(!row.includes(w), "row: " + w);
+  assert.ok(!card.includes('class="lpic"') && card.includes("<b>הדמיה</b>") && card.includes('<img class="lprint"') && card.includes("dlPic(event,this)"), "the picture is a file row to open or download; print keeps it (Noam 30.12)");
+  assert.ok(card.includes(">להעתיק את כל הפרטים</button>") && card.includes("copyPhone(this,'${esc(r.email)}')"), "copy-all, and the mail has its own copy");
+  assert.equal(JSON.stringify((vm.runInContext("TABS", ctx) as string[][]).map((x) => x[0])), JSON.stringify(["all", "new", "in_talk", "no_answer", "won", "lost"]));
+  vm.runInContext("AREA={sharon:'השרון וקיסריה'}", ctx);
+  const t = (vm.runInContext("allText", ctx) as (r: object, s: object) => string)({ name: "דנה כהן", phone: "0500000001", email: "d@example.com", kind: "", event_date: "2027-03-04", guests: 40, area: "sharon" }, { no: "K-00001", details: "ליד הים", lines: [{ name: "כיסא לבן", q: 40 }] });
+  assert.equal(t, "שם: דנה כהן\nטלפון: 0500000001\nמייל: d@example.com\nתאריך: 4.3.2027\nאורחים: 40\nאזור: השרון וקיסריה\nבקשה: ליד הים\nמספר בקשה: K-00001\nרשימה:\n- כיסא לבן × 40", t);
+  assert.equal((vm.runInContext("dots", ctx) as (a: unknown[]) => string)([" ", "4.3", "", 40]), "4.3 · 40", "an empty event kind leaves no two dots");
+  vm.runInContext("WHO='';ROLE='staff'", ctx); assert.equal((vm.runInContext("byWho", ctx) as () => string)(), "צוות", "a save with no typed name carries the code's role");
+}
+console.log("admin leads api: 40 checks passed");
