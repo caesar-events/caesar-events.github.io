@@ -204,7 +204,7 @@ function cardHtml(){const C=LS.card,r=LS.rows.find(x=>x.id===C.id);if(!r)return'
     ${wish?`<p class="lwish">"${esc(wish)}"</p>`:''}${s.details?`<p class="lwish">${esc(s.details)}</p>`:''}
     <button type="button" class="b lcopy" onclick="copyAll(this,'${esc(id)}')"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/></svg>להעתיק את כל הפרטים</button></section>
    <section class="lpane lspec"><div class="lsec">המפרט <span><button type="button" class="b sm" onclick="printLead(this)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 9V4h10v5M7 17H5v-6h14v6h-2M7 14h10v6H7z"/></svg>להדפיס</button></span></div>
-    ${s.picture?`<a class="lpic" href="${esc(s.picture)}" target="_blank" rel="noopener" aria-label="ההדמיה בגודל מלא"><img src="${esc(s.thumb||s.picture)}" alt="ההדמיה שהלקוח ראה" loading="lazy"></a>`:''}
+    ${s.picture?`<div class="lfile"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/></svg><b>הדמיה</b><span class="sp"></span><a class="link" href="${esc(s.picture)}" target="_blank" rel="noopener">לפתוח</a><a class="link" href="${esc(s.picture)}" onclick="return dlPic(event,this)">להוריד</a></div><img class="lprint" src="${esc(s.picture)}" alt="ההדמיה שהלקוח ראה">`:''}
     <table class="lits">${lines.map(l=>{const t=leadThumb(l);return`<tr><td>${t?`<img src="${t}" alt="" loading="lazy" onerror="this.remove()">`:''}${esc(typeof wn==='function'?wn(l.name||l.id||''):(l.name||l.id||''))}</td><td>× ${esc(l.qty??l.q??'')}</td></tr>`}).join('')||'<tr><td class="hint">אין שורות במפרט.</td></tr>'}</table>
     <p class="dv" id="dv-${esc(id)}"><small class="dv-wait">בודק אם המפרט הגיע לנציג…</small></p>
     ${more.trim()?`<details class="lall"><summary>כל פרטי המפרט והשיחה</summary><div class="lallb">${more}</div></details>`:''}</section>
@@ -219,6 +219,9 @@ function allText(r,s){const lines=Array.isArray(s.lines)?s.lines:[],wish=typeof 
 function copyText(t){try{if(navigator.clipboard&&navigator.clipboard.writeText)return navigator.clipboard.writeText(t)}catch(e){}
   const a=document.createElement('textarea');a.value=t;a.setAttribute('readonly','');a.style.position='fixed';a.style.opacity='0';document.body.appendChild(a);a.select();try{document.execCommand('copy')}catch(e){}a.remove();return Promise.resolve()}
 function copyAll(b,id){const r=LS.rows.find(x=>x.id===id);if(!r||!LS.card)return;Promise.resolve(copyText(allText(r,LS.card.s))).then(()=>{b.lastChild.textContent='הועתק';setTimeout(()=>{b.lastChild.textContent='להעתיק את כל הפרטים'},1500)})}
+// the picture as a file row (Noam 30.12: "אין צורך בתמונה כתצוגה גם להציג אותה כקובץ זה טוב"): open, or save it with a name; the print keeps it
+function dlPic(e,a){e.preventDefault();const n=`הדמיה ${LS.card&&LS.card.s&&LS.card.s.no||''}`.trim()+'.jpg';
+  fetch(a.href).then(r=>{if(!r.ok)throw 0;return r.blob()}).then(b=>{const u=URL.createObjectURL(b),x=document.createElement('a');x.href=u;x.download=n;document.body.appendChild(x);x.click();setTimeout(()=>{URL.revokeObjectURL(u);x.remove()},1500)}).catch(()=>open(a.href,'_blank','noopener'));return false}
 function copyPhone(b,p){try{copyText(p);b.textContent='הועתק';setTimeout(()=>{b.textContent='להעתיק'},1500)}catch(e){}}
 // the whole spec as the reps' desk shows it (the chat, the brief, every send, the customer's deletion): one tap from the card
 function openDesk(no){const b=document.querySelector("[onclick^=\"show('orders'\"]");show('orders',b);let n=0;const t=setInterval(()=>{const a=$('o-'+no);if(a||++n>40){clearInterval(t)}if(!a)return;
