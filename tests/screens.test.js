@@ -46,8 +46,8 @@ t('sign-up says where the customer goes next: the picture, the list, or sending'
   const m = html.match(/<p class="v2-lede">\$\{([^\n]*?)\}\$\{LIVE/); assert.ok(m, 'the sign-up line');
   const say = back => new Function('S', 'return ' + m[1])({ back });
   assert.ok(say('event').includes('התשובות שלכם שמורות.') && say('event').includes('מכינים את ההדמיה'), 'after the last question');
-  assert.ok(say('analyze').includes('רואים את רשימת הציוד ואת ההדמיה.'), 'from the general list');
-  assert.equal(say('photo'), 'מייל וטלפון, פעם אחת.', 'any other way in');
+  assert.ok(say('analyze').includes('רואים את הרשימה ואת ההדמיה.'), 'from the general list');
+  assert.equal(say('photo'), 'מייל וטלפון, ומיד ממשיכים.', 'any other way in');
   assert.ok(say('checkout').startsWith('כדי לשלוח את המפרט'), 'just before sending');
 });
 // ---- UX round 44: missing tablecloths say they can be added ----
@@ -167,7 +167,7 @@ t('a photo that takes over 0.6 s to open says it is opening; a quick one or a fa
   });
   t('"another email or a new code" keeps the email typed before', () => {
     assert.ok(cut('async function join(){', '\n').includes('S.mail=v;'), 'join() remembers the typed email');
-    assert.ok(cut('<label class="v2-fld" for="em">', '</label>').includes('value="${esc(S.user||S.mail||\'\')}"'), 'the email box shows it again');
+    assert.ok(cut('<label class="v2-fld" for="em">', '</label>').includes('value="${esc(S.mail||\'\')}"'), 'the email box shows it again (only what was typed in this visit)');
     const S = { user: 'a@b.co', mail: 'a@b.co', verify: 'a@b.co', phone: '050', name: 'דנה' };
     new Function('S', 'dropTicket', 'dropEv', 'dropSent', 'stash', 'go', line(/function notMe\(\)\{.*\n/) + '\nnotMe();')(S, () => { S.user = null; }, () => {}, () => {}, () => {}, () => {});
     assert.equal(S.user || S.mail || '', '', '"לא אתם?" leaves the email box empty for the next person'); assert.equal(S.verify, null);
@@ -207,7 +207,7 @@ t('no customer copy speaks to one person ("ראה אצלך", "צור הדמיה"
     const store = () => ({ m: {}, getItem(k) { return k in this.m ? this.m[k] : null; }, setItem(k, v) { this.m[k] = String(v); }, removeItem(k) { delete this.m[k]; } });
     const ls = store(), ss = store(), went = [], me = { on: signed };
     const api = new Function('S', 'LIVE', 'localStorage', 'go', 'render', 'CHAIRS', 'TABLES', 'clampG', 'fresh', 'today', 'esc', 'signedUp', 'sessionStorage',
-      'const resetAll=()=>{BACK=null;go("reset")},clearEvent=()=>{},uuid=()=>"id-new",startFlow=()=>go("photo");\n' + evSrc + '\nreturn {saveEv,dropEv,loadEv,resumeEvent,newEvent,evsResume,evsRemove,evsLoad,evLine,get BACK(){return BACK},set BACK(v){BACK=v}};')(
+      'const resetAll=()=>{BACK=null;go("reset")},clearEvent=()=>{},uuid=()=>"id-new",startFlow=()=>go("photo"),goOnSaved=()=>go("photo"),askResume=r=>{go("details");r.big?resumeEvent(1):evsResume(r.i,1)};\n' + evSrc + '\nreturn {saveEv,dropEv,loadEv,resumeEvent,newEvent,evsResume,evsRemove,evsLoad,evLine,get BACK(){return BACK},set BACK(v){BACK=v}};')(
       S, live, ls, x => went.push(x), () => went.push('render'), ['c1', 'c2'], ['t1'], n => Math.min(100, Math.max(10, n)), () => ({ chair: 'c1', table: 't1' }), () => '2027-01-10', x => String(x), () => me.on, ss);
     return { api, ls, ss, went, me };
   };
@@ -231,7 +231,7 @@ t('no customer copy speaks to one person ("ראה אצלך", "צור הדמיה"
   t('"continue the event" puts the answers back and asks for the photo; a passed date is dropped', () => {
     const S = { guests: 30, pick: { chair: 'c1', table: 't1' } }, { api, went } = mk(S);
     api.BACK = { ...ev(), date: '2027-01-01', addr: undefined }; api.resumeEvent();
-    assert.deepEqual(went, ['photo']); assert.equal(S.guests, 40); assert.equal(S.advised, true); assert.deepEqual(S.pick, { chair: 'c2', table: 't1' });
+    assert.deepEqual(went, ['details', 'photo'], 'mail and phone first (Noam 29.12), then the photo'); assert.equal(S.guests, 40); assert.equal(S.advised, true); assert.deepEqual(S.pick, { chair: 'c2', table: 't1' });
     assert.equal(S.date, '', 'the date passed since'); assert.equal(api.BACK, null);
   });
   t('"start a new event" puts the kept event aside on this phone and starts clean (UX 28.12: "ולא לשנות את הקיים")', () => {
@@ -253,7 +253,7 @@ t('no customer copy speaks to one person ("ראה אצלך", "צור הדמיה"
     const S = { guests: 30, pick: { chair: 'c1', table: 't1' } }, r = mk(S);
     r.ls.m.ks_evs = JSON.stringify([{ t: Date.now(), o: { guests: 80, advised: true, pick: { chair: 'c2', table: 't1' } } }]);
     r.api.BACK = { guests: 50, advised: true }; r.api.evsResume(0);
-    assert.equal(S.guests, 80); assert.deepEqual(r.went, ['photo']);
+    assert.equal(S.guests, 80); assert.deepEqual(r.went, ['details', 'photo'], 'mail and phone first, then the photo');
     const kept = JSON.parse(r.ls.m.ks_evs); assert.deepEqual(kept.map(v => v.o.guests), [50], 'the other one waits in the list');
     r.ls.m.ks_evs = JSON.stringify([1, 2, 3, 4].map(g => ({ t: Date.now(), o: { guests: g, advised: true } }))); assert.equal(r.api.evsLoad().length, 3);
     r.ls.m.ks_evs = JSON.stringify([{ t: Date.now() - 8 * 864e5, o: { guests: 9, advised: true } }]); assert.equal(r.api.evsLoad().length, 0, 'gone after 7 days');
@@ -545,7 +545,7 @@ t('the drinks bar card does not say "one serving station" next to a count of 3 (
 // ---- hooks for the design team (UX round 35): error toasts, the changed row, pictures that finished loading ----
 t('error toasts carry "warn" so they look different from "done"; a warn toast does not follow the customer to the next screen', () => {
   const chat = fs.readFileSync(__dirname + '/../chat/chat.js', 'utf8'), all = html + chat;
-  for (const m of ['אין חיבור לאינטרנט כרגע', 'הקוד שקיבלתם במייל הוא 6 ספרות', 'המייל לא נראה שלם', 'מספר הטלפון לא נראה שלם', 'כתבו מייל, כדי', 'כתבו טלפון, כדי', 'המקום הזה תפוס', 'התצוגה בתלת־ממד לא נטענה', 'המצלמה לא נפתחה', 'לא הצלחנו לשמור את ההדמיה', 'החיבור איטי', 'נגמרו ההדמיות להיום', 'אפשר לכתוב עד 2,000', 'כתבו מספר אורחים, בין']) {
+  for (const m of ['אין חיבור לאינטרנט כרגע', 'הקוד שקיבלתם במייל הוא 6 ספרות', 'המייל לא נראה שלם', 'מספר הטלפון לא נראה שלם', 'כתבו מייל, כדי', 'כתבו טלפון, כדי', 'המקום הזה תפוס', 'התצוגה בתלת־ממד לא נטענה', 'המצלמה לא נפתחה', 'לא הצלחנו לשמור את ההדמיה', 'החיבור איטי', 'נגמרו ההדמיות להיום', 'כתבו מספר אורחים, בין']) {
     let i = all.indexOf(m); assert.ok(i > 0, m);
     while (i > 0) { const call = all.slice(all.lastIndexOf('toast(', i), all.indexOf(';', i)); assert.ok(call.includes(",'warn')"), 'warn on: ' + call.slice(0, 120)); i = all.indexOf(m, i + 1); }
   }

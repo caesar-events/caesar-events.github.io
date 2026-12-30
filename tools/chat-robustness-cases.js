@@ -5,7 +5,7 @@
 // Read by tests/chat-robustness.test.js. Change an expected line only when the change in behaviour is wanted.
 module.exports=[
   [["w1 wedding words num","script",30,"","חתונה קטנה בחצר, בערך מאה ועשרים איש",{"when":"בעוד חודש","food":["ארוחה ישובה","לשולחנות"],"seating":"כולם יושבים","style":"לבן ואלגנטי"}],
-   "wedding · 100 · winter/- · outdoor · served · full"],
+   "wedding · 30 · winter/- · outdoor · served · full"],
   [["w2 wedding range","script",30,"","חתונה ל-80-100 אורחים",{"when":"יוני בערב","place":"בגינה","food":"מזנון","seating":"כולם יושבים","style":"בוהו"}],
    "wedding · 100 · summer/evening · outdoor · buffet · full"],
   [["w3 wedding typos","script",30,"","חתנוה בגינא של ההורים",{"when":"קייץ","food":"אוכל הגשה","seating":"כולם ישובים","style":"קלאסי"}],
@@ -35,7 +35,7 @@ module.exports=[
   [["bd4 grandma 80","script",30,"","יום הולדת 80 לסבתא, כל המשפחה, שמונים איש",{"when":"שבת בצהריים","place":"בסלון ובמרפסת","food":["ארוחת צהריים","לשולחנות"],"seating":"כולם יושבים","style":"חגיגי"}],
    "birthday · 80 · winter/day · both · served · full"],
   [["c1 company","script",30,"","אירוע חברה ל-120 עובדים",{"when":"בעוד חודשיים בערב","place":"בחצר המשרד","food":"מזנון","seating":"רובם עומדים","style":"מודרני"}],
-   "company · 100 · winter/evening · outdoor · buffet · standing"],
+   "company · 30 · winter/evening · outdoor · buffet · standing"],
   [["c2 launch english","script",30,"","product launch for our team ~40 people",{"when":"January evening","place":"office rooftop","food":"finger food","seating":"mostly standing","style":"industrial"}],
    "company · 40 · winter/evening · outdoor · light · standing"],
   [["c3 team day","script",30,"","יום גיבוש לצוות, 25 איש",{"when":"מאי ביום","place":"בפארק","food":"מזנון","seating":"כולם יושבים","style":"טבעי"}],
@@ -53,7 +53,7 @@ module.exports=[
   [["f5 shiva","script",30,"","צריך כיסאות לשבעה, הרבה אנשים",{"when":"מחר","place":"בבית","food":"בלי אוכל","seating":"כולם יושבים","style":"פשוט"}],
    "other · 30 · winter/- · indoor · none · full"],
   [["h1 henna","script",30,"","חינה מרוקאית, 150 איש",{"when":"יולי בערב","place":"בחצר","food":"מזנון","seating":"כולם יושבים","style":"מרוקאי צבעוני"}],
-   "henna · 100 · summer/evening · outdoor · buffet · full"],
+   "henna · 30 · summer/evening · outdoor · buffet · full"],
   [["h2 mimouna","script",30,"","מימונה לשכונה",{"when":"מוצאי פסח","place":"ברחוב","food":"מופלטות","seating":"רובם עומדים","style":"מרוקאי"}],
    "mimouna · 30 · mid/evening · outdoor · ? · standing"],
   [["h3 enlist","script",30,"","מסיבת גיוס לבן שלנו, 40 חברים",{"when":"בעוד חודש בערב","place":"בחצר","food":"על האש","seating":"מעורבב","style":"פשוט"}],
@@ -93,5 +93,5 @@ module.exports=[
   [["x12 ai mode company","ai",30,"","גיבוש ל-60 עובדים",{"when":"בעוד חודש","place":"בחוץ","food":"על האש","style":"מודרני","ai":"בלי מאווררים","wish":"בר"}],
    "company · 60 · winter/- · outdoor · buffet · ?"],
   [["x13 contradict guests","script",30,"","חתונה 50 איש",{"when":"יוני","place":"בחוץ","food":"סליחה 150 איש, מזנון","seating":"כולם יושבים","style":"לבן"}],
-   "wedding · 100 · summer/- · outdoor · buffet · full"],
+   "wedding · 50 · summer/- · outdoor · buffet · full"],
 ];

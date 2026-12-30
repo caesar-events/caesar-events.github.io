@@ -9,7 +9,9 @@
 'use strict';
 const path = require('path'), assert = require('assert');
 const E = require(path.join(__dirname, '..', 'engine', 'engine.js'));
-E.use(require('../engine/rules.json'), require('../engine/catalog.json'));
+// (29.12) these checks pin the CEO's seat share, which now only sizes the bar tables and lounge corners on top of a seat for
+// every guest (rules seat_all, Noam). They run with seat_all off; tests/seat-all.test.js checks the rule that is on.
+E.use(require('./ceo-rules.js')(require('../engine/rules.json'), { seat_all: false }), require('../engine/catalog.json'));
 
 const up = x => Math.ceil(x - 1e-9);
 const CEO = {

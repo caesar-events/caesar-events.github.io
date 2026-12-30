@@ -33,6 +33,9 @@ export type Spec = {
   eventType?: string;                                   // Hebrew name of the event kind, from the chat
   kindSaid?: string;                                    // (26.12) no known kind (a memorial, an engagement...): the customer's own words for it, shown as theirs
   holiday?: string;                                     // which holiday, when the event is a holiday meal (e.g. "פסח"), from the chat
+  // pieces this customer had picked that Caesar's staff took down from the catalog (api dropHidden; to: the default a model went
+  // back to). The rep's eyes only, never the customer's mail. The rep's line itself is spec's (deliver.ts, release 17).
+  dropped?: { id: string; name: string; to?: string }[];
   removed?: { id: string; name: string; reason: string; ln?: string }[]; // what the rules wanted and the customer took out; ln: its
   // name in the customer's language (29.12), for their own mail only
   assumptions?: string[];                               // the engine's notes where Caesar's rules are not set yet
@@ -315,7 +318,7 @@ function b64(u: Uint8Array) {
 export const PLAN_WORDS = "התרשים צויר בטלפון של הלקוח ולא נבדק מול הרשימה, ולכן הרשימה שלמעלה היא הקובעת.";
 // The phone's own notes in words, for the rep: never inside the customer's words, and not in the customer's copy.
 // the customer's own line when the request left out site pieces past the 60 it takes (spec/spec.js SITE_MORE_NOTE, 23.12)
-export const SITE_MORE_NOTE = "חלק מהפריטים שבחרתם מהאתר לא נכנסו לבקשה הזו: אפשר לשלוח עד 60 פריטים מהאתר בבקשה אחת. הנציג ישלים איתכם את השאר.";
+export const SITE_MORE_NOTE = "חלק מהפריטים שבחרתם מהאתר לא נכנסו למפרט הזה: אפשר לשלוח עד 60 פריטים מהאתר במפרט אחד. הנציג ישלים איתכם את השאר.";
 // the rep mail when an older profile lacks the phone or the email (24.12)
 const NO_PHONE = "אין טלפון", NO_CONTACT = "אין טלפון ואין מייל. כדאי לבדוק את הלקוח בעמוד הניהול", NOT_GIVEN = "לא נמסר";
 // (25.12, as the list screen in #778) a list of item names where one name holds its own comma ("בר משקאות כפרי, טופ
@@ -343,9 +346,19 @@ export function appNoteLines(s: Pick<Spec, "app" | "guests">): string[] {
 // ללקוח" block has it (admin.html askLines), so the rep can make the call without scrolling: past 100 guests, what the phone
 // noticed about the room, a list that was not checked, the pieces marked to check the room, and the recommendations to confirm.
 export const ODD_WORDS = "מה חריג במפרט:";
-export function oddLines(s: Pick<Spec, "app" | "guests" | "overMax" | "unchecked" | "lines"> & { assumptions?: string[] }): string[] {
+// a piece the customer chose in a saved event that Caesar's staff took down since (engine #1118, s.dropped; UX's words 29.12):
+// it is out of the list and the count, and the rep alone reads that it was asked for. Never in the customer's mail. A model that
+// went back to the default names the default as the list has it. The names come from the catalog the engine read, not the page.
+export function droppedLines(s: { dropped?: Spec["dropped"]; lines?: { id?: string; name: string }[] }): string[] {
+  return (Array.isArray(s.dropped) ? s.dropped.slice(0, 20) : []).filter((d) => d && typeof d.name === "string" && d.name.trim()).map((d) => {
+    const name = oneLine(whiteName(d.name)).slice(0, 80), to = d.to ? (s.lines || []).find((l) => l.id === d.to) : null;
+    return d.to ? `הלקוח בחר את ${name}, שהוסר מהקטלוג, והמפרט עבר ל${to ? nameText(to as Line) : "דגם ברירת המחדל"}.` : `הלקוח בחר את ${name}, שהוסר מהקטלוג. כדאי להציע לו חלופה.`;
+  });
+}
+export function oddLines(s: Pick<Spec, "app" | "guests" | "overMax" | "unchecked" | "lines"> & { assumptions?: string[]; dropped?: Spec["dropped"] }): string[] {
   const out: string[] = [];
   out.push(...zeroLines(s));
+  out.push(...droppedLines(s));
   if (s.overMax) out.push(`אירוע של ${s.guests} אורחים, מעל 100: הכמויות הן הערכה של המערכת, כדאי לבנות אותן יחד עם הלקוח.`);
   out.push(...appNoteLines(s));
   if (s.unchecked) out.push("הרשימה לא נבדקה מול כללי הכמויות (גרסה ישנה של האפליקציה). כדאי לבדוק את הכמויות לפני שחוזרים ללקוח.");
@@ -447,7 +460,7 @@ export function setName(tw: { id: string }[]) {
 // The customer's copy shows the tableware lines (plates, forks, cups...) as one line, as the app's spec screen does.
 // the app's own tableware pieces make one set line; a piece the customer picked from Caesar's site (a bowl, a pot) keeps its
 // own line, name and size, as on the spec page (spec.js inSet, 23.12)
-const inSet = (l: Line) => l.group === "tableware" && !/^site-/.test(l.id);
+const inSet = (l: Line) => l.group === "tableware" && !/^(?:site-|c-[0-9a-f]{8}$)/.test(l.id);
 function customerLines(lines: Line[]): Line[] {
   const tw = lines.filter(inSet);
   if (tw.length < 2) return lines;

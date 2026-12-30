@@ -15,7 +15,7 @@ const BUDGET = {
   chat: { ms: 3000, kb: 270 },                      // the chat opens with its first question (mostly the answer pictures)
   list: { ms: 20000, kb: 1700 },                    // chat answers → event list (includes the chat's typing pauses)
   walk: { kb: 2700 },                               // one customer's whole walk, home to sent
-  repHome: { ms: 4000, kb: 110 },                   // the rep desk's first load
+  repHome: { ms: 4000, kb: 125 },                   // the rep desk's first load. 125 since 29.12 (design): release 17's back office opens on the leads (admin/leads.js, about 14 KB zipped) and the specs desk stays in admin.html; the items tab's three scripts (about 16 KB) now load only when that tab opens. Was 110
   repList: { ms: 3000, kb: 80 },                    // the rep desk: sign in → the busy day's list (pictures load as they scroll in)
   repOpen: { ms: 2000, kb: 150 },                   // opening the first spec
   // the 3D view of an item (14.12, first set from the sizes: the viewer is about 290 KB zipped, a model 3-20 KB). The time
@@ -119,7 +119,7 @@ async function customer(browser, p) {
   }, bar, 90000);
   await step("spec", () => bar.first().click(), page.getByRole("heading", { name: "סיום ההזמנה" }));
   await page.locator("#addr").fill("הרצל 1, תל אביב");
-  await page.locator("#date").fill(new Date(Date.now() + 40 * 86400000).toISOString().slice(0, 10));
+  await page.locator("#date").fill(new Date(Date.now() + 40 * 86400000).toISOString().slice(0, 10)); if (await page.locator("#dok").isVisible().catch(() => false)) await page.locator("#dok").click(); /* Noam 29.12: the date counts after "זה התאריך" */
   await step("sent (demo)", async () => { await page.locator("#knob").click(); await page.waitForTimeout(300); await page.locator("#knob").click(); }, page.getByText("דמו: ככה נראה המסך אחרי השליחה"));
   const total = kb(n.bytes);
   print(`customer ${p.name} (Moto G4, CPU 6x, slow 4G)`, rows, total);
@@ -157,7 +157,9 @@ async function rep(browser) {
     return r.fulfill({ status: 200, headers: CORS, contentType: "application/json", body: JSON.stringify(ANSWERS[b.action] || { ok: true }) }).then(() => true);
   };
   const { ctx, page, rows, step } = await slowPhone(browser, fake);
-  const h = await step("rep desk (first load)", () => page.goto(BASE + "/admin.html"), page.getByLabel("קוד ניהול"));
+  // 29.12: the back office opens on the leads; the specs list (the busy day measured here) opens from a spec's link, as the
+  // rep's mail does, so the walk comes in with a number no spec has: the list, with none opened
+  const h = await step("rep desk (first load)", () => page.goto(BASE + "/admin.html#K-FFFFFF"), page.getByLabel("קוד ניהול"));
   await page.getByLabel("קוד ניהול").fill("perf-sample");
   const l = await step("sign in → busy day's list (60 specs)", () => page.getByRole("button", { name: "כניסה" }).click(), page.locator("#o-K-100000"));
   const o = await step("open the first spec", () => page.locator("#o-K-100000 .ox").click(), page.locator("#o-K-100000.open").getByText("שולחן עגול 180"));

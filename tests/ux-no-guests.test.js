@@ -39,10 +39,10 @@ ok('the chat\'s picture button goes through the one sign-up check', () => {
 
 ok('the general list still has a count: a short sheet with the same steps and quick numbers', () => {
   const page = cut('function qsPage(){', '\nfunction openSkip');
-  assert.equal((page.match(/onclick="stopSeen\(\);openSkip\(\)"/g) || []).length, 2, 'from the page, before and after the questions');
+  assert.equal((page.match(/onclick="stopSeen\(\);openSkip\(\)"/g) || []).length, 1, 'from the page, before the questions (30.12: not after them, where it dropped the answers)');
   assert.ok(page.includes("onclick=\"go('photo')\">תמונה אחרת</button>"), 'another photo stays');
   const sheet = cut('function openSkip(){', '\nfunction skipStep');
-  assert.ok(sheet.includes("guestChips('skipStep')") && sheet.includes('openBig()') && sheet.includes("needJoin('analyze')||skipGeneral()"));
+  assert.ok(sheet.includes("guestChips('skipStep')") && !sheet.includes('openBig()') && sheet.includes("needJoin('analyze')||skipGeneral()"));
   const step = line(/function skipStep\(d\)\{.*\n/), mark = line(/function skipMark\(\)\{.*\n/);
   const S = { guests: 30, big: 150 }; let stashed = 0;
   const f = new Function('S', 'clampG', 'MING', 'MAXG', '$', 'document', 'stash', step + mark + 'return skipStep;');

@@ -9,7 +9,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-export const FILES = ["engine.js", "rules.json", "catalog.json"];
+export const FILES = ["engine.js", "rules.json", "catalog.json", "catalog-source.js"]; // (29.12) the shared catalog loader too, so a change to it shows on GET
 
 export function stampOf(dir = path.join(ROOT, "engine")) {
   const h = createHash("sha256");

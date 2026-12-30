@@ -12,7 +12,7 @@ const HE = /[֐-׿]/;
 assert.match(html, /function toast\(m,k\)\{m=typeof tuAll==='function'\?tuAll\(m\):tu\(m\);/, 'toast() translates its line (sentence by sentence where the whole line has no translation, UX 22.12)');
 const after = ['הרשת איטית כרגע ולא קיבלנו תשובה. נסו שוב בעוד רגע.', 'אין חיבור לאינטרנט כרגע. בדקו את הרשת ונסו שוב.',
   'גררו שולחן, ספה או בר למקום חדש.', 'המקום הזה תפוס. נסו לגרור למקום פנוי.', 'חזרנו לסידור המקורי.',
-  'ההדמיה היא עכשיו התמונה של המקום.', 'אפשר לכתוב עד 2,000 אורחים. לאירוע גדול יותר נציג יחזור אליכם.', 'כתבו את מספר האורחים, למשל 150.'];
+  'ההדמיה היא עכשיו התמונה של המקום.'];
 for (const s of after) {
   assert.ok(html.includes(s), 'still a toast in index.html: ' + s);
   assert.ok(TR[s], 'no translation for: ' + s);
@@ -22,7 +22,7 @@ for (const [s, en] of [['עדכנו ל-150 אורחים.', 'Updated to 150 guest
   assert.equal(uiLine(s, 'en'), en);
   for (const L of ['ru', 'ar']) { const t = uiLine(s, L); assert.ok(t && !HE.test(t), L + ': ' + s); }
 }
-assert.ok(html.includes("toast('עדכנו ל-'+S.guests+' אורחים.')") && html.includes("toast(tuAll('הרשימה עודכנה ל־'+S.guests+' אורחים.')+(own.length?' '+tu('הכמויות ששיניתם בעצמכם נשארו כמו שהן:')"), 'the guests toasts keep the shape uiLine reads');
+assert.ok(html.includes("toast(tuAll('הרשימה עודכנה ל־'+S.guests+' אורחים.')+(own.length?' '+tu('הכמויות ששיניתם בעצמכם נשארו כמו שהן:')"), 'the guests toasts keep the shape uiLine reads');
 // the scan screen right after the chat ("Секунду, расставляем.") takes the chat's direction, so a Russian line isn't laid out right to left
 assert.match(html, /function uiDir\(\)\{const L=UID\(\),/, 'every screen follows the language shown (the start screen\'s pick, then the chat\'s), scan included');
 // the small Hebrew name under a translated name follows the page's side, not its own dir=rtl (RU checkout card, 21.12)

@@ -14,7 +14,7 @@ const t = (name, f) => tests.push([name, f]);
 
 const parts = [line(/const cap=\(\)=>.*;/), line(/const room=\(\)=>.*;/), line(/const overRoom=\(\)=>.*;/), cut('const M2_GUEST=', 'const noFloorG='),  line(/const ROOM_LINE=\(\)=>.*;/),
   line(/const clampG=n=>.*;/), line(/const fits=k=>.*;/), line(/const roomIds=ids=>.*;/), cut('const SCAN_SLOW=', '\n// The furniture pictures'),
-  line(/function setGuests\(d\)\{.*\}/)].join('\n');
+  line(/function seatRecount\(\)\{.*\}/), line(/function setGuests\(d\)\{.*\}/)].join('\n');
 function app(o = {}) {
   const S = Object.assign({ scr: 'photo', busy: false, advised: true, hinted: true, made: false, guests: 30, photo: 'blob:x', plan: null, layout: '', mv: {},
     pick: { table: 'tb-oak', chair: 'ch-byron', x: {} } }, o.S || {});

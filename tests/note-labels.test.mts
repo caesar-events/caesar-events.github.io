@@ -5,6 +5,7 @@
 // "יותר מ-100 אורחים" is no longer printed as if the customer wrote it.
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
+import { readFileSync } from 'node:fs';
 import { repEmail, customerEmail, customerText, repSummary, noteParts } from '../supabase/functions/api/deliver.ts';
 const require = createRequire(import.meta.url);
 const S = require('../spec/spec.js');
@@ -43,6 +44,13 @@ for (const lang of ['he', 'en', 'ru', 'ar']) t(`${lang}: the downloaded file kee
   for (const w of ['שאלה מהשיחה', 'יותר מ-100 אורחים', 'מספר האורחים שנכתב בשיחה']) assert.ok(!h.includes(w), w);
   const about: Record<string, string> = { he: 'בערך', en: 'about', ru: 'примерно', ar: 'حوالي' };
   assert.ok(h.includes(`${about[lang]} 15.6.2027`) && !h.includes('התאריך משוער'), 'the rough date reads "בערך 15.6.2027", in the language (release 9)');
+});
+t('the file heads the customer\'s words as the mails do: "הבקשה המיוחדת שלכם", in all four languages (UX 29.12)', () => {
+  const h = S.documentHTML({ lang: 'he', no: 'K-222222', lines: [{ id: 'tb-oak', name: 'שולחן', qty: 10, group: 'tables' }], guests: 100, dateText: '15.6.2027', note });
+  assert.ok(h.includes('<h2>הבקשה המיוחדת שלכם</h2>') && !h.includes('<h2>הבקשה שלכם</h2>'));
+  const page = readFileSync(new URL('../chat/lang.js', import.meta.url), 'utf8'), mail = readFileSync(new URL('../supabase/functions/api/mail-lang.ts', import.meta.url), 'utf8');
+  const pick = (src: string, re: RegExp) => JSON.parse((re.exec(src) || [])[1].replace(/'/g, '"'));
+  assert.deepEqual(pick(page, /'הבקשה המיוחדת שלכם':(\[[^\]]*\])/), pick(mail, /"הבקשה המיוחדת שלכם": (\[[^\]]*\])/), 'the file and the mails say it the same way');
 });
 t('a note that is only the app\'s labels leaves no request section in the file', () => {
   assert.equal(S.noteShown('מספר האורחים שנכתב בשיחה: 6'), ''); assert.equal(S.noteShown('יותר מ-100 אורחים'), '');

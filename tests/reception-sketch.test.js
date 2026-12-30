@@ -39,7 +39,7 @@ t('when the rows behind cannot take every table, the front is not kept free', ()
 });
 t('the bar-height tables are drawn spread over the front row only at a reception, and only when the photo has floor for them', () => {
   assert.ok(html.includes("const front=c.hibar?recRows(nT,eo):0;"));
-  assert.ok(html.includes("slots(nT,front).forEach("));
+  assert.ok(html.includes("(own||slots(nT,front)).forEach(") && html.includes("fitSlots(nT,front,p.table,")); // round and oval tables (fitSlots) get the free front too: they fall back to these rows
   assert.ok(/if\(c\.hibar&&front\)\{const r=pl\.rows\[0\],k=Math\.min\(c\.hibar,r\.n\)/.test(html));
   assert.ok(html.includes("kind=k=>FOOT[k[0]==='t'?'t':k.replace(/\\d+$/,'')]"), 'a dragged second bar-height table has a footprint too');
 });

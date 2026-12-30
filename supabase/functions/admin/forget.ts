@@ -29,6 +29,7 @@ export type ForgetDeps = {
   folder(uid: string): Promise<string[]>;                                  // every file name in viz/<uid>/ (all pages)
   removeFiles(paths: string[]): Promise<string | null>;                    // null = done, else the error
   deleteEvents(uid: string): Promise<string | null>;
+  deleteLeadLog(orderIds: string[]): Promise<string | null>;                // the lead log of their specs (29.12): notes may hold personal details
   deleteOrders(uid: string): Promise<string | null>;
   deleteCodes(email: string): Promise<string | null>;
   deleteUser(uid: string): Promise<string | null>;
@@ -72,6 +73,7 @@ export async function eraseCustomer(d: ForgetDeps, uid: string, email: string, w
   const done = ["pictures"];
   for (const [step, run] of [
     ["events", () => d.deleteEvents(uid)],
+    ["lead log", async () => (orders.length ? d.deleteLeadLog(orders.map((o) => o.id)) : null)], // before the specs: their ids tie the lines to them
     ["specs", () => d.deleteOrders(uid)],
     ["codes", async () => (email.trim().length > 3 ? d.deleteCodes(email.trim().toLowerCase()) : null)],
     ["account", () => d.deleteUser(uid)],

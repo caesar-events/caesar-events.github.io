@@ -256,6 +256,8 @@ h3.cat:has(+.rail:not(.v2-open)) small,h3.cat:has(+.rail:not(.v2-open)) .rnav{di
   :root .phone:not(.home) .scr:has(>.v2-jpic)>:not(.v2-jpic){grid-column:1;min-width:0;max-width:520px}
   /* the step bar spans both columns, as the form and the photo do, instead of a narrow strip in the middle */
   :root .phone:has(>.scr>.v2-jpic) .stepbar{width:calc(100% - 2 * clamp(32px,4vw,64px))}
+  /* UX 29.12: one width on every screen, so the bar doesn't jump between screens (it was 560px on "ספרו לנו על האירוע") */
+  :root .phone:not(.home) .stepbar{width:calc(100% - 2 * clamp(32px,4vw,64px))!important;margin-inline:auto!important;padding-inline:0!important}
 }
 /* the chat's summary (what I understood): plain rows between hairlines, like the result list, with "לשנות" as a quiet gold link.
    It keeps its full height (the conversation above scrolls instead), so no row is cut; with the keyboard up or a short window it scrolls inside. */
@@ -296,6 +298,21 @@ h3.cat:has(+.rail:not(.v2-open)) small,h3.cat:has(+.rail:not(.v2-open)) .rnav{di
 .shrow{display:flex;gap:var(--v2-3);overflow-x:auto;scroll-snap-type:x mandatory;margin-inline:calc(-1 * var(--v2-gutter,20px));padding:0 var(--v2-gutter,20px) var(--v2-1);scrollbar-width:none}
 .shrow::-webkit-scrollbar{display:none}
 .shm{position:relative;flex:0 0 136px;scroll-snap-align:start}
+/* (release 17, UX) a piece Caesar took down after the customer picked it: one grey row each, above the cards, no − or + */
+.shgone{display:flex;flex-direction:column;gap:var(--v2-2);margin:0 0 var(--v2-4)}
+.shgl,.shgs p{margin:0;font:400 var(--v2-t-sm)/1.45 var(--v2-font);color:var(--v2-ink-2)}
+.shgs{padding:var(--v2-3);border:1px solid var(--v2-line);border-radius:var(--v2-r-m)}
+.shgr{display:flex;align-items:center;gap:var(--v2-3);padding:var(--v2-2) var(--v2-3);border:1px dashed var(--v2-line);border-radius:var(--v2-r-m);background:var(--v2-sunk)}
+.shgp{flex:0 0 48px;width:48px;height:48px;border-radius:var(--v2-r-s,8px);background:#F3F1ED;overflow:hidden;display:grid;place-items:center;filter:grayscale(1);opacity:.55}
+.shgp img{width:100%;height:100%;object-fit:contain;mix-blend-mode:multiply}
+.shgp .gl{display:grid;place-items:center;width:100%;height:100%;color:var(--v2-ink-2)}
+.shgp svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round} /* a site piece taken down has no picture left: its group's line icon */
+.shgt{flex:1;min-width:0;display:flex;flex-direction:column;color:var(--v2-ink-2)}
+.shgt b{font:600 var(--v2-t-sm)/1.3 var(--v2-font);overflow-wrap:anywhere}
+.shgt small{font:400 var(--v2-t-xs,12px)/1.3 var(--v2-font)}
+.shga{display:flex;gap:var(--v2-3);flex:none;margin:0}
+.shgs .shga{margin-top:var(--v2-2)}
+.shga .lnk{min-height:44px;padding:0 var(--v2-1)}
 .shm .shp{border:1px solid var(--v2-line);border-radius:var(--v2-r-m);overflow:hidden}
 .shc .shn,.shm .shn{overflow-wrap:anywhere;hyphens:auto} /* the site names in Russian and Arabic (#1031) have words like "средиземноморский" wider than a 136px row card: break inside the word, never clip it (release 10) */
 .shm .shn{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;margin-top:var(--v2-2);font-size:14px;line-height:1.3;color:var(--v2-ink)}

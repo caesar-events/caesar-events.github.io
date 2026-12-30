@@ -57,6 +57,19 @@ let floorAns: unknown = null; // what the floor check (floor.ts) answers, or 'do
   }
   throw new Error('unexpected fetch ' + u);
 };
+// viz 29.12: when `usage` is set, Google's answers carry usageMetadata and modelVersion, the way real answers do (picture
+// calls: 1,120 image tokens; the fast checks: text and thinking), so the cost notes (prices.ts, "viz_cost") can be checked.
+let usage = false;
+const plainFetch = (globalThis as any).fetch;
+(globalThis as any).fetch = async (url: string, init: any = {}) => {
+  const r = await plainFetch(url, init), u = String(url);
+  if (!usage || !u.startsWith('https://generativelanguage.googleapis.com/') || r.status !== 200) return r;
+  const d = await r.json(), fast = /flash[a-z.-]*:generateContent/.test(u) && !/flash-image/.test(u);
+  d.usageMetadata = fast ? { promptTokenCount: 2600, candidatesTokenCount: 120, thoughtsTokenCount: 900, totalTokenCount: 3620 }
+    : { promptTokenCount: 7000, candidatesTokenCount: 1130, thoughtsTokenCount: 200, candidatesTokensDetails: [{ modality: 'IMAGE', tokenCount: 1120 }, { modality: 'TEXT', tokenCount: 10 }] };
+  d.modelVersion = u.match(/models\/([^:]+):/)![1];
+  return new Response(JSON.stringify(d), { status: 200 });
+};
 const isCheck = (c: Call) => /gemini-(2\.5-flash|flash-latest|3\.8-flash):generateContent/.test(c.url) && !String(c.init.body).includes('rental event furniture'); // the count, place and quality check
 const floorCalls = () => calls.filter((c) => c.url.includes('flash') && String(c.init.body).includes('rental event furniture'));
 const pictureCalls = () => calls.filter((c) => c.url.includes('generateContent') && !/flash(-lite|-latest)?:|flash-lite|flash-latest/.test(c.url));
@@ -65,7 +78,7 @@ const siteCalls = () => calls.filter((c) => !c.url.startsWith('https://generativ
 db.serial.visualizations = 0; // visualizations.id is a growing number in the real table, and the limits count rows up to their own id
 function reset(env: Record<string, string> = {}) {
   resetDb({ profiles: [], visualizations: [] });
-  calls = []; engine = 'ok'; hold = null; downAfter = 0; seen = { tables: 1, chairs: 4 }; seenNext = []; floorAns = null;
+  calls = []; usage = false; engine = 'ok'; hold = null; downAfter = 0; seen = { tables: 1, chairs: 4 }; seenNext = []; floorAns = null;
   for (const k of Object.keys(ENV)) delete ENV[k];
   Object.assign(ENV, { SUPABASE_URL: 'https://fake.supabase.co', SUPABASE_SERVICE_ROLE_KEY: KEY, GEMINI_API_KEY: 'g-test', FLOOR_CHECK: 'off', FLOOR_CHECK_NEXT: 'off' }, env);
 }
@@ -964,5 +977,161 @@ await t('SEAT_LABEL: off unless "on"; on, the seats per table stand beside the t
   assert.match(VZM.seatLabel([REF('שולחן', 3), REF('כיסא', 30)] as any, 0, 'Each dining table has a long RECTANGULAR top'), /one chair at the head and one at the foot.*a long table with chairs on its long sides only is wrong\. Count the chairs/);
   assert.ok(!/head and one at the foot/.test(VZM.seatLabel([REF('שולחן', 3), REF('כיסא', 24)] as any, 0, '')), '8 a table: no end chairs to name');
   assert.ok(!/head and one at the foot/.test(VZM.seatLabel([REF('שולחן', 3), REF('כיסא', 30)] as any, 0, '30 chairs evenly around each round table')), 'a round table has no ends');
+});
+// ---- what each picture cost (viz 29.12, release 17): one events row per billed Google call, nothing about the customer ----
+const PR = await import('../supabase/functions/visualize/prices.ts');
+const costs = (next = false) => (db.tables.events || []).filter((x: Row) => x.name === (next ? 'viz_cost_next' : 'viz_cost'));
+const settle = () => new Promise((r) => setTimeout(r, 20));
+await t('cost notes: a picture and its count check each leave one viz_cost row, with tokens and dollars and no customer', async () => {
+  usage = true; db.tables.events = [];
+  const c = await customer(), body = scene(c.ticket);
+  seenNext = [{ tables: 1, chairs: 4, same: true }];
+  const r = await call(body); await settle();
+  assert.equal(r.status, 200); assert.equal(r.body.image, PNG);
+  const ev = costs();
+  assert.deepEqual(ev.map((x) => x.props.step), ['styled', 'check']);
+  for (const x of ev) {
+    assert.equal(x.session, '-'); assert.equal(x.source, 'visualize'); assert.equal(x.user_id, undefined);
+    assert.deepEqual(Object.keys(x.props).sort(), ['img', 'in', 'model', 'ok', 'out', 'pv', 'req', 'step', 'think', 'usd'].sort());
+    assert.equal(x.props.pv, PR.PRICES_DATE); assert.match(x.props.req, /^[0-9a-f]{8}$/);
+  }
+  assert.equal(ev[0].props.req, ev[1].props.req, 'one request, one id: the calls of one picture add up');
+  assert.deepEqual([ev[0].props.model, ev[0].props.in, ev[0].props.img, ev[0].props.out, ev[0].props.think, ev[0].props.ok], ['gemini-nano-banana-3', 7000, 1120, 1130, 200, true]);
+  assert.equal(ev[0].props.usd, PR.costUsd('gemini-nano-banana-3', { in: 7000, out: 1130, think: 200, img: 1120 }));
+  assert.ok(ev[0].props.usd > 0.04 && ev[0].props.usd < 0.05, 'a 1K picture with 7,000 tokens in: about $0.046');
+  assert.deepEqual([ev[1].props.model, ev[1].props.img], ['gemini-3.8-flash', 0]);
+  assert.ok(ev[1].props.usd > 0.004 && ev[1].props.usd < 0.012, 'the check: well under a cent');
+  const all = JSON.stringify(ev);
+  for (const bad of [c.id, body.job, 'שולחן', 'בוהו', String(rows()[0].id)]) assert.ok(!all.includes('"' + bad + '"') && !all.includes(bad.length > 4 ? bad : '\u0000'), 'the note holds ' + bad);
+});
+await t('cost notes: the test copy writes viz_cost_next; a second try and its check get rows of their own', async () => {
+  usage = true; db.tables.events = [];
+  const c = await customer();
+  seenNext = [{ tables: 6, chairs: 48 }];
+  await call(scene(c.ticket, { refs: [REF('שולחן', 6), REF('כיסא', 48)] }), { next: true }); await settle();
+  assert.equal(costs().length, 0, 'nothing under the live name');
+  assert.deepEqual(costs(true).map((x) => x.props.step), ['styled', 'check']);
+  reset(); usage = true; db.tables.events = [];
+  const d = await customer();
+  seenNext = [{ tables: 1, chairs: 2 }, { tables: 6, chairs: 48 }];
+  const r = await call(scene(d.ticket, { refs: [REF('שולחן', 6), REF('כיסא', 48)] })); await settle();
+  assert.equal(r.body.tries, 2);
+  assert.deepEqual(costs().map((x) => x.props.step), ['styled', 'check', 'second', 'check']);
+  assert.equal(new Set(costs().map((x) => x.props.req)).size, 1);
+});
+await t('cost notes: emptying with the floor check leaves a floor row and a clear row; a refused photo only the floor row', async () => {
+  reset({ FLOOR_CHECK: 'on' }); usage = true; db.tables.events = [];
+  const c = await customer();
+  floorAns = FLOOR_OK;
+  await call({ ticket: c.ticket, clear: true, job: uuid(), place: PLACE }); await settle();
+  assert.deepEqual(costs().map((x) => [x.props.step, x.props.model]), [['floor', 'gemini-3.5-flash-lite'], ['clear', 'gemini-nano-banana-3']]);
+  assert.ok(costs()[0].props.usd > 0 && costs()[0].props.usd < 0.01);
+  db.tables.events = []; floorAns = { usable: false };
+  await call({ ticket: c.ticket, clear: true, job: uuid(), place: PLACE }); await settle();
+  assert.deepEqual(costs().map((x) => x.props.step), ['floor']);
+});
+await t('cost notes: when the note cannot be written the picture is the same; a refused or failed call leaves none', async () => {
+  usage = true; db.tables.events = [];
+  const c = await customer(); db.failOn = { table: 'events', op: 'insert' };
+  const { value: r, logs } = await quiet(async () => { const x = await call(scene(c.ticket)); await settle(); return x; });
+  assert.equal(r.status, 200); assert.equal(r.body.image, PNG); assert.equal(rows().length, 1);
+  assert.match(logs, /cost note not kept/);
+  db.failOn = {}; db.tables.events = []; engine = 'down';
+  await quiet(async () => { await call(scene(c.ticket)); await settle(); });
+  assert.equal(costs().length, 0, 'Google down (5xx): not billed, no note');
+  usage = false; engine = 'ok';
+  await call(scene(c.ticket)); await settle();
+  assert.equal(costs().length, 0, 'an answer with no usage figures leaves no note');
+});
+await t('prices: one table, a dated change, aliases and unknown models', async () => {
+  const at = new Date('2026-12-30T12:00:00Z'), jan = new Date('2027-01-02T12:00:00Z');
+  assert.equal(PR.modelKey('models/gemini-3-pro-image-preview'), 'gemini-3-pro-image');
+  assert.equal(PR.modelKey('gemini-3.8-flash-001'), 'gemini-3.8-flash');
+  assert.equal(PR.modelKey('gemini-flash-latest'), 'gemini-3.8-flash');
+  assert.equal(PR.modelKey('gemini-3.8-flash-lite'), '', 'a model that only starts like a known one is not priced as it');
+  assert.equal(PR.modelKey('gemini-3.5-flash-lite'), 'gemini-3.5-flash-lite');
+  assert.equal(PR.costUsd('gemini-nano-banana-3', { in: 0, out: 1120, think: 0, img: 1120 }, at), 0.0336, 'a 1K picture: $0.0336');
+  assert.equal(PR.costUsd('gemini-3-pro-image', { in: 0, out: 1120, think: 0, img: 1120 }, at), 0.1344, "Pro's 1K picture, as Google's page");
+  assert.equal(PR.costUsd('gemini-3.8-flash', { in: 1e6, out: 0, think: 1e6, img: 0 }, at), 4.5);
+  assert.equal(PR.costUsd('gemini-3.8-flash', { in: 1e6, out: 0, think: 1e6, img: 0 }, jan), 9, 'the price Google set for 1.1.2027');
+  assert.equal(PR.costUsd('some-new-model', { in: 10, out: 10, think: 0, img: 0 }, at), null, 'unknown: no guess');
+  assert.equal(PR.costUsd('gemini-3.8-flash', { in: 10, out: 1130, think: 0, img: 1120 }, at), null, 'image tokens from a model with no image price: no guess');
+  assert.equal(PR.costRow('styled', 'gemini-nano-banana-3', { candidates: [] }, true, 'abc'), null, 'no usage figures: no row');
+  const row = PR.costRow('weird' as any, 'x', { usageMetadata: { promptTokenCount: 5, candidatesTokenCount: -3, thoughtsTokenCount: 'a' }, modelVersion: 'gemini-3.8-flash<script>' }, false, 'a-b_c!d', at)!;
+  assert.deepEqual([row.step, row.model, row.in, row.out, row.think, row.req], ['styled', 'gemini-3.8-flashscript', 5, 0, 0, 'abcd'], 'odd values are cleaned, never kept as sent');
+  for (const [name, list] of Object.entries(PR.PRICES)) for (const p of list) {
+    assert.ok(p.in > 0 && p.out > 0 && (p.img === undefined || p.img > 0), name);
+    assert.ok(!p.from || /^\d{4}-\d{2}-\d{2}$/.test(p.from), name + ' from');
+  }
+  const src = (await import('node:fs')).readFileSync(new URL('../supabase/functions/visualize/index.ts', import.meta.url), 'utf8');
+  assert.ok(PR.PRICES[src.match(/const IMAGE_MODEL = "([^"]+)"/)![1]], 'the picture model has a price');
+  assert.ok(PR.PRICES[src.match(/const SECOND_MODEL = "([^"]+)"/)![1]], 'the second model has a price');
+  assert.ok(PR.PRICES[src.match(/export const SEAT_MODEL = "([^"]+)"/)![1]], 'the check model has a price');
+});
+// ---- items Caesar's staff add in the back office (viz 29.12, release 17) ----
+const U1 = '0f1e2d3c-4b5a-4968-8776-655443322110';
+const OUR = 'https://fake.supabase.co/storage/v1/object/public/products/catalog/img/';
+const ourCalls = () => calls.filter((c) => c.url.startsWith('https://fake.supabase.co/storage/'));
+{
+  const before = (globalThis as any).fetch;
+  (globalThis as any).fetch = async (url: string, init: any = {}) => {
+    const u = String(url);
+    if (!u.startsWith('https://fake.supabase.co/storage/')) return before(url, init);
+    calls.push({ url: u, init, body: null });
+    return new Response(new Uint8Array(3000).fill(9), { status: 200, headers: { 'content-type': 'image/jpeg' } });
+  };
+}
+await t("a staff photo is fetched from exactly our own products/catalog/img path, nothing else of our storage or anyone's", async () => {
+  const c = await customer();
+  const urls = [OUR + U1 + '.jpg', OUR + U1 + '-t.jpg', OUR + 'not-a-uuid.jpg', OUR + U1 + '.jpg?download=1',
+    'https://fake.supabase.co/storage/v1/object/public/products/catalog/live.json', 'https://fake.supabase.co/storage/v1/object/public/viz/' + U1 + '.jpg',
+    'https://fake.supabase.co/storage/v1/object/sign/products/catalog/img/' + U1 + '.jpg', 'https://other.supabase.co/storage/v1/object/public/products/catalog/img/' + U1 + '.jpg',
+    'http://fake.supabase.co/storage/v1/object/public/products/catalog/img/' + U1 + '.jpg', 'https://user@fake.supabase.co/storage/v1/object/public/products/catalog/img/' + U1 + '.jpg',
+    'https://fake.supabase.co:444/storage/v1/object/public/products/catalog/img/' + U1 + '.jpg', OUR + '../../viz/' + U1 + '.jpg'];
+  const { value: r, logs } = await quiet(() => call(scene(c.ticket, { refs: urls.map((url, i) => ({ name: 'פריט ' + i, qty: 1, url })) })));
+  assert.equal(r.status, 200);
+  assert.deepEqual(ourCalls().map((x) => x.url), [OUR + U1 + '.jpg', OUR + U1 + '-t.jpg']);
+  assert.ok(ourCalls().every((x) => x.init.redirect === 'error'));
+  assert.equal(r.body.photos, 2);
+  assert.equal((logs.match(/item photo not used/g) || []).length, urls.length - 2, 'each item without its photo is logged (no name, no address)');
+  assert.ok(!logs.includes(U1), 'no photo address in the log');
+});
+await t('a new item with only a name, a group, a size and a phone photo: its own line in the request, its photo right after it', async () => {
+  const c = await customer();
+  const r = await call(scene(c.ticket, { refs: [REF('שולחן', 1), REF('כיסא', 4), { name: 'עמוד פרחים לבן', desc: 'גובה 1.2 מ׳', qty: 2, url: OUR + U1 + '.jpg' }] }));
+  assert.equal(r.status, 200); assert.equal(r.body.photos, 3);
+  const parts = pictureCalls()[0].body.contents[0].parts;
+  const at = parts.findIndex((x: any) => typeof x.text === 'string' && x.text.startsWith('PRODUCT 3: "עמוד פרחים לבן" (גובה 1.2 מ׳). Quantity in this event: 2 (all of them, and never more).'));
+  assert.ok(at > 0, JSON.stringify(parts.map((x: any) => x.text && x.text.slice(0, 60))));
+  assert.deepEqual(parts[at + 1], { inline_data: { mime_type: 'image/jpeg', data: Buffer.from(new Uint8Array(3000).fill(9)).toString('base64') } }, 'its photo follows its line');
+});
+// ---- the customer's own site pieces (viz 29.12, SITE_DRAW, off unless "on") ----
+await t('SITE_DRAW off (live and test copy): pieces marked extra are dropped before any fetch, and the request is word for word today\'s', async () => {
+  const extra = { name: 'פינת ישיבה ראטן', desc: '', qty: 1, url: OUR + U1 + '.jpg', extra: true };
+  for (const [env, next] of [[{}, false], [{}, true], [{ SITE_DRAW_NEXT: 'on' }, false], [{ SITE_DRAW: 'on' }, true]] as const) {
+    reset(env as any); const c = await customer();
+    await call(scene(c.ticket), { next }); const plainBody = JSON.stringify(pictureCalls()[0].body);
+    reset(env as any); const d = await customer();
+    const r = await call(scene(d.ticket, { refs: [REF('שולחן', 1), REF('כיסא', 4), extra], items_site: 'שולחן וכיסאות Also from the customer\'s own list: 1×פינת ישיבה ראטן.' }), { next });
+    assert.equal(r.status, 200); assert.equal(r.body.site, undefined, JSON.stringify(env));
+    assert.equal(ourCalls().length, 0, 'its photo is never fetched');
+    assert.equal(JSON.stringify(pictureCalls()[0].body), plainBody, JSON.stringify(env) + (next ? ' -next' : ' live'));
+  }
+});
+await t('SITE_DRAW on: each piece gets its own line and photo after the order\'s, the order text names them, and the reply says so', async () => {
+  for (const [env, next] of [[{ SITE_DRAW: 'on' }, false], [{ SITE_DRAW_NEXT: 'on' }, true]] as const) {
+    reset(env as any); const c = await customer();
+    const r = await call(scene(c.ticket, { refs: [REF('שולחן', 1), REF('כיסא', 4), { name: 'פינת ישיבה ראטן', desc: 'ספה ושתי כורסאות', qty: 1, url: OUR + U1 + '.jpg', extra: true }],
+      items_site: 'שולחן וכיסאות Also from the customer\'s own list, each looking exactly like its catalog photo: 1×פינת ישיבה ראטן.' }), { next });
+    assert.equal(r.status, 200); assert.equal(r.body.site, true); assert.equal(r.body.photos, 3);
+    const body = JSON.stringify(pictureCalls()[0].body);
+    assert.match(body, /PRODUCT 3: \\"פינת ישיבה ראטן\\" \(ספה ושתי כורסאות\)/);
+    assert.match(body, /Also from the customer's own list, each looking exactly like its catalog photo: 1×פינת ישיבה ראטן/);
+    assert.equal(ourCalls().length, 1);
+  }
+  reset({ SITE_DRAW: 'on' }); const d = await customer();
+  const r = await call(scene(d.ticket, { items_site: 'never read' }));
+  assert.equal(r.body.site, undefined, 'no piece marked extra: the order text is today\'s');
+  assert.ok(!JSON.stringify(pictureCalls()[0].body).includes('never read'));
 });
 console.log('visualize-handler: ' + n + ' passed');

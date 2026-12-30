@@ -267,7 +267,7 @@ for(const [t,w] of [['מסיבת רווקה לאחותי','bachelorette'],['מס
   for(const [aiReply,wish,want,guests,big] of [
    ['בעצם בפנים, לא בחוץ',vm.runInContext('NOSKIP',run('',()=>({})).ctx),{setting:'indoor',time:'day',food:'buffet',kind:'family'},40,0],
    ['שולחנות רגילים','בעצם זה יהיה בערב ולא בבוקר, ועם הגשה לשולחנות במקום מזנון',{setting:'outdoor',time:'evening',food:'served',kind:'family'},40,0],
-   ['שולחנות רגילים','בעצם יגיעו מאה ועשרים איש',{setting:'outdoor',time:'day',food:'buffet',kind:'family'},100,120],
+   ['שולחנות רגילים','בעצם יגיעו מאה ועשרים איש',{setting:'outdoor',time:'day',food:'buffet',kind:'family'},40,0],
    ['שולחנות רגילים','בעצם יהיו שישים, ובפנים',{setting:'indoor',kind:'family'},60,0],
    ['שולחנות רגילים','actually it will be 60 guests, inside',{setting:'indoor',time:'day',food:'buffet',kind:'family'},60,0],
    ['שולחנות רגילים','בעצם זה בר מצווה של הבן',{setting:'outdoor',kind:'mitzvah'},40,0],
@@ -283,7 +283,7 @@ for(const [t,w] of [['מסיבת רווקה לאחותי','bachelorette'],['מס
   ok('change of mind: latest answer wins');}
  // 6c. A holiday: one question about which holiday (only when the answer did not name it), and it reaches the engine and the spec
  {const R=path.join(__dirname,'..'),hasEng=fs.existsSync(path.join(R,'engine','engine.js'))&&fs.existsSync(path.join(R,'spec','spec.js'));
-  const E=hasEng&&require(path.join(R,'engine','engine.js')),SP=hasEng&&require(path.join(R,'spec','spec.js'));if(hasEng)E.use(require(path.join(R,'engine','rules.json')),require(path.join(R,'engine','catalog.json')));
+  const E=hasEng&&require(path.join(R,'engine','engine.js')),SP=hasEng&&require(path.join(R,'spec','spec.js'));if(hasEng)E.use(require(path.join(R,'tests','ceo-rules.js'))(require(path.join(R,'engine','rules.json'))),require(path.join(R,'engine','catalog.json')));
   const stub=b=>b.chat&&!b.turns.some(t=>t.by==='ai')?{ok:true,ask:'איך תרצו להושיב?',options:['שולחנות רגילים','שולחן ארוך אחד']}:{done:true,chair:'ch-byron',table:'tb-oak',extras:[],cloth:false,layout:'rows',style:'כפרי',wish:'',profile:{},reason:'r'};
   for(const [kind,pick,when,id,name,season,asked] of [
    ['חג','חנוכה','בערב','hanukkah','חנוכה','winter',true],
@@ -394,7 +394,7 @@ for(const [t,w] of [['מסיבת רווקה לאחותי','bachelorette'],['מס
    ok('every answer lands in an engine field: '+[...F].sort().join(', '));}}
 
  // 6h. Styles for a company event: the business styles come first, and they reach the engine (buffet, bar) and the spec
- {const R=path.join(__dirname,'..'),E=require(path.join(R,'engine','engine.js')),SP=require(path.join(R,'spec','spec.js'));E.use(require(path.join(R,'engine','rules.json')),require(path.join(R,'engine','catalog.json')));
+ {const R=path.join(__dirname,'..'),E=require(path.join(R,'engine','engine.js')),SP=require(path.join(R,'spec','spec.js'));E.use(require(path.join(R,'tests','ceo-rules.js'))(require(path.join(R,'engine','rules.json'))),require(path.join(R,'engine','catalog.json')));
   const stub=b=>b.chat&&!b.turns.some(t=>t.by==='ai')?{ok:true,ask:'איך תרצו להושיב?',options:['שולחנות רגילים','שולחן ארוך אחד']}:{done:true,chair:'ch-napblk',table:'tb-round',extras:[],cloth:true,layout:'rows',style:'',wish:'',profile:{},reason:'r'};
   for(const [kind,style] of [['אירוע חברה','עסקי נקי'],['כנס עובדים בחברה','עסקי נקי'],['יום הולדת','']]){ // no style question since 21.12 (Noam): a company event still gets the business set
    const h=run('?live=1&chat=ai&chatfn=advise-next',stub);h.ctx.S.guests=60;h.ctx.openChat();await idle(h);
@@ -586,7 +586,7 @@ for(const [t,w] of [['מסיבת רווקה לאחותי','bachelorette'],['מס
   h=await go('ברית בעשרים ושניים ביוני בבוקר',{});assert.equal(h.ctx.S.date.slice(5),'06-22','a date in words fills the date');assert.ok(vm.runInContext('sumRows(t=>t,t=>t)',h.ctx).includes('22 ביוני'),'and the summary shows it');
   h=await go('בר מצווה לבן שלי, נהיה בערך שמונים איש',{},40);assert.equal(h.ctx.S.guests,80,'a guest count typed in an answer takes over');assert.ok(vm.runInContext('sumRows(t=>t,t=>t)',h.ctx).includes('<em class="csl">אורחים</em><span>80</span>'),'and the summary shows it (night 28.12: no line saying it back)');
   h=await go('יומולדת 40 לבעלי',{},30);assert.equal(h.ctx.S.guests,30,'an age is no guest count');
-  h=await go('מסיבת גיוס, יהיו בערך מאה וחמישים איש',{},40);assert.equal(h.ctx.S.guests,100);assert.equal(h.ctx.S.big,150,'more than 100 is a big event for the representative');
+  h=await go('מסיבת גיוס, יהיו בערך מאה וחמישים איש',{},40);assert.equal(h.ctx.S.big||0,0,'Noam 29.12: only up to 100 guests, no big event');assert.ok(h.els.chat.innerHTML.includes('האפליקציה מתאימה לאירועים של עד 100 אורחים.'),'and the customer hears why');
   h=await go('birthday',{when:'summer evening',place:'outside in the yard',food:'buffet',seating:'everyone at tables',style:'rustic',wish:'a drinks bar'});
   const ev=plain(h.ctx.S.event);assert.deepEqual([ev.kind,ev.season,ev.time,ev.setting,ev.food,ev.seating],['birthday','summer','evening','outdoor','buffet','full'],'an English-only customer is read');
   assert.ok(plain(h.ctx.CH.done).some(x=>/a drinks bar: נכנס לרשימה/.test(x)),'an English request is matched: '+plain(h.ctx.CH.done).join(' | '));
@@ -761,7 +761,7 @@ for(const [t,w] of [['מסיבת רווקה לאחותי','bachelorette'],['מס
    assert.deepEqual(plain(vm.runInContext('wishReplies()',h.ctx)),['אשמח לבר יפה: נכנס לרשימה.','שיהיו מספיק פחים: נכנס לרשימה.','וילון מאחורי הבר: העברתי לנציג.'],'"לבר" is the bar; a curtain behind the bar is not')}
   {const W=require(path.join(__dirname,'..','chat','words.js'));assert.deepEqual(['יחס של 1:10','2:00','ב-20:10','ב-19:30'].map(W.timeOf),['','','','evening'],'a ratio or a small hour is not the time of the event')}
   h=await go('יום הולדת 50 איש',{wish:'יגיעו 80 איש, תוריד 5 אנשים'});assert.equal(h.ctx.S.guests,75,'a total and a change in one answer: the change is taken from the total');
-  h=await go('יום הולדת 50 איש',{wish:'100 איש ועוד 20 אנשים'});assert.equal(h.ctx.S.guests,100,'and over the list maximum');assert.equal(h.ctx.S.big,120);
+  h=await go('יום הולדת 50 איש',{wish:'100 איש ועוד 20 אנשים'});assert.equal(h.ctx.S.guests,50,'over the list maximum: the count stays (Noam 29.12, only up to 100)');assert.equal(h.ctx.S.big||0,0);assert.equal(plain(h.ctx.CH.done||[])[0],vm.runInContext('MAX_SAY',h.ctx),'and the wish replies say why first');
   h=await go('יום הולדת ל-6 איש',{});assert.equal(h.ctx.S.guests,10,'6 guests: the list starts at the minimum');assert.ok(JSON.stringify(plain(h.ctx.CH.reply)).includes('6 אורחים, אירוע קטן ונעים! הרשימה מתחילה מ-10'),'and the customer is told: '+JSON.stringify(plain(h.ctx.CH.reply)));assert.ok(h.ctx.S.note.includes('מספר האורחים שנכתב בשיחה: 6'),'and the representative hears the real count: '+h.ctx.S.note);assert.ok(!plain(h.ctx.CH.done||[]).some(l=>l.includes('מספר האורחים')),'and it is not said back as a request of theirs');
   {const u=run('?live=1&chat=script',()=>null);u.ctx.window={CaesarSpec:{}};u.ctx.specNow=()=>({lines:[{id:'heater',qty:3}]});Object.assign(u.ctx.S,{note:'שמשיות',pick:{chair:'ch-byron',table:'tb-oak',x:{umb:true}},event:{setting:'indoor'}});
    assert.deepEqual(plain(vm.runInContext('wishReplies()',u.ctx)),['שמשיות: העברתי לנציג.'],'umbrellas the spec left out (indoors) are not said to be in it')}
@@ -833,12 +833,12 @@ for(const [t,w] of [['מסיבת רווקה לאחותי','bachelorette'],['מס
   {const lay=async first=>{const h=run('?live=1&chat=script',()=>null),C=()=>h.ctx.CH,next=()=>C().qs[C().a.length];Object.assign(h.ctx.S,{guests:40,capG:10,capFor:null,photo:null});h.ctx.openChat();await idle(h);
     await h.ctx.answer(first);await idle(h);for(let i=0;i<16&&next()&&next()[2]!=='lay';i++){await h.ctx.answer(next()[2]==='wish'?vm.runInContext('NOSKIP',h.ctx):next()[1][0]);await idle(h)}return next()};
    const LONG=vm.runInContext('LAY.long',run('?live=1&chat=script',()=>null).ctx);
-   let q=await lay('יום הולדת');assert.ok(q&&q[2]==='lay'&&[...q[1]].includes(LONG),'a small place offers one long table');
+   let q=await lay('יום הולדת');assert.ok(q&&q[2]==='lay'&&[...q[1]].includes(LONG),'a small place offers one long table');assert.ok(![...q[1]].includes(vm.runInContext('LAY.bar',run('?live=1&chat=script',()=>null).ctx)),'and no light event with bar tables only (Noam 29.12)');
    {const h=run('?live=1&chat=script',()=>null),C=()=>h.ctx.CH,next=()=>C().qs[C().a.length];Object.assign(h.ctx.S,{guests:40,capG:10,capFor:null,photo:null,sample:true});h.ctx.openChat();await idle(h); // UX round 19: no photo on the sample place, so the question names the sample place
     await h.ctx.answer('יום הולדת');await idle(h);for(let i=0;i<16&&next()&&next()[2]!=='lay';i++){await h.ctx.answer(next()[2]==='wish'?vm.runInContext('NOSKIP',h.ctx):next()[1][0]);await idle(h)}
     const sq=next();assert.ok(sq&&sq[2]==='lay'&&sq[0].startsWith('המקום לדוגמה נראה לי קטן'),'sample place wording: '+(sq&&sq[0]));
     assert.ok(!html.includes('לא נכנס במקום שצילמתם')&&html.includes("'במקום לדוגמה'"),'the item card names the sample place too');}
-   q=await lay('חתונה, עם שולחנות עגולים');assert.ok(q&&q[2]==='lay'&&![...q[1]].includes(LONG),'after "שולחנות עגולים" the long table is not offered: '+(q&&[...q[1]].join(' / ')))}
+   q=await lay('חתונה, עם שולחנות עגולים');assert.ok(!q||q[2]!=='lay','after "שולחנות עגולים" the long table is not offered, and with it no arranging question (Noam 29.12: no light event with bar tables only)')}
   {const c=run('?live=1&chat=ai&chatfn=advise-next',b=>b.finish||b.chat?{done:true,chair:'ch-nap',table:'tb-round',extras:[],cloth:true,layout:'long',style:'קלאסי',wish:'',profile:{kind:'wedding',seating:'full'},reason:'r'}:null);
    c.ctx.S.guests=50;c.ctx.openChat();await idle(c);for(let i=0;i<12&&!c.ctx.CH.fin&&c.ctx.CH.qs[c.ctx.CH.a.length];i++){const q=c.ctx.CH.qs[c.ctx.CH.a.length];await c.ctx.answer(q[2]==='wish'?vm.runInContext('NOSKIP',c.ctx):q[1][0]);await idle(c)}
    assert.equal(c.ctx.S.pick.table,'tb-round');assert.equal(c.ctx.S.layout,'','round tables are not joined into one long table, even when the AI says "long"');assert.equal(c.ctx.S.event.layout,'rows')}
@@ -865,7 +865,7 @@ for(const [t,w] of [['מסיבת רווקה לאחותי','bachelorette'],['מס
  // 7. What the chat learns always reaches the quantity engine and the spec (every tapped answer, and the photo reading)
  const R=path.join(__dirname,'..');
  if(fs.existsSync(path.join(R,'engine','engine.js'))&&fs.existsSync(path.join(R,'spec','spec.js'))){
-  const E=require(path.join(R,'engine','engine.js'));E.use(require(path.join(R,'engine','rules.json')),require(path.join(R,'engine','catalog.json')));const SP=require(path.join(R,'spec','spec.js'));
+  const E=require(path.join(R,'engine','engine.js'));E.use(require(path.join(R,'tests','ceo-rules.js'))(require(path.join(R,'engine','rules.json'))),require(path.join(R,'engine','catalog.json')));const SP=require(path.join(R,'spec','spec.js'));
   const WHEN={'קיץ, ביום':['summer','day'],'קיץ, בערב':['summer','evening'],'חורף, ביום':['winter','day'],'חורף, בערב':['winter','evening'],'אביב, בבוקר':['mid','morning']};
   const PLACE={'בחוץ, בחצר או בגינה':'outdoor','בפנים':'indoor','גם וגם':'both','photo:outdoor':'outdoor','photo:indoor':'indoor'};
   const FOOD={'מזנון':'buffet','הגשה לשולחנות':'served','רק כיבוד קל':'light'};
@@ -1036,7 +1036,10 @@ for(const [t,w] of [['מסיבת רווקה לאחותי','bachelorette'],['מס
    g.ctx.dateLeave();assert.equal(E.cdmsg.textContent,'התאריך צריך להיות מהיום ועד שנתיים קדימה.','leaving the field with that year says the window');
    E.cdt={value:'',min:'2026-12-13',max:'2028-12-13',isConnected:true,validity:{badInput:true},focus(){}};g.ctx.dateLeave();assert.equal(E.cdmsg.textContent,'התאריך עוד לא שלם. השלימו יום, חודש ושנה, או בחרו בלוח.','a half-typed date says it is not complete');
    g.ctx.dateGo();await idle(g);assert.equal(nx()[2],'when','and Enter sends nothing');assert.equal(vm.runInContext("tr('התאריך עוד לא שלם. השלימו יום, חודש ושנה, או בחרו בלוח.','en')",g.ctx).slice(0,13),'The date isn\'','in the chat\'s language');
-   assert.ok(vm.runInContext("dateOk({min:'2026-12-13',max:'2028-12-13'},'2027-09-01')",g.ctx)&&!vm.runInContext("dateOk({min:'2026-12-13',max:'2028-12-13'},'0202-09-01')",g.ctx),'a whole date in the window answers at once (typed or picked), a part-typed year does not');g.ctx.dateSay('');
+   assert.ok(vm.runInContext("dateOk({min:'2026-12-13',max:'2028-12-13'},'2027-09-01')",g.ctx)&&!vm.runInContext("dateOk({min:'2026-12-13',max:'2028-12-13'},'0202-09-01')",g.ctx),'a whole date in the window is a date the press can send (typed or picked), a part-typed year is not');g.ctx.dateSay('');
+   // Noam 29.12 ("התאריך נבחר בלי שלחצתי"): on an iPhone the wheel puts today in the field as it opens and fires input and change as it opens and closes; none of that chooses a date
+   E.cdt={value:'2026-12-13',min:'2026-12-13',max:'2028-12-13',isConnected:true,validity:{badInput:false},focus(){}};g.ctx.dateSay('');g.ctx.dateChg();await idle(g);assert.equal(nx()[2],'when','the wheel opening with today: nothing is chosen');
+   E.cdt.value='2027-08-15';g.ctx.dateChg();g.ctx.dateLeave();await idle(g);assert.equal(nx()[2],'when','a whole date in the window, the wheel closed and a tap outside: still nothing is sent');assert.equal(E.cdmsg.textContent,'','and nothing is said');assert.ok(!(C().a||[]).some(a=>/באוגוסט/.test(a)),'no date in the answers');
    E.cdt={value:'2027-08-15',focus(){}};g.ctx.dateGo();await idle(g);assert.equal(vm.runInContext('eventProfile().date_open',g.ctx),undefined,'a picked date is not open');assert.equal(C().a[C().qs.findIndex(q=>q[2]==='when')],'15 באוגוסט 2027','the pick goes in as words');assert.equal(nx()[0],'מתי ביום?','then the time step (Noam 28.12)');assert.ok(!E.chctl.innerHTML.includes('id="cdt"'),'with no date field');await g.ctx.answer('ערב');await idle(g);
    assert.equal(nx()[2],'food','the chat goes on (night 28.12: the place is guessed, and the date is shown in the summary, not said back)');assert.ok(!E.chctl.innerHTML.includes('id="cdt"'),'the picker is only at the date step');
    for(const a of ['מזנון'])await g.ctx.answer(a),await idle(g);while(nx())await g.ctx.answer(vm.runInContext('NOSKIP',g.ctx)),await idle(g);
@@ -1295,14 +1298,13 @@ for(const [t,w] of [['מסיבת רווקה לאחותי','bachelorette'],['מס
   const sum=h=>vm.runInContext('sumRows(t=>t,t=>t)',h.ctx).replace(/<[^>]+>/g,' ').replace(/\s+/g,' ');
   const go=async(ask,says)=>{const h=run('?live=1&chat=script',()=>null);h.ctx.S.guests=30;if(ask)h.ctx.S.guestsAsk=true;h.ctx.openChat();await idle(h);for(const a of says){if(a.startsWith('EDIT:')){h.ctx.chatEdit(a.slice(5));await idle(h);continue}await h.ctx.answer(a);await idle(h)}return h};
   let h=await go(true,['יום הולדת']);assert.equal(h.ctx.CH.qs[h.ctx.CH.a.length][2],'guests','no count in the first answer: the count question comes second');
-  assert.deepEqual(plain(h.ctx.CH.qs[h.ctx.CH.a.length][1]),['20','40','60','80','100','מספר אחר','יותר מ-100'],'the page\'s quick numbers, and "מספר אחר"');assert.ok(!h.els.chctl.innerHTML.includes('class="cgs"'),'the buttons only (coordinator 28.12)');await h.ctx.answer('מספר אחר');await idle(h);assert.ok(h.els.chctl.innerHTML.includes('class="cgs"')&&h.els.chctl.innerHTML.includes('chatGStep(10)'),'"מספר אחר" opens the stepper');
+  assert.deepEqual(plain(h.ctx.CH.qs[h.ctx.CH.a.length][1]),['20','40','60','80','100','מספר אחר'],'the page\'s quick numbers, and "מספר אחר" (Noam 29.12: nothing over 100)');assert.ok(!h.els.chctl.innerHTML.includes('class="cgs"'),'the buttons only (coordinator 28.12)');await h.ctx.answer('מספר אחר');await idle(h);assert.ok(h.els.chctl.innerHTML.includes('class="cgs"')&&h.els.chctl.innerHTML.includes('chatGStep(10)'),'"מספר אחר" opens the stepper');
   vm.runInContext('chatGStep(10);chatGStep(10)',h.ctx);assert.equal(h.ctx.CH.gv,50,'the stepper moves by ten');vm.runInContext('for(let k=0;k<9;k++)chatGStep(10)',h.ctx);assert.equal(h.ctx.CH.gv,100,'and stops at 100');vm.runInContext('chatGStep(-50)',h.ctx);await h.ctx.answer(String(h.ctx.CH.gv));await idle(h);
   assert.equal(h.ctx.S.guests,50,'the stepper\'s number is the count');assert.equal(h.ctx.CH.qs[h.ctx.CH.a.length][2],'when');assert.ok(!h.els.chat.innerHTML.includes('הבנתי שיגיעו 50'),'no line saying it back');
   h=await go(true,['חתונה ל-80 איש','קיץ, בערב']);assert.ok(!h.ctx.CH.qs.slice(0,h.ctx.CH.a.length).some((q,i)=>q[2]==='guests'&&!h.ctx.CH.auto[i]),'a count in the first answer: not asked');assert.equal(h.ctx.S.guests,80);
   h=await go(true,['יום הולדת','לא יודע','קיץ, בערב','מזנון']);assert.equal(h.ctx.S.guests,40,'a "don\'t know" keeps 40, one of the quick numbers');assert.ok(h.els.chat.innerHTML.includes('אין בעיה, נתחיל מ-40 אורחים. תמיד אפשר לשנות.'));assert.equal(h.ctx.CH.qs[h.ctx.CH.a.length][2],'wish','and the chat goes on');
-  h=await go(true,['יום הולדת','יותר מ-100','קיץ, בערב','מזנון','שולחן לעוגה']);assert.deepEqual([h.ctx.S.guests,h.ctx.S.big],[100,0],'"יותר מ-100": the list for 100');assert.ok(h.els.chat.innerHTML.split('אירוע גדול, כיף! נכין רשימה ל-100, ונציג ישלים איתכם את השאר.').length===2,'said once, short and warm (coordinator 28.12)');assert.ok(h.ctx.S.note.includes('יותר מ-100 אורחים'),'the rep hears it: '+h.ctx.S.note);
-  h=await go(true,['יום הולדת','יותר מ-100','קיץ, בערב','מזנון']);assert.ok(sum(h).includes('אורחים יותר מ-100'),'and the summary says it: '+sum(h));
-  h=await go(true,['יום הולדת','בערך 150','קיץ, בערב','מזנון']);assert.deepEqual([h.ctx.S.guests,h.ctx.S.big],[100,150],'a typed 150 is a big event for the representative');assert.ok(sum(h).includes('אורחים 100 מתוך כ־150'));
+  // Noam 29.12 ("אני רוצה שיהיה אופציה רק עד 100 אורחים"): a count over 100 builds nothing; one kind line, and the same question again with its buttons
+  for(const big of ['בערך 150','יותר מ-100','300 איש']){h=await go(true,['יום הולדת',big,'80','קיץ, בערב','מזנון']);assert.deepEqual([h.ctx.S.guests,h.ctx.S.big||0],[80,0],big+': the count is the one under 100');assert.equal(h.els.chat.innerHTML.split('האפליקציה מתאימה לאירועים של עד 100 אורחים.').length,2,big+': said once');assert.equal(h.ctx.CH.qs.filter(q=>q[2]==='guests').length+h.ctx.CH.qs.filter(q=>q[2]==='side').length>=2,true,big+': the question comes back');assert.ok(!/100 מתוך|ישלים את השאר|יותר מ-100 אורחים/.test(sum(h)+h.ctx.S.note),big+': no list for 100 of more, nothing for the rep: '+sum(h));}
   h=await go(true,['יום הולדת','מאה','קיץ, בערב','מזנון','EDIT:guests','40']);assert.equal(h.ctx.S.guests,40,'the summary\'s line changes the count');assert.ok(sum(h).includes('אורחים 40'));assert.equal(h.ctx.CH.qs[h.ctx.CH.a.length][2],'wish','and comes back to the summary');
   h=await go(false,['יום הולדת','קיץ, בערב','מזנון']);assert.ok(!h.ctx.CH.qs.some(q=>q[2]==='guests'),'with the guests screen (no S.guestsAsk) the count is never asked');assert.ok(sum(h).includes('אורחים 30'),'but the summary shows it');
   h.ctx.chatEdit('guests');await idle(h);assert.equal(h.ctx.CH.qs[h.ctx.CH.a.length][2],'guests','and its line asks it');await h.ctx.answer('70');await idle(h);assert.equal(h.ctx.S.guests,70);assert.equal(h.ctx.CH.qs[h.ctx.CH.a.length][2],'wish');

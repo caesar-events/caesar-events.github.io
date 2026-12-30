@@ -19,7 +19,7 @@ const env = {
   go: s => { went.push(s); S.scr = s }, render() {}, CHAIRS: ['c1', 'c2'], TABLES: ['t1'], clampG: n => Math.min(200, Math.max(10, n)),
   fresh: () => ({ chair: 'c1', table: 't1' }), today: () => '2027-01-10', esc: x => String(x), signedUp: () => true, tu: x => x, UID: () => 'he',
   uuid: () => ids.shift(), picDrop() {}, restoreTab() { throw new Error('no tab here') }, tabReload: () => false, chatSnap: () => null,
-  useSample() { S.photo = null; S.sample = true; went.push('sample') }, startFlow() { env.go('photo') }, /* release 11: the start goes through sign-up; signed in here, so straight to the photo */ document: { querySelectorAll: () => [] },
+  useSample() { S.photo = null; S.sample = true; went.push('sample') }, startFlow() { env.go('photo') }, goOnSaved() { env.go('photo') }, /* 29.12: going on with a saved event skips the sign-up when signed in */ /* release 11: the start goes through sign-up; signed in here, so straight to the photo */ document: { querySelectorAll: () => [] },
 };
 const api = new Function('env', 'with(env){' + evSrc + '\n' + clrSrc + '\nreturn {evLive,saveEv,newEvent,resetAll,clearEvent,evsResume,evsLoad,resumeEvent,evCur,get BACK(){return BACK},set BACK(v){BACK=v}}}')(env);
 // event A: answers, hand counts (− / +), own extras, wishes, a real photo and a picture, moves; then it is saved
@@ -44,7 +44,7 @@ const saved = api.evsLoad(); assert.equal(saved.length, 1, 'A is in the list'); 
 Object.assign(S, { advised: true, guests: 20, event: { kind: 'company' }, hq: { 'c1': 20 }, xWish: { pouf: 4 }, sample: true });
 api.saveEv(); home();
 // back to A: A's answers, A's id, none of B's counts or wishes, and the photo asked for again
-api.evsResume(0);
+api.evsResume(0, 1);
 assert.equal(S.evId, 'A', 'A keeps its own id'); assert.equal(S.guests, 50); assert.deepEqual(S.event, { kind: 'birthday' });
 assert.deepEqual(S.hq, { 'c1': 50, 'heater': 6 }, 'A\'s own hand counts, none of B\'s'); assert.deepEqual(S.xMine, { lounge: 1 }, 'A\'s own extras');
 assert.ok(!('pouf' in S.xWish), 'B\'s wish is gone'); assert.equal(S.sample, false, 'A was on a real photo'); assert.equal(S.photo, null); assert.equal(VZ.img, '');
@@ -52,7 +52,7 @@ assert.equal(went.at(-1), 'photo', 'A asks for its photo again');
 const inList = api.evsLoad(); assert.equal(inList.length, 1, 'B was put aside'); assert.equal(inList[0].o.sample, true, 'B kept its sample place');
 // back to B: B's answers, the sample place, B's wishes, and a new id of its own since it was never sent
 Object.assign(S, { hq: { 'c1': 99 }, xMine: { lounge: 3 } }); home();
-api.evsResume(0);
+api.evsResume(0, 1);
 assert.equal(S.guests, 20); assert.deepEqual(S.event, { kind: 'company' }); assert.deepEqual(S.xWish, { pouf: 4 }, 'B\'s own wish is back');
 assert.deepEqual(S.hq, { 'c1': 20 }, 'B\'s own hand counts, none of A\'s'); assert.deepEqual(S.xMine, {}, 'no extras from A');
 assert.equal(went.at(-1), 'sample', 'the sample place goes on, no photo step');
@@ -71,6 +71,6 @@ Object.assign(S, { hq: { x: 1 }, xMine: { y: 1 }, xWish: { z: 1 }, sample: true,
 }
 // one function, used by all three
 assert.ok(html.includes("function resetAll(){dropEv();clearEvent();go('home')}"));
-assert.ok(html.includes('evsPark();clearEvent();BACK=v.o;resumeEvent()'));
+assert.ok(html.includes('evsPark();clearEvent();BACK=v.o;resumeEvent(1)'));
 assert.ok(html.includes('clearEvent();for(const k of EV_KEEP)if(k in o)S[k]=o[k];S.evId=o.evId||uuid();'));
 console.log('ok ux-r10-clean-event');

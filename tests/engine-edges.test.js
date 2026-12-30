@@ -5,7 +5,9 @@
 const path = require('path'), assert = require('assert');
 const E = require(path.join(__dirname, '..', 'engine', 'engine.js'));
 const R = require('../engine/rules.json'), C = require('../engine/catalog.json');
-E.use(R, C);
+// (29.12) these checks pin the CEO's seat share, which now only sizes the bar tables and lounge corners on top of a seat for
+// every guest (rules seat_all, Noam). They run with seat_all off; tests/seat-all.test.js checks the rule that is on.
+E.use(Object.assign({}, R, { seat_all: false }), C);
 const CAT = Array.isArray(C.items) ? Object.fromEntries(C.items.map(c => [c.id, c])) : C.items;
 const qty = (o, id) => o.lines.filter(l => l.id === id).reduce((s, l) => s + l.qty, 0);
 const grp = (o, g) => o.lines.filter(l => l.group === g).reduce((s, l) => s + l.qty, 0);

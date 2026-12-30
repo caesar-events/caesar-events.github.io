@@ -58,7 +58,7 @@
   const unitNb = (t) => String(t == null ? '' : t).replace(/(\d)\s*(ס["״]מ|ס&quot;מ|מ["״]מ|מ׳|מ'|מ"ר|מטרים|מטר|ק"ג|ק״ג|ליטר|ל')(?![א-ת])/g, '$1\u00a0$2');
   // a piece from Caesar's site: its size as the site list writes it (lines.ts, engine #697), on its own line under the name
   // the request takes 60 site pieces at most (lines.ts MAX_SITE): when the customer picked more, they read this under the list
-  const SITE_MORE_NOTE = 'חלק מהפריטים שבחרתם מהאתר לא נכנסו לבקשה הזו: אפשר לשלוח עד 60 פריטים מהאתר בבקשה אחת. הנציג ישלים איתכם את השאר.';
+  const SITE_MORE_NOTE = 'חלק מהפריטים שבחרתם מהאתר לא נכנסו למפרט הזה: אפשר לשלוח עד 60 פריטים מהאתר במפרט אחד. הנציג ישלים איתכם את השאר.';
   // no second line when the site's name already holds the whole size ("מבנה דיספליי אובלי 120/160" / "120/160", 24.12)
   const flat = (t) => String(t || '').replace(/[\s\u00a0]+/g, ' ').trim();
   const sizeText = (l) => { const z = l && typeof l.size === 'string' ? unitNb(l.size.trim().slice(0, 80)) : ''; return z && !flat(unitNb(l.name)).includes(flat(z)) ? z : ''; };
@@ -142,7 +142,7 @@
   const shortName = (n) => String(n || '').replace(/\s*\([^)]*\)/g, '').trim();
   // the app's own tableware pieces make one set line; a piece the customer picked from Caesar's site (a bowl, a pot)
   // keeps its own line, name and size: it is not one of the set's pieces per diner (spec walk 23.12)
-  const inSet = (l) => l.group === 'tableware' && !/^site-/.test(String(l.id || ''));
+  const inSet = (l) => l.group === 'tableware' && !/^(?:site-|c-[0-9a-f]{8}$)/.test(String(l.id || ''));
   // How many place settings the tableware lines make: the smallest piece count, since each piece is n per diner (n >= 1).
   function setsOf(lines) {
     const q = (lines || []).filter(inSet).map((l) => Number(l.q != null ? l.q : l.qty)).filter((n) => n > 0);
@@ -488,8 +488,8 @@ ${spec.picture ? `<img src="${esc(spec.picture)}" alt="${esc(T('הדמיה של 
 <h2>${esc(T('הציוד'))}</h2>${bigLine(spec, L) ? `<p class="lnote">${esc(bigLine(spec, L))}</p>` : ''}${heLeft(byGroup, L) ? `<p class="lnote">${esc(T('חלק מהשמות וההסברים ברשימה כתובים בעברית. הנציג יעבור איתכם על הרשימה.'))}</p>` : ''}<table>${rows}</table>
 ${spec.largeNote ? `<p class="p">${esc(largeNoteText(spec.largeNote, L))}</p>` : ''}
 ${spec.siteMore ? `<p class="p">${esc(T(SITE_MORE_NOTE))}</p>` : ''}
-${gone}${noteShown(spec.note) ? `<h2>${esc(T('הבקשה שלכם'))}</h2><p class="p" dir="auto">${esc(noteShown(spec.note))}</p>` : ''}
-<h2>${esc(T('מה קורה עכשיו'))}</h2><p class="p">${esc(T('זו בקשה לנציג, לא הזמנה.'))}</p><ol class="st">${DOC_STEPS.map((x) => `<li>${esc(T(x))}</li>`).join('')}</ol>
+${gone}${noteShown(spec.note) ? `<h2>${esc(T('הבקשה המיוחדת שלכם'))}</h2><p class="p" dir="auto">${esc(noteShown(spec.note))}</p>` : ''}
+<h2>${esc(T('מה קורה עכשיו'))}</h2><p class="p">${esc(T('זו בקשה לנציג, עוד לא הזמנה.'))}</p><ol class="st">${DOC_STEPS.map((x) => `<li>${esc(T(x))}</li>`).join('')}</ol>
 <button onclick="czSave()">${esc(T('שמירה כ-PDF או הדפסה'))}</button>
 <p class="p czn" id="czn" role="status" hidden>${esc(T(PAGE_HELP))} <button id="czs" class="alt" onclick="czShare()" hidden>${esc(T(SHARE_WORDS))}</button></p>
 <p class="s">${esc(T((spec.lines || []).some((l) => l.id === 'crew') ? 'הכול בכפוף לזמינות.' : 'הכול בכפוף לזמינות. סבלות לא כלולה: הציוד נפרק ליד המשאית.'))}</p>

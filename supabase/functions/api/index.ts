@@ -19,12 +19,15 @@ import type { Line } from "./deliver.ts"; // apart from the import above, so #10
 import { sendCodeMail } from "./codemail.ts";
 // The quantity engine, the same files as the phone's (engine/, copied by tools/sync-engine.sh): the server recomputes every list.
 import "./engine/engine.js";
+import { CATALOG_SRC, catalogRead, type Download, liveCatalog } from "./catalog-live.ts"; // the one catalog loader (engine/catalog-source.js): base plus the back office's changes
 import RULES from "./engine/rules.json" with { type: "json" };
 import CATALOG from "./engine/catalog.json" with { type: "json" };
 import SITE from "./engine/site.json" with { type: "json" }; // the pieces from Caesar's site, slim copy (tools/sync-engine.sh)
 import { ENGINE_STAMP } from "./engine/stamp.ts"; // which engine this copy runs: tools/engine-drift.mjs compares it with integration
 const ENGINE = (globalThis as unknown as { CaesarEngine: Engine & { use: (r: unknown, c: unknown) => void } }).CaesarEngine;
 ENGINE.use(RULES, CATALOG);
+// (29.12) the site's pieces through the shared loader, as the app reads them: the repo's base until the back office's overlay file
+// exists in storage (catalog-live.ts), then base plus overlay. Until the first read, and whenever the file can't be read, the base.
 ENGINE.site = SITE as Engine["site"];
 // the phone's own notes (cleanAppNotes) as the catalog's names, for the rep email and the CRM
 // (26.12, rep read) the desk names the pieces the phone flagged from the live products table, which holds only the app's first
@@ -58,6 +61,35 @@ const json = (body: unknown, status = 200) =>
 
 const SERVICE = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 const db = createClient(Deno.env.get("SUPABASE_URL")!, SERVICE, { auth: { persistSession: false } });
+// the back office's catalog changes: one file in the public "products" bucket (spec's plan, 29.12); the test copy reads its own file
+const APP_GUARD = CATALOG_SRC.guard(RULES, CATALOG);
+const siteCatalog = (next: boolean) => liveCatalog(SITE, () => catalogRead((p) => db.storage.from("products").download(p) as Promise<Download>, next ? "catalog/next.json" : "catalog/live.json"), { app: (CATALOG as { items: Record<string, Record<string, unknown>> }).items, appGuard: APP_GUARD });
+const CATALOG_LIVE = siteCatalog(false), CATALOG_NEXT = siteCatalog(true);
+// (release 17) the staff's names and photos for the app's own pieces: the engine counts with the repo's rules as always and only
+// names them from this copy; a piece they took down is dropped from what the customer asked for (dropHidden), never from the rules
+let appNow: unknown = null;
+// an app piece the staff took down is no longer the customer's to ask for: out of what they picked or asked for, and a hidden
+// chair or table model goes back to the default (the engine's own when none is sent). Nothing else changes, so the counts are the rules'.
+// dropped (for the rep, spec 29.12): each piece taken out, named from the catalog the engine reads, with the default it went back to
+export type Dropped = { id: string; name: string; to?: string };
+export function dropHidden<T extends Record<string, unknown> | null>(input: T, hide?: string[], dropped?: Dropped[]): T {
+  if (!hide || !hide.length || !input || typeof input !== "object") return input;
+  const h = new Set(hide), out: Record<string, unknown> = { ...input };
+  const nm = (id: string) => String(own(ENGINE.catalog, id)?.name || id).slice(0, 60), note = (id: string, to?: string) => { if (dropped && !dropped.some((d) => d.id === id)) dropped.push({ id, name: nm(id), ...(to ? { to } : {}) }); };
+  for (const k of ["want", "mine", "asked"]) if (Array.isArray(out[k])) for (const x of out[k] as unknown[]) if (h.has(String(x))) note(String(x));
+  for (const k of ["want", "mine", "asked", "off"]) if (Array.isArray(out[k])) out[k] = (out[k] as unknown[]).filter((x) => !h.has(String(x)));
+  const DEF = (RULES as { defaults?: Record<string, string> }).defaults || {};
+  for (const k of ["table", "chair"]) if (typeof out[k] === "string" && h.has(out[k] as string)) { note(out[k] as string, DEF[k]); delete out[k]; }
+  if (out.hand_qty && typeof out.hand_qty === "object") out.hand_qty = Object.fromEntries(Object.entries(out.hand_qty as Record<string, unknown>).filter(([k]) => !h.has(k)));
+  if (out.asked_qty && typeof out.asked_qty === "object") out.asked_qty = Object.fromEntries(Object.entries(out.asked_qty as Record<string, unknown>).filter(([k]) => !h.has(k)));
+  return out as T;
+}
+const catalogNow = async () => {
+  const c = await (isNext ? CATALOG_NEXT : CATALOG_LIVE).get(); ENGINE.site = c.site as Engine["site"];
+  const want = c.app ? c.app : null;
+  if (want !== appNow) { ENGINE.use(RULES, want ? { items: want } : CATALOG); appNow = want; }
+  return c;
+};
 const SEATS = 8, PER_BAR_TABLE = 4, MAX_GUESTS = 100, MIN_GUESTS = 10;
 const ENGINE_MAX_GUESTS = 1000; // contract.md: the engine takes 1..1000; above MAX_GUESTS the spec still goes to a rep, marked
 const AREA_NAMES: Record<string, string> = { sharon: "השרון וקיסריה", center: "גוש דן והמרכז", jlm: "ירושלים והסביבה", far: "צפון / דרום" };
@@ -457,6 +489,9 @@ async function order(b: Record<string, unknown>, source: string) {
   if (every.error || tests.error || ownCount >= (isNext ? ORDERS_ALL_DAY_NEXT : ORDERS_ALL_DAY)) { console.error("orders: daily cap for everyone reached"); return json({ error: "limit" }, 429); }
   const o = (b.order && typeof b.order === "object" ? b.order : {}) as Record<string, unknown>;
   const guests = Math.round(Number(o.guests));
+  // (29.12, Noam: "אני רוצה שיהיה אופציה רק עד 100 אורחים") a new order above MAX_GUESTS is refused with its own key, so the page can say so.
+  // Orders already stored keep working: the back office, the re-send and the sweep read the stored order and never come here.
+  if (guests > MAX_GUESTS) return json({ error: "guests_max", max: MAX_GUESTS }, 400);
   if (!(guests >= MIN_GUESTS && guests <= (o.engine === 1 ? ENGINE_MAX_GUESTS : MAX_GUESTS))) return json({ error: "guests" }, 400);
   const overMax = guests > MAX_GUESTS; // Caesar's own limit: such a request needs a rep, so the rep email says so first
   const area = text(o.area, 12);
@@ -475,13 +510,16 @@ async function order(b: Record<string, unknown>, source: string) {
   const asked = Array.isArray(o.lines) ? o.lines.slice(0, 40) : [];
   let lines: Record<string, unknown>[] = [];
   let removed: { id: string; name: string; reason: string }[] = [], assumptions: string[] = [];
-  let checked = true, dateSeason = "";
+  let checked = true, dateSeason = "", catalogV = 0;
+  const dropped: Dropped[] = []; // pieces the staff took down that this customer had picked (rep only)
   if (o.engine === 1) {
     // The quantity engine's list (contract.md v1). The server runs the engine itself on the input the phone sends
     // (lines.ts), so every name, quantity, reason and "added automatically" the rep reads is the system's own, never
     // text from the browser. An older phone without engine_input gets catalog names only, marked as not checked.
     // No prices ride on these lines: a rep reads the spec and writes the quote.
-    const c = checkLines(ENGINE, cleanInput(o.engine_input, guests, date), asked);
+    const cat = await catalogNow(); // the same list the page read (the api's catalog action), so the rep reads what the customer saw
+    catalogV = cat.v;
+    const c = checkLines(ENGINE, dropHidden(cleanInput(o.engine_input, guests, date), cat.appHide, dropped), asked);
     if ("error" in c) return json({ error: c.error }, 400);
     lines = c.lines; removed = c.removed; assumptions = c.assumptions; checked = c.checked; dateSeason = c.season || "";
   } else {
@@ -557,7 +595,7 @@ async function order(b: Record<string, unknown>, source: string) {
     const up = await db.storage.from("viz").upload(pp, planBytes(plan), { contentType: "image/png", upsert: false, cacheControl: PIC_CACHE });
     if (up.error) console.error("plan not kept", cleanErr(up.error.message));
   }
-  await db.from("events").insert({ session: text(b.session, 40) || "-", user_id: uid, name: N("order"), source, props: { guests, layout: layout || "rows", order_id: ins.data.id, test: isNext || undefined, from, place, place_photo, ev: evIdOf(b.ev ?? o.ev) || undefined, kind: eventType || undefined, kind_said: kindSaid || undefined, holiday: holiday || undefined, details, app: Object.keys(app).length ? app : undefined, app_names: flaggedNames(app), chat: chat.length ? chat : undefined, brief: chat.length || note ? briefFor(chat, note) : undefined, ...keptNotes(removed, assumptions), ln: localNames(o.lines_l, lines.map((l) => String(l.id)).concat(removed.map((x) => x.id))) } });
+  await db.from("events").insert({ session: text(b.session, 40) || "-", user_id: uid, name: N("order"), source, props: { guests, layout: layout || "rows", order_id: ins.data.id, test: isNext || undefined, from, place, catalog_v: catalogV || undefined, place_photo, ev: evIdOf(b.ev ?? o.ev) || undefined, kind: eventType || undefined, kind_said: kindSaid || undefined, holiday: holiday || undefined, details, app: Object.keys(app).length ? app : undefined, app_names: flaggedNames(app), chat: chat.length ? chat : undefined, brief: chat.length || note ? briefFor(chat, note) : undefined, ...keptNotes(removed, assumptions), ln: localNames(o.lines_l, lines.map((l) => String(l.id)).concat(removed.map((x) => x.id))) } });
   // the chat's answers are kept with the order event, so sending again (back office) shows the rep the same details
   const who = await db.from("profiles").select("email,phone,verified").eq("id", uid).limit(1);
   const email = who.data?.[0]?.email || "", phone = who.data?.[0]?.phone || "", verified = who.data?.[0]?.verified === true;
@@ -566,7 +604,7 @@ async function order(b: Record<string, unknown>, source: string) {
   const past = await historyOf(uid, phone, ins.data.created_at, ins.data.id, evIdOf(b.ev ?? o.ev)).catch((e) => { console.error("history", cleanErr(e)); return {}; });
   const sent = await deliver(deps, {
     orderId: ins.data.id, no, createdAt: ins.data.created_at, guests, date, address, area, areaName: AREA_NAMES[area],
-    style, layout, note, lines: localBack(lines, { ln: localNames(o.lines_l, lines.map((l) => String(l.id))) }) as Spec["lines"], unchecked: !checked || undefined, viz, customer: { email, phone, verified, name: customerName || undefined }, userId: uid, eventType, kindSaid: kindSaid || undefined, removed: removedLocal(removed, { ln: o.lines_l }), assumptions, overMax, details, holiday: holiday || undefined, plan: plan || undefined, test: isNext || undefined, app: appNames(app), chat: chat.length ? chat : undefined, ...past,
+    style, layout, note, lines: localBack(lines, { ln: localNames(o.lines_l, lines.map((l) => String(l.id))) }) as Spec["lines"], unchecked: !checked || undefined, viz, customer: { email, phone, verified, name: customerName || undefined }, userId: uid, eventType, kindSaid: kindSaid || undefined, removed: removedLocal(removed, { ln: o.lines_l }), dropped: dropped.length ? dropped : undefined, assumptions, overMax, details, holiday: holiday || undefined, plan: plan || undefined, test: isNext || undefined, app: appNames(app), chat: chat.length ? chat : undefined, ...past,
   });
   // Older specs that didn't reach the rep go out now, but only when this one did (when the mail service is slow or
   // down, trying three more would only make this customer wait longer), and after the answer, so the phone isn't kept.
@@ -616,12 +654,18 @@ async function track(b: Record<string, unknown>, req: Request) {
 }
 
 // Back office: wrong codes are counted per caller (8 an hour) and for all callers together (30 an hour). Past the caller's 8 that caller is locked for the hour; past the shared 30 only a long code (ADMIN_STRONG) still gets in.
-async function adminOk(req: Request) {
-  const code = Deno.env.get("ADMIN_CODE") || "";
+// Two codes (release 17, spec's admin/roles.ts): ADMIN_CODE is the manager's; STAFF_CODE (24+ characters, never the manager's) is
+// Caesar's staff's, and may read the delivery log and send a spec again, never run the sweep. Both count toward the same caps.
+const STAFF_OK = new Set(["admin_deliveries", "admin_redeliver"]);
+async function adminOk(req: Request, action = "") {
+  const code = Deno.env.get("ADMIN_CODE") || "", staff = Deno.env.get("STAFF_CODE") || "";
   if (code.length < 8) return json({ error: "disabled" }, 503);
   const source = "d:" + (await hmac("ip:" + clientIp(req))).slice(0, 16);
   const hourAgo = new Date(Date.now() - 3600 * 1000).toISOString();
-  const right = (await hmac("code:" + (req.headers.get("x-admin-code") || ""))) === (await hmac("code:" + code));
+  const sent = await hmac("code:" + (req.headers.get("x-admin-code") || ""));
+  const isManager = sent === (await hmac("code:" + code));
+  const isStaff = !isManager && staff.length >= ADMIN_STRONG && staff !== code && sent === (await hmac("code:" + staff));
+  const right = isManager || isStaff;
   // A wrong code is written down first and then counted, its own row left out of the count, so wrong codes sent
   // together are held to the same caps as codes sent one by one. A try that is locked out takes its row back.
   let mine = "";
@@ -642,10 +686,13 @@ async function adminOk(req: Request) {
   // back office when that shared cap is full: a stranger's wrong guesses can't lock Caesar's staff out (review item 10).
   const all = await db.from("events").select("id", { count: "exact", head: true }).eq("name", "admin_fail").like("source", "d:%").gte("at", hourAgo);
   if (all.error || (all.count ?? 0) - own >= ADMIN_FAILS_ALL) {
-    if (right && code.length >= ADMIN_STRONG) return null;
+    if (isManager && code.length >= ADMIN_STRONG) return null;
+    if (isStaff) return STAFF_OK.has(action) ? null : json({ error: "role" }, 403); // a staff code is always 24+ characters
     return await locked();
   }
   if (!right) return json({ error: "code" }, 401);
+  // a staff code is a right code (not counted as a wrong try), but opens only the staff's actions
+  if (isStaff && !STAFF_OK.has(action)) return json({ error: "role" }, 403);
   return null;
 }
 // Which of these orders are test specs (their note starts with TEST_NOTE). null: the read failed.
@@ -740,8 +787,11 @@ Deno.serve(withCors(async (req: Request) => {
     if (b?.action === "verify") return await verify(b, await caller(req));
     if (b?.action === "order") return await order(b, await caller(req));
     if (b?.action === "event") return await track(b, req);
+    // the back office's catalog changes, cleaned through the shared loader, for the page to merge over its base the same way the
+    // server does (code's condition 7). Read only, no prices (the loader never carries a price field), and the base when there are none.
+    if (b?.action === "catalog") { const c = await catalogNow(); return json({ ok: true, v: c.v, overlay: c.overlay }); }
     if (b?.action === "admin_deliveries" || b?.action === "admin_redeliver" || b?.action === "admin_sweep") {
-      const no = await adminOk(req);
+      const no = await adminOk(req, b.action);
       if (no) return no;
       // admin_sweep: the monitor's 15-minute run sends specs that never reached the rep (rep mail only, never the customer)
       if (b.action === "admin_sweep") return json({ ok: true, ...(await sendStuck("", 10 * 60e3)) });

@@ -88,12 +88,12 @@ await t('the next good spec carried the stuck one to the rep; the desk tag clear
   assert.equal(toRep().filter((m) => m.key === `spec/${d[B].id}/rep_mail`).length >= 2, true, 'same key as its first try');
 });
 
-await t('a spec whose rep mail still failed shows "המייל לנציג לא נשלח", and "send again" delivers it once', async () => {
+await t('a spec whose rep mail still failed shows "המפרט לא הגיע למייל המכירות", and "send again" delivers it once', async () => {
   const t4 = await customer('g@h.co', '10.1.0.4');
   mailStatus = 500; const no = (await order(t4, '10.1.0.4', 5)).body.no; mailStatus = 200;
   let d = await desk();
   assert.equal(d[no].mailFailed, true);
-  assert.ok(html.includes("'<i class=\"ff\">המייל לנציג לא נשלח</i>'") || html.includes('המייל לנציג לא נשלח'), 'the tag the rep reads');
+  assert.ok(html.includes('המפרט לא הגיע למייל המכירות'), 'the tag the rep reads (UX 29.12: "the sales mailbox", the salesperson is the rep)');
   const before = toRep().length;
   const r1 = await post('api', { action: 'admin_redeliver', id: d[no].id, channels: ['rep_mail'] }, { admin: true });
   assert.equal(r1.body.sent.rep_mail, true);

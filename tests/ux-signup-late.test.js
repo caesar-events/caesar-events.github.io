@@ -56,7 +56,7 @@ ok('after a refresh on the sign-up, the way back is named by where it lands', ()
 ok('the code screen: a new code and a fix of the address, nothing typed is lost', () => {
   assert.ok(html.includes('onclick="resendCode()">לשלוח קוד חדש</button>') && html.includes('onclick="fixMail()">לתקן את המייל</button>'));
   assert.ok(html.includes("function resendCode(){if(S.busy)return;S.verify=null;keep();join()}"));
-  assert.ok(/value="\$\{esc\(S\.user\|\|S\.mail\|\|''\)\}"/.test(html) && /value="\$\{esc\(S\.phone\|\|''\)\}"/.test(html), 'the form is filled again from what was typed');
+  assert.ok(/value="\$\{esc\(S\.mail\|\|''\)\}"/.test(html) && /value="\$\{esc\(S\.phone\|\|''\)\}"/.test(html), 'the form is filled again from what was typed');
 });
 
 ok('the code field: autofill, numbers, paste, sends itself on the sixth digit, and is ready again after the mail app', () => {
@@ -79,7 +79,7 @@ ok('one plain line on why we ask, and the screens in design\'s pieces', () => {
 ok('every new line has English, Russian and Arabic', () => {
   for (const k of ['הקוד במייל שלכם', 'שלחנו קוד בן 6 ספרות אל', 'הקוד נבדק לבד כשמקלידים את כל 6 הספרות. הוא תקף ל־10 דקות.', 'לשלוח קוד חדש', 'לתקן את המייל',
     'לא הגיע תוך דקה? כדאי להציץ בדואר הזבל.', 'חזרה למייל ולטלפון', 'רגע לפני השליחה', 'רגע לפני ההדמיה', 'התשובות שלכם שמורות. מיד אחרי ההרשמה מכינים את ההדמיה.',
-    'מיד אחרי ההרשמה רואים את רשימת הציוד ואת ההדמיה.', 'מיד אחר כך ממשיכים לשאלות על האירוע.', 'מייל וטלפון, פעם אחת.',
+    'מיד אחרי ההרשמה רואים את הרשימה ואת ההדמיה.', 'מיד אחר כך ממשיכים לשאלות על האירוע.', 'מייל וטלפון, ומיד ממשיכים.',
     'המפרט יגיע למייל, ונציג של קיסר אירועים יחזור אליכם בטלפון רק לגבי האירוע הזה.', 'לשלוח לי קוד', 'חזרה לשאלות']) {
     const m = lang.match(new RegExp("'" + k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + "':\\[('(?:[^'\\\\]|\\\\.)+'),('(?:[^'\\\\]|\\\\.)+'),('(?:[^'\\\\]|\\\\.)+')\\]"));
     assert.ok(m, 'en, ru, ar: ' + k); assert.ok(html.includes(k), 'on the screen: ' + k);
