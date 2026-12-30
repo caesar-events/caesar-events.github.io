@@ -121,6 +121,8 @@ jobs:
           python3 -m http.server 8080 >/dev/null 2>&1 &
           sleep 1
           node tools/e2e/lang-sweep.mjs http://localhost:8080 | tee lang-sweep.log
+          # the result screen on a laptop (Noam 30.12): at 1440 x 700 the buttons under the picture and the send bar are in view without scrolling; nothing too wide at 390 and 320; he, ar, en
+          node tools/e2e/result-fold.mjs http://localhost:8080
       - if: failure()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
