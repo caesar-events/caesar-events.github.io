@@ -748,18 +748,18 @@ const AFT_ROUND=/(?:שולחנות?\s+)?עגול(?:ים|ות)?|round tables?|к�
 function aftL(){const L=typeof UID==='function'?UID():chatLang();return TRI[L]===undefined?0:TRI[L]+1}
 const aftSay=(k,x)=>AFT[k][aftL()].replace('{x}',x==null?'':x);
 function aftName(id){const i=aftL();if(AFT_ENG[id])return AFT_ENG[id][i];const p=P[id];if(!p)return id;if(!i)return p.n;const t=(typeof SN==='object'&&SN[id]||[])[i-1];return t||p.n}
-function aftChair(p){const k=sKey(p);let best='',bw=0;for(const id of CHAIRS){if(!P[id])continue;const names=[P[id].n,...((typeof SN==='object'&&SN[id])||[])];for(const n of names){const w=sKey(n).split(' ').filter(x=>x.length>1&&!/^(?:כיסא|chair|стул|كرسي)$/.test(x));if(w.length&&w.every(x=>k.includes(x))&&w.length>bw){best=id;bw=w.length}}}return best}
+function aftChair(p){const k=sKey(p),kw=new Set(k.split(' ').flatMap(w=>[w,w.replace(/^[הובלמש]/,'')]));let best='',bw=0;for(const id of CHAIRS){if(!P[id])continue;const names=[P[id].n,...((typeof SN==='object'&&SN[id])||[])];for(const n of names){const w=sKey(n).split(' ').filter(x=>x.length>1&&!/^(?:כיסא|chair|стул|كرسي)$/.test(x));if(w.length&&w.every(x=>kw.has(x))&&w.length>bw){best=id;bw=w.length}}}return best}
 const aftList=()=>{try{const o=typeof caesarList==='function'?caesarList():null;return o&&Array.isArray(o.lines)?o.lines:null}catch(e){return null}};
 function askAfter(t){t=String(t||'').replace(/\s+/g,' ').trim().slice(0,300);if(!t||!S.made)return null;
- const out=[],rep=[];let changed=false;const x=S.pick.x=S.pick.x||{};
+ const out=[],rep=[];let changed=false,tbl=false;const x=S.pick.x=S.pick.x||{};
  const parts=wishParts(t);for(const p0 of parts){const p=String(p0||'').trim();if(!p)continue;
   if(AFT_NO_SEAT.test(p)){out.push(aftSay('seat'));continue}
   const g=/אורח|איש|אנשים|מוזמנ|guest|people|гост|человек|ضيف|شخص/i.test(p)?guestsIn(p):0;
   if(g){if(g>MAXG)out.push(tr(MAX_SAY,typeof UID==='function'?UID():chatLang()));else if(g>=MING&&g!==S.guests){setGuests(g-S.guests);changed=true;out.push(aftSay('guests',S.guests))}else out.push(aftSay('same'));continue}
   if(AFT_OTHER.test(p)){openCat('',/שולחנ|table|стол|طاول/i.test(p)?'tbs':'chs');out.push(aftSay('pick'));continue}
-  if(AFT_LONG_NO.test(p)){if(S.layout==='long'){setLayout('');changed=true;out.push(aftSay('apart'))}else if(S.pick.table!=='tb-round'&&TABLES.includes('tb-round')){setPick('table','tb-round');changed=true;out.push(aftSay('swap',aftName('tb-round')))}else out.push(aftSay('same'));continue}
-  if(AFT_LONG.test(p)){if(S.layout!=='long'){setLayout('long');changed=true;out.push(aftSay('long'))}else out.push(aftSay('same'));continue}
-  if(AFT_ROUND.test(p)){if(S.pick.table!=='tb-round'){setPick('table','tb-round');changed=true;out.push(aftSay('swap',aftName('tb-round')))}else out.push(aftSay('same'));continue}
+  if(AFT_LONG_NO.test(p)){if(tbl)continue;tbl=true;if(S.layout==='long'){setLayout('');changed=true;out.push(aftSay('apart'))}else if(S.pick.table!=='tb-round'&&TABLES.includes('tb-round')){setPick('table','tb-round');changed=true;out.push(aftSay('swap',aftName('tb-round')))}else out.push(aftSay('same'));continue}
+  if(AFT_LONG.test(p)){if(tbl)continue;tbl=true;if(S.layout!=='long'){setLayout('long');changed=true;out.push(aftSay('long'))}else out.push(aftSay('same'));continue}
+  if(AFT_ROUND.test(p)){if(tbl)continue;tbl=true;if(S.pick.table!=='tb-round'){setPick('table','tb-round');changed=true;out.push(aftSay('swap',aftName('tb-round')))}else out.push(aftSay('same'));continue}
   const ch=aftChair(p);if(ch){if(S.pick.chair!==ch||modelOn('chs')){S.pick.chs='';setPick('chair',ch);changed=true;out.push(aftSay('swap',aftName(ch)))}else out.push(aftSay('same'));continue}
   const offs=offOf(p).filter(k=>!CHAIRS.includes(k)&&!TABLES.includes(k));
   if(offs.length){const did=offs.filter(k=>x[k]!==false);for(const k of did)x[k]=false;if(did.length){S.edited=true;changed=true;out.push(aftSay('off',[...new Set(did.map(aftName))].join(', ')))}else out.push(aftSay('same'));continue}

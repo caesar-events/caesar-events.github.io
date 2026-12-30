@@ -33,6 +33,8 @@ let n = 0; const ok = () => n++;
   assert.equal(r.changed, false, 'nothing invented'); assert.ok(c.ctx.S.note.includes('בקשה אחרי ההדמיה: משהו יותר יפה ומיוחד'), 'it goes to the rep'); assert.ok(/העברתי לנציג/.test(c.toasts[0])); assert.ok(!(c.kept > 0), 'and the screen is not redrawn'); ok();
   c = await page(); r = c.ask('תוסיפו פטריות חימום ובלי שמשיות, וגם שולחן אחד ארוך');
   assert.deepEqual([c.ctx.S.pick.x.heater, c.ctx.S.pick.x.umb, c.ctx.S.layout], [true, false, 'long'], 'three changes in one sentence'); assert.equal(c.kept, 1, 'one redraw'); ok();
+  c = await page('he', { layout: 'long' }); r = c.ask('לא אוהב את השולחן הארוך, תחליפו לכמה קטנים ותוסיפו פטריות חימום');
+  assert.deepEqual([c.ctx.S.layout, c.ctx.S.pick.table, c.ctx.S.pick.chair, c.ctx.S.pick.x.heater], ['', 'tb-oak', 'ch-byron', true], 'one table change, no chair read from "פטריות", heaters in: ' + c.toasts[0]); ok();
   c = await page('he', { made: false }); assert.equal(c.ask('בלי הבר'), null, 'only once there is a list'); ok();
   for (const [L, t, want] of [['en', 'add heaters', /^Added to the list: heaters\./], ['ru', 'без бара', /^Убрал из списка/], ['ar', 'بدون مظلات', /^أزلت من القائمة/]]) {
     c = await page(L, { pick: { x: { bar: true } } }); c.ask(t); assert.ok(want.test(c.toasts[0]), L + ': ' + c.toasts[0]); ok(); }

@@ -18,7 +18,7 @@ for (const [w, h] of [[1440, 700], [390, 844]]) {
     window.__calls = []; window.updatePicture = (o) => { window.__calls.push(o); VZ.key = vizKey(); keep(); return Promise.resolve({ ok: true, mode: "new", left: 4 }); };
     go("result"); Object.assign(VZ, { on: true, busy: false, back: false, err: "", code: 200, fails: 0, paused: false, img: c.toDataURL("image/jpeg", 0.7), key: vizKey(), id: "11111111-1111-1111-1111-111111111111" }); keep(); });
   const inp = p.locator(".vask input"); await inp.waitFor({ timeout: 5000 });
-  const box = await inp.boundingBox(); const seen = box && box.y >= 0 && box.y + box.height <= h;
+  const seen = await p.evaluate((h) => { const r = document.querySelector(".vask input").getBoundingClientRect(); return r.height > 0 && r.top >= -1 && r.bottom <= h + 1; }, h);
   await p.screenshot({ path: `e2e-webkit/ask-${w}-1-line.png` });
   await inp.fill("לא אוהב את השולחן הארוך, תחליפו לכמה קטנים ותוסיפו פטריות חימום"); await p.locator(".vask button").click();
   await p.waitForFunction(() => S.layout === "", null, { timeout: 8000 }).catch(() => {});
@@ -29,7 +29,7 @@ for (const [w, h] of [[1440, 700], [390, 844]]) {
   const after = await p.evaluate(() => ({ calls: window.__calls, old: !!document.querySelector(".vold button") }));
   await p.screenshot({ path: `e2e-webkit/ask-${w}-3-updated.png` });
   console.log(w, JSON.stringify({ seen, ...st, after, errs }));
-  if (!seen || st.layout !== "" || !st.old || after.calls.length !== 1 || errs.length) fail++;
+  if (!seen || st.layout !== "" || (st.heater !== true && !/פטריות חימום/.test(st.note)) || /עגול|ריו|round/.test(st.toast) || !st.old || after.calls.length !== 1 || errs.length) fail++;
   await ctx.close();
 }
 await b.close(); console.log(fail ? "FAIL the chat after the picture" : "the chat after the picture: sentence, change, one press, at 1440 and 390"); process.exit(fail ? 1 : 0);
