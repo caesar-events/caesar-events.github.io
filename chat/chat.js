@@ -721,3 +721,55 @@ function chatEdit(k){if(CH.busy||CH.typing||CH.done)return;const n=CH.a.length,q
  const have=CH.qs.slice(0,i);CH.a=CH.a.slice(0,i);CH.qs=have.concat(rulesQS(k==='guests').filter(x=>!have.some(y=>y[2]===x[2])));if(k==='guests'){CH.gv=Math.min(MAXG,S.guests||40);CH.gOpen=false;CH.gTouch=false}
  for(const o of [CH.auto,CH.reply,CH.said0])for(const j of Object.keys(o||{}))if(+j>=i)delete o[j];
  CH.keep=Object.keys(keep).length?keep:null;CH.keepAt=i;CH.keepSaid=true;CH.force=k;if(k==='when')CH.editWhen=CH.qs.findIndex((x,j)=>j>=i&&x[2]==='when');if(k==="food")CH.foodGuess=false;drawChat()}
+
+// Noam 30.12 ("אחרי שההדמיה נוצרת יהיה ללקוח אפשרות לכתוב לצ׳אט דברים ולשנות דברים בסקיצה"): a free sentence on the result
+// screen changes the list the same way the cards do (setPick, setAdd, setLayout, setGuests), so the event, its answers and the
+// picture on screen stay; the picture greys and "לעדכן את ההדמיה" makes the paid update on one press (viz's updatePicture).
+// No paid model: the chat's own readers (wishParts, wishedOf, offOf, OFFABLE, guestsIn). Every guest keeps a chair and a place
+// at a table (Noam 29.12), 10 a table (Noam 30.12); what can't be read goes to the rep as the customer's words, never invented.
+const AFT={add:['הוספתי לרשימה: {x}.','Added to the list: {x}.','Добавил в список: {x}.','أضفت إلى القائمة: {x}.'],
+ off:['הורדתי מהרשימה: {x}.','Removed from the list: {x}.','Убрал из списка: {x}.','أزلت من القائمة: {x}.'],
+ swap:['החלפתי ל{x}.','Switched to {x}.','Заменил на: {x}.','استبدلت بـ{x}.'],
+ long:['חיברתי את השולחנות לשולחן אחד ארוך.','The tables are now one long table.','Столы теперь соединены в один длинный.','أصبحت الطاولات طاولة واحدة طويلة.'],
+ apart:['השולחנות יעמדו בנפרד, שולחן לכל 10 אורחים.','The tables will stand apart, one table for every 10 guests.','Столы будут стоять отдельно, один стол на каждые 10 гостей.','ستكون الطاولات منفصلة، طاولة لكل 10 ضيوف.'],
+ guests:['עדכנתי ל-{x} אורחים.','Updated to {x} guests.','Обновил: {x} гостей.','حدّثت إلى {x} ضيفًا.'],
+ seat:['לכל אורח נשאר כיסא ומקום ליד שולחן.','Every guest keeps a chair and a place at a table.','У каждого гостя остаются стул и место за столом.','يبقى لكل ضيف كرسي ومكان إلى طاولة.'],
+ pick:['אפשר לבחור כאן דגם אחר.','You can pick another model here.','Здесь можно выбрать другую модель.','يمكن اختيار طراز آخر هنا.'],
+ rep:['את זה העברתי לנציג: "{x}".','I passed this on to the representative: "{x}".','Это я передал представителю: «{x}».','نقلت هذا إلى المندوب: «{x}».'],
+ same:['זה כבר ברשימה.','That\'s already in the list.','Это уже в списке.','هذا موجود في القائمة أصلًا.'],
+ pic:['כדי לראות את השינוי בהדמיה, לחצו "לעדכן את ההדמיה".','To see the change in the visualization, press "Update the visualization".','Чтобы увидеть изменение на визуализации, нажмите «Обновить визуализацию».','لرؤية التغيير في التصوّر، اضغطوا «تحديث التصوّر».']};
+if(typeof TR==='object')for(const v of Object.values(AFT))if(!TR[v[0]])TR[v[0]]=v.slice(1); // the lines are in the shared dictionary too, so the native check reads them
+const AFT_ENG={heater:['פטריות חימום','heaters','обогреватели','مدافئ'],umb:['שמשיות','umbrellas','зонты','مظلات'],fan:['מאווררים','fans','вентиляторы','مراوح'],bin:['פחים','bins','мусорные баки','حاويات']};
+const AFT_ADD=/^(?:ו?(?:ת?וסיפו|להוסיף|הוסיפו|תוסיף|הוסף|אפשר|אשמח ל|אני רוצה|נרצה|רוצים|עם|גם)\s+)+|^(?:please\s+)?(?:add|with|also|i'?d like|we want)\s+|^(?:добавьте|добавь|с|ещё|хотим)\s+|^(?:أضيفوا|أضف|مع|نريد)\s+/i;
+const AFT_NO_SEAT=/(?:בלי|לא צריך|תורידו|להוריד)\s+(?:את\s+)?(?:ה)?(?:כיסאות|כסאות|שולחנות)(?!\s*(?:בר|גבוה))|\bno (?:chairs|tables)\b|без (?:стульев|столов)|بدون (?:كراسي|طاولات)/i;
+const AFT_OTHER=/(?:כיסא(?:ות)?|כסאות|שולחנות?)\s+אחר(?:ים|ות)?|other (?:chairs?|tables?)|другие (?:стулья|столы)|(?:كراسي|طاولات) أخرى/i;
+const AFT_LONG_NO=/(?:לא\s+(?:אוהב|אוהבת|אוהבים|רוצה|רוצים)|בלי|במקום)\s+(?:את\s+)?(?:ה)?שולחן\s+(?:ה)?ארוך|כמה\s+(?:שולחנות\s+)?קטנים|שולחנות\s+(?:נפרדים|קטנים)|separate tables|smaller tables|several (?:small )?tables|отдельные столы|несколько (?:маленьких )?столов|طاولات (?:منفصلة|صغيرة)/i;
+const AFT_LONG=/שולחן\s+(?:אחד\s+)?ארוך|one long table|один длинный стол|طاولة (?:واحدة )?طويلة/i;
+const AFT_ROUND=/(?:שולחנות?\s+)?עגול(?:ים|ות)?|round tables?|круглые столы|طاولات مستديرة/i;
+function aftL(){const L=typeof UID==='function'?UID():chatLang();return TRI[L]===undefined?0:TRI[L]+1}
+const aftSay=(k,x)=>AFT[k][aftL()].replace('{x}',x==null?'':x);
+function aftName(id){const i=aftL();if(AFT_ENG[id])return AFT_ENG[id][i];const p=P[id];if(!p)return id;if(!i)return p.n;const t=(typeof SN==='object'&&SN[id]||[])[i-1];return t||p.n}
+function aftChair(p){const k=sKey(p);let best='',bw=0;for(const id of CHAIRS){if(!P[id])continue;const names=[P[id].n,...((typeof SN==='object'&&SN[id])||[])];for(const n of names){const w=sKey(n).split(' ').filter(x=>x.length>1&&!/^(?:כיסא|chair|стул|كرسي)$/.test(x));if(w.length&&w.every(x=>k.includes(x))&&w.length>bw){best=id;bw=w.length}}}return best}
+const aftList=()=>{try{const o=typeof caesarList==='function'?caesarList():null;return o&&Array.isArray(o.lines)?o.lines:null}catch(e){return null}};
+function askAfter(t){t=String(t||'').replace(/\s+/g,' ').trim().slice(0,300);if(!t||!S.made)return null;
+ const out=[],rep=[];let changed=false;const x=S.pick.x=S.pick.x||{};
+ const parts=wishParts(t);for(const p0 of parts){const p=String(p0||'').trim();if(!p)continue;
+  if(AFT_NO_SEAT.test(p)){out.push(aftSay('seat'));continue}
+  const g=/אורח|איש|אנשים|מוזמנ|guest|people|гост|человек|ضيف|شخص/i.test(p)?guestsIn(p):0;
+  if(g){if(g>MAXG)out.push(tr(MAX_SAY,typeof UID==='function'?UID():chatLang()));else if(g>=MING&&g!==S.guests){setGuests(g-S.guests);changed=true;out.push(aftSay('guests',S.guests))}else out.push(aftSay('same'));continue}
+  if(AFT_OTHER.test(p)){openCat('',/שולחנ|table|стол|طاول/i.test(p)?'tbs':'chs');out.push(aftSay('pick'));continue}
+  if(AFT_LONG_NO.test(p)){if(S.layout==='long'){setLayout('');changed=true;out.push(aftSay('apart'))}else if(S.pick.table!=='tb-round'&&TABLES.includes('tb-round')){setPick('table','tb-round');changed=true;out.push(aftSay('swap',aftName('tb-round')))}else out.push(aftSay('same'));continue}
+  if(AFT_LONG.test(p)){if(S.layout!=='long'){setLayout('long');changed=true;out.push(aftSay('long'))}else out.push(aftSay('same'));continue}
+  if(AFT_ROUND.test(p)){if(S.pick.table!=='tb-round'){setPick('table','tb-round');changed=true;out.push(aftSay('swap',aftName('tb-round')))}else out.push(aftSay('same'));continue}
+  const ch=aftChair(p);if(ch){if(S.pick.chair!==ch||modelOn('chs')){S.pick.chs='';setPick('chair',ch);changed=true;out.push(aftSay('swap',aftName(ch)))}else out.push(aftSay('same'));continue}
+  const offs=offOf(p).filter(k=>!CHAIRS.includes(k)&&!TABLES.includes(k));
+  if(offs.length){const did=offs.filter(k=>x[k]!==false);for(const k of did)x[k]=false;if(did.length){S.edited=true;changed=true;out.push(aftSay('off',[...new Set(did.map(aftName))].join(', ')))}else out.push(aftSay('same'));continue}
+  const bare=p.replace(AFT_ADD,'').trim(),eng=Object.keys(AFT_ENG).filter(k=>OFFABLE[k]&&OFFABLE[k][0].test(bare)),ex=wishedOf(p).filter(k=>EXTRAS.includes(k)),adds=[...new Set([...ex,...eng])];
+  if(adds.length){const did=adds.filter(k=>x[k]!==true&&!isOn(k)),was=did.map(k=>[k,x[k],(S.xWish||{})[k]]);for(const k of did){x[k]=true;(S.xMine=S.xMine||{})[k]=true;(S.xWish=S.xWish||{})[k]=true}
+   // the engine decides what really goes in the list (a heater only fits some events): what it left out is undone and passed on, never said as added
+   const L=aftList(),miss=L?did.filter(k=>!L.some(l=>l&&(l.id===k||String(l.id||'').startsWith(k+'-')))):[];for(const[k,a,w]of was)if(miss.includes(k)){if(a===undefined)delete x[k];else x[k]=a;if(w===undefined)delete S.xWish[k];else S.xWish[k]=w;if(S.xMine)delete S.xMine[k]}
+   const got=did.filter(k=>!miss.includes(k));if(miss.length)rep.push(p);if(got.length){S.edited=true;changed=true;out.push(aftSay('add',got.map(aftName).join(', ')))}else if(!miss.length)out.push(aftSay('same'));continue}
+  rep.push(p)}
+ if(rep.length){const w=rep.length===parts.filter(x=>String(x||'').trim()).length?t:rep.join(', '),q='בקשה אחרי ההדמיה: '+w;S.note=[S.note,q].filter(Boolean).join('. ').slice(0,300);stash();out.push(aftSay('rep',w))}
+ if(changed){S.before=false;keep();out.push(aftSay('pic'))}
+ const msg=out.join(' ');if(msg&&typeof toast==='function')toast(msg,'on');return {changed,said:out,rep}}
