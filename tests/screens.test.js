@@ -423,7 +423,7 @@ t('a picture from before a change says so and offers to update it, without compa
   const { h } = result({ VZ: { ...PIC, key: 'old' } });
   assert.ok(has(h, 'ההדמיה מלפני השינוי') && btn(h, 'לעדכן את ההדמיה') && !has(h, 'vcmp'));
   // UX 28.12 (Noam took an outdated picture for the new one): the picture is dimmed and its one update button sits on it
-  assert.ok(has(h, 'class="shot vz stale"') && has(h, '<div class="vold"><p>ההדמיה עוד לא כוללת את השינוי</p><button class="vb vzb go" onclick="realistic()">לעדכן את ההדמיה</button></div>'));
+  assert.ok(has(h, 'class="shot vz stale"') && has(h, '<div class="vold"><p>ההדמיה עוד לא כוללת את השינוי</p><button class="vb vzb go" onclick="updatePicture({from:\'button\'})">לעדכן את ההדמיה</button></div>'));
   assert.equal(h.split('>לעדכן את ההדמיה</button>').length - 1, 1, 'one update button, on the picture');
   assert.ok(!has(result({ VZ: PIC }).h, 'stale'), 'a current picture is not dimmed');
 });
