@@ -171,6 +171,7 @@ export function seatsOf(item, rules = {}) {
 }
 function seatsBy(item, rules = {}) {
   const per = rules.per_table || {};
+  for (const a of item.app_ids || []) if (rules.no_model && rules.no_model[a]) return {}; // (30.12) no model, an extra only
   for (const a of item.app_ids || []) if (per[a]) return { per_table: per[a], per_table_from: "rules" };
   if (!(item.group === "tables" || (item.group === "bar" && /^שולחן/.test(item.name)))) return {};
   if (/עמדה|פרגולה|עבודה|קייטרינג|פינת פוטון/.test(item.name) && !item.seats) return {};

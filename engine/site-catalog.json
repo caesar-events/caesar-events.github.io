@@ -2110,10 +2110,7 @@
    "thumb": "assets/products/site/t/1287.webp",
    "app_ids": [
     "tb-louis-120"
-   ],
-   "per_table": 10,
-   "per_table_from": "rules",
-   "model": true
+   ]
   },
   {
    "id": "site-1286",

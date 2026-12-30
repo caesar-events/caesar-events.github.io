@@ -98,7 +98,8 @@ t('how many sit at each site table (23.12): the CEO first, then the page, then t
   const R = require('../engine/rules.json');
   let SC = {}; try { SC = require('../tools/site-catalog.mjs'); } catch (e) { /* an older node without require of ES modules: the seatsOf part is skipped */ }
   assert.equal(R.per_table_all, 10); // "הכלל אצבע החדש זה 10 בשולחן תמיד" (Noam, 30.12)
-  for (const id of [4791, 1287, 850, 5533, 2208]) assert.deepEqual([by(id).per_table, by(id).per_table_from], [10, 'rules'], 'a model seats 10: ' + id); // tb-x, tb-louis-120, page 10-12, 240/120, 150/150
+  for (const id of [4791, 850, 5533, 2208]) assert.deepEqual([by(id).per_table, by(id).per_table_from], [10, 'rules'], 'a model seats 10: ' + id); // tb-x, tb-louis-120, page 10-12, 240/120, 150/150
+  assert.equal(by(1287).per_table, undefined, 'the Louis 120 is no model (rules no_model, 30.12)');
   assert.equal(by(710).per_table, undefined, 'a 75 cm round top is no dining model');
   for (const id of [1492, 1474, 1111, 1477]) assert.equal(by(id).per_table, undefined, 'not for eating at: ' + id);
   assert.equal(by(1077).with_chairs, true);

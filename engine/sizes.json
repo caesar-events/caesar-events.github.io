@@ -148,12 +148,7 @@
    "name": "שולחן אלון לואי עגול 1.2מ'",
    "size_text": "קוטר 120 ס״מ, גובה 75",
    "diameter_m": 1.2,
-   "height_m": 0.75,
-   "seats": 10,
-   "arrangement": {
-    "shape": "round",
-    "around": 10
-   }
+   "height_m": 0.75
   },
   "tb-louis-160": {
    "name": "שולחן אלון לואי עגול 1.6מ'",
