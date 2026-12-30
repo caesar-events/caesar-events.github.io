@@ -92,6 +92,8 @@ jobs:
           node tools/e2e/webkit-walk.mjs http://localhost:8080
           # the back office's item photo (admin.html?demo): a sideways phone photo upright, a very large one kept at 1600 px, small, strip, dark and a non-picture file each say their line, a new item's photo in the preview, at 390 and 1440
           node tools/e2e/admin-photo.mjs http://localhost:8080
+          # the result screen on a laptop (Noam 30.12): at 1440 x 700 the buttons under the picture and the send bar are in view without scrolling; nothing too wide at 390 and 320; he, ar, en
+          node tools/e2e/result-fold.mjs http://localhost:8080
       - if: failure()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
