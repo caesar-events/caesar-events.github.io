@@ -100,11 +100,15 @@ export const UNDOABLE = ["call", "call_yes", "call_no", "wa", "mail", "note"];
 export const LOST_REASONS = ["תאריך תפוס", "הזמינו במקום אחר", "לא רלוונטי יותר", "לא ענו", "אחר"] as const;
 const REASON_RE = new RegExp(`^סיבה: (${LOST_REASONS.join("|")})(?:\\. |\\.?$)`);
 export const reasonOf = (note: string | null | undefined): string => REASON_RE.exec(String(note || ""))?.[1] || "";
-export const FILE_HEAD = ["מספר פנייה", "נכנס", "שם", "טלפון", "מייל", "סוג האירוע", "תאריך האירוע", "אורחים", "אזור", "סטטוס", "סיבה (אם לא נסגר)", "מטפל", "לחזור בתאריך", "הערה", "ימים בלי טיפול"];
+// Noam 30.12: the page is for pulling a lead's details, not a CRM, so the file has no handler, call-back, note or days-waiting
+export const FILE_HEAD = ["מספר פנייה", "נכנס", "שם", "טלפון", "מייל", "סוג האירוע", "תאריך האירוע", "אורחים", "אזור", "סטטוס", "סיבה (אם לא נסגר)"];
+// the app's area codes as the page shows them (admin.html AREA); a lead that already has a Hebrew area keeps it
+export const AREA_HE: Record<string, string> = { sharon: "השרון וקיסריה", center: "גוש דן והמרכז", jlm: "ירושלים והסביבה", far: "צפון / דרום" };
+export const areaHe = (a: string | null | undefined): string => AREA_HE[String(a || "")] || String(a || "");
 const asDate = (v: string | null | undefined): Date | null => (v && !isNaN(Date.parse(v)) ? new Date(/^\d{4}-\d{2}-\d{2}$/.test(v) ? v + "T12:00:00Z" : v) : null);
 export function fileRows(rows: LeadRow[]): Cell[][] {
-  return rows.map((r) => [r.id.slice(0, 8), asDate(r.at), r.name, r.phone, r.email, r.kind, asDate(r.event_date), r.guests ?? null, r.area,
-    CRM_HE[r.crm], r.crm === "lost" ? reasonOf(r.note) : "", r.handler, asDate(r.callback_on), r.note, r.state === "done" ? null : r.idle]);
+  return rows.map((r) => [r.id.slice(0, 8), asDate(r.at), r.name, r.phone, r.email, r.kind, asDate(r.event_date), r.guests ?? null, areaHe(r.area),
+    CRM_HE[r.crm], r.crm === "lost" ? reasonOf(r.note) : ""]);
 }
 // the leads file's first sheet: what the period comes to, at one look (coordinator 29.12: the CEO opens the file and sees it).
 // Counts only, from the same rows as the list sheet; never a price or a customer's details.
@@ -116,8 +120,7 @@ export function summaryRows(rows: (LeadRow & { stuck?: boolean })[], from: strin
     ["מתאריך", asDay(from)], ["עד תאריך", asDay(to)], ["פניות", rows.length],
     ...(["new", "in_talk", "no_answer", "won", "lost"] as const).map((c) => [CRM_HE[c], n((r) => r.crm === c)] as Cell[]),
     ["אחוז שנסגרו מתוך מה שהוכרע", won + lost ? `${Math.round((100 * won) / (won + lost))}%` : "אין עדיין"],
-    ["תקועות (עברו את הזמן שהוגדר)", n((r) => !!r.stuck)], ["לחזור היום או שעבר הזמן", n((r) => r.state === "today" || r.state === "late")], ["", null],
-    ["לפי מטפל", null], ...by((r) => r.handler || "בלי מטפל").map(([k, v]) => [`  ${k}`, v] as Cell[]), ["", null],
+    ["", null],
     ["לפי סוג אירוע", null], ...by((r) => r.kind || "לא צוין").map(([k, v]) => [`  ${k}`, v] as Cell[]),
   ];
   const why = by((r) => (r.crm === "lost" ? reasonOf(r.note) || "בלי סיבה" : ""));

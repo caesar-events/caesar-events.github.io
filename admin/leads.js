@@ -11,7 +11,8 @@ const LOST_REASONS=['תאריך תפוס','הזמינו במקום אחר','לא
 const reasonOf=n=>(REASON_RE.exec(String(n||''))||[])[1]||'',withReason=(n,r)=>{const rest=String(n||'').replace(REASON_RE,'');return ((LOST_REASONS.includes(r)?`סיבה: ${r}. `:'')+rest).slice(0,300)};
 // the name the staff member types once (it goes with every change into the log); kept on this device only, not a secret
 let WHO=(()=>{try{return localStorage.getItem('caesar_who')||''}catch(e){return''}})();
-const whoOk=()=>WHO.trim().length>=2;
+// Noam 30.12 ("בלי מי מטפל"): nobody types a name any more; a save is written in the log as the code that made it, מנהל or צוות
+const whoOk=()=>true,byWho=()=>WHO.trim().length>=2?WHO:(typeof ROLE!=='undefined'&&ROLE==='manager'?'מנהל':'צוות');
 function setWho(v){WHO=String(v||'').replace(/[<>]/g,'').trim().slice(0,40);try{localStorage.setItem('caesar_who',WHO)}catch(e){}}
 // in the preview (admin/demo.js) no button calls, writes or opens WhatsApp: the links are empty, whoever draws them
 const waOf=p=>{const n=String(p||'').replace(/\D/g,'');return n?'https://wa.me/'+(n.startsWith('0')?'972'+n.slice(1):n):''};
@@ -26,7 +27,7 @@ async function loadLeads(draw=true){const d=await call('leads');Object.assign(LS
 // what to do now (design owns this markup since 29.12, on spec's data and actions): the five statuses, which add up to "all",
 // then two filters across the statuses: waiting past the limit (stuck) and call back today (or already past its date)
 // coordinator 29.12 (admin-simpler.md): four filters that fit a phone; late ones are on top and red, so they need no filter of their own
-const TABS=[['open','לטיפול'],['new','חדש'],['due','לחזור'],['done','סגורות']];
+const TABS=[['all','הכל'],...Object.entries(CRM_HE)]; // Noam 30.12: a filter by status, nothing about handling
 const isDone=r=>r.crm==='won'||r.crm==='lost';
 const visibleLog=l=>{const gone=new Set((l||[]).filter(x=>x.act==='undo'&&x.ref).map(x=>x.ref));return (l||[]).filter(x=>x.act!=='undo'&&!gone.has(x.at))};
 const addDays=(d,n)=>{const t=Date.parse(d+'T12:00:00Z');return t?new Date(t+n*864e5).toISOString().slice(0,10):''};
@@ -36,7 +37,7 @@ const dayAdd=n=>{const t=Date.parse((LS.today||new Date().toISOString().slice(0,
 const cbText=r=>!r.callback_on?'—':r.callback_on===LS.today?'היום':r.callback_on===dayAdd(1)?'מחר':short(r.callback_on);
 const waitText=r=>isDone(r)?'':r.crm==='new'?ago(r.at):isDue(r)?(r.callback_on<LS.today?`לחזור, עבר ${short(r.callback_on)}`:'לחזור היום'):(r.idle?`${r.idle===1?'יום':r.idle+' ימים'} בלי עדכון`:'עודכן היום');
 const waitKind=r=>r.stuck||(isDue(r)&&r.callback_on<LS.today)?'late':isDue(r)?'soon':'';
-LS.sort=LS.sort||{k:'wait',dir:-1};
+LS.sort=LS.sort||{k:'at',dir:-1};LS.f=LS.f==='open'?'all':LS.f;
 // the order of "מי מחכה" (coordinator 29.12, from UX's walk): new ones nobody took, oldest first; then a call-back whose time has
 // passed; then one in handling with no update past the manager's limit; then a call-back today; then the rest, longest waiting
 // first; closed ones last. One number per lead, higher first (the list sorts wait descending): its tier, then minutes waiting.
@@ -45,7 +46,7 @@ const waitTier=r=>isDone(r)?0:r.crm==='new'&&!r.handler?6:r.callback_on&&r.callb
 const waitRank=r=>waitTier(r)*1e6+(r.crm==='new'&&!r.handler&&!isDone(r)?Math.min(9e5,Math.round((Date.now()-(Date.parse(r.at)||Date.now()))/6e4)):waitMin(r));
 const ORDER_LINE='בראש: פניות חדשות בלי מטפל, אחריהן חזרות שעבר זמנן, פניות שתקועות בטיפול וחזרות של היום. סגורות בסוף.';
 const SORT={wait:waitRank,name:r=>String(r.name||''),crm:r=>['new','in_talk','no_answer','won','lost'].indexOf(r.crm),handler:r=>String(r.handler||'ת'),cb:r=>r.callback_on||'9999',at:r=>String(r.at||'')};
-const inTab=(r,k)=>k==='open'||k==='todo'?!isDone(r):k==='done'||k==='closed'?isDone(r):k==='due'?isDue(r):k==='stuck'?!!r.stuck:k?r.crm===k:true;
+const inTab=(r,k)=>k==='all'?true:k==='open'||k==='todo'?!isDone(r):k==='done'||k==='closed'?isDone(r):k==='due'?isDue(r):k==='stuck'?!!r.stuck:k?r.crm===k:true;
 function tabCount(k){return LS.rows.filter(r=>inTab(r,k)).length}
 // a phone as Israelis write it: +972 or 972 for the leading 0 (UX's walk 29.12: "+972 56-123-4567" found nothing)
 const il0=d=>/^972\d{8,9}$/.test(d)?'0'+d.slice(3):d;
@@ -53,6 +54,8 @@ function leadsShown(){const q=LS.q.trim().toLowerCase(),dq=il0(q.replace(/\D/g,'
   return LS.rows.filter(r=>{if(!q&&!inTab(r,f))return false;const d=ilDay(r.at);if(LS.from&&d<LS.from)return false;if(LS.to&&d>LS.to)return false;
     if(!q)return true;return[r.name,r.email,r.kind,r.handler,r.note].some(x=>String(x||'').toLowerCase().includes(q))||(dq.length>=3&&il0(String(r.phone||'').replace(/\D/g,'')).includes(dq))})
     .sort((a,b)=>{const x=key(a),y=key(b);return(x<y?-1:x>y?1:(a.at<b.at?1:-1))*(x===y?1:dir)})}
+const dots=a=>a.map(x=>String(x??'').trim()).filter(Boolean).join(' · ');
+const areaHe=a=>(typeof AREA==='object'&&AREA&&AREA[a])||a||'';
 const arrived=iso=>{const t=Date.parse(iso);if(!t)return'';return Date.now()-t<864e5?ago(iso):short(ilDay(iso))};
 const lwide=()=>matchMedia('(min-width:1100px)').matches;
 const hands=()=>[...new Set(LS.rows.map(r=>r.handler).filter(Boolean))].sort();
@@ -71,16 +74,13 @@ function pickDate(b){const i=b.parentNode.querySelector('input');try{i.showPicke
 function setCb(id,d,el){const m=el.closest('details');if(m)m.open=false;rowSave(id,{fields:{callback_on:d||null}})}
 function drawLeads(){const open=LS.open&&LS.card,card=open?cardHtml():'',onlyCard=!!open; // the card has the whole screen, on the computer too (two columns, crm-card-1440)
   const dv0=open&&$('dv-'+LS.card.id),dvKeep=dv0&&!dv0.querySelector('.dv-wait')?dv0.innerHTML:'';
-  const who=whoOk()?'':`<form class="card who" onsubmit="event.preventDefault();setWho(this.w.value);drawLeads()"><label>השם שלך<input name="w" required minlength="2" maxlength="40" autocomplete="name"></label><span class="hint">נרשם ליד כל שינוי, כדי שכולם יראו מי טיפל.</span><button>להמשיך</button></form>`;
+  const who='';
   if(onlyCard){$('leads').innerHTML=`<div class="crm">${who}${card}</div>`;dvBack(dvKeep);return}
   const tab=([k,t])=>`<button type="button" class="lf" aria-pressed="${LS.f===k}" onclick="LS.f='${k}';LS.open='';drawLeads()">${t} <small>${tabCount(k)}</small></button>`;
   $('leads').innerHTML=`<div class="crm">`+who+`<div class="lhead"><h2>פניות</h2><span class="sp"></span>${LS.exp?`<details class="lxl"><summary class="b sm xl"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>אקסל</summary><div class="lmenu" role="menu"><b class="lmh">אילו פניות להוריד?</b>
     ${[[7,'שבוע אחרון'],[30,'חודש אחרון'],[90,'שלושה חודשים']].map(([n,t])=>`<button type="button" role="menuitem" onclick="leadsFile(this,${n})">${t} <small>${fileCount(n)}</small></button>`).join('')}</div></details>`:''}</div>
    <nav class="lft" aria-label="סינון">${TABS.map(tab).join('')}</nav>
    <div class="lbar" role="search"><input type="search" class="lfind" id="lq" placeholder="שם, טלפון, מייל או אירוע" aria-label="חיפוש פנייה" value="${esc(LS.q)}" oninput="LS.q=this.value;drawRows()"></div>
-   <div class="lbulk" id="lbulk" hidden><b id="lbn"></b><span class="sp"></span><select id="lbs" aria-label="מצב למסומנים"><option value="">לשנות מצב</option>${Object.entries(CRM_HE).map(([k,v])=>`<option value="${k}">${v}</option>`).join('')}</select>
-    <input id="lbh" list="lhs" placeholder="להעביר למטפל" aria-label="מטפל למסומנים" maxlength="40"><button type="button" class="b sm" onclick="bulkSave(this)">להחיל</button><button type="button" class="b sm" onclick="LS.sel.clear();drawRows()">לבטל בחירה</button></div>
-   <datalist id="lhs">${hands().map(h=>`<option value="${esc(h)}">`).join('')}</datalist>
    <div class="${open?'lsplit':''}"><div class="lwrap" id="lrows"></div>${card}</div>
    <p class="hint lfnote" id="lfnote" hidden>קובץ שהורד נשאר אצלכם רק כל עוד צריך לטפל בפניות, ונמחק אחר כך. לקוח שביקש מחיקה, צריך למחוק גם מהקבצים שהורדו.</p></div>`;
   drawRows();dvBack(dvKeep)}
@@ -96,23 +96,21 @@ function fileCount(days){const from=dayAdd(-days),n=LS.rows.filter(r=>ilDay(r.at
 function numStep(b,d){const i=b.parentNode.querySelector('input');i.value=Math.max(+i.min,Math.min(+i.max,(+i.value||0)+d))}
 function sortBy(k){LS.sort=LS.sort.k===k?{k,dir:-LS.sort.dir}:{k,dir:k==='wait'||k==='at'?-1:1};drawRows()}
 function th(k,t,cls){const on=LS.sort.k===k;return`<th class="${cls}" aria-sort="${on?(LS.sort.dir<0?'descending':'ascending'):'none'}"><button type="button" onclick="sortBy('${k}')">${t}</button></th>`}
-function rowHtml(r){const sel=LS.sel.has(r.id),k=waitKind(r);
-  return`<tr data-s="${esc(r.crm)}" class="${r.stuck?'late':''}${sel?' sel':''}"${LS.open===r.id?' aria-current="true"':''} onclick="if(!event.target.closest('select,input,button,details,a,label'))openLead('${esc(r.id)}')">
-   <td class="lc-ck"><input type="checkbox" aria-label="לסמן את ${esc(r.name||'הפנייה')}" ${sel?'checked':''} onchange="this.checked?LS.sel.add('${esc(r.id)}'):LS.sel.delete('${esc(r.id)}');bulkBar()"></td>
-   <td class="lc-name"><a href="#" onclick="event.preventDefault();openLead('${esc(r.id)}')"><b>${esc(r.name||'בלי שם')}</b><small>${esc([r.kind,short(r.event_date),r.guests?r.guests+' אורחים':''].filter(Boolean).join(' · '))}</small></a></td>
+function rowHtml(r){const fail=r.rep_fail||r.undelivered?'<span class="lfail">לא הגיע למייל המכירות</span>':'';
+  return`<tr data-s="${esc(r.crm)}"${LS.open===r.id?' aria-current="true"':''} onclick="if(!event.target.closest('select,input,button,details,a,label'))openLead('${esc(r.id)}')">
+   <td class="lc-name"><a href="#" onclick="event.preventDefault();openLead('${esc(r.id)}')"><b>${esc(r.name||'בלי שם')}</b><small>${esc(dots([r.kind,short(r.event_date),r.guests?r.guests+' אורחים':'',areaHe(r.area)]))}</small></a></td>
    <td class="lc-st"><select class="lst" aria-label="מצב" onchange="crmPick('${esc(r.id)}',this.value)" ${LS.tr?'':'disabled'}>${Object.entries(CRM_HE).map(([v,t])=>`<option value="${v}" ${r.crm===v?'selected':''}>${t}</option>`).join('')}</select></td>
-   <td class="lc-age"><span class="age ${k}">${esc(isDue(r)?(r.callback_on<LS.today?'באיחור':''):waitText(r))}</span>${r.rep_fail||r.undelivered?' <span class="lfail">לא הגיע למייל המכירות</span>':''}</td>
-   <td class="lc-hd">${handlerSel(r,'lhd')}</td><td class="lc-cb">${isDone(r)?'':cbMenu(r)}</td>
-   <td class="lc-meta">${isDone(r)?'':`<span class="age ${k}">${esc(waitText(r))}${r.callback_on&&!isDue(r)?' · לחזור '+esc(cbText(r)):''}</span>`}<span>${esc(r.handler||(isDone(r)?'':'אין מטפל'))}</span>${r.rep_fail||r.undelivered?'<span class="lfail">לא הגיע למייל המכירות</span>':''}</td></tr>`}
+   <td class="lc-in">${esc(arrived(r.at))}${fail?' '+fail:''}</td>
+   <td class="lc-meta"><span>${esc(arrived(r.at))}</span>${fail}</td></tr>`}
 function drawRows(){const rows=leadsShown(),el=$('lrows');if(!el)return;const N=LS.more||100,cut=rows.slice(0,N);
-  el.innerHTML=rows.length?`<table class="ltbl"><thead><tr><th class="lc-ck"><input type="checkbox" aria-label="לסמן את כל מה שמוצג" onchange="for(const r of leadsShown())this.checked?LS.sel.add(r.id):LS.sel.delete(r.id);drawRows()"></th>${th('name','לקוח','lc-name')}${th('crm','מצב','lc-st')}${th('wait','מה הלאה','lc-age')}${th('handler','מטפל','lc-hd')}${th('cb','לחזור','lc-cb')}</tr></thead><tbody>${cut.map(rowHtml).join('')}</tbody></table>${rows.length>N?`<p class="lmore"><button type="button" class="b" onclick="LS.more=${N+100};drawRows()">להציג עוד ${Math.min(100,rows.length-N)}</button></p>`:''}`
+  el.innerHTML=rows.length?`<table class="ltbl"><thead><tr>${th('name','לקוח','lc-name')}${th('crm','מצב','lc-st')}${th('at','נכנס','lc-in')}</tr></thead><tbody>${cut.map(rowHtml).join('')}</tbody></table>${rows.length>N?`<p class="lmore"><button type="button" class="b" onclick="LS.more=${N+100};drawRows()">להציג עוד ${Math.min(100,rows.length-N)}</button></p>`:''}`
    :`<div class="lempty"><b>${LS.rows.length?'אין פניות שמתאימות':'עוד אין פניות'}</b><p>${LS.rows.length?LS.q?'אפשר לנקות את החיפוש.':'אין כאן כרגע פניות. אפשר לבחור סינון אחר.':'כשלקוח ישלח מפרט מהאפליקציה, הוא יופיע כאן.'}</p></div>`;
   bulkBar()}
-function bulkBar(){const b=$('lbulk');if(!b)return;b.hidden=!LS.sel.size;$('lbn').textContent=LS.sel.size===1?'פנייה אחת נבחרה':`${LS.sel.size} נבחרו`}
+function bulkBar(){const b=$('lbulk');if(!b)return; /* the bar for several leads left the page (Noam 30.12) */b.hidden=!LS.sel.size;$('lbn').textContent=LS.sel.size===1?'פנייה אחת נבחרה':`${LS.sel.size} נבחרו`}
 // a save of one lead, or several: each with the version it was read at, so a lead someone else just changed is refused with
 // what is there now, never written over (the server's 409 "stale")
 async function leadsSave(items,btn){if(!whoOk()){say('צריך להקליד את השם שלך קודם.','bad');drawLeads();return null}if(btn)btn.disabled=true;
-  try{const d=await call('leads_set',{by:WHO,items});const bad=d.results.filter(x=>x.code!==200),stale=bad.filter(x=>x.error==='stale');
+  try{const d=await call('leads_set',{by:byWho(),items});const bad=d.results.filter(x=>x.code!==200),stale=bad.filter(x=>x.error==='stale');
     for(const x of d.results.filter(x=>x.code===200)){const r=LS.rows.find(y=>y.id===x.id);if(r){Object.assign(r,{handler:x.track.handler||'',callback_on:x.track.callback_on||'',follow_up:x.track.follow_up||'',note:x.track.rep_note||'',v:x.track.updated_at||'',status:x.status});}}
     await loadLeads(true);
     // the open card's history shows the change at once (coordinator 29.12: "לקחת לטיפול" left no line until the card was reopened)
@@ -124,15 +122,15 @@ function rowSave(id,ch){const r=LS.rows.find(x=>x.id===id);if(!r)return;return l
 function bulkSave(btn){const s=$('lbs').value,h=$('lbh').value.trim();if(!s&&!h){say('בחרו סטטוס או מטפל.','bad');return}
   const items=[...LS.sel].map(id=>{const r=LS.rows.find(x=>x.id===id);return{id,seen:r?r.v:'',...(s?{crm:s}:{}),...(h?{fields:{handler:h}}:{})}});
   leadsSave(items,btn).then(d=>{if(d)LS.sel.clear()})}
-async function setLimits(f){try{await call('lead_limits_set',{by:WHO,limits:{new_days:+f.a.value,open_days:+f.b.value}});say('נשמר.','ok');await loadLeads()}catch(e){say(FILE_ERR[e.message]||why(e),'bad')}}
+async function setLimits(f){try{await call('lead_limits_set',{by:byWho(),limits:{new_days:+f.a.value,open_days:+f.b.value}});say('נשמר.','ok');await loadLeads()}catch(e){say(FILE_ERR[e.message]||why(e),'bad')}}
 
 // the Excel files: built by the server in its answer (no stored link), saved here as a file
 function saveFile(name,b64){const bin=atob(b64),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([u],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500)}
 const FILE_ERR={demo:'בתצוגה עם לקוחות לדוגמה לא מורידים קבצים. בעמוד האמיתי הקובץ יורד מיד.',files_cap:'הגעתם ל-10 קבצים היום. אפשר שוב מחר.',range:'אפשר להוריד עד 90 ימים בכל פעם. בחרו טווח תאריכים קצר יותר.',export_off:'הורדת קבצים כבויה לקוד הזה.',by:'צריך להקליד את השם שלך קודם.'};
 async function leadsFile(btn,days){if(!whoOk()){say(FILE_ERR.by,'bad');return}const m=btn.closest('details');if(m)m.open=false;btn.disabled=true;say('מכינים את הקובץ…');
-  try{const d=await call('leads_xlsx',{by:WHO,from:dayAdd(-(days||30)),to:dayAdd(0)});saveFile(d.name,d.b64);say('הקובץ ירד.','ok');const n=$('lfnote');if(n)n.hidden=false}catch(e){say(FILE_ERR[e.message]||why(e),e.message==='demo'?'':'bad')}finally{btn.disabled=false}}
-async function leadFile(id,btn){if(!whoOk()){say(FILE_ERR.by,'bad');return}btn.disabled=true;try{const d=await call('lead_xlsx',{by:WHO,id});saveFile(d.name,d.b64)}catch(e){say(FILE_ERR[e.message]||why(e),e.message==='demo'?'':'bad')}finally{btn.disabled=false}}
+  try{const d=await call('leads_xlsx',{by:byWho(),from:dayAdd(-(days||30)),to:dayAdd(0)});saveFile(d.name,d.b64);say('הקובץ ירד.','ok');const n=$('lfnote');if(n)n.hidden=false}catch(e){say(FILE_ERR[e.message]||why(e),e.message==='demo'?'':'bad')}finally{btn.disabled=false}}
+async function leadFile(id,btn){if(!whoOk()){say(FILE_ERR.by,'bad');return}btn.disabled=true;try{const d=await call('lead_xlsx',{by:byWho(),id});saveFile(d.name,d.b64)}catch(e){say(FILE_ERR[e.message]||why(e),e.message==='demo'?'':'bad')}finally{btn.disabled=false}}
 
 // the customer card: who, the event, handling (status, handler, call back, note), the log, the spec, and their other requests
 const ACT_HE={call:'התקשרו',call_yes:'התקשרתי, ענו',call_no:'התקשרתי, לא ענו',wa:'נפתח וואטסאפ',mail:'נפתח מייל',note:'הערה',undo:'בוטל'}; /* admin/leads.ts ACTS */
@@ -166,7 +164,7 @@ function nextLine(r){if(isDone(r))return{t:r.crm==='won'?'נסגר. אין צע�
 // UX's two WhatsApp messages (caesar/day-29-12/leads-flow.md): the first, and the one after "לא ענו"; signed with the handler
 function waMsg(r){const nm=r.name?' '+r.name:'',what=[r.kind?'ל'+r.kind:'',r.event_date?'ב־'+dmy(r.event_date):''].filter(Boolean).join(' '),g=r.guests?`, ל־${r.guests} אורחים`:'';
   return r.crm==='no_answer'?`שלום${nm}, ניסינו להשיג אתכם לגבי רשימת הציוד${what?' '+what:''}. מתי נוח שנחזור אליכם?`
-    :`שלום${nm}, כאן ${r.handler||WHO||'הצוות'} מקיסר אירועים. קיבלנו את רשימת הציוד${what?' '+what:''}${g}. מתי נוח לכם לדבר כמה דקות?`}
+    :`שלום${nm}, כאן קיסר אירועים. קיבלנו את רשימת הציוד${what?' '+what:''}${g}. מתי נוח לכם לדבר כמה דקות?`}
 // a WhatsApp sent: written to the log, and a new lead moves to "בטיפול" with the sender as its handler (leads-flow.md step 2)
 // "לבטל" (coordinator 29.12): after one change or one press, the line that says "נשמר" offers to take it back, for 15 seconds;
 // no button stands on the card. It undoes this person's last step on the lead within the hour (window.Leads.undoLast, checked
@@ -178,7 +176,7 @@ async function undoNow(id,b){if(b)b.disabled=true;clearTimeout(undoT);try{const 
   catch(e){say(e.message==='too_late'?'אפשר לבטל רק את הצעד האחרון שלך, בשעה האחרונה.':'הביטול לא נשמר. אפשר לנסות שוב.','bad')}}
 // "לא נסגר" (UX 29.12, coordinator): one step, a tap on a reason or a few words of your own, or skip; the reason is kept at the start
 // of the note as "סיבה: X. " (admin/leads.ts reasonOf), which the Excel file reads into its own column
-function crmPick(id,v,sel){if(v!=='lost')return rowSave(id,{crm:v});LS.why=id;if(LS.card&&LS.card.id===id)drawLeads();else openLead(id)}
+function crmPick(id,v,sel){return rowSave(id,{crm:v}); /* Noam 30.12: one status select that saves on change, nothing more */}
 function whyHtml(r){if(LS.why!==r.id)return'';return`<div class="lwhy" role="group" aria-label="למה לא נסגר"><b>למה לא נסגר?</b><div class="lqk">${LOST_REASONS.filter(x=>x!=='אחר').map(x=>`<button type="button" class="b sm" onclick="lostSave('${esc(r.id)}','${esc(x)}')">${esc(x)}</button>`).join('')}</div>
    <form class="ladd" onsubmit="event.preventDefault();lostSave('${esc(r.id)}','אחר',this.t.value)"><input name="t" maxlength="120" placeholder="או במילים שלך…" aria-label="סיבה במילים שלך"><button class="b sm">לשמור</button></form>
    <button type="button" class="link" onclick="lostSave('${esc(r.id)}','')">לדלג</button></div>`}
@@ -194,22 +192,17 @@ async function callDone(id,crm,days){const r=LS.rows.find(x=>x.id===id);if(!r)re
   await leadAct(id,crm==='no_answer'?'call_no':'call_yes',false,'',true); /* "התקשרתי, ענו" or "לא ענו" in the log (admin/leads.ts ACTS) */const ch={crm,fields:{handler:r.handler||WHO}};if(days!==undefined)ch.fields.callback_on=dayAdd(days);await rowSave(id,ch);if(LS.card&&LS.card.id===id)openLead(id)}
 // the card (admin-simpler.md, 29.12): each fact once. Name and event; the phone; status, handler and next step in one block; the three
 // ways to reach the customer (a call asks how it went); the customer's words; notes and history as one list; the spec; the rest folded.
-function cardHtml(){const C=LS.card,r=LS.rows.find(x=>x.id===C.id);if(!r)return'';const s=C.s,id=r.id,wa=waOf(r.phone),tel=telOf(r.phone),lines=Array.isArray(s.lines)?s.lines:[],nx=nextLine(r),mgr=ROLE==='manager';
-  const waText=encodeURIComponent(waMsg(r)),wish=typeof noteParts==='function'?noteParts(s.note).wish:'',log=oneCall(visibleLog(C.log)).map(logLine).filter(Boolean),nLog=LS.allLog?log.length:3;
+function cardHtml(){const C=LS.card,r=LS.rows.find(x=>x.id===C.id);if(!r)return'';const s=C.s,id=r.id,wa=waOf(r.phone),tel=telOf(r.phone),lines=Array.isArray(s.lines)?s.lines:[],mgr=ROLE==='manager';
+  const waText=encodeURIComponent(waMsg(r)),wish=typeof noteParts==='function'?noteParts(s.note).wish:'';
   const more=[typeof sibLine==='function'?sibLine(s):'',typeof askLines==='function'?askLines(s):'',typeof briefBlock==='function'?briefBlock(s):''].join('');
   return`<article class="lcard" data-id="${esc(id)}"><button type="button" class="lback" onclick="LS.open='';LS.card=null;drawLeads()">→ פניות</button>
-   <section class="lpane lc-top" data-s="${esc(r.crm)}"><h2>${esc(r.name||'בלי שם')}</h2><p class="sub">${esc([r.kind,r.event_date?dmy(r.event_date):'בלי תאריך',r.guests?r.guests+' אורחים':'',r.area].filter(Boolean).join(' · '))}</p>
+   <section class="lpane lc-top" data-s="${esc(r.crm)}"><h2>${esc(r.name||'בלי שם')}</h2><p class="sub">${esc(dots([r.kind,r.event_date?dmy(r.event_date):'בלי תאריך',r.guests?r.guests+' אורחים':'',areaHe(r.area)]))}</p>
     ${r.phone?`<p class="lphone"><bdi dir="ltr">${esc(r.phone)}</bdi><button type="button" class="link" onclick="copyPhone(this,'${esc(r.phone)}')">להעתיק</button></p>`:''}
-    <div class="lctl"><label>מצב<select class="lst" onchange="crmPick('${esc(id)}',this.value)" ${LS.tr?'':'disabled'}>${Object.entries(CRM_HE).map(([v,t])=>`<option value="${v}" ${r.crm===v?'selected':''}>${t}</option>`).join('')}</select></label><label>מטפל${handlerSel(r,'lhd')}</label></div>${whyHtml(r)}
-    ${isDone(r)?'':`<div class="lnext${nx.calm?' calm':''}"><span>${esc(nx.t)}</span>${!r.handler&&LS.tr?`<button type="button" class="b sm pri ltake" onclick="takeLead('${esc(id)}')">לקחת לטיפול</button>`:cbMenu(r)}</div>`}
-    <div class="lacts">${tel?`<a class="b" href="${esc(tel)}" onclick="callHow()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/></svg>להתקשר</a>`:'<span class="b" aria-disabled="true">אין טלפון</span>'}${wa?`<a class="b" href="${esc(wa)}?text=${waText}" target="_blank" rel="noopener" onclick="waSent('${esc(id)}')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1.3-4A8 8 0 1 1 8 18.7z"/></svg>וואטסאפ</a>`:''}${r.email?`<a class="b" href="mailto:${esc(r.email)}"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg>מייל</a>`:''}</div>
-    <div class="lhow" hidden><b>איך הלך?</b><div class="lqk"><button type="button" class="b sm" onclick="callDone('${esc(id)}','in_talk')">ענו</button><button type="button" class="b sm" onclick="callDone('${esc(id)}','no_answer')">לא ענו</button><button type="button" class="link" onclick="this.closest('.lhow').hidden=true">לא התקשרתי</button></div>
-     <div class="lnoans" hidden><b>מתי לחזור?</b><div class="lqk"><button type="button" class="b sm" onclick="callDone('${esc(id)}','no_answer',0)">היום</button><button type="button" class="b sm pri" onclick="callDone('${esc(id)}','no_answer',1)">מחר</button><button type="button" class="b sm" onclick="callDone('${esc(id)}','no_answer',7)">בעוד שבוע</button></div></div></div>
-    ${wish?`<p class="lwish">"${esc(wish)}"</p>`:''}${s.details?`<p class="lwish">${esc(s.details)}</p>`:''}</section>
-   <section class="lpane lnotes"><div class="lsec">הערות ומה נעשה</div>
-    <form class="ladd" onsubmit="event.preventDefault();leadAct('${esc(id)}','note',true,this.t.value)"><input name="t" maxlength="300" placeholder="להוסיף הערה…" aria-label="הערה"><button class="b pri">לשמור</button></form>
-    <ol class="llog">${log.slice(0,nLog).join('')+'<li class="k"><b>הפנייה התקבלה מהאפליקציה</b><small>'+esc(ago(r.at))+'</small></li>'}</ol>
-    ${log.length>nLog?`<button type="button" class="link lmorelog" onclick="LS.allLog=true;drawLeads()">עוד ${log.length-nLog}</button>`:''}</section>
+    ${r.email?`<p class="lphone"><bdi dir="ltr">${esc(r.email)}</bdi><button type="button" class="link" onclick="copyPhone(this,'${esc(r.email)}')">להעתיק</button></p>`:''}
+    <div class="lctl one"><label>מצב<select class="lst" onchange="crmPick('${esc(id)}',this.value)" ${LS.tr?'':'disabled'}>${Object.entries(CRM_HE).map(([v,t])=>`<option value="${v}" ${r.crm===v?'selected':''}>${t}</option>`).join('')}</select></label></div>
+    <div class="lacts">${tel?`<a class="b" href="${esc(tel)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/></svg>להתקשר</a>`:'<span class="b" aria-disabled="true">אין טלפון</span>'}${wa?`<a class="b" href="${esc(wa)}?text=${waText}" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1.3-4A8 8 0 1 1 8 18.7z"/></svg>וואטסאפ</a>`:''}${r.email?`<a class="b" href="mailto:${esc(r.email)}"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg>מייל</a>`:''}</div>
+    ${wish?`<p class="lwish">"${esc(wish)}"</p>`:''}${s.details?`<p class="lwish">${esc(s.details)}</p>`:''}
+    <button type="button" class="b lcopy" onclick="copyAll(this,'${esc(id)}')"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/></svg>להעתיק את כל הפרטים</button></section>
    <section class="lpane lspec"><div class="lsec">המפרט <span><button type="button" class="b sm" onclick="printLead(this)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 9V4h10v5M7 17H5v-6h14v6h-2M7 14h10v6H7z"/></svg>להדפיס</button></span></div>
     ${s.picture?`<a class="lpic" href="${esc(s.picture)}" target="_blank" rel="noopener" aria-label="ההדמיה בגודל מלא"><img src="${esc(s.thumb||s.picture)}" alt="ההדמיה שהלקוח ראה" loading="lazy"></a>`:''}
     <table class="lits">${lines.map(l=>{const t=leadThumb(l);return`<tr><td>${t?`<img src="${t}" alt="" loading="lazy" onerror="this.remove()">`:''}${esc(typeof wn==='function'?wn(l.name||l.id||''):(l.name||l.id||''))}</td><td>× ${esc(l.qty??l.q??'')}</td></tr>`}).join('')||'<tr><td class="hint">אין שורות במפרט.</td></tr>'}</table>
@@ -218,7 +211,15 @@ function cardHtml(){const C=LS.card,r=LS.rows.find(x=>x.id===C.id);if(!r)return'
    <p class="lfoot">${s.no?'בקשה '+esc(s.no)+' · ':''}הגיעה ${esc(dmy(ilDay(r.at)))}</p>
    ${mgr&&s.id?`<details class="fg" data-mgr><summary>הלקוח ביקש למחוק את הפרטים שלו</summary><form onsubmit="const f=this;forget(event,'${esc(id)}').then(()=>{if(f.querySelector('button').disabled){LS.open='';LS.card=null;loadLeads()}})"><p><small>זה מוחק את כל המפרטים של הלקוח הזה, ההדמיות, הטלפון, המייל והחשבון שלו באפליקציה. אי אפשר לבטל את זה. המיילים שכבר נשלחו לנציג וללקוח וה-CRM לא נמחקים מכאן.</small></p><label>כדי לאשר, הקלידו את המייל של הלקוח<input name="email" type="email" autocomplete="off" dir="ltr" required maxlength="200"></label><button class="danger sm">למחוק את הלקוח</button></form></details>`:''}
   </article>`}
-function copyPhone(b,p){try{navigator.clipboard.writeText(p);b.textContent='הועתק';setTimeout(()=>{b.textContent='להעתיק'},1500)}catch(e){}}
+function allText(r,s){const lines=Array.isArray(s.lines)?s.lines:[],wish=typeof noteParts==='function'?noteParts(s.note).wish:'';
+  const row=(k,v)=>String(v??'').trim()?`${k}: ${String(v).trim()}`:'';
+  return[row('שם',r.name),row('טלפון',r.phone),row('מייל',r.email),row('אירוע',r.kind),row('תאריך',r.event_date?dmy(r.event_date):''),row('אורחים',r.guests),row('אזור',areaHe(r.area)),
+    row('בקשה',[wish,s.details].map(x=>String(x||'').trim()).filter(Boolean).join(' / ')),row('מספר בקשה',s.no),
+    lines.length?'רשימה:\n'+lines.map(l=>`- ${typeof wn==='function'?wn(l.name||l.id||''):(l.name||l.id||'')} × ${l.qty??l.q??''}`).join('\n'):''].filter(Boolean).join('\n')}
+function copyText(t){try{if(navigator.clipboard&&navigator.clipboard.writeText)return navigator.clipboard.writeText(t)}catch(e){}
+  const a=document.createElement('textarea');a.value=t;a.setAttribute('readonly','');a.style.position='fixed';a.style.opacity='0';document.body.appendChild(a);a.select();try{document.execCommand('copy')}catch(e){}a.remove();return Promise.resolve()}
+function copyAll(b,id){const r=LS.rows.find(x=>x.id===id);if(!r||!LS.card)return;Promise.resolve(copyText(allText(r,LS.card.s))).then(()=>{b.lastChild.textContent='הועתק';setTimeout(()=>{b.lastChild.textContent='להעתיק את כל הפרטים'},1500)})}
+function copyPhone(b,p){try{copyText(p);b.textContent='הועתק';setTimeout(()=>{b.textContent='להעתיק'},1500)}catch(e){}}
 // the whole spec as the reps' desk shows it (the chat, the brief, every send, the customer's deletion): one tap from the card
 function openDesk(no){const b=document.querySelector("[onclick^=\"show('orders'\"]");show('orders',b);let n=0;const t=setInterval(()=>{const a=$('o-'+no);if(a||++n>40){clearInterval(t)}if(!a)return;
   if(typeof setOpen==='function')setOpen(a,true);if(!$('deskback'))$('orders').insertAdjacentHTML('afterbegin','<p id="deskback"><button type="button" class="link" onclick="show(\'leads\',document.querySelector(\'[onclick^=&quot;show(\\\'leads\\\'&quot;]\'))">→ לכרטיס הלקוח</button></p>');a.scrollIntoView({block:'start'})},150)}
@@ -233,7 +234,7 @@ function cardSave(f,id){const r=LS.rows.find(x=>x.id===id);if(!r)return;const mi
     say(st.track&&st.track.handler?`${st.track.handler} עדכן את הליד הזה בינתיים. מה שכתבת נשאר בטופס: בדקו ושמרו שוב.`:'מישהו אחר עדכן את הליד הזה בינתיים. מה שכתבת נשאר בטופס: בדקו ושמרו שוב.','bad')})}
 // "התקשרתי", "נשלח וואטסאפ" or a note: written to the lead's log; a tap on the call or WhatsApp link writes it too
 // a press that didn't reach the server says so, also the one under the call link, and a note stays in its field
-async function leadAct(id,act,redraw,text,quiet){if(!whoOk())return;try{await call('lead_act',{by:WHO,id,act,...(text?{text}:{})});if(!quiet)sayUndo(act==='note'?'ההערה נשמרה.':'נרשם ביומן.',id);if(redraw){await loadLeads(false);openLead(id)}else loadLeads(false)}
+async function leadAct(id,act,redraw,text,quiet){if(!whoOk())return;try{await call('lead_act',{by:byWho(),id,act,...(text?{text}:{})});if(!quiet)sayUndo(act==='note'?'ההערה נשמרה.':'נרשם ביומן.',id);if(redraw){await loadLeads(false);openLead(id)}else loadLeads(false)}
   catch(e){say(act==='note'?'ההערה לא נשמרה. היא נשארה בשדה, ואפשר לשמור שוב.':act==='call'?'"התקשרתי" לא נרשם ביומן. אפשר ללחוץ שוב.':'"שלחתי וואטסאפ" לא נרשם ביומן. אפשר ללחוץ שוב.','bad')}}
 
 // ---- the data and actions, for design's markup (coordinator 29.12: design owns the leads screens' markup, spec the data). Every
@@ -269,17 +270,17 @@ window.Leads = {
   fileRanges() { const t = LS.today, w = addDays(t, -6), m = t.slice(0, 8) + '01', q = addDays(t, -89), out = [{ k: 'week', label: 'השבוע', from: w, to: t }, { k: 'month', label: 'החודש', from: m, to: t }, { k: '90', label: '90 ימים', from: q, to: t }];
     if (ROLE === 'manager') out.push({ k: 'all', label: 'כל השנה', all: true }); return out },
   // "להתקשר" asks "ענו / לא ענו": answered logs it; not answered logs it and sets "לא ענו" with the call-back (today, tomorrow, week)
-  async called(id, answered, when = 'tomorrow') { if (!whoOk()) throw new Error('by'); await call('lead_act', { by: WHO, id, act: answered ? 'call_yes' : 'call_no' });
+  async called(id, answered, when = 'tomorrow') { if (!whoOk()) throw new Error('by'); await call('lead_act', { by: byWho(), id, act: answered ? 'call_yes' : 'call_no' });
     if (answered) { await loadLeads(false); return { ok: [id], stale: [], failed: [] } } return this.noAnswer(id, when) },
   // WhatsApp or mail opened (never "sent"): a press on the link logs it
-  opened(id, how) { if (!whoOk()) return Promise.resolve(); return call('lead_act', { by: WHO, id, act: how === 'mail' ? 'mail' : 'wa' }).then(() => loadLeads(false)).catch(() => say(how === 'mail' ? '"נפתח מייל" לא נרשם ביומן.' : '"נפתח וואטסאפ" לא נרשם ביומן.', 'bad')) },
+  opened(id, how) { if (!whoOk()) return Promise.resolve(); return call('lead_act', { by: byWho(), id, act: how === 'mail' ? 'mail' : 'wa' }).then(() => loadLeads(false)).catch(() => say(how === 'mail' ? '"נפתח מייל" לא נרשם ביומן.' : '"נפתח וואטסאפ" לא נרשם ביומן.', 'bad')) },
   // the last thing this person did on the lead within the hour, if any: { kind: 'act' | 'change', text, at } (for a "לבטל" beside it)
-  lastMine(log) { const e = visibleLog(log).find(x => x.by === WHO); if (!e || Date.now() - Date.parse(e.at) > 36e5) return null;
+  lastMine(log) { const e = visibleLog(log).find(x => x.by === byWho()); if (!e || Date.now() - Date.parse(e.at) > 36e5) return null;
     return e.act ? (e.act === 'undo' ? null : { kind: 'act', text: ACT_HE[e.act] || '', at: e.at, e }) : { kind: 'change', text: 'השינוי האחרון', at: e.at, e } },
   // takes it back: a press is marked undone in the log; a change puts back what it changed (with the version, so a later change by
   // someone else isn't overwritten)
   async undoLast(id, log) { const m = this.lastMine(log); if (!m) throw new Error('too_late');
-    if (m.kind === 'act') { await call('lead_act', { by: WHO, id, act: 'undo', ref: m.at }); await loadLeads(false); return { ok: [id], stale: [], failed: [] } }
+    if (m.kind === 'act') { await call('lead_act', { by: byWho(), id, act: 'undo', ref: m.at }); await loadLeads(false); return { ok: [id], stale: [], failed: [] } }
     const b = m.e.before || {}, crm = b.status === 'confirmed' || b.status === 'paid' ? 'won' : b.status === 'cancelled' ? 'lost' : b.follow_up || 'new';
     return this.save([{ id, crm, fields: { handler: b.handler || '', callback_on: b.callback_on || null, ...('rep_note' in (m.e.after || {}) ? { rep_note: b.rep_note || '' } : {}) } }]) },
   // the log as it reads: an undone press and its "בוטל" both leave it
@@ -288,12 +289,12 @@ window.Leads = {
   async forget(id, email) { if (ROLE !== 'manager') throw new Error('manager'); const d = await call('customer_forget', { id, email }); await loadLeads(false); return d },
   async save(items) {
     if (!whoOk()) throw new Error('by');
-    const d = await call('leads_set', { by: WHO, items: items.map(x => { const r = LS.rows.find(y => y.id === x.id); return { id: x.id, seen: r ? r.v : '', ...(x.crm ? { crm: x.crm } : {}), ...(x.fields ? { fields: x.fields } : {}) } }) });
+    const d = await call('leads_set', { by: byWho(), items: items.map(x => { const r = LS.rows.find(y => y.id === x.id); return { id: x.id, seen: r ? r.v : '', ...(x.crm ? { crm: x.crm } : {}), ...(x.fields ? { fields: x.fields } : {}) } }) });
     await loadLeads(false);
     return { ok: d.results.filter(x => x.code === 200).map(x => x.id), stale: d.results.filter(x => x.error === 'stale').map(x => x.id), failed: d.results.filter(x => x.code !== 200 && x.error !== 'stale').map(x => x.id) };
   },
   // "התקשרתי" (call), "נשלח וואטסאפ" (wa) or a note (note, text); written to the lead's log
-  async act(id, act, text) { if (!whoOk()) throw new Error('by'); await call('lead_act', { by: WHO, id, act, ...(text ? { text } : {}) }); await loadLeads(false) },
+  async act(id, act, text) { if (!whoOk()) throw new Error('by'); await call('lead_act', { by: byWho(), id, act, ...(text ? { text } : {}) }); await loadLeads(false) },
   // the card's data: the lead's line, the full spec (the desk's order: lines, picture, chat answers, place photo, plan), the
   // log (newest first) and the customer's other requests
   async card(id) {
@@ -306,8 +307,8 @@ window.Leads = {
   logText: logLine, // one log entry as an <li> (escaped)
   // the files: the list by the dates on screen, and one customer's spec; both save a real .xlsx
   async file({ from = '', to = '', all = false, range = '' } = {}) { if (!whoOk()) throw new Error('by'); const r = range ? this.fileRanges().find(x => x.k === range) : null; if (range && !r) throw new Error('range');
-    const d = await call('leads_xlsx', { by: WHO, ...(r ? (r.all ? { all: true } : { from: r.from, to: r.to }) : all ? { all: true } : { from: from || undefined, to: to || undefined }) }); saveFile(d.name, d.b64) },
-  async specFile(id) { if (!whoOk()) throw new Error('by'); const d = await call('lead_xlsx', { by: WHO, id }); saveFile(d.name, d.b64) },
+    const d = await call('leads_xlsx', { by: byWho(), ...(r ? (r.all ? { all: true } : { from: r.from, to: r.to }) : all ? { all: true } : { from: from || undefined, to: to || undefined }) }); saveFile(d.name, d.b64) },
+  async specFile(id) { if (!whoOk()) throw new Error('by'); const d = await call('lead_xlsx', { by: byWho(), id }); saveFile(d.name, d.b64) },
   // sends the spec to the rep again (the desk's "לשלוח שוב לנציג"), or to the customer with ch 'customer_mail'
   async resend(id, ch = 'rep_mail') { return appCall('admin_redeliver', { id, channels: [ch] }) },
   // prints one card: el is the card's element; the page's print rules show only it (body.one .pick, as the desk does)

@@ -194,6 +194,8 @@
 .crm .lpane{background:var(--c-paper);border-radius:var(--l-r);box-shadow:0 0 0 1px var(--c-line);padding:14px;min-width:0}
 .crm .lc-top h2{margin:0;font-size:20px;overflow-wrap:anywhere}.crm .lc-top .sub{margin:2px 0 0;color:var(--c-mute);font-size:13px}
 .crm .lctl{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin-top:12px}
+.crm .lctl.one{grid-template-columns:minmax(0,1fr)}
+.crm .lcopy{display:inline-flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:44px;margin-top:12px}.crm .lcopy svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8}
 .crm .lctl label{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--c-mute);font-weight:600}
 .crm .lctl select,.crm .lctl input{min-height:44px;height:44px;width:100%;font-size:14px}
 .crm .lnext{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:10px;padding:8px 8px 8px 12px;padding-inline-start:12px;border-radius:10px;background:var(--l-ambw);color:var(--l-amb);font-size:14px;font-weight:600}
