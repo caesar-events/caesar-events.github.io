@@ -19,7 +19,7 @@ assert.deepEqual(arrange({ length_m: 2.44, width_m: 1.22 }, 7), { shape: "long",
 assert.deepEqual(arrange({ length_m: 2.44, width_m: 1.22 }, 4), { shape: "long", per_side: [2, 2], ends: 0, seats: 4 });
 assert.deepEqual(arrange({ diameter_m: 1.6 }, 8), { shape: "round", around: 8 });
 
-for (const [id, seats] of Object.entries(R.per_table)) {
+for (const [id, seats] of Object.entries(R.per_table)) { if (R.no_model && R.no_model[id]) continue; // (30.12) no model, so no seats on the site
   assert.ok(S[id], `${id} has sizes`);
   assert.equal(S[id].seats, seats, `${id}: sizes.json seats ${S[id].seats}, rules.json ${seats}`);
   const a = S[id].arrangement;

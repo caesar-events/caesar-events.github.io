@@ -81,6 +81,8 @@
     const hand = new Map();
     if (input.hand_qty && typeof input.hand_qty === 'object' && !Array.isArray(input.hand_qty))
       for (const [id, n] of Object.entries(input.hand_qty).slice(0, 80)) if (inCat(id) && Number.isInteger(n) && n >= 0 && n <= 5000) hand.set(id, n);
+    { const to = R.no_model && typeof input.table === 'string' && own(R.no_model, input.table); // (30.12) a saved count of a table that is no model goes to its stand-in
+      if (to && inCat(to) && hand.has(input.table)) { if (!hand.has(to)) hand.set(to, hand.get(input.table)); hand.delete(input.table); } }
     const handSet = new Set();   // ids already placed at the customer's count, so a second rule adds nothing on top
     const seatingRule = rule => /^per_table\./.test(rule || '') || rule === 'spare_pct' || (layout === 'bar' && /^bar_table/.test(rule || ''));
     const add = (id, qty, reason, rule, extra) => {
@@ -161,7 +163,11 @@
     if (over_max) assumptions.push(`קיסר עושה אירועים עד ${R.max_guests} אורחים. בקשה גדולה יותר עוברת לנציג.`);
 
     // 2. dining tables and chairs
-    const table = inCat(input.table) ? input.table : R.defaults.table;
+    // (30.12, 10 a table) a table that cannot sit 10 is no model any more (rules no_model: the Louis 120); an event saved with it, or the
+    // chat's pick of it, gets the nearest model that does, and says so
+    const noModel = R.no_model && typeof input.table === 'string' && own(R.no_model, input.table);
+    const table = noModel && inCat(noModel) ? noModel : inCat(input.table) ? input.table : R.defaults.table;
+    if (noModel && inCat(noModel)) assumptions.push(`${CAT[input.table] ? CAT[input.table].name : input.table} לא מושיב 10, אז במקומו ${CAT[noModel].name}, 10 לשולחן.`);
     const chair = inCat(input.chair) ? input.chair : R.defaults.chair;
     const per = own(R.per_table, table) || R.per_table_default;
     let tables = 0, chairs = 0;

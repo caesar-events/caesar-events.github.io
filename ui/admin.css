@@ -406,3 +406,8 @@
 /* the drop-off by source, folded: a step per block, its share that didn't go on, then the sources */
 #stats .fby{margin-top:8px;border-top:1px solid var(--c-line)}#stats .fby .fsrc{margin:10px 0;font-size:14px}#stats .fby .fsrc b{display:block}#stats .fby .fsrc small{display:block;color:var(--c-mute);font-size:13px}
 #stats .fby .frs{display:flex;flex-wrap:wrap;gap:2px 12px;font-size:13px;color:var(--c-mute)}#stats .fby .fr{white-space:nowrap}#stats .fby .bsub{display:block;margin-top:6px}
+/* the picture as a file row in the spec (Noam 30.12); shown again only in print */
+.crm .lfile{display:flex;align-items:center;gap:10px;min-height:48px;padding:0 12px;margin-bottom:8px;border-radius:10px;box-shadow:inset 0 0 0 1px var(--c-line);font-size:14px}
+.crm .lfile svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.6;color:var(--c-mute)}.crm .lfile .sp{flex:1}.crm .lfile a{font-size:13px;font-weight:600}
+.crm .lprint{display:none}
+@media print{body.one .lcard .lfile{display:none!important}body.one .lcard .lprint{display:block!important;width:100%;max-height:none;margin-bottom:8px;border-radius:0}}

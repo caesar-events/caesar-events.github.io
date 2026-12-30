@@ -148,22 +148,17 @@
    "name": "שולחן אלון לואי עגול 1.2מ'",
    "size_text": "קוטר 120 ס״מ, גובה 75",
    "diameter_m": 1.2,
-   "height_m": 0.75,
-   "seats": 6,
-   "arrangement": {
-    "shape": "round",
-    "around": 6
-   }
+   "height_m": 0.75
   },
   "tb-louis-160": {
    "name": "שולחן אלון לואי עגול 1.6מ'",
    "size_text": "קוטר 160 ס״מ, גובה 75",
    "diameter_m": 1.6,
    "height_m": 0.75,
-   "seats": 8,
+   "seats": 10,
    "arrangement": {
     "shape": "round",
-    "around": 8
+    "around": 10
    }
   },
   "tb-oak": {
@@ -204,10 +199,10 @@
    "name": "שולחן פלטת עץ עגולה 160ס״מ 8-10 מבוגרים",
    "size_text": "קוטר 160 ס״מ",
    "diameter_m": 1.6,
-   "seats": 8,
+   "seats": 10,
    "arrangement": {
     "shape": "round",
-    "around": 8
+    "around": 10
    }
   },
   "tb-x": {
@@ -216,15 +211,15 @@
    "length_m": 2.44,
    "width_m": 1.22,
    "height_m": 0.75,
-   "seats": 12,
+   "seats": 10,
    "arrangement": {
     "shape": "long",
     "per_side": [
-     5,
-     5
+     4,
+     4
     ],
     "ends": 2,
-    "seats": 12
+    "seats": 10
    }
   }
  }

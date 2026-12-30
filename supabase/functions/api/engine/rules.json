@@ -25,15 +25,15 @@
   },
   "kind_profile_assumed": true,
   "spare_pct": 5,
-  "per_table_default": 10,
+  "per_table_default": 10, "per_table_all": 10, "per_table_all_from": 8, "no_model": { "tb-louis-120": "tb-louis-160" }, "no_model_note": "(30.12, coordinator, Noam told) a table that cannot sit 10 is no table model: a saved event or a chat pick with it gets the table it names, and the table stays in the catalog as an extra.", "per_table_note": "(30.12, Noam) \"הכלל אצבע החדש זה 10 בשולחן תמיד ... כל 10 אנשים זה שולחן. אם רשום 45, 5 שולחנות. רשום 40, 4 שולחנות\": every table model seats 10, the site's models too (engine/site-catalog.json per_table). Was oak 10, X 12, round 8, Louis 160 8, Louis 120 6.",
   "per_table": {
     "tb-oak": 10,
     "tb-knight": 10,
-    "tb-x": 12,
+    "tb-x": 10,
     "tb-oval": 10,
-    "tb-round": 8,
-    "tb-louis-160": 8,
-    "tb-louis-120": 6
+    "tb-round": 10,
+    "tb-louis-160": 10,
+    "tb-louis-120": 10
   },
   "cloth_included": [
     "tb-round"

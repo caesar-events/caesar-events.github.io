@@ -20,7 +20,7 @@ const seatsOk = (o, g, table, chair, what) => {
 const GUESTS = [8, 20, 21, 40, 60, 99, 100];
 const KINDS = Object.keys(R.kind_profile);
 const TIMES = ['morning', 'noon', 'evening', undefined];
-const TABLES = Object.keys(R.per_table).filter(k => /^tb-/.test(k));
+const TABLES = Object.keys(R.per_table).filter(k => /^tb-/.test(k) && !(R.no_model && R.no_model[k])); // (30.12) a table that is no model: tests/ten-a-table.test.mts
 const CHAIRS = Object.keys(CAT.items || CAT).filter(k => /^ch-/.test(k));
 
 t('the rule is on, and only up to max_guests', () => { assert.equal(R.seat_all, true); assert.equal(R.max_guests, 100); });

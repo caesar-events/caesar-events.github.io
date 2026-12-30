@@ -151,6 +151,7 @@ assert.ok(((await (L.resend as (id: string) => Promise<{ ok: boolean }>)(L.rows[
   const js = R("admin/leads.js"), card = js.split("function cardHtml")[1].split("\nfunction ")[0], row = js.split("function rowHtml")[1].split("\nfunction ")[0];
   for (const w of ["handlerSel", "cbMenu", "takeLead", "lhow", "nextLine", "lnotes"]) assert.ok(!card.includes(w), "card: " + w);
   for (const w of ["handlerSel", "cbMenu", "waitText", "type=\"checkbox\""]) assert.ok(!row.includes(w), "row: " + w);
+  assert.ok(!card.includes('class="lpic"') && card.includes("<b>הדמיה</b>") && card.includes('<img class="lprint"') && card.includes("dlPic(event,this)"), "the picture is a file row to open or download; print keeps it (Noam 30.12)");
   assert.ok(card.includes(">להעתיק את כל הפרטים</button>") && card.includes("copyPhone(this,'${esc(r.email)}')"), "copy-all, and the mail has its own copy");
   assert.equal(JSON.stringify((vm.runInContext("TABS", ctx) as string[][]).map((x) => x[0])), JSON.stringify(["all", "new", "in_talk", "no_answer", "won", "lost"]));
   vm.runInContext("AREA={sharon:'השרון וקיסריה'}", ctx);
@@ -159,4 +160,4 @@ assert.ok(((await (L.resend as (id: string) => Promise<{ ok: boolean }>)(L.rows[
   assert.equal((vm.runInContext("dots", ctx) as (a: unknown[]) => string)([" ", "4.3", "", 40]), "4.3 · 40", "an empty event kind leaves no two dots");
   vm.runInContext("WHO='';ROLE='staff'", ctx); assert.equal((vm.runInContext("byWho", ctx) as () => string)(), "צוות", "a save with no typed name carries the code's role");
 }
-console.log("admin leads api: 39 checks passed");
+console.log("admin leads api: 40 checks passed");
