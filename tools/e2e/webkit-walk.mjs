@@ -314,6 +314,10 @@ async function twoEvents(engine, how) {
     await see("A on the opening screen", page.getByRole("button", { name: "להמשיך", exact: true }));
     await page.screenshot({ path: `${OUT}/${how}-home-two.png` });
     await page.getByRole("button", { name: "להמשיך", exact: true }).first().tap();
+    // Noam 29.12: going on with a saved event asks mail and phone first, filled in; the same two go on without a code
+    await see("details before A", page.getByRole("heading", { name: "הפרטים שלכם" }));
+    if ((await page.getByRole("textbox", { name: "מייל" }).inputValue()) !== "test@example.com") faults.push(`${how}: going on with A lost the mail`);
+    await page.getByRole("button", { name: "להמשיך", exact: true }).tap();
     await page.waitForTimeout(1200);
     await toList();
     await same("A after B", A, rowsA);
@@ -321,13 +325,23 @@ async function twoEvents(engine, how) {
     await page.reload();
     await page.waitForTimeout(1500);
     const cta = page.getByRole("button", { name: /^להמשיך(:| באירוע שלכם)/ });
-    if (await cta.isVisible().catch(() => false)) await cta.tap();
+    if (await cta.isVisible().catch(() => false)) {
+      await cta.tap();
+      // Noam 29.12: going on with a saved event asks mail and phone first, filled in; the same two go on without a code
+      await see("details before A after a reload", page.getByRole("heading", { name: "הפרטים שלכם" }));
+      if ((await page.getByRole("textbox", { name: "מייל" }).inputValue()) !== "test@example.com") faults.push(`${how}: going on with A after a reload lost the mail`);
+      await page.getByRole("button", { name: "להמשיך", exact: true }).tap();
+    }
     await toList();
     await same("A after a reload", A, rowsA);
     // and B is still there, as it was
     await page.getByRole("button", { name: "קיסר סטודיו: למסך הפתיחה" }).tap();
     await see("B on the opening screen", page.getByRole("button", { name: "להמשיך", exact: true }));
     await page.getByRole("button", { name: "להמשיך", exact: true }).first().tap();
+    // Noam 29.12: going on with a saved event asks mail and phone first, filled in; the same two go on without a code
+    await see("details before B", page.getByRole("heading", { name: "הפרטים שלכם" }));
+    if ((await page.getByRole("textbox", { name: "מייל" }).inputValue()) !== "test@example.com") faults.push(`${how}: going on with B lost the mail`);
+    await page.getByRole("button", { name: "להמשיך", exact: true }).tap();
     await page.waitForTimeout(1200);
     await toList();
     await same("B after A and a reload", B, rowsB);

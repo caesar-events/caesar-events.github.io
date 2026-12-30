@@ -47,7 +47,7 @@ t('sign-up says where the customer goes next: the picture, the list, or sending'
   const say = back => new Function('S', 'return ' + m[1])({ back });
   assert.ok(say('event').includes('התשובות שלכם שמורות.') && say('event').includes('מכינים את ההדמיה'), 'after the last question');
   assert.ok(say('analyze').includes('רואים את הרשימה ואת ההדמיה.'), 'from the general list');
-  assert.equal(say('photo'), 'מייל וטלפון, פעם אחת.', 'any other way in');
+  assert.equal(say('photo'), 'מייל וטלפון, ומיד ממשיכים.', 'any other way in');
   assert.ok(say('checkout').startsWith('כדי לשלוח את המפרט'), 'just before sending');
 });
 // ---- UX round 44: missing tablecloths say they can be added ----
@@ -207,7 +207,7 @@ t('no customer copy speaks to one person ("ראה אצלך", "צור הדמיה"
     const store = () => ({ m: {}, getItem(k) { return k in this.m ? this.m[k] : null; }, setItem(k, v) { this.m[k] = String(v); }, removeItem(k) { delete this.m[k]; } });
     const ls = store(), ss = store(), went = [], me = { on: signed };
     const api = new Function('S', 'LIVE', 'localStorage', 'go', 'render', 'CHAIRS', 'TABLES', 'clampG', 'fresh', 'today', 'esc', 'signedUp', 'sessionStorage',
-      'const resetAll=()=>{BACK=null;go("reset")},clearEvent=()=>{},uuid=()=>"id-new",startFlow=()=>go("photo"),goOnSaved=()=>go("photo");\n' + evSrc + '\nreturn {saveEv,dropEv,loadEv,resumeEvent,newEvent,evsResume,evsRemove,evsLoad,evLine,get BACK(){return BACK},set BACK(v){BACK=v}};')(
+      'const resetAll=()=>{BACK=null;go("reset")},clearEvent=()=>{},uuid=()=>"id-new",startFlow=()=>go("photo"),goOnSaved=()=>go("photo"),askResume=r=>{go("details");r.big?resumeEvent(1):evsResume(r.i,1)};\n' + evSrc + '\nreturn {saveEv,dropEv,loadEv,resumeEvent,newEvent,evsResume,evsRemove,evsLoad,evLine,get BACK(){return BACK},set BACK(v){BACK=v}};')(
       S, live, ls, x => went.push(x), () => went.push('render'), ['c1', 'c2'], ['t1'], n => Math.min(100, Math.max(10, n)), () => ({ chair: 'c1', table: 't1' }), () => '2027-01-10', x => String(x), () => me.on, ss);
     return { api, ls, ss, went, me };
   };
@@ -231,7 +231,7 @@ t('no customer copy speaks to one person ("ראה אצלך", "צור הדמיה"
   t('"continue the event" puts the answers back and asks for the photo; a passed date is dropped', () => {
     const S = { guests: 30, pick: { chair: 'c1', table: 't1' } }, { api, went } = mk(S);
     api.BACK = { ...ev(), date: '2027-01-01', addr: undefined }; api.resumeEvent();
-    assert.deepEqual(went, ['photo']); assert.equal(S.guests, 40); assert.equal(S.advised, true); assert.deepEqual(S.pick, { chair: 'c2', table: 't1' });
+    assert.deepEqual(went, ['details', 'photo'], 'mail and phone first (Noam 29.12), then the photo'); assert.equal(S.guests, 40); assert.equal(S.advised, true); assert.deepEqual(S.pick, { chair: 'c2', table: 't1' });
     assert.equal(S.date, '', 'the date passed since'); assert.equal(api.BACK, null);
   });
   t('"start a new event" puts the kept event aside on this phone and starts clean (UX 28.12: "ולא לשנות את הקיים")', () => {
@@ -253,7 +253,7 @@ t('no customer copy speaks to one person ("ראה אצלך", "צור הדמיה"
     const S = { guests: 30, pick: { chair: 'c1', table: 't1' } }, r = mk(S);
     r.ls.m.ks_evs = JSON.stringify([{ t: Date.now(), o: { guests: 80, advised: true, pick: { chair: 'c2', table: 't1' } } }]);
     r.api.BACK = { guests: 50, advised: true }; r.api.evsResume(0);
-    assert.equal(S.guests, 80); assert.deepEqual(r.went, ['photo']);
+    assert.equal(S.guests, 80); assert.deepEqual(r.went, ['details', 'photo'], 'mail and phone first, then the photo');
     const kept = JSON.parse(r.ls.m.ks_evs); assert.deepEqual(kept.map(v => v.o.guests), [50], 'the other one waits in the list');
     r.ls.m.ks_evs = JSON.stringify([1, 2, 3, 4].map(g => ({ t: Date.now(), o: { guests: g, advised: true } }))); assert.equal(r.api.evsLoad().length, 3);
     r.ls.m.ks_evs = JSON.stringify([{ t: Date.now() - 8 * 864e5, o: { guests: 9, advised: true } }]); assert.equal(r.api.evsLoad().length, 0, 'gone after 7 days');

@@ -63,7 +63,7 @@ t('the code screen comes back without the line (nothing jumped)', () => {
   assert.deepEqual(got, ['go:join']);
 });
 t('a chat left midway is kept for another day too (ks_ev), and loaded when the event is picked up', () => {
-  const saveEv = cut('function saveEv(){', '\n'), resume = cut('function resumeEvent(){', '\nfunction newEvent');
+  const saveEv = cut('function saveEv(){', '\n'), resume = cut('function resumeEvent(ok){', '\nfunction newEvent');
   assert.ok(/S\.advised\|\|S\.made\|\|ch\)/.test(saveEv) && saveEv.includes('o.chat=ch'), 'saveEv keeps a started chat');
   assert.ok(resume.includes('CHAT_PEND=o.chat||null'), 'resumeEvent keeps the chat until the picture is back');
   const goSrc = cut('function go(s){', '\n');
@@ -93,6 +93,6 @@ t('a reload, a step back or a return within 20 minutes goes on in place; a later
   assert.equal(run('navigate', 30 * 60000), false, 'coming back later: the opening screen');
   const back = cut('  try{const o=JSON.parse(SAVED', '\n},0)}');
   assert.ok(back.includes('if(!tabReload(o)){BACK=Object.assign({},o,{tab:o,pic:true})}else restoreTab(o,ph)'), 'the opening screen offers this tab\'s event, photo kept');
-  assert.ok(cut('function resumeEvent(){', '\n').includes('if(o.tab){'), '"להמשיך באירוע שלכם" goes back to the same screen');
+  assert.ok(cut('function resumeEvent(ok){', '\n').includes('if(o.tab){'), '"להמשיך באירוע שלכם" goes back to the same screen');
 });
 console.log(n + ' resume flow tests passed');
