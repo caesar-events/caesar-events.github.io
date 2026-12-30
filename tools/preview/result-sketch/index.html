@@ -101,6 +101,7 @@ if(q.get('state')==='updating'){
  document.getElementById('badge').textContent='מעדכנים את ההדמיה';
  document.getElementById('frame').insertAdjacentHTML('beforeend','<div class="dim"><div class="wait"><b>מעדכנים את ההדמיה</b><small>מחליפים לכיסא קיסר לבן ומוסיפים 2 פטריות חימום. בערך חצי דקה.</small><div class="bar"><i></i></div></div></div>');
 }
+if(innerWidth<700)document.querySelector('.ask input').placeholder='רוצים לשנות משהו? כתבו כאן';
 if(q.get('chat')==='0')document.getElementById('ask').remove();
 </script>
 </body>
