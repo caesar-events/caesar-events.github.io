@@ -26,21 +26,21 @@ console.log('ok release 12: the language row under the first sign-up');
 }
 console.log('ok ui/join.js runs in strict mode');
 // Noam 29.12 "עדיין שאני נכנס מחדש האתר לא מבקש מייל וטלפון": the brown button shows the sign-up every time. A customer this phone
-// knows sees mail and phone filled in, confirms with "להמשיך", and is told that another mail or phone gets a code.
+// knows types mail and phone again (Noam 30.12: customers fill in their own; the boxes start empty), and the same two need no code.
 {
-  const vm = require('vm'), ctx = { S: { back: 'start', lang: '', user: 'a@b.co', phone: '0501234567' }, LIVE: true, esc: (x) => x, backBtn: () => '', joinBackName: () => '', knownMe: () => true, window: {}, JOIN_T: null };
+  const vm = require('vm'), ctx = { S: { back: 'start', lang: '', user: 'a@b.co', mail: '', phone: '' } /* startFlow clears what was typed */, LIVE: true, esc: (x) => x, backBtn: () => '', joinBackName: () => '', knownMe: () => true, window: {}, JOIN_T: null };
   vm.createContext(ctx); vm.runInContext(J, ctx);
   const h = ctx.JOIN_T();
-  assert.ok(h.includes('>הפרטים שלכם<') && h.includes('value="a@b.co"') && h.includes('value="0501234567"'), 'a known customer: mail and phone filled in');
+  assert.ok(h.includes('>הפרטים שלכם<') && h.includes('id="em"') && !h.includes('value="a@b.co"') && !h.includes('value="0501234567"'), 'a known customer: the boxes start empty (Noam 30.12)');
   assert.ok(h.includes('onclick="join()">להמשיך<') && !h.includes('לשלוח לי קוד'), 'a known customer confirms with "להמשיך"');
-  assert.ok(h.includes('<span>מייל או טלפון אחרים יקבלו קוד קצר למייל.</span>'), 'and hears that a change gets a code');
+  assert.ok(h.includes('<span>אם הם כמו בפעם הקודמת, לא צריך קוד.</span>'), 'and hears that the same two need no code');
   ctx.knownMe = () => false; ctx.S.user = null;
   const n = ctx.JOIN_T();
   assert.ok(n.includes('>נרשמים ומתחילים<') && n.includes('לשלוח לי קוד') && n.includes('<span>נשלח לכם קוד קצר למייל.</span>'), 'a new customer: sign-up as before');
 }
 {
   const idx = require('fs').readFileSync(require('path').join(__dirname, '..', 'index.html'), 'utf8');
-  assert.ok(idx.includes("function startFlow(){S.back='start';go('join')}"), 'the brown button always opens the sign-up');
+  assert.ok(idx.includes("function startFlow(){S.back='start';S.mail=S.phone=S.name='';go('join')}"), 'the brown button always opens the sign-up');
   assert.ok(idx.includes("function newEvent(){evsPark();resetAll();startFlow()}"), 'a new event too');
   assert.ok(idx.includes("BACK_FOR=evShort(o);goOnSaved()}") && idx.includes("function goOnSaved(){if(needJoin('start'))return;go('photo')}"), 'going on with a saved event skips it when signed in');
   const sm = idx.match(/^const digits=.*$/m)[0] + '\n' + idx.match(/^const sameMe=.*$/m)[0];

@@ -294,7 +294,7 @@ async function twoEvents(engine, how) {
     await page.getByRole("button", { name: "כן, אירוע חדש" }).tap();
     // release 17 (Noam 29.12): a new event asks mail and phone again, filled in; the same two go on without a code
     await see("details for B", page.getByRole("heading", { name: "הפרטים שלכם" }));
-    if ((await page.getByRole("textbox", { name: "מייל" }).inputValue()) !== "test@example.com") faults.push(`${how}: event B's sign-up lost the mail`);
+    if ((await page.getByRole("textbox", { name: "מייל" }).inputValue()) !== "") faults.push(`${how}: the details came filled in (Noam 30.12: customers fill in their own)`); await page.getByRole("textbox", { name: "מייל" }).fill("test@example.com"); await page.getByRole("textbox", { name: "טלפון" }).fill("050-0000000");
     await page.getByRole("button", { name: "להמשיך" }).tap();
     await see("photo for B", page.getByRole("heading", { name: /צלמו את המקום|בחרו תמונה של המקום/ }));
     const B0 = await state();
@@ -316,7 +316,7 @@ async function twoEvents(engine, how) {
     await page.getByRole("button", { name: "להמשיך", exact: true }).first().tap();
     // Noam 29.12: going on with a saved event asks mail and phone first, filled in; the same two go on without a code
     await see("details before A", page.getByRole("heading", { name: "הפרטים שלכם" }));
-    if ((await page.getByRole("textbox", { name: "מייל" }).inputValue()) !== "test@example.com") faults.push(`${how}: going on with A lost the mail`);
+    if ((await page.getByRole("textbox", { name: "מייל" }).inputValue()) !== "") faults.push(`${how}: the details came filled in (Noam 30.12: customers fill in their own)`); await page.getByRole("textbox", { name: "מייל" }).fill("test@example.com"); await page.getByRole("textbox", { name: "טלפון" }).fill("050-0000000");
     await page.getByRole("button", { name: "להמשיך", exact: true }).tap();
     await page.waitForTimeout(1200);
     await toList();
@@ -329,7 +329,7 @@ async function twoEvents(engine, how) {
       await cta.tap();
       // Noam 29.12: going on with a saved event asks mail and phone first, filled in; the same two go on without a code
       await see("details before A after a reload", page.getByRole("heading", { name: "הפרטים שלכם" }));
-      if ((await page.getByRole("textbox", { name: "מייל" }).inputValue()) !== "test@example.com") faults.push(`${how}: going on with A after a reload lost the mail`);
+      if ((await page.getByRole("textbox", { name: "מייל" }).inputValue()) !== "") faults.push(`${how}: the details came filled in (Noam 30.12: customers fill in their own)`); await page.getByRole("textbox", { name: "מייל" }).fill("test@example.com"); await page.getByRole("textbox", { name: "טלפון" }).fill("050-0000000");
       await page.getByRole("button", { name: "להמשיך", exact: true }).tap();
     }
     await toList();
@@ -340,7 +340,7 @@ async function twoEvents(engine, how) {
     await page.getByRole("button", { name: "להמשיך", exact: true }).first().tap();
     // Noam 29.12: going on with a saved event asks mail and phone first, filled in; the same two go on without a code
     await see("details before B", page.getByRole("heading", { name: "הפרטים שלכם" }));
-    if ((await page.getByRole("textbox", { name: "מייל" }).inputValue()) !== "test@example.com") faults.push(`${how}: going on with B lost the mail`);
+    if ((await page.getByRole("textbox", { name: "מייל" }).inputValue()) !== "") faults.push(`${how}: the details came filled in (Noam 30.12: customers fill in their own)`); await page.getByRole("textbox", { name: "מייל" }).fill("test@example.com"); await page.getByRole("textbox", { name: "טלפון" }).fill("050-0000000");
     await page.getByRole("button", { name: "להמשיך", exact: true }).tap();
     await page.waitForTimeout(1200);
     await toList();

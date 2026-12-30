@@ -80,8 +80,10 @@ async function toChat(page, see, url, first = "ספרו לי על האירוע �
     await page.getByRole("button", { name: /^(להמשיך|לשלוח לי קוד)$/ }).click();
     await see("photo screen", page.getByRole("heading", { name: /צלמו את המקום|בחרו תמונה של המקום/ }), 30000);
     await page.locator((await page.locator("#fgal").count()) ? "#fgal" : "#fcam").setInputFiles("assets/venue.jpg");
-  } else { // release 17 (Noam 29.12): a known customer sees the sign-up too, filled in, and goes on with "להמשיך"
+  } else { // release 17 (Noam 29.12): a known customer sees the sign-up too; release 18 (Noam 30.12): the boxes start empty, and the same two go on with "להמשיך", no code
     await see("known customer's details", page.getByRole("heading", { name: "הפרטים שלכם" }), 20000);
+    if ((await page.getByRole("textbox", { name: "מייל" }).inputValue()) !== "") await fail(page, "a known customer's details came filled in (Noam 30.12)");
+    await page.getByRole("textbox", { name: "מייל" }).fill("test@example.com"); await page.getByRole("textbox", { name: "טלפון" }).fill("050-0000000");
     await page.getByRole("button", { name: "להמשיך" }).click();
     await see("photo screen", page.getByRole("heading", { name: /צלמו את המקום|בחרו תמונה של המקום/ }), 30000);
     await page.getByRole("button", { name: /מקום לדוגמה/ }).click();
