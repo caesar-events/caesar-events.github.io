@@ -52,7 +52,7 @@ type Ref = Pic & { name: string; desc: string; qty: number };
 // The phone's order text (night 28.12): the per-side seats, shapes, lounge and side-by-side words of #953 make it up to
 // about 1,150 characters; at 700 the end was cut off (the side-by-side and camera sentences never reached the model).
 export const ITEMS_MAX = 1600;
-type Input = { place: Pic; refs: Ref[]; items: string; seatLabels?: boolean; style: string; note: string; aspect: string; cleared: boolean; fix: string; prev?: Pic; reception?: boolean; guide?: Guide };
+type Input = { place: Pic; refs: Ref[]; items: string; seatLabels?: boolean; style: string; note: string; aspect: string; cleared: boolean; fix: string; prev?: Pic; changes?: string; reception?: boolean; guide?: Guide };
 // The guide (viz 27.12, behind GUIDE / GUIDE_NEXT): the phone has already pasted the catalog cut-outs onto the photo at the spots it
 // worked out (viz/guide-layout.js, viz/guide-draw.js); the model only finishes that mock-up. Counts are what the phone placed.
 type Guide = { pic: Pic; tables: number; chairs: number; round: boolean };
@@ -90,6 +90,7 @@ export function photoAllowed(url: URL, ours: string | undefined): boolean {
   let home: URL; try { home = new URL(ours || ""); } catch { return false; }
   return home.protocol === "https:" && url.hostname === home.hostname && !url.username && !url.password && !url.search && !url.hash && OUR_PHOTO.test(url.pathname);
 }
+const UPDATES_MAX = 5; // edits of one picture in a row (release 18, coordinator for Noam 30.12); a new picture starts again at 0
 const PER_PERSON_PER_DAY = 15; // as live (Noam, 11.12.2026: "אפילו פחות. תגביל ל15 ביום"; was 120, then 30): every picture made counts: emptying, the event, a second try (one picture is 2-3 slots)
 // The test copy (deployed as "<name>-next", so its address ends in -next) allows TEST_PER_PERSON_PER_DAY for testing;
 // any other address, the live function included, gets PER_PERSON_PER_DAY. Taken from the address, not a secret,
@@ -244,6 +245,17 @@ const label = (r: Ref, n: number, seat = "") =>
 // them (items_site). Off, they are dropped before any photo is fetched and `items` is read, so the request is word for word today's.
 export const siteDrawOn = (get: (k: string) => string | undefined, next: boolean) => (get(next ? "SITE_DRAW_NEXT" : "SITE_DRAW") || "").trim().toLowerCase() === "on";
 export const seatLabelOn = (get: (k: string) => string | undefined, next: boolean) => (get(next ? "SEAT_LABEL_NEXT" : "SEAT_LABEL") || "").trim().toLowerCase() === "on";
+// Release 18 (Noam 30.12: "10 בשולחן", the CEO's 10 at an oak table, coordinator): the seat words are ON BY DEFAULT where the
+// pictures drew 8 of 10, long separate tables above 8 a table; SEAT_LABEL=off (SEAT_LABEL_NEXT=off on the test copy) is the way back.
+export const seatLabelOff = (get: (k: string) => string | undefined, next: boolean) => (get(next ? "SEAT_LABEL_NEXT" : "SEAT_LABEL") || "").trim().toLowerCase() === "off";
+export const seatLabelAuto = (refs: Ref[], items: string) => { const t = refs[0]?.qty || 0, ch = refs[1]?.qty || 0; return t >= 1 && ch >= t * 9 && /RECTANGULAR|each long side|one long side/.test(items) && !/ONE long banquet table/.test(items); };
+// Release 18: what the chairs correction asks of the same picture (the edit's "what changed" line).
+export function chairsFix(t: number, ch: number, seen: { chairs: number }, items: string): string {
+  const per = Math.floor(ch / Math.max(1, t)), more = ch % Math.max(1, t);
+  const at = more ? `${per + 1} chairs at ${more} of the dining tables and ${per} at the other ${t - more}` : `${per} chairs at every dining table`;
+  const ends = per >= 9 && /RECTANGULAR|each long side|one long side/.test(items) && !/ONE long banquet table/.test(items) ? ", the chairs above 8 at a long table standing at its two short ends, one at the head and one at the foot" : "";
+  return `this picture shows only about ${seen.chairs} dining chairs, but ${ch} are needed: add the ${Math.max(1, ch - seen.chairs)} missing dining chairs, the same model, at the dining tables, so that there are ${at}${ends}. Keep every table, every chair already drawn and everything else exactly where it is; add nothing else`;
+}
 export function seatLabel(refs: Ref[], n: number, items: string): string {
   const t = refs[0]?.qty || 0, ch = refs[1]?.qty || 0;
   if (n > 1 || t < 1 || ch < t * 4 || /ONE long banquet table/.test(items)) return "";
@@ -295,6 +307,7 @@ function editOutro(i: Input) {
   const check = i.refs.map((r) => `${r.qty} x ${r.name}`).join("; ");
   return [
     (i.items ? `The new order as the customer sees it: ${i.items}.` : ""),
+    (i.changes ? `What the customer changed since the previous picture (change exactly this, nothing else): ${i.changes}.` : ""),
     `Final check before you answer. Lay your result over the previous picture: the buildings, trees, horizon, ground and every unchanged piece of furniture fall exactly on top of each other, and the ground has the same material as in the reference photo of the place. The only differences are the pieces that had to change. Then the order, item by item: ${check}: each product is present and looks like its catalog photo, in its colour. If your result shows a different composition, a different camera angle or a different ground than the previous picture, it is wrong: start again from the previous picture and change only the pieces that differ.`,
     "Photorealistic, sharp, same quality as the previous picture.",
   ].filter(Boolean).join("\n");
@@ -501,6 +514,11 @@ Deno.serve(withCors(async (req: Request) => {
   if (me.data?.[0]?.verified !== true) return json({ error: "join first" }, 401);
   // NEXT: every stored picture lives in the customer's own folder, so one customer can neither read nor overwrite another's.
   const own = (id: string) => uid + "/" + id + ".jpg";
+  const editsOf = async (id: string): Promise<number> => {
+    const f = await db.storage.from("viz").download(uid + "/" + id + ".n.json");
+    if (f.error || !f.data) return 0; // a new picture, or one from before the count: its chain starts here
+    try { const n = Math.round(Number(JSON.parse(await f.data.text()).n)); return n > 0 ? Math.min(n, UPDATES_MAX) : 0; } catch { return 0; }
+  };
   const stored = async (id: string, tries = 1): Promise<Pic | null> => {
     for (let n = 0; n < tries; n++) {
       const f = await db.storage.from("viz").download(own(id));
@@ -639,6 +657,10 @@ Deno.serve(withCors(async (req: Request) => {
   }
 
   // Step 2: set up the event.
+  // Release 18 (Noam 30.12, caesar/day-30-12/update-picture.md): at most UPDATES_MAX edits in a row of one picture. Each stored
+  // edit has a small note beside it (<id>.n.json, the edits in its chain); a refused edit costs nothing, not even a slot.
+  const prevN = typeof b.prev === "string" && UUID.test(b.prev) ? await editsOf(b.prev) : 0;
+  if (prevN >= UPDATES_MAX) return json({ error: "updates", updates_left: 0 }, 429);
   // The slot is claimed first, so a refused request costs nothing, not even the photo downloads.
   const slot = provider.name === "mock" ? { id: 0 } : await claim(b.prev ? "update" : "styled");
   if (slot instanceof Response) return slot;
@@ -656,7 +678,7 @@ Deno.serve(withCors(async (req: Request) => {
   }))).filter((r): r is Ref => !!r);
   const input: Input = {
     // NEXT: the order line, the style and the wish lose addresses, long numbers and price signs (words.ts), so the picture cannot carry them
-    place: placePic, refs, items: plain(drawsSite ? b.items_site : b.items, ITEMS_MAX), style: styleEn(styleWords(b.style, 60)), seatLabels: b.dining !== false && seatLabelOn((k) => Deno.env.get(k), NEXT), // never for a standing event (code, 28.12)
+    place: placePic, refs, items: plain(drawsSite ? b.items_site : b.items, ITEMS_MAX), style: styleEn(styleWords(b.style, 60)), seatLabels: false, // set below, once the order text is read; never for a standing event (code, 28.12)
     note: plain(b.note, 300), aspect, cleared: false, fix: "", reception: b.reception === true,
   };
   const g = b.guide as Record<string, unknown> | undefined;
@@ -674,8 +696,10 @@ Deno.serve(withCors(async (req: Request) => {
   // The picture the customer is looking at, when this is a small change to the same event.
   if (typeof b.prev === "string" && UUID.test(b.prev)) {
     const f = await stored(b.prev, 4);
-    if (f) input.prev = f; else console.error("previous picture missing", b.prev);
+    if (f) { input.prev = f; input.changes = plain(b.changes, 400); } else console.error("previous picture missing", b.prev);
   }
+  const left = input.prev ? Math.max(0, UPDATES_MAX - prevN - 1) : UPDATES_MAX;
+  { const env = (k: string) => Deno.env.get(k); input.seatLabels = b.dining !== false && (seatLabelOn(env, NEXT) || (!seatLabelOff(env, NEXT) && seatLabelAuto(input.refs, input.items))); }
 
   const t = Date.now();
   try {
@@ -724,11 +748,14 @@ Deno.serve(withCors(async (req: Request) => {
       const small = countable && !joined && tables <= 4 && chairs <= 40;
       const per = Math.floor(chairs / Math.max(1, tables)), near = (seen?.at || []).slice(0, Math.min(4, tables));
       const mid = near.length ? near.slice().sort((a, b) => a - b)[Math.floor((near.length - 1) / 2)] : 0; // the middle side-by-side count of the clearly counted tables
-      const missingTable = !!seen && !joined && (small ? seen.tables < tables : fewTables);
+      // release 18: up to 4 tables a missing one is always noticed, whatever the chairs (19:18 on 30.12: 3 of 4 tables, 42 chairs for 40 guests, was kept)
+      const missingTable = !!seen && !joined && (countable && tables <= 4 ? seen.tables < tables : fewTables);
       // up to 4 tables, a table more than ordered is what a customer notices too (coordinator, 28.12 night: Noam's word is accuracy)
       const extraTable = !!seen && !joined && countable && tables <= 4 && seen.tables > tables;
       const halfChairs = !!seen && countable && (small || joined || !near.length ? seen.chairs < chairs * 0.5 : tables >= 2 && per >= 4 && mid < per * 0.5);
-      const weak = !!seen && !!seen.bad; // the quality check: a broken piece, overlapping or hidden tables, a lounge in front
+      const weak = !!seen && !!seen.bad;
+      // release 18: the chairs at the tables short of one per guest (the phone sends that many, not the spares), by more than a counting slip
+      const fewChairs = !!seen && countable && seen.same !== false && !seen.bad && chairs - seen.chairs >= Math.max(2, Math.round(chairs * 0.05)); // the quality check: a broken piece, overlapping or hidden tables, a lounge in front
       // viz 25.12: a picture of another, bigger place than the photo is the worst answer, worse than too few tables. It gets one
       // more try that keeps the real place, and if that also changes the place no picture is shown: the phone asks for another photo.
       const moved = !!seen && seen.same === false, unsure = !!seen && seen.same === "unsure";
@@ -764,6 +791,23 @@ Deno.serve(withCors(async (req: Request) => {
         }
         const k = kept2 ? seen2! : seen;
         few = countable && ((!joined && tables >= 4 && k.tables <= tables - 2 && k.tables < tables * 0.8) || k.chairs < chairs * 0.7);
+      } else if (fewChairs) {
+        // Release 18 (Noam 30.12, "10 עם תיקון"): chairs missing at the tables and nothing else wrong: ONE correction of this same
+        // picture (the edit path), asking for the missing chairs only. Never a loop, never on top of the second try above (at most
+        // one extra paid picture per picture), never counted as one of the customer's 5 updates. The better one by the count is kept.
+        const slot3 = await claim("update");
+        if (!(slot3 instanceof Response)) try {
+          const fixed = await provider.run({ ...input, prev: { mime: out.mime, data: out.image }, changes: chairsFix(tables, chairs, seen, input.items), fix: "" });
+          made = 2;
+          await settle(slot3.id, "update", 0, true);
+          const seen3 = await provider.seats(fixed, input.place);
+          const better = !!seen3 && seen3.same !== false && !seen3.bad && seen3.chairs > seen.chairs && seen3.chairs <= chairs * 1.5 && (joined || seen3.tables >= Math.min(seen.tables, tables));
+          console.log("seat check result", "ordered", tables, chairs, "first", JSON.stringify(seen), "chairs fix", JSON.stringify(seen3), "kept", better ? "fix" : "first");
+          if (better) out = fixed;
+          const k = better ? seen3! : seen;
+          few = countable && k.chairs < chairs * 0.7;
+        } catch (e) { console.error("chairs fix failed", cleanErr(e)); await fnError(req, db, "chairs fix", e); if (unpaid(e)) await giveBack(slot3.id, "update", 0); else await settle(slot3.id, "update", 0, false); }
+        else console.log("seat check result", "ordered", tables, chairs, "first", JSON.stringify(seen), "kept first (no slot for the chairs fix)");
       } else console.log("seat check result", "ordered", tables, chairs, "first", JSON.stringify(seen), "kept first");
     }
     const ms = Date.now() - t;
@@ -778,6 +822,7 @@ Deno.serve(withCors(async (req: Request) => {
         if (!bytes.length) throw new Error("picture bytes unreadable");
         const up = await db.storage.from("viz").upload(own(job), bytes, { contentType: out.mime, upsert: true, cacheControl: PIC_CACHE });
         if (up.error) { console.error("store failed", cleanErr(up.error.message)); await fnError(req, db, "store", up.error.message); } else storedOk = true;
+        if (storedOk && input.prev) { const nb = new TextEncoder().encode(JSON.stringify({ n: prevN + 1 })); const nu = await db.storage.from("viz").upload(uid + "/" + job + ".n.json", nb, { contentType: "application/json", upsert: true, cacheControl: PIC_CACHE }); if (nu.error) console.error("edit count not stored", cleanErr(nu.error.message)); }
       } catch (e) { console.error("store failed", cleanErr(e)); await fnError(req, db, "store", e); }
       await settle(slot.id, input.prev ? "update" : "styled", ms, true);
       console.log("visualize stored", Date.now() - t, "ms");
@@ -789,13 +834,13 @@ Deno.serve(withCors(async (req: Request) => {
       await after;
       if (storedOk) {
         console.log("visualize done", ms, "ms", "pictures made", made, "photos", refs.length, "of", rawRefs.length, "reply without picture (preview)");
-        return json({ id: job, stored: true, mime: out.mime, provider: provider.name, on_emptied: input.cleared, updated: !!input.prev, tries: made, ...(guided ? { guide: true } : {}), photos: refs.length, photos_asked: rawRefs.length, ...(drawsSite ? { site: true } : {}), ...(few ? { few_seats: true } : {}) });
+        return json({ id: job, stored: true, mime: out.mime, provider: provider.name, on_emptied: input.cleared, updated: !!input.prev, updates_left: left, tries: made, ...(guided ? { guide: true } : {}), photos: refs.length, photos_asked: rawRefs.length, ...(drawsSite ? { site: true } : {}), ...(few ? { few_seats: true } : {}) });
       }
       console.error("preview: full picture not stored, sending it in the reply");
     } else if (!(globalThis as any).EdgeRuntime?.waitUntil) await after; // deno-lint-ignore no-explicit-any
     later(shrunk);
     console.log("visualize done", ms, "ms", "pictures made", made, "photos", refs.length, "of", rawRefs.length);
-    return json({ ...out, id: job, provider: provider.name, on_emptied: input.cleared, updated: !!input.prev, tries: made, ...(guided ? { guide: true } : {}), photos: refs.length, photos_asked: rawRefs.length, ...(drawsSite ? { site: true } : {}), ...(few ? { few_seats: true } : {}) });
+    return json({ ...out, id: job, provider: provider.name, on_emptied: input.cleared, updated: !!input.prev, updates_left: left, tries: made, ...(guided ? { guide: true } : {}), photos: refs.length, photos_asked: rawRefs.length, ...(drawsSite ? { site: true } : {}), ...(few ? { few_seats: true } : {}) });
   } catch (e) {
     await (unpaid(e) ? giveBack(slot.id, input.prev ? "update" : "styled", Date.now() - t) : settle(slot.id, input.prev ? "update" : "styled", Date.now() - t, false));
     console.error("visualize failed", cleanErr(e));

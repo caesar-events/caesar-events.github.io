@@ -85,6 +85,31 @@ await t('a change to the order edits the previous picture: edit prompt, previous
   assert.deepEqual(rows().map((x) => [x.provider, x.ok]), [['gemini:update', true]]);
   assert.ok(db.files.has('viz/' + c.id + '/' + body.job + '.jpg'), 'the edited picture is stored under the new job');
 });
+await t('release 18: an edit carries what changed, and its count is kept beside the new picture', async () => {
+  const c = await customer(), prev = uuid();
+  keep(c.id + '/' + prev + '.jpg', 'the picture on screen '.repeat(30));
+  keep(c.id + '/' + prev + '.n.json', JSON.stringify({ n: 2 }));
+  const body = scene(c.ticket, { prev, changes: 'removed every כיסא נפוליאון לבן; added 42 x כיסא ביירון' });
+  const r = await call(body);
+  assert.equal(r.status, 200, JSON.stringify(r.body));
+  assert.equal(r.body.updated, true); assert.equal(r.body.updates_left, 2, '5 - (2 + 1)');
+  const tx = texts(pictureCalls()[0]);
+  assert.ok(tx[tx.length - 1].includes('What the customer changed since the previous picture (change exactly this, nothing else): removed every כיסא נפוליאון לבן; added 42 x כיסא ביירון.'));
+  await new Promise((res) => setTimeout(res, 0));
+  const f = db.files.get('viz/' + c.id + '/' + body.job + '.n.json');
+  assert.ok(f, 'the count is stored beside the edited picture');
+  assert.deepEqual(JSON.parse(Buffer.from(f!).toString()), { n: 3 });
+});
+await t('release 18: the sixth edit in a row is refused before any slot or picture, and a new picture starts at 5 left', async () => {
+  const c = await customer(), prev = uuid();
+  keep(c.id + '/' + prev + '.jpg', 'the picture on screen '.repeat(30));
+  keep(c.id + '/' + prev + '.n.json', JSON.stringify({ n: 5 }));
+  const r = await call(scene(c.ticket, { prev }));
+  assert.equal(r.status, 429); assert.deepEqual(r.body, { error: 'updates', updates_left: 0 });
+  assert.equal(pictureCalls().length, 0); assert.equal(rows().length, 0, 'no slot of the day was used');
+  const n = await call(scene(c.ticket, { refs: [REF('שולחן', 1), REF('כיסא', 3)] }));
+  assert.equal(n.status, 200); assert.equal(n.body.updated, false); assert.equal(n.body.updates_left, 5);
+});
 await t('when the previous picture is gone, a new picture is made from the order instead', async () => {
   const c = await customer();
   const r = await call(scene(c.ticket, { prev: uuid() })); // waits for it a few times (about 4.5 s) before giving up
