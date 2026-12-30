@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>סקיצה: מסך התוצאה אחרי ההדמיה</title>
+<!-- Sketch only (design, 30.12, release 18): the result screen after the picture, so everything to press is in view at
+     1440 × 700 without scrolling. ?state=waiting (a change in the list, picture not updated yet) or ?state=updating.
+     ?chat=0 hides the line for writing a change, to show the screen is whole without it. Not part of the app. -->
+<style>
+@font-face{font-family:Heebo;src:url(../../../assets/fonts/heebo-hebrew.woff2) format('woff2');font-weight:100 900}
+@font-face{font-family:Heebo;src:url(../../../assets/fonts/heebo-latin.woff2) format('woff2');font-weight:100 900;unicode-range:U+0000-00FF}
+:root{--gold:#B18E66;--gold-press:#A07D56;--gold-deep:#7E6039;--gold-soft:#F3ECE2;--sand:#DED7C7;--ink:#1F1F1F;--on-gold:#1E1710;--page:#F6F6F6;--paper:#fff;--mute:#6B6863;--line:#E6E2DB;--line-strong:#D3CEC5;--ok:#2E7D57}
+*{box-sizing:border-box}html,body{margin:0;height:100%}
+body{font:15px/1.45 Heebo,system-ui,sans-serif;color:var(--ink);background:var(--page);-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit;cursor:pointer}
+.top{height:56px;display:flex;align-items:center;gap:20px;padding:0 32px;background:var(--paper);border-bottom:1px solid var(--line)}
+.top img{height:26px}.top .studio{color:var(--mute);font-size:13px;border-inline-start:1px solid var(--line);padding-inline-start:10px}
+.steps{flex:1;display:flex;gap:6px;max-width:620px;margin-inline-start:auto}.steps i{flex:1;height:3px;border-radius:2px;background:var(--gold)}.steps i.no{background:var(--line)}
+main{height:calc(100vh - 56px);display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:24px;padding:20px 32px}
+/* the list (right) */
+.list{display:flex;flex-direction:column;min-height:0;background:var(--paper);border:1px solid var(--line);border-radius:18px;overflow:hidden}
+.lh{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 18px 10px}.lh h2{margin:0;font-size:20px}
+.chip{border:1px solid var(--line-strong);border-radius:999px;padding:4px 12px;font-size:13px;color:var(--mute);background:var(--paper)}.chip b{color:var(--ink);font-weight:600}
+.cards{flex:1;overflow:auto;display:grid;grid-template-columns:repeat(3,1fr);gap:10px;padding:4px 18px 14px;align-content:start}
+.card{border:1px solid var(--line);border-radius:14px;overflow:hidden;background:var(--paper);position:relative}
+.card .im{height:96px;background:#FAF9F7 center/contain no-repeat}
+.card .n{padding:8px 10px 0;font-size:13.5px;min-height:38px}
+.st{display:flex;align-items:center;justify-content:space-between;margin:6px 10px 10px;border:1px solid var(--line);border-radius:999px;height:32px;padding:0 4px}
+.st button{width:26px;height:26px;border-radius:50%;border:0;background:var(--page);font-size:16px;line-height:1}.st b{font-weight:600}
+.card.ch{border-color:var(--gold);box-shadow:0 0 0 1px var(--gold)}
+.card .tag{position:absolute;top:8px;inset-inline-start:8px;background:var(--gold);color:var(--on-gold);font-size:11.5px;font-weight:600;border-radius:999px;padding:1px 8px}
+.done{margin:0 18px 16px;height:52px;border:0;border-radius:999px;background:var(--gold);color:var(--on-gold);font-size:17px;font-weight:600;display:flex;align-items:center;justify-content:space-between;padding:0 8px 0 22px}
+.done span{background:var(--on-gold);color:#fff;border-radius:999px;padding:6px 12px;font-size:13.5px}
+/* the picture (left) */
+.pic{display:flex;flex-direction:column;gap:10px;min-height:0}
+.frame{position:relative;flex:1;min-height:0;border-radius:18px;overflow:hidden;background:#ddd url(../../../assets/venue.jpg) center 62%/cover}
+.badge{position:absolute;top:12px;inset-inline-start:12px;background:rgba(20,19,21,.72);color:#fff;font-size:12.5px;border-radius:999px;padding:4px 11px}
+.zoom{position:absolute;top:12px;inset-inline-end:12px;width:34px;height:34px;border-radius:50%;border:0;background:rgba(20,19,21,.72);color:#fff;font-size:15px}
+.vers{position:absolute;bottom:12px;inset-inline-end:12px;display:flex;gap:6px;align-items:center;background:rgba(255,255,255,.92);border-radius:12px;padding:5px 6px 5px 10px;font-size:12.5px;color:var(--mute)}
+.vers i{width:40px;height:30px;border-radius:7px;background:url(../../../assets/venue.jpg) center/cover;border:2px solid transparent;font-style:normal}.vers i.on{border-color:var(--gold)}
+.dim{position:absolute;inset:0;background:rgba(255,255,255,.45);display:flex;align-items:center;justify-content:center}
+.wait{background:var(--paper);border-radius:14px;padding:14px 18px;min-width:300px;box-shadow:0 6px 24px rgba(0,0,0,.12);text-align:center}
+.wait b{display:block;font-size:16px}.wait small{color:var(--mute)}.bar{height:4px;border-radius:2px;background:var(--line);margin-top:10px;overflow:hidden}.bar i{display:block;height:100%;width:45%;background:var(--gold)}
+.upd{display:flex;align-items:center;gap:14px;background:var(--gold-soft);border:1px solid var(--sand);border-radius:14px;padding:10px 12px 10px 16px}
+.upd p{margin:0;flex:1;font-size:14px}.upd p b{font-weight:600}.upd p small{display:block;color:var(--mute);font-size:12.5px}
+.btn{height:44px;border-radius:999px;border:1px solid var(--line-strong);background:var(--paper);padding:0 18px;font-weight:500;white-space:nowrap}
+.btn.pri{background:var(--ink);border-color:var(--ink);color:#fff}
+.acts{display:flex;gap:10px;align-items:center}.acts .sp{flex:1}
+.ask{display:flex;align-items:center;gap:8px;background:var(--paper);border:1px solid var(--line-strong);border-radius:999px;height:46px;padding:0 6px 0 16px}
+.ask input{flex:1;border:0;background:none;font:inherit;font-size:14.5px;outline:0;color:var(--ink)}.ask input::placeholder{color:var(--mute)}
+.ask button{width:34px;height:34px;border-radius:50%;border:0;background:var(--gold);color:var(--on-gold);font-size:16px}
+.note{position:fixed;bottom:8px;inset-inline-start:8px;font-size:11px;color:var(--mute)}
+/* phone */
+@media (max-width:700px){
+ .top{height:50px;padding:0 16px}.steps{display:none}
+ main{display:block;height:auto;padding:12px 14px 90px}
+ .pic{gap:8px}.frame{flex:none;height:300px;border-radius:16px}
+ .upd{flex-wrap:wrap;padding:10px 12px}.upd .btn{flex:1}
+ .acts .btn{flex:1;padding:0 10px}.acts .sp{display:none}
+ .list{margin-top:14px;border-radius:16px}.cards{grid-template-columns:repeat(2,1fr);overflow:visible}
+ .done{position:fixed;inset-inline:14px;bottom:12px;margin:0;box-shadow:0 4px 18px rgba(0,0,0,.18)}
+ .wait{min-width:0;width:82%}
+}
+</style>
+</head>
+<body>
+<header class="top"><img src="../../../assets/caesar-logo.webp" alt="Caesar"><span class="studio">סטודיו</span>
+<div class="steps"><i></i><i></i><i></i><i></i><i class="no"></i></div></header>
+<main>
+<section class="pic" aria-label="ההדמיה">
+ <div class="frame" id="frame">
+  <span class="badge" id="badge">ההדמיה שלכם · עדכון 1 מתוך 5</span>
+  <button class="zoom" aria-label="להגדיל">⤢</button>
+  <div class="vers" title="לחזור להדמיה קודמת"><span>הקודמות</span><i></i><i class="on"></i></div>
+ </div>
+ <div class="upd" id="upd">
+  <p><b>שיניתם ברשימה: כיסא נפוליאון לבן ← כיסא קיסר לבן, ועוד 2 פטריות חימום</b><small>ההדמיה עוד מראה את מה שהיה. אפשר לעדכן אותה עוד 4 פעמים.</small></p>
+  <button class="btn pri">לעדכן את ההדמיה</button>
+ </div>
+ <div class="acts"><button class="btn">הדמיה נוספת</button><button class="btn">לשמור או לשתף</button><span class="sp"></span></div>
+ <label class="ask" id="ask"><input placeholder="רוצים לשנות משהו? כתבו כאן, למשל: במקום שולחן ארוך, כמה עגולים"><button aria-label="לשלוח">↑</button></label>
+</section>
+<section class="list" aria-label="הרשימה">
+ <div class="lh"><h2>מה בחרנו לכם</h2><span class="chip"><b>40 אורחים</b> · 5 שולחנות · לשנות</span></div>
+ <div class="cards">
+  <div class="card ch"><span class="tag">שונה</span><div class="im" style="background-image:url(../../../assets/products/site/t/1486.webp)"></div><div class="n">כיסא קיסר לבן</div><div class="st"><button>−</button><b>40</b><button>+</button></div></div>
+  <div class="card"><div class="im" style="background-image:url(../../../assets/products/site/t/848.webp)"></div><div class="n">שולחן עץ עגול ל-8</div><div class="st"><button>−</button><b>5</b><button>+</button></div></div>
+  <div class="card ch"><span class="tag">שונה</span><div class="im" style="background-image:url(../../../assets/products/site/t/2940.webp)"></div><div class="n">פטריית חימום</div><div class="st"><button>−</button><b>8</b><button>+</button></div></div>
+  <div class="card"><div class="im" style="background-image:url(../../../assets/products/site/t/758.webp)"></div><div class="n">בר משקאות כפרי</div><div class="st"><button>−</button><b>1</b><button>+</button></div></div>
+ </div>
+ <button class="done">לסיום ההזמנה <span>7 פריטים</span></button>
+</section>
+</main>
+<script>
+const q=new URLSearchParams(location.search);
+if(q.get('state')==='updating'){
+ document.getElementById('upd').remove();
+ document.getElementById('badge').textContent='מעדכנים את ההדמיה';
+ document.getElementById('frame').insertAdjacentHTML('beforeend','<div class="dim"><div class="wait"><b>מעדכנים את ההדמיה</b><small>מחליפים לכיסא קיסר לבן ומוסיפים 2 פטריות חימום. בערך חצי דקה.</small><div class="bar"><i></i></div></div></div>');
+}
+if(q.get('chat')==='0')document.getElementById('ask').remove();
+</script>
+</body>
+</html>
