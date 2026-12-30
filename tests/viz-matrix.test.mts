@@ -45,7 +45,7 @@ function check(o: any, v: any, opt: any, bad: (w: string) => void) {
 
 const kinds = Object.keys(R.kind_profile).concat(['']);
 const seatings = ['full', 'mixed', 'standing', ''], layouts = ['rows', 'long', 'bar', ''];
-const tables = ['tb-oak', 'tb-round', 'tb-x', 'tb-louis-120', 'tb-louis-160'];
+const tables = ['tb-oak', 'tb-round', 'tb-x', 'tb-louis-160']; // (30.12) the Louis 120 is no model: it opens on the Louis 160 (tests/ten-a-table.test.mts)
 const guests = [10, 12, 15, 20, 25, 30, 40, 45, 50, 60, 75, 90, 100];
 const foods = ['buffet', 'served', 'light', ''];
 let n = 0, longest = 0; const fails: string[] = [];

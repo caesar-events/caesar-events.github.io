@@ -20,7 +20,23 @@ const range = (name) => {
   m = String(name).match(/עד\s*(\d{1,2})\s*(?:מבוגרים|אנשים|סועדים|איש)/);
   return m ? [1, +m[1]] : null;
 };
+// (30.12) Noam: "הכלל אצבע החדש זה 10 בשולחן תמיד" (rules per_table_all, tools/site-catalog.mjs seatsOf): a dining model seats 10 whatever
+// its name says, and a table whose own name gives fewer than rules per_table_all_from at most ("6-7 מבוגרים") is no dining model at all.
+const RULES = JSON.parse(readFileSync(join(root, "engine/rules.json"), "utf8"));
+t("10 a table: a named small table is no model, a named model seats 10", () => {
+  if (!RULES.per_table_all) return;
+  let seen = 0;
+  for (const i of items) {
+    const r = range(i.site_name || i.name);
+    if (!r || i.group !== "tables") continue;
+    seen++;
+    if (r[1] < RULES.per_table_all_from) assert.ok(!i.per_table, `${i.id} "${i.name}" seats ${r[1]} at most, so it is no model`);
+    else if (i.per_table) assert.equal(i.per_table, RULES.per_table_all, i.id);
+  }
+  assert.ok(seen >= 3, "the check found the site's named tables");
+});
 t("the name's own diners and per_table agree", () => {
+  if (RULES.per_table_all) return; // the rule above replaces this one while 10 a table is on
   let seen = 0;
   for (const i of items) {
     const r = range(i.site_name || i.name);

@@ -13,11 +13,11 @@ const E = require('../engine/engine.js'); E.use(JSON.parse(fs.readFileSync(root 
 const SITE = JSON.parse(fs.readFileSync(root + 'supabase/functions/api/engine/site.json', 'utf8'));
 const S = require('../spec/spec.js');
 const input = { guests: 40, event: { kind: 'mitzvah', time: 'evening', layout: 'rows', style: 'יווני' }, table: 'tb-oak', chair: 'ch-louis', cloth: 'style', tableware: 'ask', off: ['tb-oak'], want: [], mine: [],
-  site: [{ id: 'site-655', q: 1 }, { id: 'site-685', q: 1 }, { id: 'site-8295', q: 1 }] }; // a "Greek" round table as the model, a table on top, a chair
+  site: [{ id: 'site-5533', q: 1 }, { id: 'site-685', q: 1 }, { id: 'site-8295', q: 1 }] }; // a gold mirror-top table as the model (30.12: the 75 cm round seats 4, so it is no model under 10 a table), a table on top, a chair
 const c: any = checkLines(Object.assign(Object.create(E), { site: SITE }), cleanInput(input, 40)!, []);
 const lines = c.lines;
-const model = lines.find((l: any) => l.id === 'site-655'), extra = lines.find((l: any) => l.id === 'site-685');
-assert.equal(model.reason, '40 אורחים ליד שולחנות, עד 4 לשולחן', 'the model table has the reason the phone shows');
+const model = lines.find((l: any) => l.id === 'site-5533'), extra = lines.find((l: any) => l.id === 'site-685');
+assert.equal(model.reason, '40 אורחים ליד שולחנות, עד 10 לשולחן', 'the model table has the reason the phone shows');
 assert.equal(extra.reason, 'הלקוח ביקש', 'a picked site piece: the customer copy says "בחרתם"');
 const spec: any = { orderId: '11111111-2222-3333-4444-555555555555', no: 'K-111111', createdAt: '2026-12-24T10:00:00Z', guests: 40, date: '2026-12-31', address: 'הרצל 1, חדרה', area: 'sharon', areaName: 'השרון', style: 'יווני', layout: '', note: '', lines, viz: '', customer: { email: 'c@example.com', phone: '0501234567', verified: true }, removed: c.removed, assumptions: c.assumptions };
 const now = Date.parse('2026-12-24T10:00:00Z');

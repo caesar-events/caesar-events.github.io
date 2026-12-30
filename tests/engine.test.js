@@ -332,7 +332,7 @@ t('rules not covered before (12.12 morning): max guests, served meal seats all, 
 });
 
 t('every table type seats its own number, and the CEO kit numbers hold (12.12)', () => {
-  const R = require('../engine/rules.json');
+  const R = require('./ceo-rules.js')(require('../engine/rules.json'));
   for (const [t, per] of Object.entries(R.per_table)) {
     const o = E.compute({ guests: 80, event: { kind: 'company', food: 'served' }, table: t });
     assert.equal(o.per_table, per, t);
