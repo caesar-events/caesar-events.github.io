@@ -29,7 +29,7 @@ for (const [w, h] of [[1440, 700], [390, 844]]) {
   const after = await p.evaluate(() => ({ calls: window.__calls, old: !!document.querySelector(".vold button") }));
   await p.screenshot({ path: `e2e-webkit/ask-${w}-3-updated.png` });
   console.log(w, JSON.stringify({ seen, ...st, after, errs }));
-  if (!seen || st.layout !== "" || (st.heater !== true && !/פטריות חימום/.test(st.note)) || /עגול|ריו|round/.test(st.toast) || !st.old || after.calls.length !== 1 || errs.length) fail++;
+  if (!seen || st.layout !== "" || (st.heater !== true && !/פטריות חימום/.test(st.note)) || /החלפתי/.test(st.toast) || !st.old || after.calls.length !== 1 || errs.length) fail++;
   await ctx.close();
 }
 await b.close(); console.log(fail ? "FAIL the chat after the picture" : "the chat after the picture: sentence, change, one press, at 1440 and 390"); process.exit(fail ? 1 : 0);
