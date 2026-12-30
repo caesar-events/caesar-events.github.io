@@ -152,8 +152,8 @@ function logLine(x){const who=esc(x.by||'')+(x.role==='manager'?' (מנהל)':''
     if(ra!==rb&&ra)ch.push('סיבה: '+esc(ra));if(na!==nb)ch.push('הערה: '+esc(na))} /* a lost lead's reason reads as its own fact (spec 29.12) */
   return ch.length?`<li><time>${ago(x.at)}</time> ${ch.join(' · ')} <small>${who}</small></li>`:''}
 async function openLead(id){LS.open=id;LS.allLog=false;const r=LS.rows.find(x=>x.id===id);if(!r)return;const keep=undoShown();if(!keep)say('טוענים…');
-  try{const[o,lg,all]=await Promise.all([call('orders',{id}),call('lead_log',{id}),r.user?call('orders',{user:r.user}):Promise.resolve({orders:[]})]);
-    LS.card={id,s:(o.orders||[])[0]||{},log:lg.log||[],others:(all.orders||[]).filter(x=>x.id!==id)};drawLeads();if(!keep)say('');
+  try{const[o,lg]=await Promise.all([call('orders',{id}),call('lead_log',{id})]); /* "פניות קודמות" left the card (Noam 30.12: "מיותר"); "לקוח חוזר" on the row and in the rep's mail stays */
+    LS.card={id,s:(o.orders||[])[0]||{},log:lg.log||[],others:[]};drawLeads();if(!keep)say('');
     if(!lwide())scrollTo(0,0);else{const c=document.querySelector('#leads .ccard');if(c&&c.getBoundingClientRect().top<0)c.scrollIntoView({block:'start'})}
     }
   catch(e){say(why(e),'bad')}}
@@ -205,7 +205,7 @@ function cardHtml(){const C=LS.card,r=LS.rows.find(x=>x.id===C.id);if(!r)return'
     <div class="lacts">${tel?`<a class="b" href="${esc(tel)}" onclick="callHow()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/></svg>להתקשר</a>`:'<span class="b" aria-disabled="true">אין טלפון</span>'}${wa?`<a class="b" href="${esc(wa)}?text=${waText}" target="_blank" rel="noopener" onclick="waSent('${esc(id)}')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1.3-4A8 8 0 1 1 8 18.7z"/></svg>וואטסאפ</a>`:''}${r.email?`<a class="b" href="mailto:${esc(r.email)}"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg>מייל</a>`:''}</div>
     <div class="lhow" hidden><b>איך הלך?</b><div class="lqk"><button type="button" class="b sm" onclick="callDone('${esc(id)}','in_talk')">ענו</button><button type="button" class="b sm" onclick="callDone('${esc(id)}','no_answer')">לא ענו</button><button type="button" class="link" onclick="this.closest('.lhow').hidden=true">לא התקשרתי</button></div>
      <div class="lnoans" hidden><b>מתי לחזור?</b><div class="lqk"><button type="button" class="b sm" onclick="callDone('${esc(id)}','no_answer',0)">היום</button><button type="button" class="b sm pri" onclick="callDone('${esc(id)}','no_answer',1)">מחר</button><button type="button" class="b sm" onclick="callDone('${esc(id)}','no_answer',7)">בעוד שבוע</button></div></div></div>
-    ${wish?`<p class="lwish">"${esc(wish)}"</p>`:''}${s.details?`<p class="lwish">${esc(s.details)}</p>`:''}${C.others.length?`<p class="lprev">פניות קודמות: ${C.others.map(x=>`${dmy(String(x.created_at).slice(0,10))} · ${esc(x.kind||'')}${x.guests?' · '+x.guests+' אורחים':''}`).join(' | ')}</p>`:''}</section>
+    ${wish?`<p class="lwish">"${esc(wish)}"</p>`:''}${s.details?`<p class="lwish">${esc(s.details)}</p>`:''}</section>
    <section class="lpane lnotes"><div class="lsec">הערות ומה נעשה</div>
     <form class="ladd" onsubmit="event.preventDefault();leadAct('${esc(id)}','note',true,this.t.value)"><input name="t" maxlength="300" placeholder="להוסיף הערה…" aria-label="הערה"><button class="b pri">לשמור</button></form>
     <ol class="llog">${log.slice(0,nLog).join('')+'<li class="k"><b>הפנייה התקבלה מהאפליקציה</b><small>'+esc(ago(r.at))+'</small></li>'}</ol>

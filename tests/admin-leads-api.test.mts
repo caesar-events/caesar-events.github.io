@@ -152,4 +152,7 @@ assert.ok(((await (L.resend as (id: string) => Promise<{ ok: boolean }>)(L.rows[
   vm.runInContext("ROLE='manager'", ctx); calls.length = 0;
   await (L.forget as (id: string, e: string) => Promise<unknown>)("c", "x@example.com"); assert.deepEqual(calls[0], ["customer_forget", { id: "c", email: "x@example.com" }]);
 }
-console.log("admin leads api: 33 checks passed");
+{ // "פניות קודמות" is off the card (Noam 30.12: "מיותר"); "לקוח חוזר" on the row and in the rep's mail stays
+  const js = R("admin/leads.js"); assert.ok(!js.includes("פניות קודמות:") && !js.includes("call('orders',{user:r.user})"), "no block, no extra call");
+}
+console.log("admin leads api: 34 checks passed");

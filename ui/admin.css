@@ -360,7 +360,7 @@
 .crm .lxl .lmenu{min-width:220px}.crm .lmenu .lmh{display:block;padding:4px 10px 6px;font-size:13px;color:var(--c-mute);font-weight:600}
 .crm .lmenu button small{margin-inline-start:auto;color:var(--c-mute);font-size:12px;font-weight:500}.crm .lmenu button{display:flex;gap:8px;align-items:center}
 .crm .lphone{display:flex;align-items:center;gap:10px;margin:6px 0 0;font-size:17px;font-weight:600}.crm .lphone .link{min-height:32px;font-size:13px}
-.crm .lprev{margin:8px 0 0;font-size:13px;color:var(--c-mute)}
+
 .crm .lmorelog{min-height:36px;font-size:14px}
 .crm .lall{margin-top:10px;border-top:1px solid var(--c-line)}.crm .lall>summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-weight:600}
 .crm .lallb{display:grid;gap:8px;padding-bottom:8px;font-size:14px}.crm .lallb .nt small{display:block;color:var(--c-mute);font-size:12px}
