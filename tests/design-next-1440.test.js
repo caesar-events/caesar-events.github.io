@@ -5,7 +5,7 @@ const R = (f) => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
 const app = R('index.html'), ui = R('ui/ui.css'), scr = R('ui/v2-screens.css');
 let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
 const wide = scr.split('@media (min-width:1024px){').slice(1).map((b) => b.split('\n}')[0]).join('\n');
-ok(app.includes("<div class=\"stick\">${shot('toggle')}${mvHint?`<p class=\"vnote v2-hintd\">${mvHint}</p>`:''}</div>"), 'the hint is drawn inside the picture block');
+ok(app.includes("<div class=\"stick\">${shot('toggle')}${mvHint?`<p class=\"vnote v2-hintd\">${mvHint}</p>`:''}${askLine()}</div>"), 'the hint is drawn inside the picture block (then the writing line, off until the chat after the picture)');
 ok(app.includes("${mvHint?`<p class=\"vnote v2-hintm\">${mvHint}</p>`:''}"), 'and under the small picture on a phone, as before');
 ok(/(^|\n)\.v2-hintd\{display:none\}/.test(ui), 'the copy under the large picture is hidden by default');
 ok(wide.includes('.stick .v2-hintd{display:block}') && wide.includes('>.v2-hintm{display:none}'), 'from 1024 the hint shows under the picture only');
