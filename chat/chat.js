@@ -738,7 +738,6 @@ const AFT={add:['הוספתי לרשימה: {x}.','Added to the list: {x}.','Д�
  rep:['את זה העברתי לנציג: "{x}".','I passed this on to the representative: "{x}".','Это я передал представителю: «{x}».','نقلت هذا إلى المندوب: «{x}».'],
  same:['זה כבר ברשימה.','That\'s already in the list.','Это уже в списке.','هذا موجود في القائمة أصلًا.'],
  pic:['כדי לראות את השינוי בהדמיה, לחצו "לעדכן את ההדמיה".','To see the change in the visualization, press "Update the visualization".','Чтобы увидеть изменение на визуализации, нажмите «Обновить визуализацию».','لرؤية التغيير في التصوّر، اضغطوا «تحديث التصوّر».']};
-if(typeof TR==='object')for(const v of Object.values(AFT))if(!TR[v[0]])TR[v[0]]=v.slice(1); // the lines are in the shared dictionary too, so the native check reads them
 const AFT_ENG={heater:['פטריות חימום','heaters','обогреватели','مدافئ'],umb:['שמשיות','umbrellas','зонты','مظلات'],fan:['מאווררים','fans','вентиляторы','مراوح'],bin:['פחים','bins','мусорные баки','حاويات']};
 const AFT_ADD=/^(?:ו?(?:ת?וסיפו|להוסיף|הוסיפו|תוסיף|הוסף|אפשר|אשמח ל|אני רוצה|נרצה|רוצים|עם|גם)\s+)+|^(?:please\s+)?(?:add|with|also|i'?d like|we want)\s+|^(?:добавьте|добавь|с|ещё|хотим)\s+|^(?:أضيفوا|أضف|مع|نريد)\s+/i;
 const AFT_NO_SEAT=/(?:בלי|לא צריך|תורידו|להוריד)\s+(?:את\s+)?(?:ה)?(?:כיסאות|כסאות|שולחנות)(?!\s*(?:בר|גבוה))|\bno (?:chairs|tables)\b|без (?:стульев|столов)|بدون (?:كراسي|طاولات)/i;

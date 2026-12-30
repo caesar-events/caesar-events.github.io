@@ -50,3 +50,6 @@ let n = 0; const ok = () => n++;
   assert.ok(/הוספתי לרשימה: שמשיות\./.test(t[0]) && /העברתי לנציג/.test(t[0]) && !/פטריות חימום\./.test(t[0].split('העברתי')[0]), t[0]);
   console.log('chat after the picture: the engine has the last word');
 })().catch((e) => { console.error(e); process.exit(1); });
+// chat.js never writes the shared dictionary: langOn() reads "TR has words" as "chat/lang.js has run" (CI 30.12)
+{ const src = require('fs').readFileSync(require('path').join(__dirname, '..', 'chat', 'chat.js'), 'utf8');
+  assert.ok(!/\bTR\[[^\]]+\]\s*=(?!=)/.test(src), 'chat.js writes into TR, so the language file would never load'); }
