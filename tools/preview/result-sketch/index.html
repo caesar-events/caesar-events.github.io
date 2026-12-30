@@ -17,7 +17,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 .top{height:56px;display:flex;align-items:center;gap:20px;padding:0 32px;background:var(--paper);border-bottom:1px solid var(--line)}
 .top img{height:26px}.top .studio{color:var(--mute);font-size:13px;border-inline-start:1px solid var(--line);padding-inline-start:10px}
 .steps{flex:1;display:flex;gap:6px;max-width:620px;margin-inline-start:auto}.steps i{flex:1;height:3px;border-radius:2px;background:var(--gold)}.steps i.no{background:var(--line)}
-main{height:calc(100vh - 56px);display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:24px;padding:20px 32px}
+main{height:calc(100vh - 56px);display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:24px;padding:20px 32px}
 /* the list (right) */
 .list{display:flex;flex-direction:column;min-height:0;background:var(--paper);border:1px solid var(--line);border-radius:18px;overflow:hidden}
 .lh{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 18px 10px}.lh h2{margin:0;font-size:20px}
@@ -54,11 +54,11 @@ main{height:calc(100vh - 56px);display:grid;grid-template-columns:minmax(0,1fr) 
 /* phone */
 @media (max-width:700px){
  .top{height:50px;padding:0 16px}.steps{display:none}
- main{display:block;height:auto;padding:12px 14px 90px}
+ main{display:flex;flex-direction:column;height:auto;padding:12px 14px 90px}.pic{order:-1}
  .pic{gap:8px}.frame{flex:none;height:300px;border-radius:16px}
  .upd{flex-wrap:wrap;padding:10px 12px}.upd .btn{flex:1}
  .acts .btn{flex:1;padding:0 10px}.acts .sp{display:none}
- .list{margin-top:14px;border-radius:16px}.cards{grid-template-columns:repeat(2,1fr);overflow:visible}
+ .list{margin-top:6px;border-radius:16px}.cards{grid-template-columns:repeat(2,1fr);overflow:visible}
  .done{position:fixed;inset-inline:14px;bottom:12px;margin:0;box-shadow:0 4px 18px rgba(0,0,0,.18)}
  .wait{min-width:0;width:82%}
 }
@@ -68,6 +68,18 @@ main{height:calc(100vh - 56px);display:grid;grid-template-columns:minmax(0,1fr) 
 <header class="top"><img src="../../../assets/caesar-logo.webp" alt="Caesar"><span class="studio">סטודיו</span>
 <div class="steps"><i></i><i></i><i></i><i></i><i class="no"></i></div></header>
 <main>
+<section class="list" aria-label="הרשימה">
+ <div class="lh"><h2>מה בחרנו לכם</h2><span class="chip"><b>40 אורחים</b> · 5 שולחנות · לשנות</span></div>
+ <div class="cards">
+  <div class="card ch"><span class="tag">שונה</span><div class="im" style="background-image:url(../../../assets/products/site/t/1486.webp)"></div><div class="n">כיסא קיסר לבן</div><div class="st"><button>−</button><b>40</b><button>+</button></div></div>
+  <div class="card"><div class="im" style="background-image:url(../../../assets/products/site/t/848.webp)"></div><div class="n">שולחן עץ עגול ל-8</div><div class="st"><button>−</button><b>5</b><button>+</button></div></div>
+  <div class="card ch"><span class="tag">שונה</span><div class="im" style="background-image:url(../../../assets/products/site/t/2940.webp)"></div><div class="n">פטריית חימום</div><div class="st"><button>−</button><b>8</b><button>+</button></div></div>
+  <div class="card"><div class="im" style="background-image:url(../../../assets/products/site/t/758.webp)"></div><div class="n">בר משקאות כפרי</div><div class="st"><button>−</button><b>1</b><button>+</button></div></div>
+  <div class="card"><div class="im" style="background-image:url(../../../assets/products/site/t/1797.webp)"></div><div class="n">שולחן בר אביב לבן</div><div class="st"><button>−</button><b>4</b><button>+</button></div></div>
+  <div class="card"><div class="im" style="background-image:url(../../../assets/products/site/t/1495.webp)"></div><div class="n">כיסא בר קיסר לבן</div><div class="st"><button>−</button><b>12</b><button>+</button></div></div>
+ </div>
+ <button class="done">לסיום ההזמנה <span>7 פריטים</span></button>
+</section>
 <section class="pic" aria-label="ההדמיה">
  <div class="frame" id="frame">
   <span class="badge" id="badge">ההדמיה שלכם · עדכון 1 מתוך 5</span>
@@ -80,16 +92,6 @@ main{height:calc(100vh - 56px);display:grid;grid-template-columns:minmax(0,1fr) 
  </div>
  <div class="acts"><button class="btn">הדמיה נוספת</button><button class="btn">לשמור או לשתף</button><span class="sp"></span></div>
  <label class="ask" id="ask"><input placeholder="רוצים לשנות משהו? כתבו כאן, למשל: במקום שולחן ארוך, כמה עגולים"><button aria-label="לשלוח">↑</button></label>
-</section>
-<section class="list" aria-label="הרשימה">
- <div class="lh"><h2>מה בחרנו לכם</h2><span class="chip"><b>40 אורחים</b> · 5 שולחנות · לשנות</span></div>
- <div class="cards">
-  <div class="card ch"><span class="tag">שונה</span><div class="im" style="background-image:url(../../../assets/products/site/t/1486.webp)"></div><div class="n">כיסא קיסר לבן</div><div class="st"><button>−</button><b>40</b><button>+</button></div></div>
-  <div class="card"><div class="im" style="background-image:url(../../../assets/products/site/t/848.webp)"></div><div class="n">שולחן עץ עגול ל-8</div><div class="st"><button>−</button><b>5</b><button>+</button></div></div>
-  <div class="card ch"><span class="tag">שונה</span><div class="im" style="background-image:url(../../../assets/products/site/t/2940.webp)"></div><div class="n">פטריית חימום</div><div class="st"><button>−</button><b>8</b><button>+</button></div></div>
-  <div class="card"><div class="im" style="background-image:url(../../../assets/products/site/t/758.webp)"></div><div class="n">בר משקאות כפרי</div><div class="st"><button>−</button><b>1</b><button>+</button></div></div>
- </div>
- <button class="done">לסיום ההזמנה <span>7 פריטים</span></button>
 </section>
 </main>
 <script>
