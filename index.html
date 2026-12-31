@@ -1492,14 +1492,15 @@ async function realistic(again){ // again: the customer asked for another take o
   if(vizDemo())return demoViz();
   const R18=typeof vzSig==='function'; // release 18's helpers (absent where a test loads realistic() alone)
   if(!again&&R18&&vzUpd()&&!vzLeft())return keep(); // all edits of this picture used: the button offers a new picture instead (the server would refuse)
-  const l=S.lost;if(!again&&l&&l.id&&l.key===vizKey()){await recover(l.id,l.key,2,'retry');if(VZ.busy||vizShown())return} // a picture that didn't arrive in time is looked for first: it is usually made and stored by now, and a new one would use another picture of the day
+  const l=S.lost;if(!again&&l&&l.id&&l.key===vizKey()){await recover(l.id,l.key,2,'retry');if(VZ.busy||vizShown())return}
+  if(!again&&!VZ.img&&S.vid&&S.vidKey===vizKey()){await recover(S.vid,S.vidKey,1,'back');if(VZ.busy||vizShown())return} // live walk 31.12: going back to a saved event made (and paid) a new picture of the same choices // a picture that didn't arrive in time is looked for first: it is usually made and stored by now, and a new one would use another picture of the day
   let key=vizKey();const pl=plan()||{},c=pictured(),p=S.pick,job=uuid();VZ.busy=true;VZ.back=false;VZ.err='';ANN.clear();VZ.code=0;VZ.t0=Date.now();VZ.ph='prep';VZ.t1=0;keep(); /* VZ.ph: what the wait line says (vstep) */ /* VZ.back: a new picture is made, not one looked up again, so the wait says so (UX 26.12) */let sent=false;
   try{
     if(S.read&&S.read.why&&!S.clr)startClear(); // fewer guests now
     if(S.photo&&S.clr&&!S.clrOk&&CLR.p)await Promise.race([CLR.p,new Promise(r=>setTimeout(r,16000))]); // the emptied photo is usually ready long before; if not, wait for it a little
     const st=photoStop();if(st){stopPic(st);VZ.busy=false;if(S.scr!=='result')toast(VZ.err,'warn');else keep();return} // no picture is asked for, so none of the day's pictures is used
     const body=await vizBody(job),sig=R18?vzSig():[S.photo||'sample',S.guests,S.layout||''].join('|');key=vizKey();
-    if(!again&&VZ.img&&VZ.id&&VZ.sig===sig){body.prev=VZ.id;const ch=R18?vzChanges():'';if(ch)body.changes=ch} // a small change to the same tables: the picture on screen is updated, not composed again
+    if(!again&&VZ.img&&VZ.id&&VZ.sig===sig){const ch=R18?vzChanges():'';if(R18&&VZ.snap&&!ch){VZ.key=key;S.vidKey=key;VZ.busy=false;stash();return keep()}body.prev=VZ.id;if(ch)body.changes=ch} // live walk 31.12: a chair from Caesar's site is drawn as the chair already there, so nothing drawn changed: no paid update // a small change to the same tables: the picture on screen is updated, not composed again
     if(S.vwish)body.note=((body.note?body.note+'. ':'')+S.vwish).slice(0,300); // the customer's words in the chat after the picture
     if(VZ.pv)body.preview=true; // the server keeps the full picture and the phone fetches a small copy (a sixth of the download)
     S.job=job;S.jobKey=key;S.lost='';stash();sent=true;VZ.ph='draw';VZ.t1=Date.now();
