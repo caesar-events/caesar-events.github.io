@@ -1415,7 +1415,7 @@ async function vizBody(job){
     const {place,aspect}=await placeOf(S.photo&&S.clrOk),cl=S.add.cloth&&P[p.table].q!=='round';
     const bar=S.layout==='bar',none0=!bar&&(!c[p.table]||!c[p.chair]),want=[...(bar?[['hibar',P.hibar.q]]:[...(c[p.table]?[[p.table,P[p.table].q+(S.add.cloth?'-c'+tint('cloth'):'')]]:[]),...(c[p.chair]?[[p.chair,P[p.chair].q]]:[])]),...EXTRAS.filter(k=>c[k]&&!(bar&&k==='hibar')).map(k=>[k,P[k].q+(k==='sofa'?tint('sofa'):'')])].slice(0,12); // every chosen piece goes with its own photo and quantity
     const refs=(await Promise.all(want.map(async([id,k])=>{try{return{name:nameOf(id),desc:(P[id].d||'').slice(0,120),qty:c[id]||1,mime:'image/jpeg',data:await jpegOf(P[id].img||src(k),800,1)}}catch(e){return null}}))).filter(Boolean);
-    {const sc=vzSiteChair(),ci=sc?refs.findIndex(r=>r&&r.name===nameOf(p.chair)):-1;if(ci>=0)refs.splice(ci,1,{name:sc.name,desc:(P[sc.id].d||'').slice(0,120),qty:refs[ci].qty,url:sc.img,site_chair:true},{...refs[ci],fallback:true})} // the server keeps one of the two, in this place (tables first, chairs second)
+    {const sc=vzSiteChair(),ci=sc?refs.findIndex(r=>r&&r.name===nameOf(p.chair)):-1;const ph=ci<0?null:/^https:\/\//.test(sc.img)?{url:sc.img}:await jpegOf(sc.img,800,1).then(d=>({mime:'image/jpeg',data:d}),()=>null);if(ph)refs.splice(ci,1,{name:sc.name,desc:(P[sc.id].d||'').slice(0,120),qty:refs[ci].qty,...ph,site_chair:true},{...refs[ci],fallback:true})} // the server keeps one of the two, in this place (tables first, chairs second)
     // release 18 (Noam's 40-guest birthday, 30.12): heaters and fans the list has were never drawn; they go with their photo on Caesar's site (fetched by the server) and their count
     const eng=(typeof ENG_OK!=='undefined'&&ENG_OK?['heater','fan']:[]).map(k=>{const q=engQ(k),im=engCat(k).img||'';return q>0&&/^https:\/\/(?:www\.)?caesarevents\.com\//.test(im)?[k,ar?Math.max(1,Math.ceil(q*ar.k/ar.t)):q,im]:null}).filter(Boolean);
     for(const[k,q,im]of eng)refs.push({name:engCat(k).name||k,desc:'',qty:q,url:im});
@@ -1470,7 +1470,7 @@ const vzUpd=()=>!!(VZ.img&&VZ.id&&VZ.sig===vzSig()); // the next picture would b
 // A chair model chosen from Caesar's site ("דגם אחר") is drawn with its own photo (coordinator 31.12, live walk: the list showed the brown
 // Byron chair and the picture white ones). The app's chair goes beside it marked fallback; the server keeps one of the two (SITE_CHAIR,
 // on unless "off"), and says which in site_chair. Off, or the site photo can't be fetched, the app's chair is drawn as before.
-const vzSiteChair=()=>{if(VZ.siteChair===false||typeof modelOn!=='function')return null;const id=modelOn('chs'),im=id&&P[id]&&P[id].img||'';return id&&/^https:\/\//.test(im)?{id,name:nameOf(id),img:im}:null};
+const vzSiteChair=()=>{if(VZ.siteChair===false||typeof modelOn!=='function')return null;const id=modelOn('chs'),im=id&&P[id]&&P[id].img||'';return id&&im?{id,name:nameOf(id),img:im}:null}; // a site chair's photo is in the repo (assets/products/site, same address as the page) or on Caesar's site (https)
 const vzPieces=()=>{const c={...pictured()};{const sc=vzSiteChair(),k=S.pick&&S.pick.chair;if(sc&&k&&c[k]){c[sc.id]=c[k];delete c[k]}}if(typeof ENG_OK!=='undefined'&&ENG_OK)for(const k of ['heater','fan']){const q=engQ(k);if(q>0)c[k]=q}return c};
 const vzName=k=>P[k]?nameOf(k):(engCat(k).name||k);
 // what changed since the picture on screen, in a line the edit is told to follow (names as the order has them)

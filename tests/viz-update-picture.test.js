@@ -61,9 +61,23 @@ t('vizChanged lists the ids whose count changed since the picture', () => {
   assert.deepEqual(f().sort(), ['ch-byron', 'ch-nap']);
   assert.deepEqual(new Function('VZ', 'vzPieces', fn('vizChanged') + '\nreturn vizChanged')({ img: '' }, () => ({}))(), []);
 });
+t('a chair from Caesar\'s site with its photo in the repo counts as a change to the picture (live walk 18d, 31.12)', () => {
+  const i = html.indexOf('function vzChanges(){'), ch = html.slice(i, html.indexOf('\n  return out.join', i)) + "\n  return out.join('; ').slice(0,400)}";
+  const src = fn('vzSiteChair') + '\n' + fn('vzPieces') + '\n' + fn('vzName') + '\n' + ch + '\nreturn{vzSiteChair,vzPieces,vzChanges}';
+  const P = { 'ch-nap': { n: 'כיסא נפוליאון לבן', img: 'assets/products/ch-nap.png' }, 'site-2195': { n: 'כיסא ביירון מושב שחור', img: 'assets/products/site/2195.jpg' } };
+  const S = { pick: { chair: 'ch-nap', chs: '' }, col: {}, add: {} }, VZ = {};
+  const f = new Function('S', 'VZ', 'P', 'pictured', 'modelOn', 'nameOf', 'engCat', 'ENG_OK', 'engQ', 'COLORS', 'dishOn', src)(S, VZ, P, () => ({ 'ch-nap': 32, 'tb-oval': 3 }), (k) => S.pick[k] || '', (k) => P[k].n, () => ({}), false, () => 0, {}, () => true);
+  VZ.snap = { c: f.vzPieces(), col: {}, dish: true };
+  assert.equal(f.vzChanges(), '', 'nothing changed yet');
+  S.pick.chs = 'site-2195';
+  assert.deepEqual(f.vzSiteChair(), { id: 'site-2195', name: 'כיסא ביירון מושב שחור', img: 'assets/products/site/2195.jpg' }, 'a repo photo is enough');
+  assert.match(f.vzChanges(), /כיסא ביירון מושב שחור/, 'the update is sent, not skipped as free');
+  VZ.siteChair = false; assert.equal(f.vzChanges(), '', 'with SITE_CHAIR off nothing drawn changes');
+});
+
 console.log(`viz update picture: ${n} checks passed`);
 
 // coordinator 31.12: a chair model from Caesar's site goes with its own photo, the app chair beside it as the fallback the server may keep
 { const src = require('fs').readFileSync(require('path').join(__dirname, '..', 'index.html'), 'utf8');
-  require('assert').ok(/refs\.splice\(ci,1,\{name:sc\.name,[^}]*url:sc\.img,site_chair:true\},\{\.\.\.refs\[ci\],fallback:true\}\)/.test(src), 'site chair sent with the app chair as fallback');
+  require('assert').ok(/refs\.splice\(ci,1,\{name:sc\.name,[^}]*\.\.\.ph,site_chair:true\},\{\.\.\.refs\[ci\],fallback:true\}\)/.test(src), 'site chair sent with the app chair as fallback');
   require('assert').ok(/if\(typeof d\.site_chair==='boolean'\)VZ\.siteChair=d\.site_chair;/.test(src), 'the server says whether the site chair is drawn'); }
