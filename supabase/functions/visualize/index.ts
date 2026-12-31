@@ -248,13 +248,14 @@ export const seatLabelOn = (get: (k: string) => string | undefined, next: boolea
 // Release 18 (Noam 30.12: "10 בשולחן", the CEO's 10 at an oak table, coordinator): the seat words are ON BY DEFAULT where the
 // pictures drew 8 of 10, long separate tables above 8 a table; SEAT_LABEL=off (SEAT_LABEL_NEXT=off on the test copy) is the way back.
 export const seatLabelOff = (get: (k: string) => string | undefined, next: boolean) => (get(next ? "SEAT_LABEL_NEXT" : "SEAT_LABEL") || "").trim().toLowerCase() === "off";
-export const seatLabelAuto = (refs: Ref[], items: string) => { const t = refs[0]?.qty || 0, ch = refs[1]?.qty || 0; return t >= 1 && ch >= t * 9 && /RECTANGULAR|each long side|one long side/.test(items) && !/ONE long banquet table/.test(items); };
+export const seatLabelAuto = (refs: Ref[], items: string) => { const t = refs[0]?.qty || 0, ch = refs[1]?.qty || 0; return t >= 1 && ch >= t * 9 && /RECTANGULAR|OVAL|each long side|one long side/.test(items) && !/ONE long banquet table/.test(items); }; // OVAL: live walk 31.12, 10 at an oval table drawn as 8
 // Release 18: what the chairs correction asks of the same picture (the edit's "what changed" line).
-export function chairsFix(t: number, ch: number, seen: { chairs: number }, items: string): string {
+export function chairsFix(t: number, ch: number, seen: { chairs: number; at?: number[] }, items: string): string {
   const per = Math.floor(ch / Math.max(1, t)), more = ch % Math.max(1, t);
   const at = more ? `${per + 1} chairs at ${more} of the dining tables and ${per} at the other ${t - more}` : `${per} chairs at every dining table`;
-  const ends = per >= 9 && /RECTANGULAR|each long side|one long side/.test(items) && !/ONE long banquet table/.test(items) ? ", the chairs above 8 at a long table standing at its two short ends, one at the head and one at the foot" : "";
-  return `this picture shows only about ${seen.chairs} dining chairs, but ${ch} are needed: add the ${Math.max(1, ch - seen.chairs)} missing dining chairs, the same model, at the dining tables, so that there are ${at}${ends}. Keep every table, every chair already drawn and everything else exactly where it is; add nothing else`;
+  const ends = per >= 9 && /RECTANGULAR|OVAL|each long side|one long side/.test(items) && !/ONE long banquet table/.test(items) ? ", the chairs above 8 at a long or oval table standing at its two short ends, one at the head and one at the foot" : "";
+  const now = Array.isArray((seen as { at?: number[] }).at) && (seen as { at?: number[] }).at!.length ? ` (the tables now show ${(seen as { at?: number[] }).at!.slice(0, 8).join(", ")} chairs)` : "";
+  return `this picture shows only about ${seen.chairs} dining chairs${now}, but ${ch} are needed: add the ${Math.max(1, ch - seen.chairs)} missing dining chairs, the same model, at the dining tables, so that there are ${at}${ends}. Keep every table, every chair already drawn and everything else exactly where it is; add nothing else`;
 }
 export function seatLabel(refs: Ref[], n: number, items: string): string {
   const t = refs[0]?.qty || 0, ch = refs[1]?.qty || 0;
@@ -263,7 +264,7 @@ export function seatLabel(refs: Ref[], n: number, items: string): string {
   const at = more ? `${per + 1} chairs at ${more} of them and ${per} at the other ${t - more}` : `${per} chairs at every one of them`;
   // viz 28.12 night: the live pictures drew 8 at long tables where 10 were asked (4+4+1+1): the two end chairs went missing.
   // Above 8 at a long table, the end chairs are named here as the head and the foot, and a table without them is called wrong.
-  const ends = per >= 9 && /RECTANGULAR|each long side|one long side/.test(items) // only where the order text itself says the tables are long
+  const ends = per >= 9 && /RECTANGULAR|OVAL|each long side|one long side/.test(items) // only where the order text itself says the tables are long or oval
     ? ` At a long table the chairs above 8 stand at its two short ends: one chair at the head and one at the foot, facing along the table. Those end chairs are part of the count; a long table with chairs on its long sides only is wrong.`
     : "";
   return n === 0
@@ -492,6 +493,10 @@ Deno.serve(withCors(async (req: Request) => {
   // daily totals, and live pictures never block a test. Its switches have their own names (_NEXT): live reads only the plain ones.
   const NEXT = /-next(\/|$)/.test(new URL(req.url).pathname);
   const seatCheckOn = () => Deno.env.get(NEXT ? "SEAT_CHECK_NEXT" : "SEAT_CHECK") !== "off";
+  // CHAIRS_FIX (CHAIRS_FIX_NEXT on the test copy), off unless "on" (viz, live walk 31.12): the one automatic chairs correction of release 18.
+  // In 2 of 2 live tries it added no chair (32 of 40 at oval tables both times), and once the function was stopped (546) right after it, so
+  // the customer got no picture after paying two. Off, a new picture is checked as before release 18 (the second try for a missing table stays).
+  const chairsFixOn = () => (Deno.env.get(NEXT ? "CHAIRS_FIX_NEXT" : "CHAIRS_FIX") || "").trim().toLowerCase() === "on";
   // The guide (coordinator 27.12): on by default on the test copy only (GUIDE_NEXT=off switches it off there). Live reads no setting
   // at all: it is off until GUIDE_LIVE below says true in this file, so no secret can turn it on by mistake.
   // on hold since 27.12 evening (Noam: the live one-step picture is the one to refine): off on the test copy too unless GUIDE_NEXT=on
@@ -791,7 +796,7 @@ Deno.serve(withCors(async (req: Request) => {
         }
         const k = kept2 ? seen2! : seen;
         few = countable && ((!joined && tables >= 4 && k.tables <= tables - 2 && k.tables < tables * 0.8) || k.chairs < chairs * 0.7);
-      } else if (fewChairs) {
+      } else if (fewChairs && chairsFixOn()) {
         // Release 18 (Noam 30.12, "10 עם תיקון"): chairs missing at the tables and nothing else wrong: ONE correction of this same
         // picture (the edit path), asking for the missing chairs only. Never a loop, never on top of the second try above (at most
         // one extra paid picture per picture), never counted as one of the customer's 5 updates. The better one by the count is kept.

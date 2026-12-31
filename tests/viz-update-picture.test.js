@@ -26,7 +26,8 @@ t('the edit-or-new rule: same photo, guests, arrangement, table model and number
 });
 t('the chat path keeps the picture for an edit, and the picture request carries what changed', () => {
   assert.ok(html.includes("S.busy=true;if(!(typeof vzUpd==='function'&&vzUpd())){VZ.img='';VZ.id='';VZ.undo=null}go('scan');"));
-  assert.ok(html.includes("if(!again&&VZ.img&&VZ.id&&VZ.sig===sig){body.prev=VZ.id;const ch=R18?vzChanges():'';if(ch)body.changes=ch}"));
+  assert.ok(html.includes("if(!again&&VZ.img&&VZ.id&&VZ.sig===sig){const ch=R18?vzChanges():'';if(R18&&VZ.snap&&!ch){VZ.key=key;S.vidKey=key;VZ.busy=false;stash();return keep()}body.prev=VZ.id;if(ch)body.changes=ch}"), 'nothing drawn changed: no paid update (live walk 31.12)');
+  assert.ok(html.includes("if(!again&&!VZ.img&&S.vid&&S.vidKey===vizKey()){await recover(S.vid,S.vidKey,1,'back');if(VZ.busy||vizShown())return}"), 'a saved picture of the same choices comes back before a new one is made');
   assert.ok(html.includes("if(!again&&R18&&vzUpd()&&!vzLeft())return keep();"), 'all edits used: nothing is sent');
   assert.ok(html.includes("if(r.status===429&&d&&d.error==='updates'){VZ.n=5;"), 'the server\'s count wins');
   assert.ok(/onclick="updatePicture\(\{from:'button'\}\)"/.test(html), 'the button goes through the one function');

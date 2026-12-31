@@ -43,6 +43,7 @@ const FN_SECRETS = [
   { name: "PICTURES_PER_DAY", need: "optional", why: "pause switch; unset is normal", bad: ["0"], ifCode: true },
   { name: "CHAT_PER_DAY", need: "optional", why: "pause switch; unset is normal", bad: ["0"], ifCode: true },
   { name: "SEAT_CHECK", need: "optional", why: "seat check in the picture" },
+  { name: "CHAIRS_FIX", need: "optional", why: "\"on\" turns on the one automatic chairs correction of a new picture (CHAIRS_FIX_NEXT on the test copy); unset, it is off (live walk 31.12)" },
   { name: "FLOOR_CHECK", need: "optional", why: "the photo check; the launch's photo-check step turns it on" },
   { name: "CLEAR_SKIP", need: "optional", why: "\"on\" skips emptying a photo whose floor the photo check reads as already clear (CLEAR_SKIP_NEXT on the test copy); unset, every photo is emptied as before" },
   { name: "GUIDE_NEXT", need: "optional", why: "test copy only: \"off\" switches the guide method off there (it is on by default on the test copy; live is off in code)" },
