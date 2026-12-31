@@ -1415,6 +1415,7 @@ async function vizBody(job){
     const {place,aspect}=await placeOf(S.photo&&S.clrOk),cl=S.add.cloth&&P[p.table].q!=='round';
     const bar=S.layout==='bar',none0=!bar&&(!c[p.table]||!c[p.chair]),want=[...(bar?[['hibar',P.hibar.q]]:[...(c[p.table]?[[p.table,P[p.table].q+(S.add.cloth?'-c'+tint('cloth'):'')]]:[]),...(c[p.chair]?[[p.chair,P[p.chair].q]]:[])]),...EXTRAS.filter(k=>c[k]&&!(bar&&k==='hibar')).map(k=>[k,P[k].q+(k==='sofa'?tint('sofa'):'')])].slice(0,12); // every chosen piece goes with its own photo and quantity
     const refs=(await Promise.all(want.map(async([id,k])=>{try{return{name:nameOf(id),desc:(P[id].d||'').slice(0,120),qty:c[id]||1,mime:'image/jpeg',data:await jpegOf(P[id].img||src(k),800,1)}}catch(e){return null}}))).filter(Boolean);
+    {const sc=vzSiteChair(),ci=sc?refs.findIndex(r=>r&&r.name===nameOf(p.chair)):-1;if(ci>=0)refs.splice(ci,1,{name:sc.name,desc:(P[sc.id].d||'').slice(0,120),qty:refs[ci].qty,url:sc.img,site_chair:true},{...refs[ci],fallback:true})} // the server keeps one of the two, in this place (tables first, chairs second)
     // release 18 (Noam's 40-guest birthday, 30.12): heaters and fans the list has were never drawn; they go with their photo on Caesar's site (fetched by the server) and their count
     const eng=(typeof ENG_OK!=='undefined'&&ENG_OK?['heater','fan']:[]).map(k=>{const q=engQ(k),im=engCat(k).img||'';return q>0&&/^https:\/\/(?:www\.)?caesarevents\.com\//.test(im)?[k,ar?Math.max(1,Math.ceil(q*ar.k/ar.t)):q,im]:null}).filter(Boolean);
     for(const[k,q,im]of eng)refs.push({name:engCat(k).name||k,desc:'',qty:q,url:im});
@@ -1466,7 +1467,11 @@ const VZ_UPD=5; // edits of one picture in a row; the server counts them too
 const vzSig=()=>{let t=0;try{t=S.layout==='bar'?0:nTables()}catch(e){}return[S.photo||'sample',S.guests,S.layout||'',S.pick&&S.pick.table||'',t].join('|')};
 const vzLeft=()=>Math.max(0,VZ_UPD-(VZ.n||0));
 const vzUpd=()=>!!(VZ.img&&VZ.id&&VZ.sig===vzSig()); // the next picture would be an edit of this one
-const vzPieces=()=>{const c={...pictured()};if(typeof ENG_OK!=='undefined'&&ENG_OK)for(const k of ['heater','fan']){const q=engQ(k);if(q>0)c[k]=q}return c};
+// A chair model chosen from Caesar's site ("דגם אחר") is drawn with its own photo (coordinator 31.12, live walk: the list showed the brown
+// Byron chair and the picture white ones). The app's chair goes beside it marked fallback; the server keeps one of the two (SITE_CHAIR,
+// on unless "off"), and says which in site_chair. Off, or the site photo can't be fetched, the app's chair is drawn as before.
+const vzSiteChair=()=>{if(VZ.siteChair===false||typeof modelOn!=='function')return null;const id=modelOn('chs'),im=id&&P[id]&&P[id].img||'';return id&&/^https:\/\//.test(im)?{id,name:nameOf(id),img:im}:null};
+const vzPieces=()=>{const c={...pictured()};{const sc=vzSiteChair(),k=S.pick&&S.pick.chair;if(sc&&k&&c[k]){c[sc.id]=c[k];delete c[k]}}if(typeof ENG_OK!=='undefined'&&ENG_OK)for(const k of ['heater','fan']){const q=engQ(k);if(q>0)c[k]=q}return c};
 const vzName=k=>P[k]?nameOf(k):(engCat(k).name||k);
 // what changed since the picture on screen, in a line the edit is told to follow (names as the order has them)
 function vzChanges(){const a=VZ.snap&&VZ.snap.c;if(!a)return'';const b=vzPieces(),out=[];
@@ -1512,7 +1517,7 @@ async function realistic(again){ // again: the customer asked for another take o
     else if(r.status===401){VZ.busy=false;stash();return reJoin(S.scr==='scan'?'analyze':S.scr)}
     else if(r.status===422){VZ.err='אי אפשר להכין הדמיה מהתמונה הזו. אם רואים בה אנשים, פנים או שלטים, נסו תמונה אחרת של המקום.';if(d&&d.error==='photo too small')VZ.err='התמונה קטנה מדי להדמיה. נסו תמונה אחרת של המקום, ברורה יותר.';if(d&&d.error==='place'){VZ.back=!!d.back;stopPic('other',1)}}
     else if(!r.ok||!picURL(d)||d.provider==='mock'){VZ.err='ההדמיה לא נוצרה הפעם. נסו שוב, ואם זה חוזר, אפשר לשלוח את המפרט גם בלי הדמיה.';if(body.prev)VZ.err='העדכון לא הצליח הפעם. ההדמיה הקודמת נשארת, ואפשר לנסות שוב.'}
-    else{VZ.undo=body.prev?{img:VZ.img,id:VZ.id,sig:VZ.sig,snap:VZ.snap,n:VZ.n||0}:null;VZ.n=body.prev?(Number.isInteger(d.updates_left)?5-d.updates_left:(VZ.n||0)+1):0;S.vn=VZ.n;VZ.snap=R18?vzSnap():null;VZ.img=picURL(d);VZ.fresh=1;VZ.siteDraw=d.site===true;VZ.siteDrawn=d.site===true?VZ.siteAsk||0:0;VZ.key=key;VZ.id=d.id||'';S.vfew=d.few_seats?VZ.id:'';VZ.sig=sig;S.vsig=sig;S.vid=VZ.id;S.vidKey=key;picSave(VZ.id,VZ.img);if(d.on_emptied&&body.base&&body.base===S.clr)S.clrOk=true}
+    else{VZ.undo=body.prev?{img:VZ.img,id:VZ.id,sig:VZ.sig,snap:VZ.snap,n:VZ.n||0}:null;VZ.n=body.prev?(Number.isInteger(d.updates_left)?5-d.updates_left:(VZ.n||0)+1):0;S.vn=VZ.n;VZ.snap=R18?vzSnap():null;VZ.img=picURL(d);VZ.fresh=1;VZ.siteDraw=d.site===true;VZ.siteDrawn=d.site===true?VZ.siteAsk||0:0;if(typeof d.site_chair==='boolean')VZ.siteChair=d.site_chair;VZ.key=key;VZ.id=d.id||'';S.vfew=d.few_seats?VZ.id:'';VZ.sig=sig;S.vsig=sig;S.vid=VZ.id;S.vidKey=key;picSave(VZ.id,VZ.img);if(d.on_emptied&&body.base&&body.base===S.clr)S.clrOk=true}
     stash();
   }catch(e){const off=typeof navigator!=='undefined'&&navigator.onLine===false;if(sent&&!off){VZ.busy=false;return recover(job,key,22)}if(sent){S.job='';S.lost={id:job,key};stash()}VZ.err='אין חיבור לאינטרנט כרגע. בדקו את הרשת ונסו שוב.'} /* with no connection at all the ask most likely never left the phone: say so now, not after a minute and a half of looking for it; the next try still looks for it first (S.lost). UX waits pass 25.12 */ // the phone dropped the request (app switched, screen locked): the server may still finish it
   vizFails();VZ.busy=false;if(VZ.err&&S.scr!=='result')toast(tu(VZ.err),'warn');if(S.scr==='result')keep(); // on the result screen the notice under the picture says it, and stays
