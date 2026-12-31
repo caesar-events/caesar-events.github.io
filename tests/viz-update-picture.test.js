@@ -62,3 +62,8 @@ t('vizChanged lists the ids whose count changed since the picture', () => {
   assert.deepEqual(new Function('VZ', 'vzPieces', fn('vizChanged') + '\nreturn vizChanged')({ img: '' }, () => ({}))(), []);
 });
 console.log(`viz update picture: ${n} checks passed`);
+
+// coordinator 31.12: a chair model from Caesar's site goes with its own photo, the app chair beside it as the fallback the server may keep
+{ const src = require('fs').readFileSync(require('path').join(__dirname, '..', 'index.html'), 'utf8');
+  require('assert').ok(/refs\.splice\(ci,1,\{name:sc\.name,[^}]*url:sc\.img,site_chair:true\},\{\.\.\.refs\[ci\],fallback:true\}\)/.test(src), 'site chair sent with the app chair as fallback');
+  require('assert').ok(/if\(typeof d\.site_chair==='boolean'\)VZ\.siteChair=d\.site_chair;/.test(src), 'the server says whether the site chair is drawn'); }

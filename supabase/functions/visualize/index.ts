@@ -673,14 +673,21 @@ Deno.serve(withCors(async (req: Request) => {
   const siteOn = siteDrawOn((k) => Deno.env.get(k), NEXT);
   const rawRefs = ((Array.isArray(b.refs) ? b.refs : []) as Record<string, unknown>[]).filter((r) => siteOn || !(r && r.extra === true)).slice(0, MAX_REFS);
   const drawsSite = siteOn && rawRefs.some((r) => r && r.extra === true) && typeof b.items_site === "string" && b.items_site.length > 0;
-  const refs: Ref[] = (await Promise.all(rawRefs.map(async (r) => {
+  // SITE_CHAIR (SITE_CHAIR_NEXT on the test copy), on unless "off" (coordinator 31.12): a chair model the customer chose from Caesar's site
+  // comes as {site_chair: true, url} with the app's chair right after it as {fallback: true}. One of the two is kept, in the chair's place.
+  const siteChair = (Deno.env.get(NEXT ? "SITE_CHAIR_NEXT" : "SITE_CHAIR") || "").trim().toLowerCase() !== "off";
+  const role = (r: Record<string, unknown> | null) => r && r.site_chair === true ? "site" : r && r.fallback === true ? "fallback" : "";
+  const fetched: (Ref | null)[] = await Promise.all(rawRefs.map(async (r) => {
     if (!r || !plain(r.name, 60)) return null;
+    if (role(r) === "site" && !siteChair) return null; // off: the site chair's photo is not even fetched
     const base = { name: plain(r.name, 60), desc: plain(r.desc, 120), qty: Math.min(2000, Math.max(1, Math.round(Number(r.qty)) || 1)) }; // 2000: the most guests the page takes (index.html #bign); 200 told a 250-guest wedding "200 chairs" (round 4, 26.12)
     if (okB64(r.data, MAX_REF)) return { ...base, mime: mimeOf(r.mime), data: r.data as string };
     const got = await photoAt(r.url);
     if (!got) console.error("item photo not used", base.name.length, "chars, no picture of it"); // the order text still names it: the log says one went missing
     return got ? { ...base, ...got } : null;
-  }))).filter((r): r is Ref => !!r);
+  }));
+  const siteKept = fetched.some((f, n) => f && role(rawRefs[n]) === "site");
+  const refs: Ref[] = fetched.filter((f, n): f is Ref => !!f && !(role(rawRefs[n]) === "fallback" && siteKept));
   const input: Input = {
     // NEXT: the order line, the style and the wish lose addresses, long numbers and price signs (words.ts), so the picture cannot carry them
     place: placePic, refs, items: plain(drawsSite ? b.items_site : b.items, ITEMS_MAX), style: styleEn(styleWords(b.style, 60)), seatLabels: false, // set below, once the order text is read; never for a standing event (code, 28.12)
@@ -839,13 +846,13 @@ Deno.serve(withCors(async (req: Request) => {
       await after;
       if (storedOk) {
         console.log("visualize done", ms, "ms", "pictures made", made, "photos", refs.length, "of", rawRefs.length, "reply without picture (preview)");
-        return json({ id: job, stored: true, mime: out.mime, provider: provider.name, on_emptied: input.cleared, updated: !!input.prev, updates_left: left, tries: made, ...(guided ? { guide: true } : {}), photos: refs.length, photos_asked: rawRefs.length, ...(drawsSite ? { site: true } : {}), ...(few ? { few_seats: true } : {}) });
+        return json({ id: job, stored: true, mime: out.mime, provider: provider.name, on_emptied: input.cleared, updated: !!input.prev, updates_left: left, site_chair: siteChair, tries: made, ...(guided ? { guide: true } : {}), photos: refs.length, photos_asked: rawRefs.length, ...(drawsSite ? { site: true } : {}), ...(few ? { few_seats: true } : {}) });
       }
       console.error("preview: full picture not stored, sending it in the reply");
     } else if (!(globalThis as any).EdgeRuntime?.waitUntil) await after; // deno-lint-ignore no-explicit-any
     later(shrunk);
     console.log("visualize done", ms, "ms", "pictures made", made, "photos", refs.length, "of", rawRefs.length);
-    return json({ ...out, id: job, provider: provider.name, on_emptied: input.cleared, updated: !!input.prev, updates_left: left, tries: made, ...(guided ? { guide: true } : {}), photos: refs.length, photos_asked: rawRefs.length, ...(drawsSite ? { site: true } : {}), ...(few ? { few_seats: true } : {}) });
+    return json({ ...out, id: job, provider: provider.name, on_emptied: input.cleared, updated: !!input.prev, updates_left: left, site_chair: siteChair, tries: made, ...(guided ? { guide: true } : {}), photos: refs.length, photos_asked: rawRefs.length, ...(drawsSite ? { site: true } : {}), ...(few ? { few_seats: true } : {}) });
   } catch (e) {
     await (unpaid(e) ? giveBack(slot.id, input.prev ? "update" : "styled", Date.now() - t) : settle(slot.id, input.prev ? "update" : "styled", Date.now() - t, false));
     console.error("visualize failed", cleanErr(e));

@@ -764,7 +764,8 @@ function askAfter(t){t=String(t||'').replace(/\s+/g,' ').trim().slice(0,300);if(
   const offs=offOf(p).filter(k=>!CHAIRS.includes(k)&&!TABLES.includes(k));
   if(offs.length){const did=offs.filter(k=>x[k]!==false);for(const k of did)x[k]=false;if(did.length){S.edited=true;changed=true;out.push(aftSay('off',[...new Set(did.map(aftName))].join(', ')))}else out.push(aftSay('same'));continue}
   const bare=p.replace(AFT_ADD,'').trim(),eng=Object.keys(AFT_ENG).filter(k=>OFFABLE[k]&&OFFABLE[k][0].test(bare)),ex=wishedOf(p).filter(k=>EXTRAS.includes(k)),adds=[...new Set([...ex,...eng])];
-  if(adds.length){const did=adds.filter(k=>x[k]!==true&&!isOn(k)),was=did.map(k=>[k,x[k],(S.xWish||{})[k]]);for(const k of did){x[k]=true;(S.xMine=S.xMine||{})[k]=true;(S.xWish=S.xWish||{})[k]=true}
+  if(adds.length){const L0=aftList(),inL=k=>!!L0&&L0.some(l=>l&&(l.id===k||String(l.id||'').startsWith(k+'-'))),did=adds.filter(k=>(x[k]!==true&&!isOn(k))||(L0&&!inL(k))), // the list on screen decides what is already there (live walk 31.12: the style's bar was on in S.pick.x, the list had none, and "תוסיף בר" answered "already in the list")
+   was=did.map(k=>[k,x[k],(S.xWish||{})[k]]);for(const k of did){x[k]=true;(S.xMine=S.xMine||{})[k]=true;(S.xWish=S.xWish||{})[k]=true}
    // the engine decides what really goes in the list (a heater only fits some events): what it left out is undone and passed on, never said as added
    const L=aftList(),miss=L?did.filter(k=>!L.some(l=>l&&(l.id===k||String(l.id||'').startsWith(k+'-')))):[];for(const[k,a,w]of was)if(miss.includes(k)){if(a===undefined)delete x[k];else x[k]=a;if(w===undefined)delete S.xWish[k];else S.xWish[k]=w;if(S.xMine)delete S.xMine[k]}
    const got=did.filter(k=>!miss.includes(k));if(miss.length)rep.push(p);if(got.length){S.edited=true;changed=true;out.push(aftSay('add',got.map(aftName).join(', ')))}else if(!miss.length)out.push(aftSay('same'));continue}
