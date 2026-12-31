@@ -75,6 +75,23 @@ t('a chair from Caesar\'s site with its photo in the repo counts as a change to 
   VZ.siteChair = false; assert.equal(f.vzChanges(), '', 'with SITE_CHAIR off nothing drawn changes');
 });
 
+t('a site chair whose photo did not go with the picture is tried again; the note says "similar" only for a stand-in (31.12)', () => {
+  const i = html.indexOf('function vzChanges(){'), ch = html.slice(i, html.indexOf('\n  return out.join', i)) + "\n  return out.join('; ').slice(0,400)}";
+  const src = fn('vzSiteChair') + '\n' + fn('vzPieces') + '\n' + fn('vzName') + '\n' + fn('vzMdlDrawn') + '\n' + ch + '\nreturn{vzPieces,vzChanges,vzMdlDrawn}';
+  const P = { 'ch-nap': { n: 'כיסא נפוליאון לבן', img: 'assets/products/ch-nap.png' }, 'site-2195': { n: 'כיסא ביירון מושב שחור', img: 'assets/products/site/2195.jpg' }, 'site-2192': { n: 'כיסא זהב דוכס קטיפה אדום', img: '' } };
+  const S = { pick: { chair: 'ch-nap', chs: 'site-2195' }, col: {}, add: {} }, VZ = {};
+  const f = new Function('S', 'VZ', 'P', 'pictured', 'modelOn', 'nameOf', 'engCat', 'ENG_OK', 'engQ', 'COLORS', 'dishOn', src)(S, VZ, P, () => ({ 'ch-nap': 32, 'tb-oval': 3 }), (k) => S.pick[k] || '', (k) => P[k].n, () => ({}), false, () => 0, {}, () => true);
+  VZ.scDrawn = ''; VZ.snap = { c: f.vzPieces(true), col: {}, dish: true };
+  assert.match(f.vzChanges(), /כיסא ביירון/, 'the photo did not go: the next press sends the update, not a free return');
+  VZ.scDrawn = 'site-2195'; VZ.snap = { c: f.vzPieces(true), col: {}, dish: true };
+  assert.equal(f.vzChanges(), '', 'the photo went: nothing drawn changed');
+  assert.equal(f.vzMdlDrawn('chs', 'site-2195'), true, 'a site chair with a photo is drawn as itself');
+  assert.equal(f.vzMdlDrawn('chs', 'site-2192'), false, 'no photo: a stand-in');
+  assert.equal(f.vzMdlDrawn('tbs', 'site-1'), false, 'tables are stand-ins');
+  VZ.siteChair = false; assert.equal(f.vzMdlDrawn('chs', 'site-2195'), false, 'SITE_CHAIR off');
+  assert.ok(html.includes("VZ.scAsk=ph?sc.id:'';if(ph)refs.splice(") && html.includes("VZ.scDrawn=VZ.scAsk||'';VZ.snap=R18?vzSnap():null;") && html.includes("VZ.scAsk='';const body=await vizBody(job)"), 'the request says whether it carried the site chair');
+});
+
 console.log(`viz update picture: ${n} checks passed`);
 
 // coordinator 31.12: a chair model from Caesar's site goes with its own photo, the app chair beside it as the fallback the server may keep
