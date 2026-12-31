@@ -310,6 +310,16 @@ await t('product photos are fetched only over https from Caesar\'s site, never f
   assert.ok(siteCalls().every((x) => x.init.redirect === 'error'));
   assert.equal(r.body.photos, 2, 'the html page is not used as a photo');
 });
+await t('a chair chosen from Caesar\'s site is drawn with its own photo, the app chair stays as the fallback (SITE_CHAIR, coordinator 31.12)', async () => {
+  const site = { name: 'כיסא ביירון', desc: '', qty: 40, url: 'https://caesarevents.com/wp-content/byron.jpg', site_chair: true };
+  const names = () => (pictureCalls().at(-1)!.body.contents[0].parts as any[]).map((x) => x.text || '').join('\n').match(/PRODUCT \d+: "[^"]*"/g);
+  let c = await customer(); let r = await call(scene(c.ticket, { refs: [REF('שולחן', 4), site, REF('כיסא נפוליאון', 40, { fallback: true })] }));
+  assert.equal(r.status, 200); assert.equal(r.body.site_chair, true, 'on by default');
+  assert.deepEqual(names(), ['PRODUCT 1: "שולחן"', 'PRODUCT 2: "כיסא ביירון"'], 'the site chair takes the chair place, the fallback goes');
+  reset({ SITE_CHAIR: 'off' } as any); c = await customer(); r = await call(scene(c.ticket, { refs: [REF('שולחן', 4), site, REF('כיסא נפוליאון', 40, { fallback: true })] }));
+  assert.equal(r.body.site_chair, false); assert.equal(siteCalls().length, 0, 'off: the site photo is not fetched');
+  assert.deepEqual(names(), ['PRODUCT 1: "שולחן"', 'PRODUCT 2: "כיסא נפוליאון"'], 'off: the app chair is drawn as before');
+});
 await t('customer text reaches the engine without addresses, phone numbers or price signs', async () => {
   const c = await customer();
   await call(scene(c.ticket, { items: 'שולחן ליד www.spam.example ובקרו ב https://x.co/y', note: 'התקשרו 050-1234567 או a@b.co, 50% הנחה ₪', style: 'בוהו http://x.io', refs: [REF('כיסא evil.com', 2)] }));
