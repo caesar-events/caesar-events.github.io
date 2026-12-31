@@ -31,11 +31,11 @@ assert.ok(/mk=mdlKind\(id\),sq=site&&!mk/.test(html) && /qf=mk\?'modelQty'/.test
 assert.ok(/modelOn\('chs'\)===id\|\|/.test(html) && /modelOn\('tbs'\)===id\|\|/.test(html), 'the model sits where the chairs and tables sit, not at the end');
 assert.ok(/if\(mdlKind\(id\)\)return modelItem\(id,l\)/.test(html), "a model's card opens its own sheet");
 const mi = pick(html, /function modelItem\(id,l\)\{[\s\S]*?\n\/\/ \(release 14\) what the customer took off/, 'modelItem');
-assert.ok(/openCat\('',k\)/.test(mi) && /'דגם אחר'/.test(mi) && /'לחזור ל\{x\}'/.test(mi) && /modelSet\(k,''\)/.test(mi) && /בציור מופיע כיסא דומה/.test(mi), 'its sheet: another model, the way back, and that the drawing shows a similar piece');
+assert.ok(/openCat\('',k\)/.test(mi) && /'דגם אחר'/.test(mi) && /'לחזור ל\{x\}'/.test(mi) && /modelSet\(k,''\)/.test(mi) && /vzMdlDrawn\(k,id\)\?tu\('בהדמיה מופיע הדגם שבחרתם\.'\):tu\(k==='tbs'\?'בציור מופיע שולחן דומה\.':'בציור מופיע כיסא דומה\.'\)/.test(mi), 'its sheet: another model, the way back, and whether the drawing shows that model or a similar piece (vzMdlDrawn, viz-update-picture)');
 assert.ok(/const mk=mdlKind\(id\);if\(mk\)\{const a=mdlApp\(mk\);S\.hq=Object\.assign\(\{\},S\.hq,\{\[a\]:0\}\)/.test(html), "its remove takes the chairs to 0 (it said 'removed' and changed nothing)");
 assert.ok(/\$\{shopOff\(\)\}\$\{shopRows\(\)\}/.test(html) && /function offBack\(id\)/.test(html), 'what they took off opens the add list, one tap to bring back');
 assert.ok(/function catPick\(id\)\{if\(typeof noRoom==='function'&&noRoom\(id\)\)\{askRoom\(id,1\)/.test(cat), "the catalog sheet's + on a piece with no room asks the rep");
-assert.ok(/if\(id\)toast\(tu\('בחרתם \{x\}\.'\)/.test(cat), 'a new model says what changed and why the drawing looks the same');
+assert.ok(/toast\(tu\('בחרתם \{x\}\.'\)\.replace\('\{x\}',pn\(id\)\)\+' '\+\(dr\?tu\('בהדמיה מופיע הדגם שבחרתם\.'\)/.test(cat), 'a new model says what changed and whether the drawing shows it (vzMdlDrawn)');
 // walk 3: a piece taken to 0 and put back with its + in "להוסיף עוד" within the toast's 8 seconds lost its "להחזיר",
 // which would have taken it out again (both are the same on/off switch)
 { const box = { dataset: { k: 'undo', id: 'cdl' } }; let hid = 0;

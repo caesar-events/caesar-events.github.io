@@ -1415,7 +1415,7 @@ async function vizBody(job){
     const {place,aspect}=await placeOf(S.photo&&S.clrOk),cl=S.add.cloth&&P[p.table].q!=='round';
     const bar=S.layout==='bar',none0=!bar&&(!c[p.table]||!c[p.chair]),want=[...(bar?[['hibar',P.hibar.q]]:[...(c[p.table]?[[p.table,P[p.table].q+(S.add.cloth?'-c'+tint('cloth'):'')]]:[]),...(c[p.chair]?[[p.chair,P[p.chair].q]]:[])]),...EXTRAS.filter(k=>c[k]&&!(bar&&k==='hibar')).map(k=>[k,P[k].q+(k==='sofa'?tint('sofa'):'')])].slice(0,12); // every chosen piece goes with its own photo and quantity
     const refs=(await Promise.all(want.map(async([id,k])=>{try{return{name:nameOf(id),desc:(P[id].d||'').slice(0,120),qty:c[id]||1,mime:'image/jpeg',data:await jpegOf(P[id].img||src(k),800,1)}}catch(e){return null}}))).filter(Boolean);
-    {const sc=vzSiteChair(),ci=sc?refs.findIndex(r=>r&&r.name===nameOf(p.chair)):-1;const ph=ci<0?null:/^https:\/\//.test(sc.img)?{url:sc.img}:await jpegOf(sc.img,800,1).then(d=>({mime:'image/jpeg',data:d}),()=>null);if(ph)refs.splice(ci,1,{name:sc.name,desc:(P[sc.id].d||'').slice(0,120),qty:refs[ci].qty,...ph,site_chair:true},{...refs[ci],fallback:true})} // the server keeps one of the two, in this place (tables first, chairs second)
+    {const sc=vzSiteChair(),ci=sc?refs.findIndex(r=>r&&r.name===nameOf(p.chair)):-1;const ph=ci<0?null:/^https:\/\//.test(sc.img)?{url:sc.img}:await jpegOf(sc.img,800,1).then(d=>({mime:'image/jpeg',data:d}),()=>null);VZ.scAsk=ph?sc.id:'';if(ph)refs.splice(ci,1,{name:sc.name,desc:(P[sc.id].d||'').slice(0,120),qty:refs[ci].qty,...ph,site_chair:true},{...refs[ci],fallback:true})} // the server keeps one of the two, in this place (tables first, chairs second)
     // release 18 (Noam's 40-guest birthday, 30.12): heaters and fans the list has were never drawn; they go with their photo on Caesar's site (fetched by the server) and their count
     const eng=(typeof ENG_OK!=='undefined'&&ENG_OK?['heater','fan']:[]).map(k=>{const q=engQ(k),im=engCat(k).img||'';return q>0&&/^https:\/\/(?:www\.)?caesarevents\.com\//.test(im)?[k,ar?Math.max(1,Math.ceil(q*ar.k/ar.t)):q,im]:null}).filter(Boolean);
     for(const[k,q,im]of eng)refs.push({name:engCat(k).name||k,desc:'',qty:q,url:im});
@@ -1471,7 +1471,8 @@ const vzUpd=()=>!!(VZ.img&&VZ.id&&VZ.sig===vzSig()); // the next picture would b
 // Byron chair and the picture white ones). The app's chair goes beside it marked fallback; the server keeps one of the two (SITE_CHAIR,
 // on unless "off"), and says which in site_chair. Off, or the site photo can't be fetched, the app's chair is drawn as before.
 const vzSiteChair=()=>{if(VZ.siteChair===false||typeof modelOn!=='function')return null;const id=modelOn('chs'),im=id&&P[id]&&P[id].img||'';return id&&im?{id,name:nameOf(id),img:im}:null}; // a site chair's photo is in the repo (assets/products/site, same address as the page) or on Caesar's site (https)
-const vzPieces=()=>{const c={...pictured()};{const sc=vzSiteChair(),k=S.pick&&S.pick.chair;if(sc&&k&&c[k]){c[sc.id]=c[k];delete c[k]}}if(typeof ENG_OK!=='undefined'&&ENG_OK)for(const k of ['heater','fan']){const q=engQ(k);if(q>0)c[k]=q}return c};
+const vzPieces=drawn=>{const c={...pictured()};{const sc=vzSiteChair(),k=S.pick&&S.pick.chair;if(sc&&k&&c[k]&&(!drawn||VZ.scDrawn===sc.id)){c[sc.id]=c[k];delete c[k]}}if(typeof ENG_OK!=='undefined'&&ENG_OK)for(const k of ['heater','fan']){const q=engQ(k);if(q>0)c[k]=q}return c};
+const vzMdlDrawn=(k,id)=>k!=='tbs'&&VZ.siteChair!==false&&!!(P[id]&&P[id].img); // a site chair with a photo is drawn as itself (SITE_CHAIR); tables and photo-less chairs are stand-ins
 const vzName=k=>P[k]?nameOf(k):(engCat(k).name||k);
 // what changed since the picture on screen, in a line the edit is told to follow (names as the order has them)
 function vzChanges(){const a=VZ.snap&&VZ.snap.c;if(!a)return'';const b=vzPieces(),out=[];
@@ -1481,7 +1482,7 @@ function vzChanges(){const a=VZ.snap&&VZ.snap.c;if(!a)return'';const b=vzPieces(
   return out.join('; ').slice(0,400)}
 // for design's "שונה" tag on the cards: the ids whose count changed since the picture on screen ([] with no picture)
 const vizChanged=()=>{const a=VZ.snap&&VZ.snap.c;if(!a||!VZ.img)return[];const b=vzPieces();return[...new Set([...Object.keys(a),...Object.keys(b)])].filter(k=>(a[k]||0)!==(b[k]||0))};
-const vzSnap=()=>({c:vzPieces(),col:{...S.col},dish:dishOn(),st:JSON.parse(JSON.stringify({pick:S.pick,add:S.add,col:S.col,dishOff:!!S.dishOff,mv:S.mv||{},hq:S.hq||null}))});
+const vzSnap=()=>({c:vzPieces(true),col:{...S.col},dish:dishOn(),st:JSON.parse(JSON.stringify({pick:S.pick,add:S.add,col:S.col,dishOff:!!S.dishOff,mv:S.mv||{},hq:S.hq||null}))});
 // The one way to update the picture: the result screen's button and the chat after the picture both call it.
 async function updatePicture(o){o=o||{};const left=vzLeft;if(VZ.busy)return{ok:false,mode:'none',left:left(),error:'busy'};
   if(vizShown())return{ok:true,mode:'none',left:left()};
@@ -1504,7 +1505,7 @@ async function realistic(again){ // again: the customer asked for another take o
     if(S.read&&S.read.why&&!S.clr)startClear(); // fewer guests now
     if(S.photo&&S.clr&&!S.clrOk&&CLR.p)await Promise.race([CLR.p,new Promise(r=>setTimeout(r,16000))]); // the emptied photo is usually ready long before; if not, wait for it a little
     const st=photoStop();if(st){stopPic(st);VZ.busy=false;if(S.scr!=='result')toast(VZ.err,'warn');else keep();return} // no picture is asked for, so none of the day's pictures is used
-    const body=await vizBody(job),sig=R18?vzSig():[S.photo||'sample',S.guests,S.layout||''].join('|');key=vizKey();
+    VZ.scAsk='';const body=await vizBody(job),sig=R18?vzSig():[S.photo||'sample',S.guests,S.layout||''].join('|');key=vizKey();
     if(!again&&VZ.img&&VZ.id&&VZ.sig===sig){const ch=R18?vzChanges():'';if(R18&&VZ.snap&&!ch){VZ.key=key;S.vidKey=key;VZ.busy=false;stash();return keep()}body.prev=VZ.id;if(ch)body.changes=ch} // live walk 31.12: a chair from Caesar's site is drawn as the chair already there, so nothing drawn changed: no paid update // a small change to the same tables: the picture on screen is updated, not composed again
     if(S.vwish)body.note=((body.note?body.note+'. ':'')+S.vwish).slice(0,300); // the customer's words in the chat after the picture
     if(VZ.pv)body.preview=true; // the server keeps the full picture and the phone fetches a small copy (a sixth of the download)
@@ -1517,7 +1518,7 @@ async function realistic(again){ // again: the customer asked for another take o
     else if(r.status===401){VZ.busy=false;stash();return reJoin(S.scr==='scan'?'analyze':S.scr)}
     else if(r.status===422){VZ.err='אי אפשר להכין הדמיה מהתמונה הזו. אם רואים בה אנשים, פנים או שלטים, נסו תמונה אחרת של המקום.';if(d&&d.error==='photo too small')VZ.err='התמונה קטנה מדי להדמיה. נסו תמונה אחרת של המקום, ברורה יותר.';if(d&&d.error==='place'){VZ.back=!!d.back;stopPic('other',1)}}
     else if(!r.ok||!picURL(d)||d.provider==='mock'){VZ.err='ההדמיה לא נוצרה הפעם. נסו שוב, ואם זה חוזר, אפשר לשלוח את המפרט גם בלי הדמיה.';if(body.prev)VZ.err='העדכון לא הצליח הפעם. ההדמיה הקודמת נשארת, ואפשר לנסות שוב.'}
-    else{VZ.undo=body.prev?{img:VZ.img,id:VZ.id,sig:VZ.sig,snap:VZ.snap,n:VZ.n||0}:null;VZ.n=body.prev?(Number.isInteger(d.updates_left)?5-d.updates_left:(VZ.n||0)+1):0;S.vn=VZ.n;VZ.snap=R18?vzSnap():null;VZ.img=picURL(d);VZ.fresh=1;VZ.siteDraw=d.site===true;VZ.siteDrawn=d.site===true?VZ.siteAsk||0:0;if(typeof d.site_chair==='boolean')VZ.siteChair=d.site_chair;VZ.key=key;VZ.id=d.id||'';S.vfew=d.few_seats?VZ.id:'';VZ.sig=sig;S.vsig=sig;S.vid=VZ.id;S.vidKey=key;picSave(VZ.id,VZ.img);if(d.on_emptied&&body.base&&body.base===S.clr)S.clrOk=true}
+    else{VZ.undo=body.prev?{img:VZ.img,id:VZ.id,sig:VZ.sig,snap:VZ.snap,n:VZ.n||0}:null;VZ.n=body.prev?(Number.isInteger(d.updates_left)?5-d.updates_left:(VZ.n||0)+1):0;S.vn=VZ.n;VZ.scDrawn=VZ.scAsk||'';VZ.snap=R18?vzSnap():null;VZ.img=picURL(d);VZ.fresh=1;VZ.siteDraw=d.site===true;VZ.siteDrawn=d.site===true?VZ.siteAsk||0:0;if(typeof d.site_chair==='boolean')VZ.siteChair=d.site_chair;VZ.key=key;VZ.id=d.id||'';S.vfew=d.few_seats?VZ.id:'';VZ.sig=sig;S.vsig=sig;S.vid=VZ.id;S.vidKey=key;picSave(VZ.id,VZ.img);if(d.on_emptied&&body.base&&body.base===S.clr)S.clrOk=true}
     stash();
   }catch(e){const off=typeof navigator!=='undefined'&&navigator.onLine===false;if(sent&&!off){VZ.busy=false;return recover(job,key,22)}if(sent){S.job='';S.lost={id:job,key};stash()}VZ.err='אין חיבור לאינטרנט כרגע. בדקו את הרשת ונסו שוב.'} /* with no connection at all the ask most likely never left the phone: say so now, not after a minute and a half of looking for it; the next try still looks for it first (S.lost). UX waits pass 25.12 */ // the phone dropped the request (app switched, screen locked): the server may still finish it
   vizFails();VZ.busy=false;if(VZ.err&&S.scr!=='result')toast(tu(VZ.err),'warn');if(S.scr==='result')keep(); // on the result screen the notice under the picture says it, and stays
@@ -1817,7 +1818,7 @@ const mdlKind=id=>id&&modelOn('chs')===id?'chs':id&&modelOn('tbs')===id?'tbs':''
 function modelQty(id,d){const k=mdlKind(id);if(!k)return;const a=mdlApp(k),sp=window.CaesarSpec?specNow():null,l=sp&&(sp.lines||[]).find(x=>x.id===id),cur=Number.isInteger(S.hq&&S.hq[a])?S.hq[a]:l?l.q:0,n=Math.max(0,Math.min(5000,cur+d));
   S.hq=Object.assign({},S.hq,{[a]:n});S.edited=true;keep();if(!n)undoToast(id,()=>{delete S.hq[a];keep()},shNm(id))}
 function modelItem(id,l){const k=mdlKind(id),a=mdlApp(k),sb=$('sheetBody');
-  sb.innerHTML=`<div class="grab"></div><div class="big">${shPic(id,l&&l.img)}</div><h4${heL(shNm(id))}>${esc(shNm(id))}</h4>${l&&l.reason?`<p class="shwhy">${esc(l.reason)}</p>`:''}<p class="kind">${l?unitQty(id,l.q):''}</p><p class="vnote">${tu(k==='tbs'?'בציור מופיע שולחן דומה.':'בציור מופיע כיסא דומה.')}</p>`;
+  sb.innerHTML=`<div class="grab"></div><div class="big">${shPic(id,l&&l.img)}</div><h4${heL(shNm(id))}>${esc(shNm(id))}</h4>${l&&l.reason?`<p class="shwhy">${esc(l.reason)}</p>`:''}<p class="kind">${l?unitQty(id,l.q):''}</p><p class="vnote">${vzMdlDrawn(k,id)?tu('בהדמיה מופיע הדגם שבחרתם.'):tu(k==='tbs'?'בציור מופיע שולחן דומה.':'בציור מופיע כיסא דומה.')}</p>`;
   const x=document.createElement('button');x.type='button';x.className='btn ghost shmdl';x.textContent=tu('דגם אחר');x.onclick=()=>{closeSheet();openCat('',k)};sb.appendChild(x);
   const b=document.createElement('button');b.type='button';b.className='lnk shback';b.textContent=tu('לחזור ל{x}').replace('{x}',shNm(a));b.onclick=()=>modelSet(k,'');sb.appendChild(b);
   sb.insertAdjacentHTML('beforeend',shRmLink(id));$('sheet').classList.add('open')}
