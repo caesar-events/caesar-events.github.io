@@ -55,11 +55,15 @@ t('kitchen equipment stays out of the picture (it is behind the scenes), and sta
     assert.ok(!v.items.includes(p.name.slice(0, 12)), p.name);
   }
 });
-t('nothing built: fronts, displays, DJ booth, pergola, chuppah frame, gazebo, ark and partitions are not drawn', () => {
-  const built = SITE.filter(p => p.group === 'custom').concat(['פרגולה מעץ', 'שלד חופה במבוק (קונסטרוקציה)', '4 מוטות במבוק לחופה', 'ארון קודש ובימת תפילה', 'פרגוד/מחיצה עץ וואש', 'גזיבו פתיחה מהירה 3/3מ'].map(byName));
+t('nothing built on this path: fronts, displays, DJ booth, a chuppah frame, the ark and partitions are not drawn (pergolas and a gazebo are, 1.1)', () => {
+  const built = SITE.filter(p => p.group === 'custom').concat(['שלד חופה במבוק (קונסטרוקציה)', 'ארון קודש ובימת תפילה', 'פרגוד/מחיצה עץ וואש'].map(byName));
   const v = V.plan(withSite(built), { guests: 60, imgOf });
   for (const p of built) assert.equal((v.left.find(x => x.id === p.id) || {}).why, 'built', p.name);
-  assert.doesNotMatch(v.items, /מבנה|פרגולה|חופה|גזיבו|ארון קודש|מחיצה/);
+  assert.doesNotMatch(v.items, /מבנה|ארון קודש|מחיצה|קונסטרוקצי/);
+  // Noam 1.1 ("ריהוט תדאג שהכל נכנס"): a pergola, chuppah poles and a gazebo stand where the guests are
+  const stand = ['פרגולה מעץ', '4 מוטות במבוק לחופה', 'גזיבו פתיחה מהירה 3/3מ'].map(byName);
+  const g = V.plan(withSite(stand), { guests: 60, imgOf });
+  for (const p of stand) assert.notEqual((g.left.find(x => x.id === p.id) || {}).why, 'built', p.name);
   // decor and comfort that is not built is drawn: a mirror, a wine barrel, an umbrella, a heater
   const free = ['מראת זכוכית', 'חבית יין מעץ', 'שמשיה אינדונזית', 'פטריית חימום'].map(byName);
   const w = V.plan(withSite(free), { guests: 60, imgOf });
@@ -109,8 +113,8 @@ t('a textile piece from the site (a mat) is drawn as itself and never dresses th
   assert.ok(v.refs.some(r => r.id === mat.id));
   assert.doesNotMatch(v.refs[0].desc, /tablecloth/);
 });
-t('the full catalog (972): stages, pergolas in any group and dining armchairs are not drawn; sofas and lounge armchairs are', () => {
-  const off = ['במות', 'במות פודיום', 'פרגולה (גשר) לשולחן בודד/זוגי', 'פרגולה לשולחן או מזנון', 'פרגולת טיפי'].filter(s => SITE.some(p => p.name === s)).map(byName);
+t('the full catalog (972): stages and dining armchairs are not drawn on the main list; sofas and lounge armchairs are (pergolas are in since 1.1)', () => {
+  const off = ['במות', 'במות פודיום'].filter(s => SITE.some(p => p.name === s)).map(byName);
   const chairs = SITE.filter(p => p.group === 'seating' && /^כסא|\(כסא\)|\(כיסא\)/.test(p.name)).slice(0, 4);
   const v = V.plan(withSite(off.concat(chairs)), { guests: 60, imgOf });
   for (const p of off) assert.equal((v.left.find(x => x.id === p.id) || {}).why, 'built', p.name);

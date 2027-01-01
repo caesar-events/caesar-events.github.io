@@ -343,3 +343,11 @@ Which set, when the customer named no style:
 - The screen (index.html engineIn) and the server (lines.ts checkLines) work it out themselves from the site list: the first site piece whose app ids hold a drinks bar. The site piece is then dropped as that same line, by the rule that a site piece with an app id already on the list is not a second line.
 - At an event with no ratio bar, `bar_pick` changes nothing, and the site piece stays as the customer's own line.
 - In `want`, a specific bar model the customer picked or asked for wins over the generic `bar` that is on by default, wherever it sits in the list.
+
+## vizEdited(): the chat's one call after an edit (viz, 1.1.2027)
+- After the chat under the picture has changed the list (setPick, setAdd, setLayout, setGuests, the lounge-set count), it calls
+  `vizEdited()` once, however many changes the sentence made. It redraws the screen once and returns `{ offer, current }`:
+  `offer` is true when the picture is now out of date and shows "לעדכן את ההדמיה"; `current` is true when the picture still matches.
+- The update is offered only for what the picture can draw: app pieces, and the customer's site furniture while the server says
+  `site_on` (viz/viz.js SITE_FURN, SITE_FLOOR). A change to kitchenware, tableware or a cloth-only piece keeps `offer` false.
+- The chat never makes the paid update itself: the customer presses the button (one press, updatePicture).
