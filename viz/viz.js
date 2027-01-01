@@ -9,7 +9,9 @@
   const MAX_ITEMS_SITE = 1500; // the order text with the customer's own site pieces (the server keeps 1600, visualize ITEMS_MAX)
   // (Noam 1.1: "ריהוט תדאג שהכל נכנס") every free photo slot goes to the customer's own site furniture, in the count chosen (up to
   // SITE_QTY); what gets no photo slot is still named in the order text by count and size, and the page names it under the picture.
-  const SITE_MAX = MAX_REFS, SITE_QTY = 20;
+  // SITE_MAX 6 for the first live runs (code's review 1.1: today's 546 came with far fewer photos, and 12 has not been measured);
+  // the rest of the customer's site furniture is still named in the words. 12 (MAX_REFS) is the next step once the live log shows time to spare.
+  const SITE_MAX = 6, SITE_QTY = 20;
   // Caesar's site groups that are furniture: drawn whole. In decor, custom work and service, only the pieces that stand on the floor
   // where the guests are (coordinator 1.1): not what goes on a table, hangs, is small, is a stage or a vehicle. Listed by id, reviewed one by one.
   const SITE_FURN = { lounge: 0, bar: 1, buffet: 2, tables: 3, comfort: 4, seating: 8 }, SITE_BY_ID = { custom: 5, decor: 6, service: 7 };

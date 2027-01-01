@@ -102,4 +102,12 @@ t('under a current picture, the line shows while the customer has a site piece t
   assert.ok(lang.includes("'" + line + "':['Some of what you added isn\\'t in the picture, but it\\'s on the list.',"), 'English, Russian and Arabic');
 });
 
+t('first live runs: at most 6 site photos (code 1.1, load not measured); the rest named in the words and under the picture', () => {
+  const eight = Array.from({ length: 8 }, (_, i) => picked('site-9' + i, 'ספה ' + i, 'lounge', 1));
+  const p = V.plan(out(eight), opt({ siteImgOf: img }));
+  assert.equal(V.SITE_MAX, 6); assert.equal(p.siteRefs.length, 6);
+  assert.deepEqual(p.siteLeft.map((x) => [x.why, !!x.told]), [['no room', true], ['no room', true]]);
+  assert.ok(/with no photo, as the words say: 1×ספה 6; 1×ספה 7/.test(p.itemsSite), p.itemsSite.slice(-160));
+});
+
 console.log('viz-site-draw: ' + n + ' passed');
