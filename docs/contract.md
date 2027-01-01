@@ -316,7 +316,7 @@ Which set, when the customer named no style:
   are ignored: the count is the set's. The output has `lounge_sets`: the number of sets on the list (the rule's or the customer's), and
   `lounge_set`: the set's ids, for the page's one row with − and +. The engine says `lounge: true` in its feature flags.
 - `event.seating: 'lounge'` (1.1.2027, Noam: "אני לא רוצה שולחנות עם אורחים, אני רוצה שהכל יהיה פינות עם ספות ופינות ישיבה"), only on the
-  customer's own explicit wish: 0 dining tables and 0 table chairs (`tables` and `chairs` read 0), and lounge sets that seat every guest,
+  customer's own explicit wish (never when `event.guessed` has "seating": a guessed 'lounge' keeps the tables): 0 dining tables and 0 table chairs (`tables` and `chairs` read 0), and lounge sets that seat every guest,
   guests / rules lounge_corner.seats (5: a three-seat sofa and a pair of armchairs) rounded up (40 guests 8 sets), rule `lounge_corner.only`,
   with an assumption line. `lounge: n` still sets the count (fewer than seat everyone: the line says how many sit). Output `seating_lounge: true`.
   No bar tables are added. Every other seating keeps a table seat for every guest. Not with layout 'bar'.

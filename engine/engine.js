@@ -156,7 +156,7 @@
     else if (R.seat_all) seated = Math.max(seated, Math.min(guests, R.max_guests));   // over max_guests: at least the list's max_guests sit (Noam 20:53, "להשאיר עד 100")
     // (1.1.2027, Noam: "אני לא רוצה שולחנות עם אורחים, אני רוצה שהכל יהיה פינות עם ספות") event.seating 'lounge', only on the
     // customer's own wish: no dining tables or chairs, lounge corners that seat every guest (section 3). Every other case keeps a table seat each.
-    const loungeOnly = ev.seating === 'lounge' && layout !== 'bar' && !!R.lounge_corner;
+    const loungeOnly = ev.seating === 'lounge' && !guessed.has('seating') && layout !== 'bar' && !!R.lounge_corner; // never a guess (code's review)
     if (loungeOnly) { seated = 0; pct = 0; }
     const alt = guests - seated;
     if (!seatAll && ev.seating === 'mixed' && layout !== 'bar') assumptions.push(alt > 0

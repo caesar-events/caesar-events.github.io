@@ -62,6 +62,11 @@ t("no tables with guests, only lounge corners (Noam's own sentence)", () => {
   }
   const few = E.compute(base(40, 'wedding', 'lounge', { lounge: 4 }));
   assert.equal(few.lounge_sets, 4); assert.ok(few.assumptions.some((a: string) => /מושיבות כ-20 מתוך 40/.test(a)));
+  // a seating the chat only guessed is never the no-tables wish: the tables stay (code's review, 1.1)
+  const g = E.compute({ guests: 40, event: { kind: 'wedding', seating: 'lounge', guessed: ['seating'] } });
+  assert.equal(g.tables, 4); assert.ok(g.chairs >= 40); assert.equal(g.seating_lounge, false);
+  const gs: any = checkLines(E, cleanInput({ guests: 40, event: { kind: 'wedding', seating: 'lounge', guessed: ['seating'] }, table: 'tb-oak', chair: 'ch-nap', off: [], want: [], mine: [] }, 40), []);
+  assert.equal((gs.lines.find((l: any) => l.id === 'tb-oak') || {}).q, 4, 'the order keeps the tables too');
   // every other seating keeps a table seat for every guest
   for (const seating of SEATS) assert.equal(E.compute(base(40, 'wedding', seating)).chairs >= 40, true);
 });
