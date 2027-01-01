@@ -23,12 +23,12 @@ let n = 0, rules = 0, models = 0; const fails = [];
     let calls = 0, sent = null; const ans = tag === 'X' ? model('') : model(want || m);
     if (tag === 'X') ans.edits = [];
     const c = run('?live=1&chat=script', () => null); c.ctx.openChat(); await idle(c); const S = c.ctx.S;
-    const st = JSON.parse(JSON.stringify(B.start)); if (/seat:separate/.test(want || m)) st.layout = 'long';
-    Object.assign(S, { made: true, guests: st.guests, layout: st.layout, lang: L, note: '', hq: {}, xWish: {}, xMine: {}, lounge: 1, seating: '', add: {} }); for (const e of model(want || m).edits) if (e.op === 'remove' && /^site-/.test(e.id)) S.add[e.id] = 1; S.pick = { chair: st.chair, table: st.table, x: st.x };
+    const st = JSON.parse(JSON.stringify(B.start)); if (/seat:separate/.test(want || m)) st.layout = 'long'; const back = /seat:tables/.test(want || m);
+    Object.assign(S, { made: true, guests: st.guests, layout: st.layout, lang: L, note: '', hq: {}, xWish: {}, xMine: {}, lounge: 1, seating: back ? 'lounge' : '', add: {} }); for (const e of model(want || m).edits) if (e.op === 'remove' && /^site-/.test(e.id)) S.add[e.id] = 1; S.pick = { chair: st.chair, table: st.table, x: st.x };
     Object.assign(c.ctx, { toast: () => {}, keep: () => {}, stash: () => {}, openCat: () => {}, UID: () => L, isOn: (k) => !!S.pick.x[k], modelOn: () => '',
       setGuests: (d) => { S.guests += d }, setPick: (k, v) => { if (k === 'x') S.pick.x[v] = !S.pick.x[v]; else S.pick[k] = v }, setLayout: (v) => { S.layout = v },
       fetch: async (u, o) => { calls++; sent = JSON.parse(o.body); return { ok: true, json: async () => ans } } });
-    vm.runInContext('fetch=this.fetch', c.ctx); for (const [id, v] of Object.entries(CAT)) if (!c.ctx.P[id]) c.ctx.P[id] = { n: v.name }; for (const id of MAIN) if (!c.ctx.CHAIRS.includes(id)) c.ctx.CHAIRS.push(id); for (const p of SITE) c.ctx.P[p.id] = { n: p.name }; c.ctx.catLoad = async () => {}; // the page's whole catalog
+    vm.runInContext('fetch=this.fetch', c.ctx); for (const [id, v] of Object.entries(CAT)) { if (!c.ctx.P[id]) c.ctx.P[id] = { n: v.name }; else if (/^ch-/.test(id)) c.ctx.P[id].n = v.name; } /* the chair names as the page has them */ for (const id of MAIN) if (!c.ctx.CHAIRS.includes(id)) c.ctx.CHAIRS.push(id); for (const p of SITE) c.ctx.P[p.id] = { n: p.name }; c.ctx.catLoad = async () => {}; // the page's whole catalog
     const who = `${L} "${t}"`;
     try {
       const r = await vm.runInContext('askAfter(' + JSON.stringify(t) + ')', c.ctx), say = vm.runInContext('ASK.say', c.ctx);
@@ -49,6 +49,7 @@ let n = 0, rules = 0, models = 0; const fails = [];
         if (e.op === 'guests') assert.equal(S.guests, Math.min(100, e.n), who + ': guests');
         if (e.op === 'seating' && e.to === 'long') assert.equal(S.layout, 'long', who);
         if (e.op === 'seating' && e.to === 'separate' && tag !== 'R') assert.equal(S.layout, '', who);
+        if (e.op === 'seating' && e.to === 'tables') assert.equal(S.seating, '', who + ': back to a table seat for every guest');
         if (e.op === 'seating' && e.to === 'lounge') { assert.equal(S.seating, 'lounge', who + ': no guest tables'); assert.ok(/8/.test(say), who + ': says how many lounge corners seat 40: ' + say); }
       }
       if (ans.ask && !tag) assert.equal(say.trim(), ans.ask.trim(), who + ': the question');

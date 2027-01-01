@@ -9,6 +9,7 @@ const cat: Item[] = Object.values(items).map((p: any) => ({ id: p.id, kind: /^ch
 // the site pieces the page matched (kind site), as the page sends them
 const SITE = JSON.parse(readFileSync(new URL('../engine/site-catalog.json', import.meta.url), 'utf8')).items;
 for (const id of ['site-3447', 'site-3248', 'site-3025', 'site-3302', 'site-2265', 'site-3418']) cat.push({ id, kind: 'site', name: SITE.find((p: any) => p.id === id).name });
+cat.push({ id: 'site-2195', kind: 'chair', name: SITE.find((p: any) => p.id === 'site-2195').name }); // a site chair model, as the page sends it
 // the short form: +id  -id  =id*n  chair:id  table:id  seat:x  g:n  choices:a,b  off  ?question
 export function model(d: string) {
   const o: any = { edits: [], choices: [] }; const q = d.indexOf('?'); if (q >= 0) { o.ask = d.slice(q + 1); d = d.slice(0, q); }

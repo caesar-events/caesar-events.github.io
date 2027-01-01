@@ -255,7 +255,7 @@ Deno.serve(withCors(async (req: Request) => {
     if (!slot.ok) return refused(slot);
     const have = (Array.isArray(b.list) ? b.list : []).slice(0, 60).map((x: Record<string, unknown>) => ({ id: text(x?.id, 40), qty: Math.max(0, Math.min(500, Math.round(Number(x?.qty)) || 0)) })).filter((x) => x.id && (SITE_ID.test(x.id) || cat.data!.some((p: Product) => p.id === x.id)));
     // pieces of the site catalog the page matched from the customer's words (ids of the form site-N, a name each): the model may use only these
-    const site = (Array.isArray(b.site) ? b.site : []).slice(0, MAX_SITE).map((x: Record<string, unknown>) => ({ id: text(x?.id, 20), kind: "site", name: text(x?.name, 80) })).filter((x) => SITE_ID.test(x.id) && x.name);
+    const site = (Array.isArray(b.site) ? b.site : []).slice(0, MAX_SITE).map((x: Record<string, unknown>) => ({ id: text(x?.id, 20), kind: x?.kind === "chair" || x?.kind === "table" ? x.kind as string : "site", name: text(x?.name, 80) })) // a site chair or table model can be swapped to, any other piece added.filter((x) => SITE_ID.test(x.id) && x.name);
     const items = (cat.data.map((p: Product) => ({ id: p.id, kind: p.kind, name: p.name })) as Item[]).concat(site);
     const lounge = Math.max(0, Math.min(20, Math.round(Number(b.lounge)) || 0));
     const got = await ask(key, FAST().slice(0, 2), [{ text: editPrompt({ text: say, guests, layout: text(b.layout, 20), lounge, list: have, cat: items, tongue: tongue || "Hebrew" }) }], 0, 9000);

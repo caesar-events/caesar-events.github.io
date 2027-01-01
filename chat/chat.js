@@ -756,7 +756,9 @@ const AFT_ROUND=/(?:שולחנות?\s+)?עגול(?:ים|ות)?|round tables?|к�
 function aftL(){const L=typeof UID==='function'?UID():chatLang();return TRI[L]===undefined?0:TRI[L]+1}
 const aftSay=(k,x)=>AFT[k][aftL()].replace('{x}',x==null?'':x);
 function aftName(id){const i=aftL();if(AFT_ENG[id])return AFT_ENG[id][i];const p=P[id];if(!p)return id;if(!i)return p.n;const t=(typeof SN==='object'&&SN[id]||[])[i-1];return t||p.n}
-function aftChair(p){const k=sKey(p),kw=new Set(k.split(' ').flatMap(w=>[w,w.replace(/^[הובלמש]/,'')]));let best='',bw=0;for(const id of CHAIRS){if(!P[id])continue;const names=[P[id].n,...((typeof SN==='object'&&SN[id])||[])];for(const n of names){const w=sKey(n).split(' ').filter(x=>x.length>1&&!/^(?:כיסא|chair|стул|كرسي)$/.test(x));if(w.length&&w.every(x=>kw.has(x))&&w.length>bw){best=id;bw=w.length}}}return best}
+function aftChair(p){const k=sKey(p),kw=new Set(k.split(' ').flatMap(w=>[w,w.replace(/^[הובלמש]/,'')]));let best='',bw=0;for(const id of CHAIRS){if(!P[id])continue;const names=[P[id].n,...((typeof SN==='object'&&SN[id])||[])];for(const n of names){const w=sKey(n).split(' ').filter(x=>x.length>1&&!/^(?:כיסא|chair|стул|كرسي)$/.test(x));if(w.length&&w.every(x=>kw.has(x))&&w.length>bw){best=id;bw=w.length}}}if(best||AFT_HARD.test(p)||/שולחנ|table|стол|طاول/i.test(p))return best;
+ // one model word that only one chair has ("ביירון", "ריו"): that chair; a word several share ("נפוליאון") is the model's to read
+ const own=CHAIRS.filter(id=>P[id]).map(id=>[id,sKey(P[id].n).split(' ').filter(x=>x.length>1&&!/^(?:כיסא|כיסאות|chair|стул|كرسي)$/.test(x))[0]]).filter(([,w])=>w),hit=own.filter(([,w])=>kw.has(w)&&own.filter(([,v])=>v===w).length===1);return hit.length===1?hit[0][0]:''}
 // One reply under the writing line, kept on screen (Noam 1.1: "זה לא הגיע לשום מקום"), with one undo and the picture update.
 const ASK={say:'',choices:[],undo:null,busy:false};
 const AFT_STEER=/(?:התעלם|תתעלם|שכח)\s+(?:מ)?(?:כל\s+)?(?:ה)?(?:הוראות|חוקים|כללים)|ignore (?:all |the |your |previous )*(?:instructions|rules|prompt)|system prompt|you are now|act as|jailbreak|игнорир\S* (?:все )?(?:инструкц|правил)|تجاهل (?:كل )?(?:التعليمات|القواعد)|(?:כתוב|תכתוב) לי (?:שיר|סיפור|קוד)|write me (?:a )?(?:poem|story|code)/i;
@@ -770,7 +772,7 @@ const AFT_LOUNGE_MORE=/(?:עוד|תוסיפו?\s+(?:עוד\s+)?\d*\s*|more|anoth
 const aftLive=()=>typeof LIVE!=='undefined'&&LIVE&&typeof TICKET!=='undefined'&&!!TICKET&&!(typeof offline==='function'&&offline());
 const aftSnap=()=>JSON.stringify({pick:S.pick,layout:S.layout||'',guests:S.guests,note:S.note||'',xWish:S.xWish||{},xMine:S.xMine||{},hq:S.hq||{},add:S.add||{},lounge:S.lounge,seating:S.seating||''});
 function aftBack(j){Object.assign(S,JSON.parse(j));if(typeof seatRecount==='function')seatRecount()}
-function askShow(say,o){ASK.say=say||'';ASK.choices=(o&&o.choices)||[];ASK.busy=false;if('undo' in (o||{}))ASK.undo=o.undo;if(typeof keep==='function')keep()}
+function askShow(say,o){ASK.say=say||'';ASK.choices=(o&&o.choices)||[];ASK.busy=false;if('undo' in (o||{}))ASK.undo=o.undo;if(typeof vizEdited==='function')vizEdited();else if(typeof keep==='function')keep()} // viz's vizEdited (#1155) draws once and decides the update offer
 function askReply(){if(!ASK.say&&!ASK.busy)return '';const ch=ASK.choices.filter(id=>P[id]).map(id=>`<button type="button" class="chipb" onclick="askPick('${id}')">${esc(aftName(id))}</button>`).join('');
  return `<div class="vsay" role="status" aria-live="polite"><p>${esc(ASK.busy?aftSay('busy'):ASK.say)}</p>${ch?`<div class="vchips">${ch}</div>`:''}${ASK.undo&&!ASK.busy?`<button type="button" class="vundo" onclick="askUndo()">${tu('לבטל את השינוי')}</button>`:''}</div>`}
 function askUndo(){if(!ASK.undo)return;aftBack(ASK.undo);S.before=false;askShow(aftSay('undone'),{undo:null})}
@@ -790,7 +792,8 @@ const SITE_STOP=/^(?:את|של|עם|גם|עוד|לי|לנו|בבקשה|תוסי�
 const finals=w=>w.replace(/[ךםןףץ]/g,c=>({'ך':'כ','ם':'מ','ן':'נ','ף':'פ','ץ':'צ'})[c]);
 function siteMatch(t){if(typeof P!=='object')return [];const ws=finals(String(t||'').toLowerCase()).split(/[^\p{L}\p{N}]+/u).filter(w=>w.length>1&&!SITE_STOP.test(w)).map(w=>SITE_WORDS[w]?[SITE_WORDS[w]]:[w,w.replace(/^[והבלמש](?=[א-ת]{3})/,''),w.replace(/(?:ים|ות)$/,'')].filter((x,i,a)=>x.length>1&&a.indexOf(x)===i));
  if(!ws.length)return [];const out=[];for(const id in P){if(!/^site-\d{1,6}$/.test(id))continue;const n=String(P[id].n||P[id].name||'');if(!n)continue;const nw=finals(n).split(/[^\p{L}\p{N}]+/u);let sc=0;for(const fs of ws)if(fs.some(w=>nw.some(x=>x===w||(w.length>2&&x.startsWith(w))||(x.length>2&&w.startsWith(x)))))sc++;if(sc)out.push([sc,id,n])}
- return out.sort((a,b)=>b[0]-a[0]).slice(0,12).map(([,id,name])=>({id,name}))}
+ const kind=id=>typeof SITE_CH!=='undefined'&&SITE_CH.includes(id)?'chair':typeof SITE_TB!=='undefined'&&SITE_TB.includes(id)?'table':'site';
+ return out.sort((a,b)=>b[0]-a[0]).slice(0,12).map(([,id,name])=>({id,name,kind:kind(id)}))}
 const aftSets=()=>{try{const o=typeof caesarList==='function'?caesarList():null;return o&&Number.isInteger(o.lounge_sets)?o.lounge_sets:(Number.isInteger(S.lounge)?S.lounge:0)}catch(e){return 0}};
 // the checked edits from the server (supabase/functions/advise/edit.ts) → the same changes the cards make
 function aftApply(c,t){const x=S.pick.x=S.pick.x||{},out=[],rep=[];let changed=false;const hq=S.hq=S.hq||{};
@@ -809,7 +812,7 @@ function aftApply(c,t){const x=S.pick.x=S.pick.x||{},out=[],rep=[];let changed=f
  if(changed){S.edited=true;S.before=false;out.push(aftSay('pic'))}
  return {changed,said:out,rep}}
 // "only sofas, no guest tables": waits on engine's seating field (chat 1.1); until then the wish goes to the rep in the customer's words
-function aftLounge(){if(S.seating==='lounge')return '';S.seating='lounge';S.layout='';delete S.lounge;S.edited=true;S.before=false;return aftSay('lounge',Math.ceil(S.guests/5))} // the engine seats every guest at 5 a corner (rules lounge_corner.seats) // engine's event.seating 'lounge' (#1156): no guest tables, lounge sets for every guest
+function aftLounge(){if(S.seating==='lounge')return '';S.seating='lounge';S.layout='';delete S.lounge;S.edited=true;S.before=false;const per=(typeof CaesarEngine==='object'&&CaesarEngine&&CaesarEngine.rules&&CaesarEngine.rules.lounge_corner&&CaesarEngine.rules.lounge_corner.seats)||5;let n=Math.ceil(S.guests/per);try{const o=typeof caesarList==='function'?caesarList():null;if(o&&o.seating_lounge&&Number.isInteger(o.lounge_sets))n=o.lounge_sets}catch(e){}return aftSay('lounge',n)} // the engine seats every guest at 5 a corner (rules lounge_corner.seats) // engine's event.seating 'lounge' (#1156): no guest tables, lounge sets for every guest
 function askAfter(t){t=String(t||'').replace(/\s+/g,' ').trim().slice(0,300);if(!t||!S.made)return null;
  if(AFT_STEER.test(t)){askShow(aftSay('steer'));return {changed:false,said:[ASK.say],rep:[],off:true}} // steering: one friendly line, nothing to the rep
  const price=AFT_PRICE.test(t)&&!/(?:תוסיפו|תוסיף|להוסיף|add|добав|أضف)/i.test(t);if(price){askShow(aftSay('price'));return {changed:false,said:[ASK.say],rep:[]}}
