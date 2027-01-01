@@ -30,7 +30,7 @@ import { isPicture } from "./picture.ts";
 import { promises, orders, unsafe, white, styleAsk } from "./guard.ts";
 import { HOUSE, houseOf, ownFurniture } from "./house.ts";
 import { withCors } from "./cors.ts";
-import { checkEdits, editPrompt, MAX_TEXT, type Item } from "./edit.ts";
+import { checkEdits, editPrompt, MAX_SITE, MAX_TEXT, SITE_ID, type Item } from "./edit.ts";
 import { firstWho, ticketKeys } from "./ticketkeys.ts";
 
 // The caller's address for per-caller caps. cf-connecting-ip and x-real-ip are set by the platform's proxy (Cloudflare),
@@ -253,9 +253,12 @@ Deno.serve(withCors(async (req: Request) => {
     if (!say) return json({ error: "text" }, 400);
     const slot = await lim.claim("edit");
     if (!slot.ok) return refused(slot);
-    const have = (Array.isArray(b.list) ? b.list : []).slice(0, 60).map((x: Record<string, unknown>) => ({ id: text(x?.id, 40), qty: Math.max(0, Math.min(500, Math.round(Number(x?.qty)) || 0)) })).filter((x) => x.id && cat.data!.some((p: Product) => p.id === x.id));
-    const items = cat.data.map((p: Product) => ({ id: p.id, kind: p.kind, name: p.name })) as Item[];
-    const got = await ask(key, FAST().slice(0, 2), [{ text: editPrompt({ text: say, guests, layout: text(b.layout, 20), list: have, cat: items, tongue: tongue || "Hebrew" }) }], 0, 9000);
+    const have = (Array.isArray(b.list) ? b.list : []).slice(0, 60).map((x: Record<string, unknown>) => ({ id: text(x?.id, 40), qty: Math.max(0, Math.min(500, Math.round(Number(x?.qty)) || 0)) })).filter((x) => x.id && (SITE_ID.test(x.id) || cat.data!.some((p: Product) => p.id === x.id)));
+    // pieces of the site catalog the page matched from the customer's words (ids of the form site-N, a name each): the model may use only these
+    const site = (Array.isArray(b.site) ? b.site : []).slice(0, MAX_SITE).map((x: Record<string, unknown>) => ({ id: text(x?.id, 20), kind: "site", name: text(x?.name, 80) })).filter((x) => SITE_ID.test(x.id) && x.name);
+    const items = (cat.data.map((p: Product) => ({ id: p.id, kind: p.kind, name: p.name })) as Item[]).concat(site);
+    const lounge = Math.max(0, Math.min(20, Math.round(Number(b.lounge)) || 0));
+    const got = await ask(key, FAST().slice(0, 2), [{ text: editPrompt({ text: say, guests, layout: text(b.layout, 20), lounge, list: have, cat: items, tongue: tongue || "Hebrew" }) }], 0, 9000);
     if (!got) { await lim.settle(slot.id, { model: null, failed: true, guests }); return json({ error: "provider failed" }, 502); }
     const c = checkEdits(got.o, items);
     await lim.settle(slot.id, { model: got.model, edits: c.edits.length, ask: !!c.ask, off: c.off, guests, ...got.t }); // counts only, never the customer's words

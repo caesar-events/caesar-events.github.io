@@ -3,7 +3,7 @@
 // Every sentence gets a line on screen (never silence); the list ends as the bank says; steering and prices never reach the
 // server or the rep; what the rules read never costs a model call.
 const assert = require('assert'), vm = require('vm'), fs = require('fs'), path = require('path'), { run, idle } = require('../tools/chat-harness.js');
-const B = JSON.parse(fs.readFileSync(path.join(__dirname, 'chat-edit-bank.json'), 'utf8')), CAT = require('../engine/catalog.json').items, MAIN = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8').match(/CHAIRS=(\[[^\]]*\])/)[1].replace(/'/g, '"'));
+const B = JSON.parse(fs.readFileSync(path.join(__dirname, 'chat-edit-bank.json'), 'utf8')), CAT = require('../engine/catalog.json').items, SITE = require('../engine/site-catalog.json').items, MAIN = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8').match(/CHAIRS=(\[[^\]]*\])/)[1].replace(/'/g, '"'));
 function model(d) { // the same short form as advise-edit.test.mts
   const o = { ok: true, edits: [], choices: [], ask: '', say: '', off: false }; const q = d.indexOf('?'); if (q >= 0) { o.ask = d.slice(q + 1); d = d.slice(0, q); }
   for (const w of d.split(' ').filter(Boolean)) { let m;
@@ -14,6 +14,7 @@ function model(d) { // the same short form as advise-edit.test.mts
     else if ((m = /^(chair|table):(.+)$/.exec(w))) o.edits.push({ op: 'swap', kind: m[1], id: m[2] });
     else if ((m = /^seat:(.+)$/.exec(w))) o.edits.push({ op: 'seating', to: m[1] });
     else if ((m = /^g:(\d+)$/.exec(w))) o.edits.push({ op: 'guests', n: +m[1] });
+    else if ((m = /^lounge:(\d+)$/.exec(w))) o.edits.push({ op: 'lounge', n: +m[1] });
     else if ((m = /^choices:(.+)$/.exec(w))) o.choices = m[1].split(','); }
   return o; }
 let n = 0, rules = 0, models = 0; const fails = [];
@@ -23,11 +24,11 @@ let n = 0, rules = 0, models = 0; const fails = [];
     if (tag === 'X') ans.edits = [];
     const c = run('?live=1&chat=script', () => null); c.ctx.openChat(); await idle(c); const S = c.ctx.S;
     const st = JSON.parse(JSON.stringify(B.start)); if (/seat:separate/.test(want || m)) st.layout = 'long';
-    Object.assign(S, { made: true, guests: st.guests, layout: st.layout, lang: L, note: '', hq: {}, xWish: {}, xMine: {} }); S.pick = { chair: st.chair, table: st.table, x: st.x };
+    Object.assign(S, { made: true, guests: st.guests, layout: st.layout, lang: L, note: '', hq: {}, xWish: {}, xMine: {}, lounge: 1, seating: '', add: {} }); for (const e of model(want || m).edits) if (e.op === 'remove' && /^site-/.test(e.id)) S.add[e.id] = 1; S.pick = { chair: st.chair, table: st.table, x: st.x };
     Object.assign(c.ctx, { toast: () => {}, keep: () => {}, stash: () => {}, openCat: () => {}, UID: () => L, isOn: (k) => !!S.pick.x[k], modelOn: () => '',
       setGuests: (d) => { S.guests += d }, setPick: (k, v) => { if (k === 'x') S.pick.x[v] = !S.pick.x[v]; else S.pick[k] = v }, setLayout: (v) => { S.layout = v },
       fetch: async (u, o) => { calls++; sent = JSON.parse(o.body); return { ok: true, json: async () => ans } } });
-    vm.runInContext('fetch=this.fetch', c.ctx); for (const [id, v] of Object.entries(CAT)) if (!c.ctx.P[id]) c.ctx.P[id] = { n: v.name }; for (const id of MAIN) if (!c.ctx.CHAIRS.includes(id)) c.ctx.CHAIRS.push(id); // the page's whole catalog
+    vm.runInContext('fetch=this.fetch', c.ctx); for (const [id, v] of Object.entries(CAT)) if (!c.ctx.P[id]) c.ctx.P[id] = { n: v.name }; for (const id of MAIN) if (!c.ctx.CHAIRS.includes(id)) c.ctx.CHAIRS.push(id); for (const p of SITE) c.ctx.P[p.id] = { n: p.name }; c.ctx.catLoad = async () => {}; // the page's whole catalog
     const who = `${L} "${t}"`;
     try {
       const r = await vm.runInContext('askAfter(' + JSON.stringify(t) + ')', c.ctx), say = vm.runInContext('ASK.say', c.ctx);
@@ -36,14 +37,19 @@ let n = 0, rules = 0, models = 0; const fails = [];
       else if (tag === 'R') { assert.equal(calls, 0, who + ': the rules read it, no model call'); assert.equal((r.rep || []).length, 0, who + ': nothing left for the rep'); rules++; }
       else if (tag !== 'X') { assert.equal(calls, 1, who + ': one model call'); assert.equal(sent.text, t, who + ': the whole sentence'); assert.equal(sent.edit, true); assert.ok(!('price' in sent), who); models++; }
       if (tag !== 'P' && tag !== 'S' && tag !== 'X') for (const e of ans.edits) {
-        if (e.op === 'add') assert.equal(S.pick.x[e.id], true, who + ': ' + e.id + ' on');
-        if (e.op === 'remove') assert.equal(S.pick.x[e.id], false, who + ': ' + e.id + ' off');
-        if (e.op === 'qty' || e.qty) assert.equal(S.hq[e.id], e.qty, who + ': ' + e.id + ' count');
+        const site = /^site-/.test(e.id || '');
+        if (site && !tag) assert.ok((sent.site || []).some((x) => x.id === e.id), who + ': the page matched ' + e.id + ' from the words');
+        if (e.op === 'add' && !site) assert.equal(S.pick.x[e.id], true, who + ': ' + e.id + ' on');
+        if (e.op === 'add' && site) assert.equal(S.add[e.id], e.qty || 1, who + ': ' + e.id + ' in the list');
+        if (e.op === 'remove') assert.ok(site ? !S.add[e.id] : S.pick.x[e.id] === false, who + ': ' + e.id + ' off');
+        if ((e.op === 'qty' || e.qty) && !site) assert.equal(S.hq[e.id], e.qty, who + ': ' + e.id + ' count');
+        if (e.op === 'qty' && site) assert.equal(S.add[e.id], e.qty, who + ': ' + e.id + ' count');
+        if (e.op === 'lounge') assert.equal(S.lounge, e.n, who + ': lounge corners');
         if (e.op === 'swap') assert.ok(S.pick[e.kind] === e.id || S.pick[e.kind === 'chair' ? 'chs' : 'tbs'] === e.id, who + ': ' + e.kind);
         if (e.op === 'guests') assert.equal(S.guests, Math.min(100, e.n), who + ': guests');
         if (e.op === 'seating' && e.to === 'long') assert.equal(S.layout, 'long', who);
         if (e.op === 'seating' && e.to === 'separate' && tag !== 'R') assert.equal(S.layout, '', who);
-        if (e.op === 'seating' && e.to === 'lounge') assert.ok(S.note.includes(t) || /פינות ישיבה|lounge|лаунж|جلوس/.test(say), who + ': only sofas (waits on engine): to the rep until then');
+        if (e.op === 'seating' && e.to === 'lounge') { assert.equal(S.seating, 'lounge', who + ': no guest tables'); assert.ok(/8/.test(say), who + ': says how many lounge corners seat 40: ' + say); }
       }
       if (ans.ask && !tag) assert.equal(say.trim(), ans.ask.trim(), who + ': the question');
       if (ans.choices.length && !tag) assert.deepEqual(vm.runInContext('ASK.choices', c.ctx), ans.choices, who + ': the other models to tap');

@@ -6,6 +6,9 @@ import { checkEdits, editPrompt, line, type Item } from '../supabase/functions/a
 const B = JSON.parse(readFileSync(new URL('./chat-edit-bank.json', import.meta.url), 'utf8'));
 const items = JSON.parse(readFileSync(new URL('../engine/catalog.json', import.meta.url), 'utf8')).items;
 const cat: Item[] = Object.values(items).map((p: any) => ({ id: p.id, kind: /^ch-/.test(p.id) ? 'chair' : /^tb-/.test(p.id) ? 'table' : 'extra', name: p.name }));
+// the site pieces the page matched (kind site), as the page sends them
+const SITE = JSON.parse(readFileSync(new URL('../engine/site-catalog.json', import.meta.url), 'utf8')).items;
+for (const id of ['site-3447', 'site-3248', 'site-3025', 'site-3302', 'site-2265', 'site-3418']) cat.push({ id, kind: 'site', name: SITE.find((p: any) => p.id === id).name });
 // the short form: +id  -id  =id*n  chair:id  table:id  seat:x  g:n  choices:a,b  off  ?question
 export function model(d: string) {
   const o: any = { edits: [], choices: [] }; const q = d.indexOf('?'); if (q >= 0) { o.ask = d.slice(q + 1); d = d.slice(0, q); }
@@ -18,6 +21,7 @@ export function model(d: string) {
     else if ((m = /^(chair|table):(.+)$/.exec(w))) o.edits.push({ op: 'swap', kind: m[1], id: m[2] });
     else if ((m = /^seat:(.+)$/.exec(w))) o.edits.push({ op: 'seating', to: m[1] });
     else if ((m = /^g:(\d+)$/.exec(w))) o.edits.push({ op: 'guests', n: +m[1] });
+    else if ((m = /^lounge:(\d+)$/.exec(w))) o.edits.push({ op: 'lounge', n: +m[1] });
     else if ((m = /^choices:(.+)$/.exec(w))) o.choices = m[1].split(',');
     else throw new Error('bad short form: ' + w);
   }

@@ -741,6 +741,7 @@ const AFT={add:['הוספתי לרשימה: {x}.','Added to the list: {x}.','Д�
  price:['באפליקציה אין מחירים. את ההצעה יביא הנציג של קיסר אירועים.','The app shows no prices. The Caesar Events representative brings the offer.','В приложении нет цен. Предложение пришлёт представитель Caesar Events.','لا توجد أسعار في التطبيق. سيقدّم مندوب قيصر للمناسبات العرض.'],
  busy:['רגע, קורא את הבקשה…','One moment, reading your request…','Секунду, читаю запрос…','لحظة، أقرأ طلبكم…'],
  fail:['לא הצלחתי לקרוא את כל הבקשה עכשיו. מה שלא הבנתי עבר לנציג, ואפשר גם לשנות ישירות ברשימה.','I couldn\'t read the whole request just now. What I didn\'t understand went to the representative, and you can also change the list directly.','Сейчас не удалось прочитать весь запрос. Непонятное я передал представителю, а список можно изменить и вручную.','لم أتمكن الآن من قراءة الطلب كله. ما لم أفهمه نقلته إلى المندوب، ويمكن أيضًا تعديل القائمة مباشرة.'],
+ corners:['פינות ישיבה','lounge corners','лаунж-зоны','زوايا الجلوس'],
  count:['{x} ברשימה.','{x} in the list.','{x} в списке.','{x} في القائمة.'],
  undone:['החזרתי את הרשימה למה שהייתה לפני השינוי.','The list is back to how it was before the change.','Список вернулся к тому, что было до изменения.','عادت القائمة إلى ما كانت عليه قبل التغيير.'],
  lounge:['בלי שולחנות לאורחים: {x} פינות ישיבה עם ספות, שמושיבות את כל האורחים.','No guest tables: {x} lounge corners with sofas, seating every guest.','Без столов для гостей: {x} лаунж-зон с диванами, на всех гостей.','بدون طاولات للضيوف: {x} من زوايا الجلوس مع أرائك تتسع لكل الضيوف.'],
@@ -764,8 +765,10 @@ const AFT_PRICE=/מחיר|כמה (?:זה )?עולה|עלות|הנחה|price|how 
 // a style or a complaint. With the model there, these go to it whole; with no model, the rules still do what they can.
 const AFT_HARD=/(?:^|\s)(?:ו?עוד|עוד\s|\d+\s*(?![\d%])|במקום|בעצם|טעיתי|התחרטתי|התחרדתי|ואז|רק\s|בלי\s+(?:ה)?שולחנות|כולם|חצי|סגנון|(?:יותר|פחות)(?=\s|$)|שחור|לבנ|לבן|זהב|אפור|חום|כהה|בהיר|מעץ|מפלסטיק|לא\s+(?:אוהב|אהבתי|רוצה|מתאים)|נראה|נראים)|\b(?:more|another|\d+|instead|actually|only|just|no tables|don'?t like|rather|less|style|black|white|gold|grey|gray|wooden)\b|(?:ещё|вместо|только|без столов|не нравится|чёрн|черн|бел|\d+)|(?:المزيد|إضافية|بدلًا|بدلا|فقط|بدون طاولات|لا أحب|سود|بيض|\d+)/i;
 const AFT_NUM_OK=/^(?:(?:בעצם|אז|סה"כ)\s+)?(?:(?:יגיעו|נהיה|אנחנו|יהיו)\s+)?\d{1,3}\s*(?:אורחים|איש|אנשים|מוזמנים|guests|people|гостей|человек|ضيف|ضيفًا|شخص)\.?$/i;
+const AFT_SOFA_ONLY=/(?:(?:בלי|לא\s+(?:רוצה|רוצים|צריך))\s+(?:ה)?שולחנות[^.]{0,60}(?:ספות|פינות|לאונג)|(?:רק|הכל)\s+(?:יהיה\s+)?(?:ספות|פינות\s+(?:ישיבה|עם\s+ספות|לאונג))|no (?:guest )?tables[^.]{0,40}(?:sofas|lounge)|(?:just|only) (?:sofas|lounge)|без столов[^.]{0,40}(?:диван|лаунж)|только диваны|بدون طاولات[^.]{0,40}(?:أرائك|جلس)|فقط أرائك)/i;
+const AFT_LOUNGE_MORE=/(?:עוד|תוסיפו?\s+(?:עוד\s+)?\d*\s*|more|another|ещё|добавьте ещё|المزيد|إضافية)[^.]{0,12}(?:פינ(?:ות|ת)\s+(?:ה)?(?:לאונג|ישיבה)|לאונג|lounge|лаунж|(?:زوايا|جلسات)\s*(?:جلوس)?)|(?:زوايا|جلسات)\s+جلوس\s+إضافية/i;
 const aftLive=()=>typeof LIVE!=='undefined'&&LIVE&&typeof TICKET!=='undefined'&&!!TICKET&&!(typeof offline==='function'&&offline());
-const aftSnap=()=>JSON.stringify({pick:S.pick,layout:S.layout||'',guests:S.guests,note:S.note||'',xWish:S.xWish||{},xMine:S.xMine||{},hq:S.hq||{},add:S.add||{}});
+const aftSnap=()=>JSON.stringify({pick:S.pick,layout:S.layout||'',guests:S.guests,note:S.note||'',xWish:S.xWish||{},xMine:S.xMine||{},hq:S.hq||{},add:S.add||{},lounge:S.lounge,seating:S.seating||''});
 function aftBack(j){Object.assign(S,JSON.parse(j));if(typeof seatRecount==='function')seatRecount()}
 function askShow(say,o){ASK.say=say||'';ASK.choices=(o&&o.choices)||[];ASK.busy=false;if('undo' in (o||{}))ASK.undo=o.undo;if(typeof keep==='function')keep()}
 function askReply(){if(!ASK.say&&!ASK.busy)return '';const ch=ASK.choices.filter(id=>P[id]).map(id=>`<button type="button" class="chipb" onclick="askPick('${id}')">${esc(aftName(id))}</button>`).join('');
@@ -777,12 +780,26 @@ function aftSwap(kind,id){if(!P[id]||(kind!=='chair'&&kind!=='table'))return fal
 function askPick(id){const k=/^ch-/.test(id)?'chair':/^tb-/.test(id)?'table':'';if(!k)return;const j=ASK.undo||aftSnap(),was=k==='chair'?(S.pick.chs||S.pick.chair):(S.pick.tbs||S.pick.table);if(!aftSwap(k,id))return;askShow(aftSay('swap',aftName(id))+' '+aftSay('pic'),{undo:j,choices:ASK.choices.filter(x=>x!==id).concat(was&&was!==id?[was]:[])})}
 // the list as the server reads it: ids and counts only
 function aftIds(){const L=aftList();if(L)return L.filter(l=>l&&l.id).slice(0,60).map(l=>({id:String(l.id),qty:Number(l.qty)||1}));const x=S.pick.x||{};return [S.pick.chair,S.pick.table].concat(Object.keys(x).filter(k=>x[k]===true)).filter(Boolean).map(id=>({id,qty:1}))}
+// Caesar's whole site catalog in the chat (coordinator 1.1, the wine barrel): the page matches a short list from the customer's words,
+// in four languages, and only those ids go to the model (the catalog itself never does). A word in English, Russian or Arabic is read
+// through this small dictionary into the Hebrew the site's names are written in.
+const SITE_WORDS={barrel:'חבית',wine:'יין',pergola:'פרגולה',stool:'שרפרף',stools:'שרפרף',lantern:'עששית',lanterns:'עששית',rug:'שטיח',carpet:'שטיח',pot:'עציץ',plant:'עציץ',armchair:'כורסת',sofa:'ספה',couch:'ספה',bench:'ספסל',swing:'נדנדה',mirror:'מראה',lamp:'מנורה',light:'תאורה',lights:'תאורה',candle:'נר',candles:'נרות',vase:'אגרטל',crate:'ארגז',ladder:'סולם',cart:'עגלה',wood:'עץ',wooden:'עץ',black:'שחור',white:'לבן',gold:'זהב',
+ 'бочка':'חבית','бочку':'חבית','вино':'יין','винная':'יין','пергола':'פרגולה','табурет':'שרפרף','фонарь':'עששית','ковер':'שטיח','ковёр':'שטיח','кашпо':'עציץ','кресло':'כורסת','диван':'ספה','скамейка':'ספסל','качели':'נדנדה','зеркало':'מראה','лампа':'מנורה',
+ 'برميل':'חבית','نبيذ':'יין','عريشة':'פרגולה','مقعد':'שרפרף','فانوس':'עששית','سجادة':'שטיח','أصيص':'עציץ','كرسي':'כיסא','أريكة':'ספה','أرجوحة':'נדנדה','مرآة':'מראה','مصباح':'מנורה'};
+const SITE_STOP=/^(?:את|של|עם|גם|עוד|לי|לנו|בבקשה|תוסיף|תוסיפו|להוסיף|תוריד|תורידו|בלי|רוצה|רוצים|אפשר|add|the|a|some|please|remove|without|more|and|with|добавьте|уберите|без|и|أضف|أضيفوا|بدون|مع)$/i;
+const finals=w=>w.replace(/[ךםןףץ]/g,c=>({'ך':'כ','ם':'מ','ן':'נ','ף':'פ','ץ':'צ'})[c]);
+function siteMatch(t){if(typeof P!=='object')return [];const ws=finals(String(t||'').toLowerCase()).split(/[^\p{L}\p{N}]+/u).filter(w=>w.length>1&&!SITE_STOP.test(w)).map(w=>SITE_WORDS[w]?[SITE_WORDS[w]]:[w,w.replace(/^[והבלמש](?=[א-ת]{3})/,''),w.replace(/(?:ים|ות)$/,'')].filter((x,i,a)=>x.length>1&&a.indexOf(x)===i));
+ if(!ws.length)return [];const out=[];for(const id in P){if(!/^site-\d{1,6}$/.test(id))continue;const n=String(P[id].n||P[id].name||'');if(!n)continue;const nw=finals(n).split(/[^\p{L}\p{N}]+/u);let sc=0;for(const fs of ws)if(fs.some(w=>nw.some(x=>x===w||(w.length>2&&x.startsWith(w))||(x.length>2&&w.startsWith(x)))))sc++;if(sc)out.push([sc,id,n])}
+ return out.sort((a,b)=>b[0]-a[0]).slice(0,12).map(([,id,name])=>({id,name}))}
+const aftSets=()=>{try{const o=typeof caesarList==='function'?caesarList():null;return o&&Number.isInteger(o.lounge_sets)?o.lounge_sets:(Number.isInteger(S.lounge)?S.lounge:0)}catch(e){return 0}};
 // the checked edits from the server (supabase/functions/advise/edit.ts) → the same changes the cards make
 function aftApply(c,t){const x=S.pick.x=S.pick.x||{},out=[],rep=[];let changed=false;const hq=S.hq=S.hq||{};
  for(const e of c.edits||[]){
   if(e.op==='swap'){if(aftSwap(e.kind,e.id)){changed=true;out.push(aftSay('swap',aftName(e.id)))}continue}
-  if(e.op==='seating'){if(e.to==='long'&&S.layout!=='long'){S.layout='long';changed=true;out.push(aftSay('long'))}else if((e.to==='separate'||e.to==='tables')&&S.layout){S.layout='';changed=true;out.push(aftSay('apart'))}else if(e.to==='lounge'){const r=aftLounge();if(r){changed=true;out.push(r)}else rep.push(t)}continue}
+  if(e.op==='seating'){if(e.to==='long'&&S.layout!=='long'){S.layout='long';changed=true;out.push(aftSay('long'))}else if((e.to==='separate'||e.to==='tables')&&(S.layout||S.seating)){S.layout='';S.seating='';changed=true;out.push(aftSay('apart'))}else if(e.to==='lounge'){const r=aftLounge();if(r){changed=true;out.push(r)}else rep.push(t)}continue}
   if(e.op==='guests'){if(e.n!==S.guests&&typeof setGuests==='function'){setGuests(e.n-S.guests);changed=true;out.push(aftSay('guests',S.guests))}continue}
+  if(e.op==='lounge'){if(e.n!==aftSets()){S.lounge=e.n;if(!e.n&&S.seating==='lounge')S.seating='';changed=true;out.push(e.n?aftSay('count',e.n+' '+aftSay('corners')):aftSay('off',aftSay('corners')))}continue}
+  if(/^site-\d{1,6}$/.test(e.id||'')){if(!P[e.id])continue;const a=S.add=S.add||{};if(e.op==='remove'){if(a[e.id]){delete a[e.id];changed=true;out.push(aftSay('off',aftName(e.id)))}}else{const q=e.qty||1;if(a[e.id]!==q){a[e.id]=q;changed=true;out.push(e.qty?aftSay('count',q+' '+aftName(e.id)):aftSay('add',aftName(e.id)))}}continue}
   if(!P[e.id])continue;
   if(e.op==='remove'){if(x[e.id]!==false){x[e.id]=false;delete hq[e.id];changed=true;out.push(aftSay('off',aftName(e.id)))}continue}
   if(e.op==='add'||e.op==='qty'){const had=x[e.id]===true||isOn(e.id);x[e.id]=true;(S.xMine=S.xMine||{})[e.id]=true;(S.xWish=S.xWish||{})[e.id]=true;if(e.qty){hq[e.id]=e.qty;out.push(aftSay('count',e.qty+' '+aftName(e.id)))}else if(!had)out.push(aftSay('add',aftName(e.id)));changed=true}}
@@ -792,15 +809,18 @@ function aftApply(c,t){const x=S.pick.x=S.pick.x||{},out=[],rep=[];let changed=f
  if(changed){S.edited=true;S.before=false;out.push(aftSay('pic'))}
  return {changed,said:out,rep}}
 // "only sofas, no guest tables": waits on engine's seating field (chat 1.1); until then the wish goes to the rep in the customer's words
-function aftLounge(){return typeof engineLounge==='function'?engineLounge():''}
+function aftLounge(){if(S.seating==='lounge')return '';S.seating='lounge';S.layout='';delete S.lounge;S.edited=true;S.before=false;return aftSay('lounge',Math.ceil(S.guests/5))} // the engine seats every guest at 5 a corner (rules lounge_corner.seats) // engine's event.seating 'lounge' (#1156): no guest tables, lounge sets for every guest
 function askAfter(t){t=String(t||'').replace(/\s+/g,' ').trim().slice(0,300);if(!t||!S.made)return null;
  if(AFT_STEER.test(t)){askShow(aftSay('steer'));return {changed:false,said:[ASK.say],rep:[],off:true}} // steering: one friendly line, nothing to the rep
  const price=AFT_PRICE.test(t)&&!/(?:תוסיפו|תוסיף|להוסיף|add|добав|أضف)/i.test(t);if(price){askShow(aftSay('price'));return {changed:false,said:[ASK.say],rep:[]}}
+ // two wishes the rules read surely, whatever else the sentence says (Noam 1.1): only sofas with no guest tables, and more lounge corners
+ if(AFT_SOFA_ONLY.test(t)){const j=aftSnap(),l=aftLounge();askShow([l||aftSay('same'),l?aftSay('pic'):''].filter(Boolean).join(' '),{undo:l?j:null});if(l)keep();return {changed:!!l,said:[ASK.say],rep:[]}}
+ if(AFT_LOUNGE_MORE.test(t)&&wishParts(t).length===1){const j=aftSnap(),m=/(\d{1,2})/.exec(t),n=Math.min(20,m?+m[1]:aftSets()+1);S.lounge=n;S.edited=true;S.before=false;keep();askShow(aftSay('count',n+' '+aftSay('corners'))+' '+aftSay('pic'),{undo:j});return {changed:true,said:[ASK.say],rep:[]}}
  const snap=aftSnap(),hard=aftLive()&&AFT_HARD.test(t)&&!AFT_NUM_OK.test(t)&&!(wishParts(t).length===1&&aftChair(t)),r=hard?{changed:false,said:[],rep:[t]}:askRules(t,true);if(!r)return null;
  if(!r.rep.length||!aftLive()){askShow(r.said.join(' '),{undo:r.changed?snap:null});return r}
  // something the rules didn't read: the whole sentence goes to the model (a change of mind reads only whole), the rules' changes are put back first
  aftBack(snap);ASK.busy=true;ASK.say='';ASK.choices=[];keep();
- return fetch(ADVISE,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({ticket:TICKET,edit:true,text:t,lang:chatLang(),guests:S.guests,layout:S.layout||'',list:aftIds(),session:typeof SID==='string'?SID:''}),signal:quit(12000)})
+ return (typeof catLoad==='function'?catLoad().catch(()=>null):Promise.resolve()).then(()=>fetch(ADVISE,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({ticket:TICKET,edit:true,text:t,lang:chatLang(),guests:S.guests,layout:S.layout||'',lounge:aftSets(),site:siteMatch(t),list:aftIds(),session:typeof SID==='string'?SID:''}),signal:quit(12000)}))
   .then(x=>x&&x.ok?x.json():null).catch(()=>null).then(c=>{
    if(c&&c.ok&&c.off){askShow(aftSay('steer'));return {changed:false,said:[ASK.say],rep:[],off:true}}
    if(c&&c.ok&&(c.edits||[]).length){const a=aftApply(c,t);if(!a.said.length)a.said.push(aftSay('same'));askShow([c.say&&!a.rep.length?c.say:'',...a.said].filter(Boolean).join(' '),{undo:a.changed?snap:null,choices:c.choices||[]});return a}
