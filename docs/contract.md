@@ -308,6 +308,18 @@ Which set, when the customer named no style:
   or sent. Orders already stored (the back office, the re-send, the sweep) read the stored order and keep working.
 
 ## A count the customer sets on a card (28.12, release 10, design's shop list)
+- `lounge: n` (optional, 1.1.2027, Noam "תוסיף עוד פינות לאונג׳" changed nothing): how many lounge corners, as ONE set each (rules
+  lounge_corner.items: a sofa, an armchair, a coffee table; at a kind in lounge_low its low set). A whole number 0 to 20. Left out: the rule
+  decides, as today (the same list word for word). n sets n of each piece of the set (a model the customer picked in `want`, like `sofa`,
+  replaces the set's `sofam`), with rule `lounge_corner.count` and the reason "N פינות ישיבה, כמו שביקשתם", on top of a table seat for every
+  guest. 0 takes the set off (in `removed`, "הלקוח הסיר"). With `lounge` given, `hand_qty` on the set's pieces and the set's pieces in `want`
+  are ignored: the count is the set's. The output has `lounge_sets`: the number of sets on the list (the rule's or the customer's), and
+  `lounge_set`: the set's ids, for the page's one row with − and +. The engine says `lounge: true` in its feature flags.
+- `event.seating: 'lounge'` (1.1.2027, Noam: "אני לא רוצה שולחנות עם אורחים, אני רוצה שהכל יהיה פינות עם ספות ופינות ישיבה"), only on the
+  customer's own explicit wish (never when `event.guessed` has "seating": a guessed 'lounge' keeps the tables): 0 dining tables and 0 table chairs (`tables` and `chairs` read 0), and lounge sets that seat every guest,
+  guests / rules lounge_corner.seats (5: a three-seat sofa and a pair of armchairs) rounded up (40 guests 8 sets), rule `lounge_corner.only`,
+  with an assumption line. `lounge: n` still sets the count (fewer than seat everyone: the line says how many sit). Output `seating_lounge: true`.
+  No bar tables are added. Every other seating keeps a table seat for every guest. Not with layout 'bar'.
 - `hand_qty: { id: n }` (optional): the count the customer set with − and + for a catalog id, a whole number 0 to 5000, at most 80 ids (5000 since 28.12: 1000 left − and + unable to change a line above 1000, like 1,104 plates at 350 guests, where + even dropped it to 1000). Anything else is dropped, on the page's engine and in the server's cleanInput alike.
 - The customer's number wins over every rule. 0 takes the line off (in `removed`, "הלקוח הסיר"). The line gets `origin: 'picked'`, `hand: true` and the reason "N כמו שקבעתם (לפי החישוב שלנו: M)", or "N כמו שקבעתם" for a piece no rule added. `off` still wins over hand_qty.
 - The count stays the customer's when the guest number changes later: the page keeps sending the same `hand_qty`, and the reason still shows our own count beside theirs, so the rep sees it was set by hand.

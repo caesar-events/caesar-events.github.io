@@ -154,6 +154,10 @@
     const extra = guests - seated;
     if (seatAll) { seated = guests; pct = 100; }
     else if (R.seat_all) seated = Math.max(seated, Math.min(guests, R.max_guests));   // over max_guests: at least the list's max_guests sit (Noam 20:53, "להשאיר עד 100")
+    // (1.1.2027, Noam: "אני לא רוצה שולחנות עם אורחים, אני רוצה שהכל יהיה פינות עם ספות") event.seating 'lounge', only on the
+    // customer's own wish: no dining tables or chairs, lounge corners that seat every guest (section 3). Every other case keeps a table seat each.
+    const loungeOnly = ev.seating === 'lounge' && !guessed.has('seating') && layout !== 'bar' && !!R.lounge_corner; // never a guess (code's review)
+    if (loungeOnly) { seated = 0; pct = 0; }
     const alt = guests - seated;
     if (!seatAll && ev.seating === 'mixed' && layout !== 'bar') assumptions.push(alt > 0
       ? `הנחנו שכ-${seated} מתוך ${guests} האורחים יושבים ליד שולחנות, כי חלק יושבים וחלק עומדים.`
@@ -194,6 +198,13 @@
 
     // 3. the guests who are not at a dining table: lounge corners and high bar tables
     const bt = R.bar_table, lc = R.lounge_corner;
+    // (1.1.2027, Noam "תוסיף עוד פינות לאונג׳") input.lounge: how many lounge corners, each ONE set; left out, the rule decides as before
+    const loungeN = Number.isInteger(input.lounge) && input.lounge >= 0 && input.lounge <= 20 ? input.lounge : null;
+    const setPiece = id => !!lc && (id in lc.items || Object.values(lc.swap || {}).some(a => a.includes(id)) || !!(R.lounge_low && id in R.lounge_low.items));
+    if (loungeN !== null) for (const id of [...hand.keys()]) if (setPiece(id)) hand.delete(id);
+    let loungeSets = 0, loungeIds = [];
+    const setReason = n => `${n === 1 ? 'פינת ישיבה אחת' : `${n} פינות ישיבה`}, כמו שביקשתם, בנוסף לכיסא ליד שולחן לכל אחד מ-${guests} האורחים`;
+    const setItems = lowSet => { const sw = lc.swap || {}, it = {}; for (const [id, q] of Object.entries(lowSet ? R.lounge_low.items : lc.items)) it[(sw[id] || []).find(a => want.includes(a)) || id] = q; return it; };
     // (29.12) a memorial (אזכרה, שבעה, גילוי מצבה), found by the customer's own words for the event: no drinks bar and no lounge
     // corner by itself (rules.memorial). Only when the chat found no known kind. One the customer asked for or picked stays.
     const memorial = !!(R.memorial && R.memorial.text) && (!ev.kind || ev.kind === 'other') && new RegExp(R.memorial.text, 'i').test(String(ev.kind_text || ev.kind_name || ''));
@@ -202,23 +213,38 @@
       add(bt.table, n, `אירוע עמידה: שולחן בר לכל ${bt.per} אורחים`, 'bar_table');
       const more = up(guests / bt.stools_per) - n * bt.stools_included;
       if (more > 0) add(bt.stool, more, `כיסא בר לכל ${bt.stools_per} אורחים, מעבר ל-${bt.stools_included} שמגיעים עם כל שולחן`, 'bar_table.stools');
+    } else if (loungeOnly) {
+      const n = loungeN !== null ? loungeN : up(guests / (lc.seats || 5));
+      loungeSets = n; loungeIds = Object.keys(setItems(false));
+      if (n === 0) for (const id of loungeIds) removed.push({ id, name: (CAT[id] || {}).name || id, reason: 'הלקוח הסיר' });
+      for (const [id, q] of Object.entries(setItems(false))) add(id, n * q, loungeN !== null ? `${n === 1 ? 'פינת ישיבה אחת' : `${n} פינות ישיבה`}, כמו שביקשתם` : `בלי שולחנות אורחים, כמו שביקשתם: פינת ישיבה ל-${lc.seats || 5} אורחים, ${n} פינות ל-${guests} האורחים`, 'lounge_corner.only');
+      assumptions.push(n * (lc.seats || 5) >= guests ? `ביקשתם בלי שולחנות אורחים, אז כל ${guests} האורחים יושבים בפינות ישיבה עם ספות וכורסאות.`
+        : `ביקשתם בלי שולחנות אורחים. ${n === 1 ? 'פינת ישיבה אחת מושיבה' : `${n} פינות ישיבה מושיבות`} כ-${n * (lc.seats || 5)} מתוך ${guests} האורחים, והשאר עומדים.`);
     } else if (extra > 0) {
       const alt = extra, onAll = `, בנוסף לכיסא ליד שולחן לכל אחד מ-${guests} האורחים`;
       // fewer than alt_min standing (only after seat_never_drops): bar tables only. With next_at, a new corner only when at
       // least next_at are left over past the last full corner (25 away: 1 corner, 30: 2), so one guest doesn't add a sofa
       const sw0 = lc.swap || {}, cornerPiece = id => id in lc.items || Object.values(sw0).some(a => a.includes(id));
       const keepCorner = !memorial || [...asked].some(cornerPiece) || want.some(id => cornerPiece(id) && (!mine || mine.has(id)));
-      const corners = alt < (R.alt_min || 0) || !keepCorner ? 0 : lc.next_at ? Math.max(1, Math.floor(alt / lc.per) + (alt % lc.per >= lc.next_at ? 1 : 0)) : up(alt / lc.per);
+      const corners = loungeN !== null ? loungeN : alt < (R.alt_min || 0) || !keepCorner ? 0 : lc.next_at ? Math.max(1, Math.floor(alt / lc.per) + (alt % lc.per >= lc.next_at ? 1 : 0)) : up(alt / lc.per);
       const sw = lc.swap || {}, isCorner = id => id in lc.items || Object.values(sw).some(a => a.includes(id));
       const low = R.lounge_low && R.lounge_low.kinds.includes(ev.kind) && !want.some(isCorner);
       const items = {};   // a wanted model of the same piece replaces the corner's default (e.g. sofa instead of sofam)
       for (const [id, q] of Object.entries(lc.items)) items[(sw[id] || []).find(a => want.includes(a)) || id] = q;
       const wishCorner = [...asked].some(isCorner);   // the customer's own words asked for a lounge: the count still follows the rule, the reason says they asked (UX finding E)
-      for (const [id, q] of Object.entries(low ? R.lounge_low.items : items)) add(id, corners * q, low ? `${seatAll ? `ישיבה נמוכה${onAll}` : `ישיבה נמוכה לכל ${lc.per} אורחים שלא ליד שולחן (${alt})`}, כמו שמציעים באירוע כזה` : `${wishCorner ? 'לפי מה שביקשתם: ' : ''}${seatAll ? `פינת ישיבה${onAll}` : `פינת ישיבה לכל ${lc.per} אורחים שלא ליד שולחן (${alt})`}`, low ? 'lounge_low' : 'lounge_corner');
+      loungeSets = corners; loungeIds = Object.keys(low ? R.lounge_low.items : items);
+      if (loungeN !== null) { if (loungeN === 0) for (const id of loungeIds) removed.push({ id, name: (CAT[id] || {}).name || id, reason: 'הלקוח הסיר' }); else for (const [id, q] of Object.entries(low ? R.lounge_low.items : items)) add(id, loungeN * q, setReason(loungeN), 'lounge_corner.count'); }
+      else for (const [id, q] of Object.entries(low ? R.lounge_low.items : items)) add(id, corners * q, low ? `${seatAll ? `ישיבה נמוכה${onAll}` : `ישיבה נמוכה לכל ${lc.per} אורחים שלא ליד שולחן (${alt})`}, כמו שמציעים באירוע כזה` : `${wishCorner ? 'לפי מה שביקשתם: ' : ''}${seatAll ? `פינת ישיבה${onAll}` : `פינת ישיבה לכל ${lc.per} אורחים שלא ליד שולחן (${alt})`}`, low ? 'lounge_low' : 'lounge_corner');
       const n = up(alt / bt.per);
       add(bt.table, n, seatAll ? `שולחן בר${onAll}` : `שולחן בר לכל ${bt.per} אורחים שלא ליד שולחן (${alt})`, 'bar_table');
       const more = up(n * bt.per / bt.stools_per) - n * bt.stools_included;
       if (more > 0) add(bt.stool, more, `${bt.per / bt.stools_per} כיסאות בר לכל שולחן בר, ${bt.stools_included} כבר מגיעים איתו`, 'bar_table.stools');
+    }
+
+    if (loungeN !== null && !loungeIds.length && lc) {
+      loungeSets = loungeN; loungeIds = Object.keys(setItems(false));
+      if (loungeN === 0) { for (const id of loungeIds) if (want.includes(id)) removed.push({ id, name: (CAT[id] || {}).name || id, reason: 'הלקוח הסיר' }); }
+      else for (const [id, q] of Object.entries(setItems(false))) add(id, loungeN * q, setReason(loungeN), 'lounge_corner.count');
     }
 
     // 4. ratio items
@@ -303,6 +329,7 @@
     const standFor = id => !(id === barTableId && extra === 0 && layout !== 'bar') || ownPick(id) || asked.has(id);
     for (const id of want) {
       if (lines.some(l => l.id === id) || !fitsEvent(id) || !standFor(id)) continue;
+      if (loungeN !== null && setPiece(id)) continue; // (1.1.2027) the set's count is input.lounge
       // (next release, coordinator) a bar they picked or asked for at an event whose rule adds none (a family meal, no food) comes by the
       // CEO's ratio, one for every rt.bar.per guests, not a single bar for 120 guests. Never on top of a bar the ratio already put on the list.
       // A number they named (asked_qty) wins over the ratio here too.
@@ -374,13 +401,13 @@
     return {
       v: 1, rules_version: R.version, profile, seat_pct: layout === 'bar' && !seatAll ? 0 : pct, large_note,
       event_type: ev.kind || '', season: ev.season || '', season_from, guests, over_max, seated, seated_guests: seated, alt, reserve_pct: R.spare_pct || 0,
-      per_table: per, tables, chairs, diners: up(guests * spare), tableware_set: tablewareSet,
+      per_table: per, tables, chairs, lounge_sets: loungeSets, lounge_set: loungeIds, seating_lounge: loungeOnly, diners: up(guests * spare), tableware_set: tablewareSet,
       lines, removed, offers: offered, assumptions: assumptions.concat((R.pending || []).filter(p => !(over_max && p.includes(R.max_guests + ' אורחים')) && !(seatAll && /אחוז ישיבה/.test(p)))) // over the limit, the line above already says it
     };
   }
 
   // hand_qty / bar_pick: feature flags the page reads (design's shop list shows − and + only on an engine that takes hand_qty)
-  const api = { load, use, compute, hand_qty: true, bar_pick: true, get rules() { return RULES; }, get catalog() { return CAT; } };
+  const api = { load, use, compute, hand_qty: true, bar_pick: true, lounge: true, get rules() { return RULES; }, get catalog() { return CAT; } };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.CaesarEngine = api;
 })(typeof window !== 'undefined' ? window : globalThis);
