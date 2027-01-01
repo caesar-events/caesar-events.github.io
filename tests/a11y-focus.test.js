@@ -63,7 +63,7 @@ t("a new screen that already put focus on a notice button keeps it", () => {
 });
 
 t("go and keep use them", () => {
-  assert.ok(/function keep\(\)\{[^\n]*if\(had&&!el\.contains\(document\.activeElement\)\)refocus\(el,k,i\)\}/.test(html));
+  assert.ok(/function keep\(\)\{[^\n]*if\(had&&!el\.contains\(document\.activeElement\)\)refocus\(el,k,i\)[;}]/.test(html));
   assert.ok(/function go\(s\)\{[^\n]*const was=S\.scr,fa=document\.activeElement,had=[^\n]*render\(\);const el=\$\('scr'\);if\(s!==was&&had\)toHead\(el\);/.test(html));
 });
 
