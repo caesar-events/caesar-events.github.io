@@ -1617,7 +1617,7 @@ const PANO_ON=false;
 function panoOk(){return PANO_ON&&!!VZ.id&&LIVE} // viz: only for a picture the live server stored; every open uses one of today's pictures
 // the line for writing a change after the picture (Noam 30.12, sketch approved): built, switched off until the chat after the picture is ready
 const ASK_ON=true; // the chat after the picture (#1148, askAfter in chat/chat.js)
-function askLine(){if(!ASK_ON||!VZ.img||VZ.busy||vizDemo())return '';return `<form class="vask" onsubmit="event.preventDefault();const t=this.q.value.trim();if(t&&typeof askAfter==='function'){this.q.value='';askAfter(t)}"><input name="q" maxlength="300" autocomplete="off" placeholder="${tu('רוצים לשנות משהו? כתבו כאן')}" aria-label="${tu('מה לשנות בהדמיה')}"><button aria-label="${tu('לשלוח')}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5m0 0l-6 6m6-6l6 6"/></svg></button></form>`}
+function askLine(){if(!ASK_ON||!VZ.img||VZ.busy||vizDemo())return '';return `<form class="vask" onsubmit="event.preventDefault();const t=this.q.value.trim();if(t&&typeof askAfter==='function'){this.q.value='';askAfter(t)}"><input name="q" maxlength="300" autocomplete="off" placeholder="${tu('רוצים לשנות משהו? כתבו כאן')}" aria-label="${tu('מה לשנות בהדמיה')}"><button aria-label="${tu('לשלוח')}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5m0 0l-6 6m6-6l6 6"/></svg></button></form>${typeof askReply==='function'?askReply():''}`}
 function shot(mode){ // 'empty' | 'full' | 'toggle'
   if(mode==='toggle'&&VZ.on){ // with an image engine connected the event picture is the only view: no paste-up
     if(VZ.code==='floor'&&!(VZ.stop&&VZ.stopG===S.guests)&&!photoStop()){VZ.code=0;VZ.err=''}

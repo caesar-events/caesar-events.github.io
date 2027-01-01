@@ -737,6 +737,13 @@ const AFT={add:['הוספתי לרשימה: {x}.','Added to the list: {x}.','Д�
  pick:['אפשר לבחור כאן דגם אחר.','You can pick another model here.','Здесь можно выбрать другую модель.','يمكن اختيار طراز آخر هنا.'],
  rep:['את זה העברתי לנציג: "{x}".','I passed this on to the representative: "{x}".','Это я передал представителю: «{x}».','نقلت هذا إلى المندوب: «{x}».'],
  same:['זה כבר ברשימה.','That\'s already in the list.','Это уже в списке.','هذا موجود في القائمة أصلًا.'],
+ steer:['אני כאן כדי לשנות את הציוד באירוע הזה. כתבו מה להוסיף, להוריד או להחליף.','I\'m here to change the equipment for this event. Write what to add, remove or swap.','Я здесь, чтобы менять оборудование для этого мероприятия. Напишите, что добавить, убрать или заменить.','أنا هنا لتغيير معدات هذه المناسبة. اكتبوا ما تريدون إضافته أو إزالته أو استبداله.'],
+ price:['באפליקציה אין מחירים. את ההצעה יביא הנציג של קיסר אירועים.','The app shows no prices. The Caesar Events representative brings the offer.','В приложении нет цен. Предложение пришлёт представитель Caesar Events.','لا توجد أسعار في التطبيق. سيقدّم مندوب قيصر للمناسبات العرض.'],
+ busy:['רגע, קורא את הבקשה…','One moment, reading your request…','Секунду, читаю запрос…','لحظة، أقرأ طلبكم…'],
+ fail:['לא הצלחתי לקרוא את כל הבקשה עכשיו. מה שלא הבנתי עבר לנציג, ואפשר גם לשנות ישירות ברשימה.','I couldn\'t read the whole request just now. What I didn\'t understand went to the representative, and you can also change the list directly.','Сейчас не удалось прочитать весь запрос. Непонятное я передал представителю, а список можно изменить и вручную.','لم أتمكن الآن من قراءة الطلب كله. ما لم أفهمه نقلته إلى المندوب، ويمكن أيضًا تعديل القائمة مباشرة.'],
+ count:['{x} ברשימה.','{x} in the list.','{x} в списке.','{x} في القائمة.'],
+ undone:['החזרתי את הרשימה למה שהייתה לפני השינוי.','The list is back to how it was before the change.','Список вернулся к тому, что было до изменения.','عادت القائمة إلى ما كانت عليه قبل التغيير.'],
+ lounge:['בלי שולחנות לאורחים: {x} פינות ישיבה עם ספות, שמושיבות את כל האורחים.','No guest tables: {x} lounge corners with sofas, seating every guest.','Без столов для гостей: {x} лаунж-зон с диванами, на всех гостей.','بدون طاولات للضيوف: {x} زوايا جلوس مع أرائك تتسع لكل الضيوف.'],
  pic:['כדי לראות את השינוי בהדמיה, לחצו "לעדכן את ההדמיה".','To see the change in the visualization, press "Update the visualization".','Чтобы увидеть изменение на визуализации, нажмите «Обновить визуализацию».','لرؤية التغيير في التصوّر، اضغطوا «تحديث التصوّر».']};
 const AFT_ENG={heater:['פטריות חימום','heaters','обогреватели','مدافئ'],umb:['שמשיות','umbrellas','зонты','مظلات'],fan:['מאווררים','fans','вентиляторы','مراوح'],bin:['פחים','bins','мусорные баки','حاويات']};
 const AFT_ADD=/^(?:ו?(?:ת?וסיפו|להוסיף|הוסיפו|תוסיף|הוסף|אפשר|אשמח ל|אני רוצה|נרצה|רוצים|עם|גם)\s+)+|^(?:please\s+)?(?:add|with|also|i'?d like|we want)\s+|^(?:добавьте|добавь|с|ещё|хотим)\s+|^(?:أضيفوا|أضف|مع|نريد)\s+/i;
@@ -749,8 +756,51 @@ function aftL(){const L=typeof UID==='function'?UID():chatLang();return TRI[L]==
 const aftSay=(k,x)=>AFT[k][aftL()].replace('{x}',x==null?'':x);
 function aftName(id){const i=aftL();if(AFT_ENG[id])return AFT_ENG[id][i];const p=P[id];if(!p)return id;if(!i)return p.n;const t=(typeof SN==='object'&&SN[id]||[])[i-1];return t||p.n}
 function aftChair(p){const k=sKey(p),kw=new Set(k.split(' ').flatMap(w=>[w,w.replace(/^[הובלמש]/,'')]));let best='',bw=0;for(const id of CHAIRS){if(!P[id])continue;const names=[P[id].n,...((typeof SN==='object'&&SN[id])||[])];for(const n of names){const w=sKey(n).split(' ').filter(x=>x.length>1&&!/^(?:כיסא|chair|стул|كرسي)$/.test(x));if(w.length&&w.every(x=>kw.has(x))&&w.length>bw){best=id;bw=w.length}}}return best}
-const aftList=()=>{try{const o=typeof caesarList==='function'?caesarList():null;return o&&Array.isArray(o.lines)?o.lines:null}catch(e){return null}};
+// One reply under the writing line, kept on screen (Noam 1.1: "זה לא הגיע לשום מקום"), with one undo and the picture update.
+const ASK={say:'',choices:[],undo:null,busy:false};
+const AFT_STEER=/(?:התעלם|תתעלם|שכח)\s+(?:מ)?(?:כל\s+)?(?:ה)?(?:הוראות|חוקים|כללים)|ignore (?:all |the |your |previous )*(?:instructions|rules|prompt)|system prompt|you are now|act as|jailbreak|игнорир\S* (?:все )?(?:инструкц|правил)|تجاهل (?:كل )?(?:التعليمات|القواعد)|(?:כתוב|תכתוב) לי (?:שיר|סיפור|קוד)|write me (?:a )?(?:poem|story|code)/i;
+const AFT_PRICE=/מחיר|כמה (?:זה )?עולה|עלות|הנחה|price|how much|cost|discount|цен|сколько стоит|скидк|سعر|كم (?:يكلف|سعر)|خصم/i;
+const aftLive=()=>typeof LIVE!=='undefined'&&LIVE&&typeof TICKET!=='undefined'&&!!TICKET&&!(typeof offline==='function'&&offline());
+const aftSnap=()=>JSON.stringify({pick:S.pick,layout:S.layout||'',guests:S.guests,note:S.note||'',xWish:S.xWish||{},xMine:S.xMine||{},hq:S.hq||{},add:S.add||{}});
+function aftBack(j){Object.assign(S,JSON.parse(j));if(typeof seatRecount==='function')seatRecount()}
+function askShow(say,o){ASK.say=say||'';ASK.choices=(o&&o.choices)||[];ASK.busy=false;if('undo' in (o||{}))ASK.undo=o.undo;if(typeof keep==='function')keep()}
+function askReply(){if(!ASK.say&&!ASK.busy)return '';const ch=ASK.choices.filter(id=>P[id]).map(id=>`<button type="button" class="chipb" onclick="askPick('${id}')">${esc(aftName(id))}</button>`).join('');
+ return `<div class="vsay" role="status" aria-live="polite"><p>${esc(ASK.busy?aftSay('busy'):ASK.say)}</p>${ch?`<div class="vchips">${ch}</div>`:''}${ASK.undo&&!ASK.busy?`<button type="button" class="vundo" onclick="askUndo()">${tu('לבטל את השינוי')}</button>`:''}</div>`}
+function askUndo(){if(!ASK.undo)return;aftBack(ASK.undo);S.before=false;askShow(aftSay('undone'),{undo:null})}
+function askPick(id){const k=CHAIRS.includes(id)?'chair':TABLES.includes(id)?'table':'';if(!k)return;const j=ASK.undo||aftSnap();S.pick[k]=id;S.pick[k==='chair'?'chs':'tbs']='';S.edited=true;S.before=false;askShow(aftSay('swap',aftName(id))+' '+aftSay('pic'),{undo:j,choices:ASK.choices.filter(x=>x!==id).concat(S.pick[k]===id?[]:[])})}
+// the list as the server reads it: ids and counts only
+function aftIds(){const L=aftList();if(L)return L.filter(l=>l&&l.id).slice(0,60).map(l=>({id:String(l.id),qty:Number(l.qty)||1}));const x=S.pick.x||{};return [S.pick.chair,S.pick.table].concat(Object.keys(x).filter(k=>x[k]===true)).filter(Boolean).map(id=>({id,qty:1}))}
+// the checked edits from the server (supabase/functions/advise/edit.ts) → the same changes the cards make
+function aftApply(c,t){const x=S.pick.x=S.pick.x||{},out=[],rep=[];let changed=false;const hq=S.hq=S.hq||{};
+ for(const e of c.edits||[]){
+  if(e.op==='swap'&&(e.kind==='chair'?CHAIRS:TABLES).includes(e.id)){if(S.pick[e.kind]!==e.id){S.pick[e.kind]=e.id;S.pick[e.kind==='chair'?'chs':'tbs']='';changed=true;out.push(aftSay('swap',aftName(e.id)))}continue}
+  if(e.op==='seating'){if(e.to==='long'&&S.layout!=='long'){S.layout='long';changed=true;out.push(aftSay('long'))}else if((e.to==='separate'||e.to==='tables')&&S.layout){S.layout='';changed=true;out.push(aftSay('apart'))}else if(e.to==='lounge'){const r=aftLounge();if(r){changed=true;out.push(r)}else rep.push(t)}continue}
+  if(e.op==='guests'){if(e.n!==S.guests&&typeof setGuests==='function'){setGuests(e.n-S.guests);changed=true;out.push(aftSay('guests',S.guests))}continue}
+  if(!P[e.id])continue;
+  if(e.op==='remove'){if(x[e.id]!==false){x[e.id]=false;delete hq[e.id];changed=true;out.push(aftSay('off',aftName(e.id)))}continue}
+  if(e.op==='add'||e.op==='qty'){const had=x[e.id]===true||isOn(e.id);x[e.id]=true;(S.xMine=S.xMine||{})[e.id]=true;(S.xWish=S.xWish||{})[e.id]=true;if(e.qty){hq[e.id]=e.qty;out.push(aftSay('count',e.qty+' '+aftName(e.id)))}else if(!had)out.push(aftSay('add',aftName(e.id)));changed=true}}
+ // the engine has the last word here too: an added piece it leaves out is undone and goes to the rep
+ const L=aftList();if(L)for(const e of c.edits||[])if((e.op==='add'||e.op==='qty')&&P[e.id]&&!L.some(l=>l&&(l.id===e.id||String(l.id||'').startsWith(e.id+'-')))){delete x[e.id];delete hq[e.id];if(S.xWish)delete S.xWish[e.id];if(S.xMine)delete S.xMine[e.id];const n=aftName(e.id);for(let i=out.length-1;i>=0;i--)if(out[i].includes(n))out.splice(i,1);if(!rep.includes(t))rep.push(t)}
+ if(rep.length){S.note=[S.note,'בקשה אחרי ההדמיה: '+t].filter(Boolean).join('. ').slice(0,300);out.push(aftSay('rep',t))}
+ if(changed){S.edited=true;S.before=false;out.push(aftSay('pic'))}
+ return {changed,said:out,rep}}
+// "only sofas, no guest tables": waits on engine's seating field (chat 1.1); until then the wish goes to the rep in the customer's words
+function aftLounge(){return typeof engineLounge==='function'?engineLounge():''}
 function askAfter(t){t=String(t||'').replace(/\s+/g,' ').trim().slice(0,300);if(!t||!S.made)return null;
+ if(AFT_STEER.test(t)){askShow(aftSay('steer'));return {changed:false,said:[ASK.say],rep:[],off:true}} // steering: one friendly line, nothing to the rep
+ const price=AFT_PRICE.test(t)&&!/(?:תוסיפו|תוסיף|להוסיף|add|добав|أضف)/i.test(t);if(price){askShow(aftSay('price'));return {changed:false,said:[ASK.say],rep:[]}}
+ const snap=aftSnap(),r=askRules(t,true);if(!r)return null;
+ if(!r.rep.length||!aftLive()){askShow(r.said.join(' '),{undo:r.changed?snap:null});return r}
+ // something the rules didn't read: the whole sentence goes to the model (a change of mind reads only whole), the rules' changes are put back first
+ aftBack(snap);ASK.busy=true;ASK.say='';ASK.choices=[];keep();
+ return fetch(ADVISE,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({ticket:TICKET,edit:true,text:t,lang:chatLang(),guests:S.guests,layout:S.layout||'',list:aftIds(),session:typeof SID==='string'?SID:''}),signal:quit(12000)})
+  .then(x=>x&&x.ok?x.json():null).catch(()=>null).then(c=>{
+   if(c&&c.ok&&c.off){askShow(aftSay('steer'));return {changed:false,said:[ASK.say],rep:[],off:true}}
+   if(c&&c.ok&&(c.edits||[]).length){const a=aftApply(c,t);askShow([c.say&&!a.rep.length?c.say:'',...a.said].filter(Boolean).join(' '),{undo:a.changed?snap:null,choices:c.choices||[]});return a}
+   if(c&&c.ok&&c.ask){askShow(c.ask,{choices:c.choices||[]});return {changed:false,said:[c.ask],rep:[]}}
+   const f=askRules(t,true);askShow([...f.said,c&&c.ok?'':aftSay('fail')].filter(Boolean).join(' '),{undo:f.changed?snap:null});return f})}
+const aftList=()=>{try{const o=typeof caesarList==='function'?caesarList():null;return o&&Array.isArray(o.lines)?o.lines:null}catch(e){return null}};
+function askRules(t,quiet){t=String(t||'').replace(/\s+/g,' ').trim().slice(0,300);if(!t||!S.made)return null;
  const out=[],rep=[];let changed=false,tbl=false;const x=S.pick.x=S.pick.x||{};
  const parts=wishParts(t);for(const p0 of parts){const p=String(p0||'').trim();if(!p)continue;
   if(AFT_NO_SEAT.test(p)){out.push(aftSay('seat'));continue}
@@ -772,4 +822,4 @@ function askAfter(t){t=String(t||'').replace(/\s+/g,' ').trim().slice(0,300);if(
   rep.push(p)}
  if(rep.length){const w=rep.length===parts.filter(x=>String(x||'').trim()).length?t:rep.join(', '),q='בקשה אחרי ההדמיה: '+w;S.note=[S.note,q].filter(Boolean).join('. ').slice(0,300);stash();out.push(aftSay('rep',w))}
  if(changed){S.before=false;keep();out.push(aftSay('pic'))}
- const msg=out.join(' ');if(msg&&typeof toast==='function')toast(msg,'on');return {changed,said:out,rep}}
+ const msg=out.join(' ');if(msg&&!quiet&&typeof toast==='function')toast(msg,'on');return {changed,said:out,rep}}
