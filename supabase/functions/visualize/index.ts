@@ -846,13 +846,13 @@ Deno.serve(withCors(async (req: Request) => {
       await after;
       if (storedOk) {
         console.log("visualize done", ms, "ms", "pictures made", made, "photos", refs.length, "of", rawRefs.length, "reply without picture (preview)");
-        return json({ id: job, stored: true, mime: out.mime, provider: provider.name, on_emptied: input.cleared, updated: !!input.prev, updates_left: left, site_chair: siteChair, tries: made, ...(guided ? { guide: true } : {}), photos: refs.length, photos_asked: rawRefs.length, ...(drawsSite ? { site: true } : {}), ...(few ? { few_seats: true } : {}) });
+        return json({ id: job, stored: true, mime: out.mime, provider: provider.name, on_emptied: input.cleared, updated: !!input.prev, updates_left: left, site_chair: siteChair, tries: made, ...(guided ? { guide: true } : {}), photos: refs.length, photos_asked: rawRefs.length, ...(drawsSite ? { site: true } : {}), site_on: siteOn, ...(few ? { few_seats: true } : {}) });
       }
       console.error("preview: full picture not stored, sending it in the reply");
     } else if (!(globalThis as any).EdgeRuntime?.waitUntil) await after; // deno-lint-ignore no-explicit-any
     later(shrunk);
     console.log("visualize done", ms, "ms", "pictures made", made, "photos", refs.length, "of", rawRefs.length);
-    return json({ ...out, id: job, provider: provider.name, on_emptied: input.cleared, updated: !!input.prev, updates_left: left, site_chair: siteChair, tries: made, ...(guided ? { guide: true } : {}), photos: refs.length, photos_asked: rawRefs.length, ...(drawsSite ? { site: true } : {}), ...(few ? { few_seats: true } : {}) });
+    return json({ ...out, id: job, provider: provider.name, on_emptied: input.cleared, updated: !!input.prev, updates_left: left, site_chair: siteChair, tries: made, ...(guided ? { guide: true } : {}), photos: refs.length, photos_asked: rawRefs.length, ...(drawsSite ? { site: true } : {}), site_on: siteOn, ...(few ? { few_seats: true } : {}) });
   } catch (e) {
     await (unpaid(e) ? giveBack(slot.id, input.prev ? "update" : "styled", Date.now() - t) : settle(slot.id, input.prev ? "update" : "styled", Date.now() - t, false));
     console.error("visualize failed", cleanErr(e));

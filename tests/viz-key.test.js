@@ -39,8 +39,8 @@ const changed = (f, d0 = '', d1 = d0) => { const a = base(), b = base(); f(b); r
     assert.ok(!changed((s) => { s.add['site-77'] = true; s.add['site-901'] = true; }));
     assert.ok(!changed((s) => { s.add['c-1a2b3c4d'] = 2; }), 'a piece the staff added (29.12) too');
   });
-  await t('while the server draws the customer\'s own site pieces (SITE_DRAW, 29.12), adding one gives a new key', async () => {
-    const on = { siteDraw: true }, a = base(), b = base(); b.add['site-77'] = true;
+  await t('while the server can draw the customer\'s own site pieces (site_on in every reply, 1.1; SITE_DRAW), adding one gives a new key, the first one too', async () => {
+    const on = { siteOn: true }, a = base(), b = base(); b.add['site-77'] = true;
     assert.notEqual(keyOf(a, '', on), keyOf(b, '', on));
     const c = base(); c.add['c-1a2b3c4d'] = 2;
     assert.notEqual(keyOf(a, '', on), keyOf(c, '', on));
