@@ -236,7 +236,7 @@
     return area + counts + layout + cloth + shape + lounge + last;
   }
 
-  const api = { SITE_MAX, SITE_QTY, plan, shortText, seatsAt, perTableText, around, whiteName, noPrice, MAX_REFS };
+  const api = { SITE_MAX, SITE_QTY, SITE_FLOOR, plan, shortText, seatsAt, perTableText, around, whiteName, noPrice, MAX_REFS };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.CaesarViz = api;
 })(typeof window !== 'undefined' ? window : globalThis);

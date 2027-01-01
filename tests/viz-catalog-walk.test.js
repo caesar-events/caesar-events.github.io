@@ -10,12 +10,12 @@ const base = () => ({ lines: [{ id: 'tb-oak', name: 'שולחן', group: 'tables
 const plan = (i) => { const o = base(); o.lines.push({ id: i.id, name: i.name, group: i.group, qty: 1, pictured: false, origin: 'picked', size: i.size || '' });
   return V.plan(o, { imgOf: (l) => 'assets/' + l.id + '.jpg', siteImgOf: () => i.img || '', guests: 30, layout: '', cloth: '' }); };
 const model = (i) => (i.group === 'seating' && /כיסא גובה רגיל/.test(i.site_category || '') && !/^(הדום|שרפרף|פוף)/.test(i.name || '')) || (i.group === 'tables' && Math.round(+i.per_table || 0) > 0 && Math.round(+i.per_table || 0) <= 40 && !i.with_chairs);
-const no = [], leak = [];
+const no = [], leak = [], FLOOR = V.SITE_FLOOR || new Set(); assert.ok(FLOOR.size > 40, 'the reviewed floor list of decor, custom work and service');
 let furn = 0;
 for (const i of items) {
   if (model(i) || (i.app_ids && i.app_ids.length)) continue; // a table or chair model ("דגם אחר") or a piece the app shows as its own: drawn that way already
   const p = plan(i), inRefs = p.siteRefs.some((r) => r.id === i.id), told = p.siteLeft.some((x) => x.id === i.id && x.told);
-  if (FURN.has(i.group)) { furn++; if (!inRefs && !told) no.push(`${i.id} ${i.group} ${i.name} (${(p.siteLeft.find((x) => x.id === i.id) || {}).why})`); }
+  if (FURN.has(i.group) || FLOOR.has(i.id)) { furn++; if (!inRefs && !told) no.push(`${i.id} ${i.group} ${i.name} (${(p.siteLeft.find((x) => x.id === i.id) || {}).why})`); }
   if (OUT.has(i.group) && (inRefs || told)) leak.push(`${i.id} ${i.group} ${i.name}`);
 }
 assert.deepEqual(no, [], `furniture with no way into the picture (${no.length} of ${furn})`);
