@@ -81,7 +81,7 @@ export function cleanInput(v: unknown, guests: number, date = ""): Record<string
     guests, event: guessed.length ? { ...event, guessed } : event, date: /^\d{4}-\d{2}-\d{2}$/.test(date) ? date : "", month: Number.isInteger(i.month) && (i.month as number) >= 1 && (i.month as number) <= 12 ? i.month as number : 0, table: ID.test(table) ? table : "", chair: ID.test(chair) ? chair : "",
     cloth: i.cloth === true ? true : i.cloth === "style" ? "style" : false,
     tableware: i.tableware === "yes" || i.tableware === "no" ? i.tableware : "ask",
-    off: ids(i.off), want: ids(i.want), mine: ids(i.mine), asked: ids(i.asked), asked_qty: barCounts(i.asked_qty), hand_qty: handCounts(i.hand_qty), site: siteLines(i.site),
+    off: ids(i.off), want: ids(i.want), mine: ids(i.mine), asked: ids(i.asked), asked_qty: barCounts(i.asked_qty), hand_qty: handCounts(i.hand_qty), ...(Number.isInteger(i.lounge) && (i.lounge as number) >= 0 && (i.lounge as number) <= 20 ? { lounge: i.lounge as number } : {}), site: siteLines(i.site),
     // the number the customer typed over the counter's top (index.html S.big, the chat's "כמה אורחים יגיעו בערך?"): the engine names the
     // large pieces the rep sizes with them (large_note). A whole number above the guests and up to 5000, the same as AppNotes.big.
     ...(Number.isInteger(i.big) && (i.big as number) > guests && (i.big as number) <= 5000 ? { big: i.big } : {}),
