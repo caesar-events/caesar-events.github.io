@@ -743,7 +743,7 @@ const AFT={add:['הוספתי לרשימה: {x}.','Added to the list: {x}.','Д�
  fail:['לא הצלחתי לקרוא את כל הבקשה עכשיו. מה שלא הבנתי עבר לנציג, ואפשר גם לשנות ישירות ברשימה.','I couldn\'t read the whole request just now. What I didn\'t understand went to the representative, and you can also change the list directly.','Сейчас не удалось прочитать весь запрос. Непонятное я передал представителю, а список можно изменить и вручную.','لم أتمكن الآن من قراءة الطلب كله. ما لم أفهمه نقلته إلى المندوب، ويمكن أيضًا تعديل القائمة مباشرة.'],
  count:['{x} ברשימה.','{x} in the list.','{x} в списке.','{x} في القائمة.'],
  undone:['החזרתי את הרשימה למה שהייתה לפני השינוי.','The list is back to how it was before the change.','Список вернулся к тому, что было до изменения.','عادت القائمة إلى ما كانت عليه قبل التغيير.'],
- lounge:['בלי שולחנות לאורחים: {x} פינות ישיבה עם ספות, שמושיבות את כל האורחים.','No guest tables: {x} lounge corners with sofas, seating every guest.','Без столов для гостей: {x} лаунж-зон с диванами, на всех гостей.','بدون طاولات للضيوف: {x} زوايا جلوس مع أرائك تتسع لكل الضيوف.'],
+ lounge:['בלי שולחנות לאורחים: {x} פינות ישיבה עם ספות, שמושיבות את כל האורחים.','No guest tables: {x} lounge corners with sofas, seating every guest.','Без столов для гостей: {x} лаунж-зон с диванами, на всех гостей.','بدون طاولات للضيوف: {x} من زوايا الجلوس مع أرائك تتسع لكل الضيوف.'],
  pic:['כדי לראות את השינוי בהדמיה, לחצו "לעדכן את ההדמיה".','To see the change in the visualization, press "Update the visualization".','Чтобы увидеть изменение на визуализации, нажмите «Обновить визуализацию».','لرؤية التغيير في التصوّر، اضغطوا «تحديث التصوّر».']};
 const AFT_ENG={heater:['פטריות חימום','heaters','обогреватели','مدافئ'],umb:['שמשיות','umbrellas','зонты','مظلات'],fan:['מאווררים','fans','вентиляторы','مراوح'],bin:['פחים','bins','мусорные баки','حاويات']};
 const AFT_ADD=/^(?:ו?(?:ת?וסיפו|להוסיף|הוסיפו|תוסיף|הוסף|אפשר|אשמח ל|אני רוצה|נרצה|רוצים|עם|גם)\s+)+|^(?:please\s+)?(?:add|with|also|i'?d like|we want)\s+|^(?:добавьте|добавь|с|ещё|хотим)\s+|^(?:أضيفوا|أضف|مع|نريد)\s+/i;
@@ -760,6 +760,10 @@ function aftChair(p){const k=sKey(p),kw=new Set(k.split(' ').flatMap(w=>[w,w.rep
 const ASK={say:'',choices:[],undo:null,busy:false};
 const AFT_STEER=/(?:התעלם|תתעלם|שכח)\s+(?:מ)?(?:כל\s+)?(?:ה)?(?:הוראות|חוקים|כללים)|ignore (?:all |the |your |previous )*(?:instructions|rules|prompt)|system prompt|you are now|act as|jailbreak|игнорир\S* (?:все )?(?:инструкц|правил)|تجاهل (?:كل )?(?:التعليمات|القواعد)|(?:כתוב|תכתוב) לי (?:שיר|סיפור|קוד)|write me (?:a )?(?:poem|story|code)/i;
 const AFT_PRICE=/מחיר|כמה (?:זה )?עולה|עלות|הנחה|price|how much|cost|discount|цен|сколько стоит|скидк|سعر|كم (?:يكلف|سعر)|خصم/i;
+// what the rules only half read: counts ("עוד", "2 ברים"), a swap ("במקום"), a change of mind ("בעצם", "טעיתי"), "only"/"without tables",
+// a style or a complaint. With the model there, these go to it whole; with no model, the rules still do what they can.
+const AFT_HARD=/(?:^|\s)(?:ו?עוד|עוד\s|\d+\s*(?![\d%])|במקום|בעצם|טעיתי|התחרטתי|התחרדתי|ואז|רק\s|בלי\s+(?:ה)?שולחנות|כולם|חצי|סגנון|(?:יותר|פחות)(?=\s|$)|שחור|לבנ|לבן|זהב|אפור|חום|כהה|בהיר|מעץ|מפלסטיק|לא\s+(?:אוהב|אהבתי|רוצה|מתאים)|נראה|נראים)|\b(?:more|another|\d+|instead|actually|only|just|no tables|don'?t like|rather|less|style|black|white|gold|grey|gray|wooden)\b|(?:ещё|вместо|только|без столов|не нравится|чёрн|черн|бел|\d+)|(?:المزيد|إضافية|بدلًا|بدلا|فقط|بدون طاولات|لا أحب|سود|بيض|\d+)/i;
+const AFT_NUM_OK=/^(?:(?:בעצם|אז|סה"כ)\s+)?(?:(?:יגיעו|נהיה|אנחנו|יהיו)\s+)?\d{1,3}\s*(?:אורחים|איש|אנשים|מוזמנים|guests|people|гостей|человек|ضيف|ضيفًا|شخص)\.?$/i;
 const aftLive=()=>typeof LIVE!=='undefined'&&LIVE&&typeof TICKET!=='undefined'&&!!TICKET&&!(typeof offline==='function'&&offline());
 const aftSnap=()=>JSON.stringify({pick:S.pick,layout:S.layout||'',guests:S.guests,note:S.note||'',xWish:S.xWish||{},xMine:S.xMine||{},hq:S.hq||{},add:S.add||{}});
 function aftBack(j){Object.assign(S,JSON.parse(j));if(typeof seatRecount==='function')seatRecount()}
@@ -767,13 +771,16 @@ function askShow(say,o){ASK.say=say||'';ASK.choices=(o&&o.choices)||[];ASK.busy=
 function askReply(){if(!ASK.say&&!ASK.busy)return '';const ch=ASK.choices.filter(id=>P[id]).map(id=>`<button type="button" class="chipb" onclick="askPick('${id}')">${esc(aftName(id))}</button>`).join('');
  return `<div class="vsay" role="status" aria-live="polite"><p>${esc(ASK.busy?aftSay('busy'):ASK.say)}</p>${ch?`<div class="vchips">${ch}</div>`:''}${ASK.undo&&!ASK.busy?`<button type="button" class="vundo" onclick="askUndo()">${tu('לבטל את השינוי')}</button>`:''}</div>`}
 function askUndo(){if(!ASK.undo)return;aftBack(ASK.undo);S.before=false;askShow(aftSay('undone'),{undo:null})}
-function askPick(id){const k=CHAIRS.includes(id)?'chair':TABLES.includes(id)?'table':'';if(!k)return;const j=ASK.undo||aftSnap();S.pick[k]=id;S.pick[k==='chair'?'chs':'tbs']='';S.edited=true;S.before=false;askShow(aftSay('swap',aftName(id))+' '+aftSay('pic'),{undo:j,choices:ASK.choices.filter(x=>x!==id).concat(S.pick[k]===id?[]:[])})}
+// a chair or table model: the app's own models by S.pick.chair/table, a site model by S.pick.chs/tbs (the catalog sheet's modelSet)
+function aftSwap(kind,id){if(!P[id]||(kind!=='chair'&&kind!=='table'))return false;const k2=kind==='chair'?'chs':'tbs',main=(kind==='chair'?CHAIRS:TABLES).includes(id);
+ if(main){if(S.pick[kind]===id&&!S.pick[k2])return false;S.pick[kind]=id;S.pick[k2]=''}else{if(S.pick[k2]===id)return false;S.pick[k2]=id}S.edited=true;S.before=false;return true}
+function askPick(id){const k=/^ch-/.test(id)?'chair':/^tb-/.test(id)?'table':'';if(!k)return;const j=ASK.undo||aftSnap(),was=k==='chair'?(S.pick.chs||S.pick.chair):(S.pick.tbs||S.pick.table);if(!aftSwap(k,id))return;askShow(aftSay('swap',aftName(id))+' '+aftSay('pic'),{undo:j,choices:ASK.choices.filter(x=>x!==id).concat(was&&was!==id?[was]:[])})}
 // the list as the server reads it: ids and counts only
 function aftIds(){const L=aftList();if(L)return L.filter(l=>l&&l.id).slice(0,60).map(l=>({id:String(l.id),qty:Number(l.qty)||1}));const x=S.pick.x||{};return [S.pick.chair,S.pick.table].concat(Object.keys(x).filter(k=>x[k]===true)).filter(Boolean).map(id=>({id,qty:1}))}
 // the checked edits from the server (supabase/functions/advise/edit.ts) → the same changes the cards make
 function aftApply(c,t){const x=S.pick.x=S.pick.x||{},out=[],rep=[];let changed=false;const hq=S.hq=S.hq||{};
  for(const e of c.edits||[]){
-  if(e.op==='swap'&&(e.kind==='chair'?CHAIRS:TABLES).includes(e.id)){if(S.pick[e.kind]!==e.id){S.pick[e.kind]=e.id;S.pick[e.kind==='chair'?'chs':'tbs']='';changed=true;out.push(aftSay('swap',aftName(e.id)))}continue}
+  if(e.op==='swap'){if(aftSwap(e.kind,e.id)){changed=true;out.push(aftSay('swap',aftName(e.id)))}continue}
   if(e.op==='seating'){if(e.to==='long'&&S.layout!=='long'){S.layout='long';changed=true;out.push(aftSay('long'))}else if((e.to==='separate'||e.to==='tables')&&S.layout){S.layout='';changed=true;out.push(aftSay('apart'))}else if(e.to==='lounge'){const r=aftLounge();if(r){changed=true;out.push(r)}else rep.push(t)}continue}
   if(e.op==='guests'){if(e.n!==S.guests&&typeof setGuests==='function'){setGuests(e.n-S.guests);changed=true;out.push(aftSay('guests',S.guests))}continue}
   if(!P[e.id])continue;
@@ -789,20 +796,20 @@ function aftLounge(){return typeof engineLounge==='function'?engineLounge():''}
 function askAfter(t){t=String(t||'').replace(/\s+/g,' ').trim().slice(0,300);if(!t||!S.made)return null;
  if(AFT_STEER.test(t)){askShow(aftSay('steer'));return {changed:false,said:[ASK.say],rep:[],off:true}} // steering: one friendly line, nothing to the rep
  const price=AFT_PRICE.test(t)&&!/(?:תוסיפו|תוסיף|להוסיף|add|добав|أضف)/i.test(t);if(price){askShow(aftSay('price'));return {changed:false,said:[ASK.say],rep:[]}}
- const snap=aftSnap(),r=askRules(t,true);if(!r)return null;
+ const snap=aftSnap(),hard=aftLive()&&AFT_HARD.test(t)&&!AFT_NUM_OK.test(t)&&!(wishParts(t).length===1&&aftChair(t)),r=hard?{changed:false,said:[],rep:[t]}:askRules(t,true);if(!r)return null;
  if(!r.rep.length||!aftLive()){askShow(r.said.join(' '),{undo:r.changed?snap:null});return r}
  // something the rules didn't read: the whole sentence goes to the model (a change of mind reads only whole), the rules' changes are put back first
  aftBack(snap);ASK.busy=true;ASK.say='';ASK.choices=[];keep();
  return fetch(ADVISE,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({ticket:TICKET,edit:true,text:t,lang:chatLang(),guests:S.guests,layout:S.layout||'',list:aftIds(),session:typeof SID==='string'?SID:''}),signal:quit(12000)})
   .then(x=>x&&x.ok?x.json():null).catch(()=>null).then(c=>{
    if(c&&c.ok&&c.off){askShow(aftSay('steer'));return {changed:false,said:[ASK.say],rep:[],off:true}}
-   if(c&&c.ok&&(c.edits||[]).length){const a=aftApply(c,t);askShow([c.say&&!a.rep.length?c.say:'',...a.said].filter(Boolean).join(' '),{undo:a.changed?snap:null,choices:c.choices||[]});return a}
+   if(c&&c.ok&&(c.edits||[]).length){const a=aftApply(c,t);if(!a.said.length)a.said.push(aftSay('same'));askShow([c.say&&!a.rep.length?c.say:'',...a.said].filter(Boolean).join(' '),{undo:a.changed?snap:null,choices:c.choices||[]});return a}
    if(c&&c.ok&&c.ask){askShow(c.ask,{choices:c.choices||[]});return {changed:false,said:[c.ask],rep:[]}}
    const f=askRules(t,true);askShow([...f.said,c&&c.ok?'':aftSay('fail')].filter(Boolean).join(' '),{undo:f.changed?snap:null});return f})}
 const aftList=()=>{try{const o=typeof caesarList==='function'?caesarList():null;return o&&Array.isArray(o.lines)?o.lines:null}catch(e){return null}};
 function askRules(t,quiet){t=String(t||'').replace(/\s+/g,' ').trim().slice(0,300);if(!t||!S.made)return null;
  const out=[],rep=[];let changed=false,tbl=false;const x=S.pick.x=S.pick.x||{};
- const parts=wishParts(t);for(const p0 of parts){const p=String(p0||'').trim();if(!p)continue;
+ const parts=wishParts(t);for(const p0 of parts){const p=String(p0||'').trim().replace(/^ו?(?:תוריד(?:ו|י)?|להוריד|תסיר(?:ו|י)?|להסיר)\s+(?:את\s+)?(?=\S)/,'בלי ').replace(/^(?:please\s+)?remove\s+(?:the\s+)?/i,'no ');if(!p)continue; // "ותוריד את הספה" reads as "בלי הספה"
   if(AFT_NO_SEAT.test(p)){out.push(aftSay('seat'));continue}
   const g=/אורח|איש|אנשים|מוזמנ|guest|people|гост|человек|ضيف|شخص/i.test(p)?guestsIn(p):0;
   if(g){if(g>MAXG)out.push(tr(MAX_SAY,typeof UID==='function'?UID():chatLang()));else if(g>=MING&&g!==S.guests){setGuests(g-S.guests);changed=true;out.push(aftSay('guests',S.guests))}else out.push(aftSay('same'));continue}
