@@ -111,7 +111,7 @@ const ERROR_EVENTS = ["client_error", "client_error_next"], ERRORS_PER_HOUR = 30
 const EVENTS_PER_HOUR_ALL = 3000, ERRORS_PER_HOUR_ALL = 600;
 // names the server writes itself; the app's usage events may not use them (admin_fail would lock the back office)
 // Names only the functions write. The app may not post them through "event": the caps count them (advise counts chat_turn, size and advise for the whole app).
-const SERVER_EVENTS = new Set(["join", "order", "code_sent", "admin_fail", "chat_turn", "size", "advise", "join_next", "order_next", "code_sent_next", "chat_turn_next", "size_next", "advise_next", "fn_error", "fn_error_next", "code_mail_fail", "code_mail_fail_next"]);
+const SERVER_EVENTS = new Set(["join", "order", "code_sent", "admin_fail", "chat_turn", "size", "advise", "edit", "join_next", "order_next", "code_sent_next", "chat_turn_next", "size_next", "advise_next", "edit_next", "fn_error", "fn_error_next", "code_mail_fail", "code_mail_fail_next"]);
 
 const SERVER_ONLY = /^(admin_|fn_error|code_)/;
 const enc = new TextEncoder();

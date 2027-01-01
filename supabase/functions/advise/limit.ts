@@ -7,8 +7,9 @@
 // use up the live app's daily total.
 
 export const PER_DAY = 30, TURNS_PER_DAY = 200, ALL_PER_DAY = 1500;
-export const LIMITS: Record<string, number> = { size: PER_DAY, chat_turn: TURNS_PER_DAY, advise: PER_DAY };
-export const COUNTED = ["chat_turn", "size", "advise"]; // the whole app's daily total counts these together
+export const EDITS_PER_DAY = 40; // sentences under the picture, per customer a day (chat after the picture, 1.1.2027)
+export const LIMITS: Record<string, number> = { size: PER_DAY, chat_turn: TURNS_PER_DAY, advise: PER_DAY, edit: EDITS_PER_DAY };
+export const COUNTED = ["chat_turn", "size", "advise", "edit"]; // the whole app's daily total counts these together
 
 // "advise-next" (the test function) logs under its own names; the live function under the plain ones.
 export const namesFor = (path: string) => {
