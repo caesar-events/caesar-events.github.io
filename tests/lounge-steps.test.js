@@ -24,4 +24,8 @@ S.lounge = 1; page.loungeQty(set[0], -1); assert.equal(S.lounge, 0); assert.equa
 assert.ok(/lounge:S\.lounge\}:\{\}\)/.test(html), 'the engine input carries the count only once the customer set it (chat #1157)'); n++;
 assert.ok(/vzSn\(\),\.\.\.\(S\.seating\|\|Number\.isInteger\(S\.lounge\)\?\[S\.seating\|\|'',S\.lounge\]:\[\]\)\]/.test(html), 'the picture key counts it, and stays as today until it is set (chat #1157)'); n++;
 assert.ok(html.includes("ls=loungeSet().includes(id),qf=mk?'modelQty':sq?'siteQty':ls?'loungeQty':'handQty';"), 'the list card of a set piece uses the set count'); n++;
+// code 1.1: a new event starts with no lounge count (and no lounge-only wish); a saved event keeps both (KEEP, EV_KEEP)
+const fresh = html.match(/EV_FRESH=\(\)=>\(\{[^\n]*/)[0];
+assert.ok(/hq:\{\},lounge:undefined,seating:undefined/.test(fresh), '"להתחיל אירוע חדש" clears the count'); n++;
+for (const k of ['KEEP', 'EV_KEEP']) { const l = html.match(new RegExp('\\b' + k + '=\\[[^\\]]*\\]'))[0]; assert.ok(l.includes("'lounge'") && l.includes("'seating'"), k + ' keeps the count on a refresh and a saved event'); n++; }
 console.log(`lounge steps: ${n} checks passed`);
