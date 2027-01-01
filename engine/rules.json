@@ -57,6 +57,7 @@
     "next_at_note": "(13.12, coordinator's call after the sanity sweep) one corner for the first guests away from the tables, then a new corner for every 20, but only when at least 10 are left over: 25 away get one corner, 30 get two. Without it 21 away got two corners, a whole corner more for one guest. Remove next_at to go back to one corner per 20, rounded up.",
     "basis": "alt",
     "seats": 5,
+    "seats_note": "(1.1.2027) one set seats 5: a three-seat sofa and a pair of armchairs (catalog names: ספת מיס M תלת, זוג כורסאות). event.seating lounge and input.lounge use it.",
     "items": {
       "sofam": 1,
       "arm": 1,
