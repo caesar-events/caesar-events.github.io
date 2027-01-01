@@ -672,7 +672,7 @@ Deno.serve(withCors(async (req: Request) => {
   // NEXT: a product photo comes either inline (data) or as an address on Caesar's site (url), fetched here in order.
   const siteOn = siteDrawOn((k) => Deno.env.get(k), NEXT);
   const rawRefs = ((Array.isArray(b.refs) ? b.refs : []) as Record<string, unknown>[]).filter((r) => siteOn || !(r && r.extra === true)).slice(0, MAX_REFS);
-  const drawsSite = siteOn && rawRefs.some((r) => r && r.extra === true) && typeof b.items_site === "string" && b.items_site.length > 0;
+  const drawsSite = siteOn && typeof b.items_site === "string" && b.items_site.length > 0; // (1.1) also when the site furniture is only named in the words, with no photo slot left for it
   // SITE_CHAIR (SITE_CHAIR_NEXT on the test copy), on unless "off" (coordinator 31.12): a chair model the customer chose from Caesar's site
   // comes as {site_chair: true, url} with the app's chair right after it as {fallback: true}. One of the two is kept, in the chair's place.
   const siteChair = (Deno.env.get(NEXT ? "SITE_CHAIR_NEXT" : "SITE_CHAIR") || "").trim().toLowerCase() !== "off";

@@ -7,7 +7,16 @@
   const MAX_REFS = 12;     // the picture server takes at most 12 product photos
   const MAX_ITEMS = 690;   // and at most 700 characters of order text
   const MAX_ITEMS_SITE = 1500; // the order text with the customer's own site pieces (the server keeps 1600, visualize ITEMS_MAX)
-  const SITE_MAX = 3, SITE_QTY = 4; // a few of them at a time, each shown at most 4 times (a picture holds a few, not a dozen)
+  // (Noam 1.1: "ריהוט תדאג שהכל נכנס") every free photo slot goes to the customer's own site furniture, in the count chosen (up to
+  // SITE_QTY); what gets no photo slot is still named in the order text by count and size, and the page names it under the picture.
+  const SITE_MAX = MAX_REFS, SITE_QTY = 20;
+  // Caesar's site groups that are furniture: drawn whole. In decor, custom work and service, only the pieces that stand on the floor
+  // where the guests are (coordinator 1.1): not what goes on a table, hangs, is small, is a stage or a vehicle. Listed by id, reviewed one by one.
+  const SITE_FURN = { lounge: 0, bar: 1, buffet: 2, tables: 3, comfort: 4 }, SITE_BY_ID = { custom: 5, decor: 6, service: 7 };
+  const SITE_FLOOR = new Set(('6558 4807 3473 3265 1662 3447 3443 3033 3027 2982 2939 2923 677 1081 472 3423 3418 3402 3198 3059 3211 ' +
+    '5527 5493 5489 5486 3475 3451 4838 4837 4836 4835 4834 4814 4704 4700 4689 4684 4679 4674 4669 4662 4656 4652 4463 4459 3056 ' +
+    '4719 1566 3037 3034 3031 2976 2975 2974 2937').split(' ').map((n) => 'site-' + n));
+  const siteRank = (l) => String(l.group) in SITE_FURN ? SITE_FURN[l.group] : String(l.group) in SITE_BY_ID && SITE_FLOOR.has(String(l.id)) ? SITE_BY_ID[l.group] : -1;
   // Which pieces get a product photo first when there are more than 12: the big ones that shape the picture.
   const RANK = { table: 0, tables: 0, chair: 1, seating: 1, buffet: 2, bar: 3, lounge: 4, comfort: 5, service: 6, textile: 8, tableware: 9 };
   const SMALL = new Set(['bin', 'bin-plastic-black']); // tiny pieces go last within their group
@@ -26,11 +35,11 @@
   // - a site piece with no picture of its own yet: the picture copies each piece from its catalog photo and cannot guess one.
   const BUILT_WORDS = /פרגול|חופ[הת]|גזיבו|ארון קודש|בימ[הת]|(?:^|\s)במ[הת](?![א-ת])|מבנה|תפאור|מחיצ[הת]|פרגוד|קונסטרוקצי/;
   const isChair = l => (l.group === 'seating' || l.group === 'chair') && /כי?סא/.test(String(l.name || '')) && !/(?:^|\s)בר(?![א-ת])/.test(String(l.name || ''));
-  function offPicture(l, img) {
+  function offPicture(l, img, byId) {
     // viz 29.12: a piece Caesar's staff took down in the back office, still in an open event, is never drawn and never named in the order text
     if (l.hidden === true || l.available === false) return 'not offered';
     if (l.group === 'kitchen') return 'kitchen';
-    if (l.group === 'custom' || BUILT_WORDS.test(String(l.name || ''))) return 'built'; // a pergola can sit in any group (פרגולה לשולחן is a table piece on the site)
+    if (!byId && (l.group === 'custom' || BUILT_WORDS.test(String(l.name || '')))) return 'built'; // a standing bar front or counter on the reviewed list (1.1) is furniture, not building work // a pergola can sit in any group (פרגולה לשולחן is a table piece on the site)
     if (isChair(l)) return 'loose chair';
     if (/^(?:site-|c-[0-9a-f]{8}$)/.test(String(l.id)) && !img) return 'no photo'; // c-xxxxxxxx: a piece the staff added in the back office
     return '';
@@ -162,24 +171,28 @@
     // tables, chairs, cloths, tableware or kitchen pieces, so the dining tables and their chairs stay as they are.
     const siteRefs = [], siteLeft = [];
     if (o.siteImgOf) {
-      const SITE_RANK = { lounge: 0, bar: 1, buffet: 2, comfort: 3, decor: 4, service: 5 };
       const picked = (out && out.lines || []).filter(l => !l.pictured && l.qty > 0 && /^(?:site-\d{1,6}|c-[0-9a-f]{8})$/.test(String(l.id)));
       const can = picked.map((l, i) => ({ l, i, img: o.siteImgOf(l) || '' })).filter(x => {
-        const why = !(String(x.l.group) in SITE_RANK) ? 'not drawn' : offPicture(x.l, x.img);
-        if (why) siteLeft.push({ id: x.l.id, name: name(x.l), qty: x.l.qty, why }); return !why;
-      }).sort((a, b) => SITE_RANK[a.l.group] - SITE_RANK[b.l.group] || a.i - b.i);
+        const bid = String(x.l.group) in SITE_BY_ID && SITE_FLOOR.has(String(x.l.id)), why = siteRank(x.l) < 0 ? 'not drawn' : offPicture(x.l, x.img, bid);
+        if (why) siteLeft.push({ id: x.l.id, name: name(x.l), qty: x.l.qty, why, size: x.l.size || '', furn: siteRank(x.l) >= 0 }); return !why;
+      }).sort((a, b) => siteRank(a.l) - siteRank(b.l) || a.i - b.i);
       const room = Math.max(0, Math.min(SITE_MAX, MAX_REFS - withPhoto.length));
       for (const x of can) {
-        if (siteRefs.length >= room) { siteLeft.push({ id: x.l.id, name: name(x.l), qty: x.l.qty, why: 'no room' }); continue; }
+        if (siteRefs.length >= room) { siteLeft.push({ id: x.l.id, name: name(x.l), qty: x.l.qty, why: 'no room', size: x.l.size || '', furn: true }); continue; }
         siteRefs.push({ ...ref(x.l, Math.min(x.l.qty, SITE_QTY), o.descOf ? o.descOf(x.l) : (x.l.size || '')), img: x.img, extra: true });
       }
     }
     // the order text with them: today's text and one sentence after it; a piece that doesn't fit the text isn't drawn either
     let itemsSite = '';
-    if (siteRefs.length) {
-      const say = (rs) => ` Also from the customer's own list, each looking exactly like its catalog photo: ${rs.map(r => `${r.qty}×${r.name.slice(0, 40)}`).join('; ')}.`;
-      while (siteRefs.length && (items + say(siteRefs)).length > MAX_ITEMS_SITE) { const r = siteRefs.pop(); siteLeft.push({ id: r.id, name: r.name, qty: r.qty, why: 'no room' }); }
-      if (siteRefs.length) itemsSite = items + say(siteRefs);
+    // furniture with no photo slot (or no photo): named by count and size, drawn from the words only (1.1); never promised as exact
+    const told = siteLeft.filter((x) => x.furn && (x.why === 'no room' || x.why === 'no photo'));
+    if (siteRefs.length || told.length) {
+      const say = (rs) => rs.length ? ` Also from the customer's own list, each looking exactly like its catalog photo: ${rs.map(r => `${r.qty}×${r.name.slice(0, 40)}`).join('; ')}.` : '';
+      const tell = (ts) => ts.length ? ` Also place, with no photo, as the words say: ${ts.map(x => `${Math.min(x.qty, SITE_QTY)}×${String(x.name).slice(0, 40)}${x.size ? ' (' + String(x.size).slice(0, 40) + ')' : ''}`).join('; ')}.` : '';
+      while (told.length && (items + say(siteRefs) + tell(told)).length > MAX_ITEMS_SITE) told.pop();
+      while (siteRefs.length && (items + say(siteRefs) + tell(told)).length > MAX_ITEMS_SITE) { const r = siteRefs.pop(); siteLeft.push({ id: r.id, name: r.name, qty: r.qty, why: 'no room', furn: true }); }
+      for (const x of told) x.told = true;
+      if (siteRefs.length || told.length) itemsSite = items + say(siteRefs) + tell(told);
     }
     return { dining, reception, tables, seated, per, at, refs: withPhoto, noPhoto, left, items, alt: out ? out.alt || 0 : 0, siteRefs, siteLeft, itemsSite };
   }

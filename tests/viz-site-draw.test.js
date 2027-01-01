@@ -37,21 +37,23 @@ t('without the page asking, the plan is exactly as before: no site pieces, no se
   assert.deepEqual(a.refs, b.refs); assert.equal(a.items, b.items);
   assert.deepEqual([a.siteRefs, a.itemsSite], [[], '']);
 });
-t('asked: only furniture and visible pieces, the biggest first, at most 3, each shown at most 4 times', () => {
+t('asked (1.1, Noam: every chosen furniture piece): furniture groups and the reviewed floor pieces, in the order the picture needs them', () => {
   const p = V.plan(out(SITE), opt({ siteImgOf: img }));
-  assert.deepEqual(p.siteRefs.map((r) => r.id), ['site-102', 'site-104', 'c-1a2b3c4d'], 'lounge, bar, comfort; decor waits');
+  assert.deepEqual(p.siteRefs.map((r) => r.id), ['site-102', 'site-104', 'site-105', 'c-1a2b3c4d'], 'lounge, bar, a DJ table, a heater; a decor piece off the list waits');
   assert.ok(p.siteRefs.every((r) => r.extra === true && /^https:\/\//.test(r.img)));
   const why = Object.fromEntries(p.siteLeft.map((x) => [x.id, x.why]));
-  assert.deepEqual(why, { 'site-101': 'not drawn', 'site-105': 'not drawn', 'site-106': 'not drawn', 'site-107': 'not drawn', 'site-108': 'not drawn', 'site-103': 'no room' });
-  const q = V.plan(out([picked('site-103', 'עמוד פרחים לבן', 'decor', 10)]), opt({ siteImgOf: img }));
-  assert.equal(q.siteRefs[0].qty, V.SITE_QTY, 'ten ordered, four drawn');
+  assert.deepEqual(why, { 'site-101': 'not drawn', 'site-103': 'not drawn', 'site-106': 'not drawn', 'site-107': 'not drawn', 'site-108': 'not drawn' });
+  const q = V.plan(out([picked('site-3447', 'חבית יין מעץ', 'decor', 10)]), opt({ siteImgOf: img }));
+  assert.deepEqual([q.siteRefs[0].id, q.siteRefs[0].qty], ['site-3447', 10], "Noam's wine barrel: drawn, ten ordered, ten drawn");
+  const c = V.plan(out([picked('site-4674', 'מבנה חזית לבן קלאסי', 'custom'), picked('site-3455', 'במות', 'custom'), picked('site-3399', 'פמוט לבן', 'decor')]), opt({ siteImgOf: img }));
+  assert.deepEqual(c.siteRefs.map((r) => r.id), ['site-4674'], 'a standing bar front is furniture; a stage and a candlestick are not');
 });
 t("today's refs and order text stay word for word; the second text is today's with one sentence after it", () => {
   const base = V.plan(out([]), opt()), p = V.plan(out(SITE), opt({ siteImgOf: img }));
   assert.deepEqual(p.refs, base.refs); assert.equal(p.items, base.items);
   assert.ok(p.itemsSite.startsWith(base.items + ' Also from the customer\'s own list'), p.itemsSite.slice(-200));
   for (const r of p.siteRefs) assert.ok(p.itemsSite.includes(`${r.qty}×${r.name}`), r.name);
-  assert.ok(!/כוסות יין|מקרר|שולחן DJ/.test(p.itemsSite), 'nothing that is not drawn is named');
+  assert.ok(!/כוסות יין|מקרר|עמוד פרחים/.test(p.itemsSite), 'nothing that is not drawn is named');
 });
 t('the tables and chairs come first: site pieces take only the photo slots the plan left free', () => {
   const many = Array.from({ length: 9 }, (_, i) => ({ id: 'x' + i, name: 'פריט ' + i, qty: 1, group: 'decor', pictured: true }));
@@ -59,13 +61,17 @@ t('the tables and chairs come first: site pieces take only the photo slots the p
   const p = V.plan(o, opt({ siteImgOf: img }));
   assert.equal(p.refs.length, V.MAX_REFS); assert.equal(p.siteRefs.length, 0);
   assert.deepEqual(p.siteLeft.map((x) => x.why), ['no room']);
+  assert.ok(p.siteLeft[0].told && /with no photo, as the words say: 1×פינת ישיבה ראטן/.test(p.itemsSite), 'no photo slot left: still named by count in the order text, and marked told');
   assert.deepEqual(p.refs.slice(0, 2).map((r) => r.id), ['tb-oak', 'ch-white']);
 });
 t('a site piece with no photo, a built piece or a hidden one is never drawn', () => {
   const p = V.plan(out([picked('site-201', 'פרגולה מעץ', 'decor'), picked('site-202', 'עציץ גדול', 'decor'), { ...picked('site-203', 'שטיח', 'decor'), hidden: true }]),
     opt({ siteImgOf: (l) => (l.id === 'site-202' ? '' : img(l)) }));
   assert.equal(p.siteRefs.length, 0);
-  assert.deepEqual(Object.fromEntries(p.siteLeft.map((x) => [x.id, x.why])), { 'site-201': 'built', 'site-202': 'no photo', 'site-203': 'not offered' });
+  assert.deepEqual(Object.fromEntries(p.siteLeft.map((x) => [x.id, x.why])), { 'site-201': 'not drawn', 'site-202': 'not drawn', 'site-203': 'not drawn' }, 'decor off the reviewed floor list');
+  const f = V.plan(out([picked('site-3248', 'פרגולה מעץ', 'decor'), picked('site-3198', 'כד ענקי', 'decor'), picked('site-3447', 'חבית יין מעץ', 'decor')]), opt({ siteImgOf: (l) => (l.id === 'site-3198' ? '' : img(l)) }));
+  assert.deepEqual(Object.fromEntries(f.siteLeft.map((x) => [x.id, x.why])), { 'site-3248': 'not drawn', 'site-3198': 'no photo' }); assert.deepEqual(f.siteRefs.map((r) => r.id), ['site-3447']);
+  assert.ok(/with no photo, as the words say: 1×כד ענקי/.test(f.itemsSite), 'the floor piece with no photo is described by name');
 });
 
 // the page: the request carries them marked extra and the second text; the line under a current picture; the key
@@ -79,10 +85,12 @@ t('the page sends the site pieces marked extra, after its own photos, and the se
 t('under a current picture, the line shows while the customer has a site piece the picture does not draw', () => {
   const line = html.match(/SITE_LINE='([^']+)'/)[1];
   assert.equal(line, 'חלק ממה שהוספתם לא מופיע בהדמיה, אבל הוא ברשימה.');
-    const needle = "${cur&&(typeof siteIn==='function'?siteIn().length:0)>(VZ.siteDrawn||0)?'<p class=\"vnote\">'+tu(SITE_LINE)+'</p>':''}";
+    const needle = "${cur&&(VZ.siteTold||[]).length?'<p class=\"vnote\">'+esc(tu(SITE_TOLD).replace('{x}',VZ.siteTold.join(', ')))+'</p>':cur&&(typeof siteIn==='function'?siteIn().length:0)>(VZ.siteDrawn||0)?'<p class=\"vnote\">'+tu(SITE_LINE)+'</p>':''}";
   const m = html.includes(needle) ? [needle] : null;
   assert.ok(m, 'the line is placed under the picture');
-  const show = (cur, picks, drawn) => new Function('cur', 'siteIn', 'VZ', 'tu', 'SITE_LINE', 'return `' + m[0] + '`;')(cur, () => new Array(picks), { siteDrawn: drawn }, (x) => x, line);
+  const told = html.match(/SITE_TOLD='([^']+)'/)[1];
+  const show = (cur, picks, drawn, names) => new Function('cur', 'siteIn', 'VZ', 'tu', 'SITE_LINE', 'SITE_TOLD', 'esc', 'return `' + m[0] + '`;')(cur, () => new Array(picks), { siteDrawn: drawn, siteTold: names }, (x) => x, line, told, (x) => x);
+  assert.equal(show(true, 3, 1, ['כד ענקי', 'ספה X']), '<p class="vnote">לא מצוירים לפי התמונה שלהם: כד ענקי, ספה X. הם ברשימה.</p>', '1.1: the furniture with no photo in the picture is named, not promised as exact');
   assert.equal(show(true, 0, 0), '', 'nothing added: no line');
   assert.match(show(true, 2, 0), /חלק ממה שהוספתם לא מופיע בהדמיה/, 'switch off: two added, none drawn');
   assert.match(show(true, 3, 2), /חלק ממה שהוספתם/, 'three added, two drawn');
