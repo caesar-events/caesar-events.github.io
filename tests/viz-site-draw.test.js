@@ -39,10 +39,12 @@ t('without the page asking, the plan is exactly as before: no site pieces, no se
 });
 t('asked (1.1, Noam: every chosen furniture piece): furniture groups and the reviewed floor pieces, in the order the picture needs them', () => {
   const p = V.plan(out(SITE), opt({ siteImgOf: img }));
-  assert.deepEqual(p.siteRefs.map((r) => r.id), ['site-102', 'site-104', 'site-105', 'c-1a2b3c4d'], 'lounge, bar, a DJ table, a heater; a decor piece off the list waits');
+  assert.deepEqual(p.siteRefs.map((r) => r.id), ['site-102', 'site-104', 'site-105', 'c-1a2b3c4d', 'site-108'], 'lounge, bar, a DJ table, a heater, then a single bar chair; a decor piece off the list waits');
+  const st = p.siteRefs.find((r) => r.id === 'site-108');
+  assert.ok(st.loose && /NOT one of the dining chairs and adds no seat/.test(st.desc) && st.qty === 6, 'a single chair or stool: its own place and count, never a seat at the tables');
   assert.ok(p.siteRefs.every((r) => r.extra === true && /^https:\/\//.test(r.img)));
   const why = Object.fromEntries(p.siteLeft.map((x) => [x.id, x.why]));
-  assert.deepEqual(why, { 'site-101': 'not drawn', 'site-103': 'not drawn', 'site-106': 'not drawn', 'site-107': 'not drawn', 'site-108': 'not drawn' });
+  assert.deepEqual(why, { 'site-101': 'not drawn', 'site-103': 'not drawn', 'site-106': 'not drawn', 'site-107': 'not drawn' });
   const q = V.plan(out([picked('site-3447', 'חבית יין מעץ', 'decor', 10)]), opt({ siteImgOf: img }));
   assert.deepEqual([q.siteRefs[0].id, q.siteRefs[0].qty], ['site-3447', 10], "Noam's wine barrel: drawn, ten ordered, ten drawn");
   const c = V.plan(out([picked('site-4674', 'מבנה חזית לבן קלאסי', 'custom'), picked('site-3455', 'במות', 'custom'), picked('site-3399', 'פמוט לבן', 'decor')]), opt({ siteImgOf: img }));
@@ -70,7 +72,7 @@ t('a site piece with no photo, a built piece or a hidden one is never drawn', ()
   assert.equal(p.siteRefs.length, 0);
   assert.deepEqual(Object.fromEntries(p.siteLeft.map((x) => [x.id, x.why])), { 'site-201': 'not drawn', 'site-202': 'not drawn', 'site-203': 'not drawn' }, 'decor off the reviewed floor list');
   const f = V.plan(out([picked('site-3248', 'פרגולה מעץ', 'decor'), picked('site-3198', 'כד ענקי', 'decor'), picked('site-3447', 'חבית יין מעץ', 'decor')]), opt({ siteImgOf: (l) => (l.id === 'site-3198' ? '' : img(l)) }));
-  assert.deepEqual(Object.fromEntries(f.siteLeft.map((x) => [x.id, x.why])), { 'site-3248': 'not drawn', 'site-3198': 'no photo' }); assert.deepEqual(f.siteRefs.map((r) => r.id), ['site-3447']);
+  assert.deepEqual(Object.fromEntries(f.siteLeft.map((x) => [x.id, x.why])), { 'site-3198': 'no photo' }); assert.deepEqual(f.siteRefs.map((r) => r.id), ['site-3248', 'site-3447'], 'the wooden pergola and the barrel, in the order the picture lists them (1.1: pergolas are in)');
   assert.ok(/with no photo, as the words say: 1×כד ענקי/.test(f.itemsSite), 'the floor piece with no photo is described by name');
 });
 

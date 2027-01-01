@@ -12,10 +12,12 @@
   const SITE_MAX = MAX_REFS, SITE_QTY = 20;
   // Caesar's site groups that are furniture: drawn whole. In decor, custom work and service, only the pieces that stand on the floor
   // where the guests are (coordinator 1.1): not what goes on a table, hangs, is small, is a stage or a vehicle. Listed by id, reviewed one by one.
-  const SITE_FURN = { lounge: 0, bar: 1, buffet: 2, tables: 3, comfort: 4 }, SITE_BY_ID = { custom: 5, decor: 6, service: 7 };
+  const SITE_FURN = { lounge: 0, bar: 1, buffet: 2, tables: 3, comfort: 4, seating: 8 }, SITE_BY_ID = { custom: 5, decor: 6, service: 7 };
+  // a single chair or stool from the site is drawn on its own, with its count, and never as one of the seats at the dining tables
+  const LOOSE = ' - stands on its own, away from the dining tables; it is NOT one of the dining chairs and adds no seat at any table';
   const SITE_FLOOR = new Set(('6558 4807 3473 3265 1662 3447 3443 3033 3027 2982 2939 2923 677 1081 472 3423 3418 3402 3198 3059 3211 ' +
     '5527 5493 5489 5486 3475 3451 4838 4837 4836 4835 4834 4814 4704 4700 4689 4684 4679 4674 4669 4662 4656 4652 4463 4459 3056 ' +
-    '4719 1566 3037 3034 3031 2976 2975 2974 2937').split(' ').map((n) => 'site-' + n));
+    '4719 1566 3037 3034 3031 2976 2975 2974 2937 3248 1702 1740 4823 1745 1744').split(' ').map((n) => 'site-' + n));
   const siteRank = (l) => String(l.group) in SITE_FURN ? SITE_FURN[l.group] : String(l.group) in SITE_BY_ID && SITE_FLOOR.has(String(l.id)) ? SITE_BY_ID[l.group] : -1;
   // Which pieces get a product photo first when there are more than 12: the big ones that shape the picture.
   const RANK = { table: 0, tables: 0, chair: 1, seating: 1, buffet: 2, bar: 3, lounge: 4, comfort: 5, service: 6, textile: 8, tableware: 9 };
@@ -33,14 +35,16 @@
   //   never builds anything (visualize/index.ts: no stages, arches or tents, nothing built added), and a front is part of a bar;
   // - a second chair model: chairs stand only at the dining tables (coordinator 20.12), so loose chairs are not drawn;
   // - a site piece with no picture of its own yet: the picture copies each piece from its catalog photo and cannot guess one.
-  const BUILT_WORDS = /פרגול|חופ[הת]|גזיבו|ארון קודש|בימ[הת]|(?:^|\s)במ[הת](?![א-ת])|מבנה|תפאור|מחיצ[הת]|פרגוד|קונסטרוקצי/;
+  // (1.1, Noam: all furniture in) pergolas, a gazebo and a chuppah stand where the guests are, so they are drawn; stages, set building and
+  // structures stay out unless their id is on the reviewed floor list (SITE_FLOOR)
+  const BUILT_WORDS = /ארון קודש|בימ[הת]|(?:^|\s)במ[הת](?![א-ת])|מבנה|תפאור|מחיצ[הת]|פרגוד|קונסטרוקצי/;
   const isChair = l => (l.group === 'seating' || l.group === 'chair') && /כי?סא/.test(String(l.name || '')) && !/(?:^|\s)בר(?![א-ת])/.test(String(l.name || ''));
-  function offPicture(l, img, byId) {
+  function offPicture(l, img, byId, looseOk) {
     // viz 29.12: a piece Caesar's staff took down in the back office, still in an open event, is never drawn and never named in the order text
     if (l.hidden === true || l.available === false) return 'not offered';
     if (l.group === 'kitchen') return 'kitchen';
     if (!byId && (l.group === 'custom' || BUILT_WORDS.test(String(l.name || '')))) return 'built'; // a standing bar front or counter on the reviewed list (1.1) is furniture, not building work // a pergola can sit in any group (פרגולה לשולחן is a table piece on the site)
-    if (isChair(l)) return 'loose chair';
+    if (isChair(l) && !looseOk) return 'loose chair'; // the main list draws chairs only at the dining tables; the customer's own site chair goes on its own (1.1)
     if (/^(?:site-|c-[0-9a-f]{8}$)/.test(String(l.id)) && !img) return 'no photo'; // c-xxxxxxxx: a piece the staff added in the back office
     return '';
   }
@@ -173,13 +177,14 @@
     if (o.siteImgOf) {
       const picked = (out && out.lines || []).filter(l => !l.pictured && l.qty > 0 && /^(?:site-\d{1,6}|c-[0-9a-f]{8})$/.test(String(l.id)));
       const can = picked.map((l, i) => ({ l, i, img: o.siteImgOf(l) || '' })).filter(x => {
-        const bid = String(x.l.group) in SITE_BY_ID && SITE_FLOOR.has(String(x.l.id)), why = siteRank(x.l) < 0 ? 'not drawn' : offPicture(x.l, x.img, bid);
+        const bid = String(x.l.group) in SITE_BY_ID && SITE_FLOOR.has(String(x.l.id)), why = siteRank(x.l) < 0 ? 'not drawn' : offPicture(x.l, x.img, bid, true);
         if (why) siteLeft.push({ id: x.l.id, name: name(x.l), qty: x.l.qty, why, size: x.l.size || '', furn: siteRank(x.l) >= 0 }); return !why;
       }).sort((a, b) => siteRank(a.l) - siteRank(b.l) || a.i - b.i);
       const room = Math.max(0, Math.min(SITE_MAX, MAX_REFS - withPhoto.length));
       for (const x of can) {
         if (siteRefs.length >= room) { siteLeft.push({ id: x.l.id, name: name(x.l), qty: x.l.qty, why: 'no room', size: x.l.size || '', furn: true }); continue; }
-        siteRefs.push({ ...ref(x.l, Math.min(x.l.qty, SITE_QTY), o.descOf ? o.descOf(x.l) : (x.l.size || '')), img: x.img, extra: true });
+        const d0 = o.descOf ? o.descOf(x.l) : (x.l.size || ''), loose = x.l.group === 'seating' || isChair(x.l);
+        siteRefs.push({ ...ref(x.l, Math.min(x.l.qty, SITE_QTY), loose ? (d0 + LOOSE).slice(0, 118) : d0), img: x.img, extra: true, ...(loose ? { loose: true } : {}) });
       }
     }
     // the order text with them: today's text and one sentence after it; a piece that doesn't fit the text isn't drawn either
