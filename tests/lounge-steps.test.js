@@ -26,6 +26,6 @@ assert.ok(/vzSn\(\),\.\.\.\(S\.seating\|\|Number\.isInteger\(S\.lounge\)\?\[S\.s
 assert.ok(html.includes("ls=loungeSet().includes(id),qf=mk?'modelQty':sq?'siteQty':ls?'loungeQty':'handQty';"), 'the list card of a set piece uses the set count'); n++;
 // code 1.1: a new event starts with no lounge count (and no lounge-only wish); a saved event keeps both (KEEP, EV_KEEP)
 const fresh = html.match(/EV_FRESH=\(\)=>\(\{[^\n]*/)[0];
-assert.ok(/hq:\{\},lounge:undefined,seating:undefined/.test(fresh), '"להתחיל אירוע חדש" clears the count'); n++;
+assert.ok(/lounge:undefined/.test(fresh) && /seating:''/.test(fresh), '"להתחיל אירוע חדש" clears the count (chat #1157)'); n++;
 for (const k of ['KEEP', 'EV_KEEP']) { const l = html.match(new RegExp('\\b' + k + '=\\[[^\\]]*\\]'))[0]; assert.ok(l.includes("'lounge'") && l.includes("'seating'"), k + ' keeps the count on a refresh and a saved event'); n++; }
 console.log(`lounge steps: ${n} checks passed`);

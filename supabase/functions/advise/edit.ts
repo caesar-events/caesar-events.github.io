@@ -19,6 +19,15 @@ export type Checked = { edits: Edit[]; say: string; ask: string; choices: string
 export const MAX_TEXT = 300, MAX_EDITS = 8, MAX_QTY = 50, MIN_GUESTS = 10, MAX_GUESTS = 100, MAX_LOUNGE = 20, MAX_SITE = 12;
 // A piece from Caesar's site catalog, matched by the page from the customer's words (kind "site"): only these ids may be added.
 export const SITE_ID = /^site-\d{1,6}$/;
+// The site pieces the page sends ({id, name, kind}): at most 12, ids of the form site-N only, a name of letters and digits
+// (the customer can shape what the page sends, so a name is data: it reaches the prompt JSON-quoted, see editPrompt).
+export function siteList(raw: unknown): Item[] {
+  const clean = (v: unknown) => (typeof v === "string" ? v.normalize("NFC").replace(/[^\p{L}\p{N}\s'"׳״().,/–-]/gu, " ").replace(/\s+/g, " ").trim().slice(0, 80) : "");
+  return (Array.isArray(raw) ? raw : []).slice(0, MAX_SITE).map((x) => {
+    const o = (x && typeof x === "object" ? x : {}) as Record<string, unknown>;
+    return { id: typeof o.id === "string" ? o.id : "", kind: o.kind === "chair" || o.kind === "table" ? o.kind : "site", name: clean(o.name) };
+  }).filter((x) => SITE_ID.test(x.id) && x.name.length > 1);
+}
 
 // A line the customer reads: short, no price or money, no link, no promise, Hebrew/Latin/Cyrillic/Arabic letters only.
 const MONEY = /₪|\$|€|ש["״׳']?ח|שקל|מחיר|עלות|הנחה|price|cost|discount|shekel|цен|стоим|скидк|سعر|تكلف|خصم/i;
@@ -79,7 +88,7 @@ export function editPrompt(p: { text: string; guests: number; layout: string; lo
     "Current list (catalog id and count):\n" + (p.list.map((l) => `${l.id} x${l.qty}`).join("\n") || "(empty)"),
     `Lounge corners now: ${p.lounge ?? 0} (one corner = a sofa, an armchair and a coffee table, seats 5). "More lounge corners" is {"op":"lounge","n":current+1}, or the number they name.`,
     "Catalog (id | kind | name). Use only these ids:\n" + names,
-    site.length ? "More pieces from the company's site that match the customer's words (id | name); add, remove or count them like extras:\n" + site.map((c) => `${c.id} | ${c.name}`).join("\n") : "",
+    site.length ? "More pieces from the company's site that match the customer's words (id | name); add, remove or count them like extras:\n" + site.map((c) => `${c.id} | ${JSON.stringify(c.name)}`).join("\n") : "",
     'Answer with JSON only: {"edits": [...], "say": "one short line in ' + p.tongue + ' saying what changed", "ask": "", "choices": [], "off_topic": false}.',
     'Each edit is one of: {"op":"add","id":EXTRA_ID,"qty":optional int} | {"op":"remove","id":EXTRA_ID} | {"op":"qty","id":EXTRA_ID,"qty":int 1-50} | {"op":"swap","kind":"chair"|"table","id":ID} | {"op":"seating","to":"separate"|"long"|"lounge"|"tables"} | {"op":"guests","n":int 10-100} | {"op":"lounge","n":int 0-20}.',
     "Several wishes in one message give several edits. When the customer changes their mind inside the message, only the final wish counts.",
