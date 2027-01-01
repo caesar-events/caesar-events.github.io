@@ -1176,8 +1176,13 @@ await t('SITE_DRAW on: each piece gets its own line and photo after the order\'s
     assert.equal(ourCalls().length, 1);
   }
   reset({ SITE_DRAW: 'on' }); const d = await customer();
-  const r = await call(scene(d.ticket, { items_site: 'never read' }));
-  assert.equal(r.body.site, undefined, 'no piece marked extra: the order text is today\'s');
-  assert.ok(!JSON.stringify(pictureCalls()[0].body).includes('never read'));
+  const r = await call(scene(d.ticket, { items_site: 'Also place, with no photo, as the words say: 1×כד ענקי.' }));
+  assert.equal(r.body.site, true, '1.1: site furniture with no photo slot left is still named in the words, so that text is read');
+  assert.equal(r.body.site_on, true, 'and every reply says the switch is on');
+  assert.ok(JSON.stringify(pictureCalls()[0].body).includes('כד ענקי'));
+  reset({}); const e = await customer();
+  const off = await call(scene(e.ticket, { items_site: 'never read' }));
+  assert.equal(off.body.site_on, false, 'switch off: the reply says so');
+  assert.ok(!JSON.stringify(pictureCalls()[0].body).includes('never read'), 'and the words are today\'s');
 });
 console.log('visualize-handler: ' + n + ' passed');
